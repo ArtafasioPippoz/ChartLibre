@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from app.plugin_api.charts import svg_path
 from app.plugin_api.charts.markers import STAR_INNER, shape_of, shape_text
+from app.styles.style import field_label
 from app.utils.i18n import _
 from app.widgets.drop_down_controls.path_editor import PathEditor
 
@@ -371,7 +372,7 @@ class StyleChooser(QWidget):
             return
         saved = repo.saved_markers()
         known = next((name for name, marker in saved.items() if marker == value), "")
-        name, ok = QInputDialog.getText(self, _("Save marker"), _("Name:"), text=known)
+        name, ok = QInputDialog.getText(self, _("Save marker"), field_label(_("Name")), text=known)
         name = name.strip()
         if not ok or not name:
             return
