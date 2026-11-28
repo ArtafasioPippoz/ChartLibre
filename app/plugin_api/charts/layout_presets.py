@@ -70,7 +70,7 @@ class LayoutPlan:
     axes: tuple[AxisPlacement, ...]
 
 
-def _compact_grid(count: int) -> tuple[int, int]:
+def compact_grid(count: int) -> tuple[int, int]:
     """Return a roughly-square (rows, cols) grid that holds *count* cells."""
     count = max(1, int(count))
     cols = int(math.ceil(math.sqrt(count)))
@@ -109,7 +109,7 @@ def plan_layout(preset: str, axis_ids: list[int]) -> LayoutPlan:
 
 
 def _plan_grid(ids: list[int]) -> LayoutPlan:
-    rows, cols = _compact_grid(len(ids))
+    rows, cols = compact_grid(len(ids))
     placements = tuple(
         AxisPlacement(axis_id=axis_id, axis_index=index, options=_cleared())
         for index, axis_id in enumerate(ids)
@@ -118,7 +118,7 @@ def _plan_grid(ids: list[int]) -> LayoutPlan:
 
 
 def _plan_shared_grid(ids: list[int]) -> LayoutPlan:
-    rows, cols = _compact_grid(len(ids))
+    rows, cols = compact_grid(len(ids))
     placements = [
         AxisPlacement(
             axis_id=axis_id,
@@ -133,7 +133,7 @@ def _plan_shared_grid(ids: list[int]) -> LayoutPlan:
 def _plan_main_and_secondary(ids: list[int]) -> LayoutPlan:
     main_id, *secondary_ids = ids
     secondary_rows, secondary_cols = (
-        _compact_grid(len(secondary_ids)) if secondary_ids else (0, 1)
+        compact_grid(len(secondary_ids)) if secondary_ids else (0, 1)
     )
     cols = max(1, secondary_cols)
     rows = 1 + secondary_rows
@@ -154,7 +154,7 @@ def _plan_overlapping(ids: list[int]) -> LayoutPlan:
     primaries = ids[0::2]
     twins = ids[1::2]  # twins[i] is drawn over primaries[i]
 
-    rows, cols = _compact_grid(len(primaries))
+    rows, cols = compact_grid(len(primaries))
     placements = [
         AxisPlacement(axis_id=axis_id, axis_index=index, options=_cleared())
         for index, axis_id in enumerate(primaries)

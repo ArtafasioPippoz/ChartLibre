@@ -36,6 +36,7 @@ from app.utils.logger import applogger
 from app.plugin_api.charts import (
     axis_options,
     broken_axis,
+    layout_edit,
     panel_labels,
     secondary_axis,
 )
@@ -514,89 +515,13 @@ def _apply_panel_labels(
 
 
 def _twin_targets(axes: list[AxisDescriptor]) -> dict[int, int]:
-    """Return {twin axis id: target axis id} for every valid ``twin_of``.
-
-    An axis option rather than a descriptor column - see ``_axis_span`` for
-    the same reasoning. A target has to be another axis in the same figure,
-    which rules out a stale id left over from a deleted axis; it also has to
-    not itself be a twin, which rules out a chain (twin-of-a-twin) that
-    ``ax.twinx()`` cannot express - such an axis is drawn as an ordinary grid
-    axis instead of being silently dropped.
-    """
-    axis_ids = {int(axis_desc.id) for axis_desc in axes}
-    targets: dict[int, int] = {}
-    for axis_desc in axes:
-        options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
-        raw_target = options.get("twin_of")
-        if raw_target is None or isinstance(raw_target, bool):
-            continue
-        try:
-            target_id = int(raw_target)
-        except (TypeError, ValueError):
-            continue
-        axis_id = int(axis_desc.id)
-        if target_id == axis_id or target_id not in axis_ids:
-            continue
-        targets[axis_id] = target_id
-
-    return {
-        axis_id: target_id
-        for axis_id, target_id in targets.items()
-        if target_id not in targets
-    }
+    """Return {twin axis id: target axis id} for every ``twin_of`` that can be drawn (layout_edit.twin_targets)."""
+    return layout_edit.twin_targets([(int(a.id), a.options if isinstance(a.options, dict) else {}) for a in axes])
 
 
 # ----------------------------------------------------------------------
 # Axes creation / normalization
 # ----------------------------------------------------------------------
-def _compact_grid_for_axis_count(axis_count: int) -> tuple[int, int]:
-    """Return a compact grid that can contain axis_count axes."""
-    axis_count = max(1, int(axis_count))
-    if axis_count == 1:
-        return 1, 1
-
-    ncols = int(math.ceil(math.sqrt(axis_count)))
-    nrows = int(math.ceil(axis_count / ncols))
-    return max(1, nrows), max(1, ncols)
-
-
-def _axis_span(axis_desc: AxisDescriptor) -> tuple[int, int]:
-    """Return (row_span, col_span) for one axis, at least 1x1.
-
-    Spans let an axis occupy more than one grid cell - the mechanism behind
-    every non-uniform layout the Figure options panel offers (one wide plot
-    over two narrow ones, an L-shape, and so on). They live in
-    ``axis_desc.options`` rather than as descriptor columns because they are
-    just another rendering option, no different from a scale or a spine.
-    """
-    options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
-    row_span = options.get("row_span", 1)
-    col_span = options.get("col_span", 1)
-    try:
-        row_span = max(1, int(row_span))
-    except (TypeError, ValueError):
-        row_span = 1
-    try:
-        col_span = max(1, int(col_span))
-    except (TypeError, ValueError):
-        col_span = 1
-    return row_span, col_span
-
-
-def _axis_footprint(
-    *, axis_index: int, row_span: int, col_span: int, rows: int, cols: int
-) -> set[tuple[int, int]] | None:
-    """Return the set of (row, col) cells one axis occupies, or None if it
-    does not fit inside the grid starting from its top-left cell."""
-    if cols <= 0:
-        return None
-    row = axis_index // cols
-    col = axis_index % cols
-    if row + row_span > rows or col + col_span > cols:
-        return None
-    return {(r, c) for r in range(row, row + row_span) for c in range(col, col + col_span)}
-
-
 def _normalized_axes_for_grid(
     descriptor: FigureDescriptor,
 ) -> tuple[list[tuple[AxisDescriptor, int]], int, int, bool]:
@@ -606,64 +531,26 @@ def _normalized_axes_for_grid(
     An axis normally fills exactly one grid cell. ``row_span``/``col_span`` in
     its options let it fill a rectangle of cells instead, so the figure is no
     longer limited to a uniform grid - e.g. one axis spanning the whole top
-    row with two narrower axes below it. Positions and spans are validated
-    together: if any axis would fall outside the grid or overlap another
-    axis's footprint, every axis falls back to one cell each in a compact
-    grid, exactly as an out-of-range axis_index already did. The returned
+    row with two narrower axes below it. layout_edit.read_grid decides: if any
+    axis would fall outside the grid or overlap another's cells, every axis
+    falls back to one cell each in a compact grid. The returned
     ``spans_valid`` flag tells the caller whether that fallback happened -
     when it did, the stale row_span/col_span values in the (now repositioned)
     axes must be ignored rather than reapplied to their new, smaller cells.
     """
     axes = list(descriptor.axes or [])
-
-    base_rows = max(1, int(descriptor.nrows or 1))
-    base_cols = max(1, int(descriptor.ncols or 1))
-    base_total = base_rows * base_cols
-
-    if not axes:
-        return [], base_rows, base_cols, True
-
-    rows = base_rows
-    cols = base_cols
-    if base_total < len(axes):
-        rows, cols = _compact_grid_for_axis_count(len(axes))
-
-    used: set[tuple[int, int]] = set()
-    valid_layout = True
-
-    for axis_desc in axes:
-        axis_index = int(axis_desc.index)
-        if axis_index < 0 or axis_index >= rows * cols:
-            valid_layout = False
-            break
-        row_span, col_span = _axis_span(axis_desc)
-        footprint = _axis_footprint(
-            axis_index=axis_index, row_span=row_span, col_span=col_span, rows=rows, cols=cols
+    grid = layout_edit.read_grid(layout_edit.FigureLayout.of(descriptor))
+    by_id = {int(axis_desc.id): axis_desc for axis_desc in axes}
+    placed = [(by_id[block.axis_id], block.row * grid.ncols + block.col) for block in grid.blocks]
+    if not grid.valid:
+        applogger.warning(
+            "Normalized stale axis indexes/spans for figure id=%r: grid %sx%s, axes=%s",
+            descriptor.id,
+            grid.nrows,
+            grid.ncols,
+            [(int(axis.id), int(axis.index), index) for axis, index in placed],
         )
-        if footprint is None or footprint & used:
-            valid_layout = False
-            break
-        used |= footprint
-
-    if valid_layout:
-        return [(axis_desc, int(axis_desc.index)) for axis_desc in axes], rows, cols, True
-
-    ordered_axes = sorted(
-        axes,
-        key=lambda axis_desc: (int(axis_desc.index), int(axis_desc.id)),
-    )
-    rows, cols = _compact_grid_for_axis_count(len(ordered_axes))
-    normalized = [(axis_desc, index) for index, axis_desc in enumerate(ordered_axes)]
-
-    applogger.warning(
-        "Normalized stale axis indexes/spans for figure id=%r: grid %sx%s, axes=%s",
-        descriptor.id,
-        rows,
-        cols,
-        [(int(axis.id), int(axis.index), new_index) for axis, new_index in normalized],
-    )
-
-    return normalized, rows, cols, False
+    return placed, grid.nrows, grid.ncols, grid.valid
 
 
 def _subplot_kwargs_for_axis(
@@ -763,7 +650,8 @@ def _create_axes_grid(
         axis_id = int(axis_desc.id)
         row = axis_index // cols
         col = axis_index % cols
-        row_span, col_span = _axis_span(axis_desc) if respect_spans else (1, 1)
+        options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
+        row_span, col_span = layout_edit.span(options) if respect_spans else (1, 1)
         # Defensive clamp: normalization already validates footprints for the
         # common case, but a span edited directly in a project file should
         # degrade to a smaller subplot rather than raise.

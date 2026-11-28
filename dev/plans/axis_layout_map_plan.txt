@@ -129,6 +129,15 @@ B done (2026-11-28):
 - New strings, not translated: "Journal column", "Choose…", "Border color", "Border style" and the two tooltips
   of the new rows.
 
+C done (2026-11-28), dev/tests/test_layout_edit.py. What step D and E use:
+- layout_edit.FigureLayout.of(descriptor), read_grid(layout) -> Grid (blocks, twins, valid): the renderer
+  places the axes with the same read_grid, so the map cannot show another layout than the one drawn.
+- move, resize, add_row, add_column, remove_row, remove_column, share -> LayoutPlan; layout.after(plan) is the
+  figure once written, for the preview while dragging. A refusal is a ValueError.
+- A removed row or column cuts the spans that reached it; axes left outside take free cells, and a span gives up
+  its cells when none is free. Rows and columns remove the last one.
+- Share options are rewritten only when the grid order of the axes changes.
+
 To decide before step F
 -----------------------
 1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?
