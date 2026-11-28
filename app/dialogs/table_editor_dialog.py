@@ -61,7 +61,7 @@ from app.styles.style import (
     stdSizeAndlayout,
 )
 from app.utils.i18n import _
-from app.widgets.table_preview import LazyTableModel, style_data_table
+from app.widgets.table_preview import LazyTableModel, add_copy, style_data_table
 
 #: What a new column can be declared as. SQLite's own storage classes, in
 #: the order they are actually wanted: a measured quantity first.
@@ -225,6 +225,7 @@ class TableEditorDialog(SettingsTableDialog):
         self.view.horizontalHeader().setStretchLastSection(True)
         # Rename a column where it is named: double-click its header.
         self.view.horizontalHeader().sectionDoubleClicked.connect(self._rename_from_header)
+        add_copy(self.view)  # Cmd+C and a right-click Copy, as the Data table
 
         #: One undo entry for everything done while this dialog is open.
         #: See the repository's hand-editing section: a snapshot copies the

@@ -17,13 +17,11 @@ from app.styles.style import field_label
 from typing import Any
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QInputDialog,
     QLabel,
-    QMenu,
     QPlainTextEdit,
     QSizePolicy,
     QStackedWidget,
@@ -36,10 +34,7 @@ from app.dialogs.query_operations import FORMS, OperationForm
 from app.dialogs.two_panels_dialog_base import SettingsTableDialog
 from app.utils.logger import applogger
 from app.styles.style import (
-    CONTEXT_MENU_ICONS,
-    MenuItem,
     create_action_button,
-    create_menu,
     load_icon,
     mark_editor_panel,
     stdSizeAndlayout,
@@ -53,7 +48,7 @@ from app.utils.dialog_state import (
 )
 from app.utils.i18n import _
 from app.utils.messages import ask, show_message
-from app.widgets.table_preview import DataFrameTableModel, copy_selected_cells, style_data_table
+from app.widgets.table_preview import DataFrameTableModel, add_copy, style_data_table
 
 # Rows fetched by Run.  Enough to see whether the query is right, few enough
 # that pressing Run on a full-table select is not a mistake.
@@ -267,26 +262,8 @@ class QueryBuilderDialog(SettingsTableDialog):
         card = self.add_content_card(_("Result preview"), stretch=3)
         self._result_view = QTableView(card)
         style_data_table(self._result_view)  # the look of the Data page's table
-        copy = QShortcut(QKeySequence(QKeySequence.StandardKey.Copy), self._result_view)
-        copy.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        copy.activated.connect(lambda: copy_selected_cells(self._result_view))
-        self._result_view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._result_view.customContextMenuRequested.connect(self._show_result_menu)
+        add_copy(self._result_view)  # Cmd+C and a right-click Copy
         card.layout().addWidget(self._result_view, 1)
-
-    def _result_menu(self) -> QMenu | None:
-        """The result's right-click menu: Copy; None with no result."""
-        if self._result_view.model() is None:
-            return None
-        return create_menu(self, [MenuItem(
-            _("Copy"), callback=lambda _=False: copy_selected_cells(self._result_view), icon="copy",
-            shortcut=QKeySequence.StandardKey.Copy, tooltip=_("Copy the selected cells"),
-        )], icons=CONTEXT_MENU_ICONS)
-
-    def _show_result_menu(self, pos) -> None:
-        menu = self._result_menu()
-        if menu is not None:
-            menu.exec(self._result_view.viewport().mapToGlobal(pos))
 
     # ------------------------------------------------------------------
     # State

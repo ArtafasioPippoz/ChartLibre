@@ -74,13 +74,14 @@ def test_ok_saves_and_closes_and_stays_open_on_a_bad_query(qapp, repo: SqliteRep
 
 def test_the_result_preview_copies_from_its_menu(qapp, repo: SqliteRepo) -> None:
     import app.dialogs.query_builder_dialog as builder_module
+    from app.widgets.table_preview import copy_menu
 
     repo.import_dataframe(pd.DataFrame({"a": [1, 2, 3]}), table_name="t", normalize_columns=False)
     dialog = builder_module.QueryBuilderDialog(repo)
     dialog._editor.setPlainText('SELECT a FROM "t"')
     assert dialog.run()
     dialog._result_view.selectColumn(0)
-    menu = dialog._result_menu()
+    menu = copy_menu(dialog._result_view)
     assert menu is not None
     copy = next(action for action in menu.actions() if action.text() == "Copy")
     copy.trigger()

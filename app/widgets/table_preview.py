@@ -143,6 +143,34 @@ def copy_selected_cells(view: QTableView) -> None:
     applogger.info(message)
 
 
+def copy_menu(view: QTableView) -> QMenu | None:
+    """A right-click menu with Copy for *view*; None with nothing shown."""
+    if view.model() is None:
+        return None
+    return create_menu(view, [MenuItem(
+        _("Copy"), callback=lambda _=False: copy_selected_cells(view), icon="copy",
+        shortcut=QKeySequence.StandardKey.Copy, tooltip=_("Copy the selected cells"),
+    )], icons=CONTEXT_MENU_ICONS)
+
+
+def add_copy(view: QTableView) -> None:
+    """Cmd+C and a right-click Copy on *view*, as the Data table has: for a table with no menu of its own.
+
+    The shortcut is the view's alone: while a cell is being edited, Cmd+C copies the editor's text.
+    """
+    copy = QShortcut(QKeySequence(QKeySequence.StandardKey.Copy), view)
+    copy.setContext(Qt.ShortcutContext.WidgetShortcut)
+    copy.activated.connect(lambda: copy_selected_cells(view))
+
+    def show(pos) -> None:
+        menu = copy_menu(view)
+        if menu is not None:
+            menu.exec(view.viewport().mapToGlobal(pos))
+
+    view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+    view.customContextMenuRequested.connect(show)
+
+
 def style_data_table(view: QTableView) -> None:
     """Draw *view* as the application draws a table of data.
 

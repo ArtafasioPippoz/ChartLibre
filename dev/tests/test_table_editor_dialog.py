@@ -349,3 +349,15 @@ def test_stored_dates_are_iso_whatever_the_computers_language(repo: SqliteRepo, 
     import_cleaning._local_names_cache.clear()
     assert len({tuple(values) for values in stored.values()}) == 1
     assert stored["it_IT"] == ["2024-01-12 00:00:00", "2024-03-05 14:30:00", "2024-03-12 00:00:00"]
+
+
+def test_the_table_copies_from_its_menu(qapp, dialog: TableEditorDialog) -> None:
+    from app.widgets.table_preview import copy_menu
+
+    dialog.view.selectColumn(0)
+    menu = copy_menu(dialog.view)
+    assert menu is not None
+    next(action for action in menu.actions() if action.text() == "Copy").trigger()
+    lines = qapp.clipboard().text().splitlines()
+    assert lines[0] == dialog._model.column_name(0)  # a whole column brings its header
+    assert len(lines) == dialog._model.rowCount() + 1
