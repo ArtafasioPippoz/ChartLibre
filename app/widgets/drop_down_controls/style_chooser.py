@@ -1,5 +1,5 @@
 """One option box for a marker or a line style: Standard (the list), Custom (typed), Symbol (a ready-made one),
-Shape (a polygon, star or asterisk, by its sides) and Picture.
+Shape (a polygon, star or asterisk, by its sides), Path (drawn by points, or SVG path data) and Picture.
 
 It wraps the combo that the series panel already reads and writes: whatever is chosen here ends up selected in
 the combo (a custom value gets an entry of its own there), so loading, saving and Undo stay the combo's.
@@ -24,10 +24,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.plugin_api.charts import svg_path
 from app.plugin_api.charts.markers import STAR_INNER, shape_of, shape_text
 from app.utils.i18n import _
+from app.widgets.drop_down_controls.path_editor import PathEditor
 
-STANDARD, CUSTOM, SYMBOL, SHAPE, PICTURE = "standard", "custom", "symbol", "shape", "picture"
+STANDARD, CUSTOM, SYMBOL, SHAPE = "standard", "custom", "symbol", "shape"
+PATH, PICTURE = "path", "picture"
 PREFIX = "image:"
 
 #: Symbols kept in memory: characters of DejaVu Sans, the font inside matplotlib, so they are drawn the same on
@@ -98,16 +101,16 @@ class ShapeFields(QWidget):
 
 
 class StyleChooser(QWidget):
-    """Standard / Custom / Symbol / Shape / Picture around *combo*.
+    """Standard / Custom / Symbol / Shape / Path / Picture around *combo*.
 
     *is_custom* says whether a value is one of its own; *select* puts a value in the combo (adding its entry);
-    *hint* is the Custom box's help; *symbols* None leaves the Symbol choice out and *shapes* False the Shape one
-    (line styles).
+    *hint* is the Custom box's help; *symbols* None leaves the Symbol choice out, *shapes* False the Shape one and
+    *paths* False the Path one (line styles).
     """
 
     def __init__(self, combo: QComboBox, *, is_custom: Callable[[str], bool], select: Callable[[str], bool],
                  hint: str, symbols: tuple[str, ...] | None = None, pictures: Any = None, shapes: bool = False,
-                 parent: QWidget | None = None) -> None:
+                 paths: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._combo, self._is_custom, self._select = combo, is_custom, select
         self._pictures = pictures  # () -> the project's repository (or None): its pictures (markers only)
@@ -135,7 +138,8 @@ class StyleChooser(QWidget):
         self._group = QButtonGroup(self)
         self._buttons: dict[str, QRadioButton] = {}
         choices = [(STANDARD, _("Standard")), (CUSTOM, _("Custom"))] + ([(SYMBOL, _("Symbol"))] if symbols else []) \
-            + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PICTURE, _("Picture"))] if pictures is not None else [])
+            + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PATH, _("Path"))] if paths else []) \
+            + ([(PICTURE, _("Picture"))] if pictures is not None else [])
         radios = QGridLayout()
         radios.setHorizontalSpacing(20)
         radios.setVerticalSpacing(8)
@@ -192,8 +196,10 @@ class StyleChooser(QWidget):
         picture_row.addWidget(add)
         self.shape_fields = ShapeFields(self)
         self.shape_fields.changed.connect(self._select_value)
+        self.path_editor = PathEditor(self)
+        self.path_editor.changed.connect(self._select_value)
         self._editors = {STANDARD: self._shown, CUSTOM: self._text, SYMBOL: self._symbols, SHAPE: self.shape_fields,
-                         PICTURE: self._picture_row}
+                         PATH: self.path_editor, PICTURE: self._picture_row}
         for key, _label in choices:
             column.addWidget(self._editors[key])
         for key, editor in self._editors.items():
@@ -222,6 +228,12 @@ class StyleChooser(QWidget):
                     self._select_value(self.shape_fields.text())
             else:
                 self.shape_fields.set_text(self._value())
+        if key == PATH:
+            if svg_path.parse(self._value()) is None:
+                if not self._syncing:
+                    self._select_value(self.path_editor.text())
+            else:
+                self.path_editor.set_text(self._value())
         if key == PICTURE:
             self._fill_pictures()
             name = self._picture_list.currentData()
@@ -299,11 +311,14 @@ class StyleChooser(QWidget):
         value = self._value()
         key = STANDARD
         typed = self._buttons.get(CUSTOM)
+        # Typed in the Custom box, a shape or a path stays there while it is being typed.
+        typing = typed is not None and typed.isChecked() and self._text.text().strip() == value
         if value.startswith(PREFIX) and PICTURE in self._buttons:
             key = PICTURE
-        elif (SHAPE in self._buttons and shape_of(value) is not None
-                and not (typed is not None and typed.isChecked() and self._text.text().strip() == value)):
-            key = SHAPE  # typed in the Custom box, a shape stays there while it is being typed
+        elif SHAPE in self._buttons and shape_of(value) is not None and not typing:
+            key = SHAPE
+        elif PATH in self._buttons and svg_path.parse(value) is not None and not typing:
+            key = PATH
         elif self._is_custom(value):
             key = SYMBOL if SYMBOL in self._buttons and self._symbols.findData(value) >= 0 else CUSTOM
         if key == STANDARD:

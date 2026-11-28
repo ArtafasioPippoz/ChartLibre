@@ -67,10 +67,18 @@ Status 2026-11-28
   Edge colour and width: "Edge" and "Width" in Series properties ("markeredgecolor", "markeredgewidth", 0 for no
   edge: markers.edge_of), drawn by Time Series, Scatter, Interaction, the Box plot's outliers and the charts built
   on them. A time series coloured by a column no longer loses its markers when the series sets their size.
-  Open in B: the path editor and SVG path, markers kept by name (__markers__).
+  Path: a "Path" choice (path_editor.PathEditor): a pad where corners are clicked, dragged and removed, and SVG
+  path data typed or pasted (all its commands; curves are edited as text). Stored as that text in the series'
+  "marker" and drawn centred, upright and at the marker's size (charts.svg_path).
+  Open in B: markers kept by name (__markers__). An axis' own "marker" option still takes only matplotlib's codes:
+  a character, a shape or a path set there (not on the series) is not drawn.
 - C open: marker rotation by a column.
 - New strings, not translated: "Ends", "Corners", "Flat", "Projecting", "Sharp", "Bevelled", "Preview of the line".
 - New strings, not translated: "Shape", "Polygon", "Star", "Asterisk", "Type", "Sides", "Rotation",
   "Inner radius", "Degrees, counterclockwise", "A star's inner radius, as a fraction of the outer one".
 - New strings, not translated: "Edge", "Width of the markers' edge in points: 0 draws none. Default leaves it to the
   style."
+- New strings, not translated: "Path", "Closed", "Clear", "Click to add points",
+  "SVG path, e.g. M0,0 L10,0 L5,8 Z", "SVG path data, as in the \"d\" of an SVG file",
+  "Click to add a point, drag one to move it, right-click it to remove it. The cross is where the data point will be.",
+  "A path with curves or several outlines is edited as text. Clear draws a new one by points."

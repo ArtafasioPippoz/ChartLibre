@@ -5,6 +5,7 @@
     "$\\clubsuit$"             matplotlib's mathtext, as it is
     "(5, 1, 0)"                matplotlib's (sides, style, angle): 0 polygon, 1 star, 2 asterisk
     "(5, 1, 0, 0.38)"          a star with an inner radius of its own (matplotlib's is 0.5), drawn as a path
+    "M50,10 L90,90 L10,90 Z"   SVG path data, drawn as a path (charts.svg_path)
 
 A character is accepted only when DejaVu Sans - the font shipped inside matplotlib, the same on macOS, Windows
 and Linux - has it: a system font would draw it differently on each, or not at all (emoji), and the chart would
@@ -21,6 +22,8 @@ from matplotlib.colors import is_color_like
 from matplotlib.markers import MarkerStyle
 from matplotlib.path import Path
 from matplotlib.transforms import Affine2D
+
+from app.plugin_api.charts import svg_path
 
 _SPECIAL = {"$": r"\$", "\\": r"\backslash", "_": r"\_", "^": r"\^{}", "{": r"\{", "}": r"\}",
             "#": r"\#", "%": r"\%", "&": r"\&", "~": r"\sim", " ": r"\ "}
@@ -116,6 +119,8 @@ def to_matplotlib(text: Any) -> Any:
         return stripped
     if len(stripped) == 1:
         return None
+    if svg_path.looks_like_path(stripped):
+        return svg_path.marker_path(stripped)
     if stripped.startswith("$") and stripped.endswith("$") and len(stripped) > 2:
         return stripped if _valid(stripped) else None
     return stripped if stripped in MarkerStyle.markers else None

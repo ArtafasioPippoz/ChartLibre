@@ -24,12 +24,16 @@ from PySide6.QtGui import (
     QIcon,
     QKeyEvent,
     QPainter,
+    QPainterPath,
     QPalette,
     QPen,
     QPolygonF,
 )
 from PySide6.QtWidgets import QFrame, QGridLayout, QSizePolicy, QToolButton, QWidget
 
+from matplotlib.path import Path
+
+from app.plugin_api.charts import svg_path
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.styles.style import create_hidpi_pixmap
 from app.widgets.drop_down_controls.icon_combo import ComboEntry, IconComboBox
@@ -399,6 +403,25 @@ def _draw_text_marker(p: QPainter, cx: float, cy: float, _r: float, text: str) -
     p.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
 
+def qt_path(path: Path) -> QPainterPath:
+    """A matplotlib path as Qt draws it, filled by the same rule (non-zero)."""
+    drawn = QPainterPath()
+    drawn.setFillRule(Qt.FillRule.WindingFill)
+    for vertices, code in path.iter_segments(simplify=False, curves=True):
+        points = [QPointF(float(x), float(y)) for x, y in zip(vertices[::2], vertices[1::2], strict=True)]
+        if code == Path.MOVETO:
+            drawn.moveTo(points[0])
+        elif code == Path.LINETO:
+            drawn.lineTo(points[0])
+        elif code == Path.CURVE3:
+            drawn.quadTo(*points)
+        elif code == Path.CURVE4:
+            drawn.cubicTo(*points)
+        elif code == Path.CLOSEPOLY:
+            drawn.closeSubpath()
+    return drawn
+
+
 # The "_base" carets are Matplotlib's CARET*BASE markers: the same caret plus
 # the baseline it sits against, drawn on the side the caret points away from.
 # Only 9, 10 and 11 exist here.  CARETLEFTBASE is marker 8, and these keys are
@@ -551,8 +574,15 @@ def _resolved_marker_icon(marker: str, *, faint: bool) -> QIcon:
         radius = _ICON_SIZE * 0.32
 
         draw = _DRAW_FUNCS.get(marker)
+        shape = svg_path.marker_path(marker)
         if draw is not None:
             draw(painter, center, center, radius)
+        elif shape is not None:
+            painter.translate(center, center)
+            painter.scale(radius, -radius)  # the marker's path runs from -1 to 1, y upwards
+            pen.setWidthF(_PEN_WIDTH / radius)
+            painter.setPen(pen)
+            painter.drawPath(qt_path(shape))
         else:
             _draw_text_marker(painter, center, center, radius, marker)
 
@@ -728,12 +758,14 @@ class MarkerStyleCombo(IconComboBox):
     def set_current_marker(self, marker: str) -> bool:
         """Select the entry matching *marker*; a marker of its own gets an entry of its own."""
         from app.plugin_api.charts.markers import is_custom
+        from app.utils.i18n import _
 
         text = (marker or "").strip()
         if self.findData(text, self.ROLE_VALUE) < 0 and is_custom(text):
             self.blockSignals(True)
             at = self.findData(CUSTOM, self.ROLE_VALUE)
-            self.insertItem(at if at >= 0 else self.count(), _marker_icon(text), text, text)
+            label = _("Path") if svg_path.looks_like_path(text) else text  # path data is too long to read
+            self.insertItem(at if at >= 0 else self.count(), _marker_icon(text), label, text)
             self.blockSignals(False)
         found = self.set_current_value(text)
         if found:
