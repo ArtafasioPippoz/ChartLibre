@@ -392,8 +392,18 @@ class TablePreviewPanel(QWidget):
             self.view.setCurrentIndex(clicked)
 
         column = self._current_column_name() if lazy_model is not None else self._query_column_name()
-        # Copy, Column Info and the chart are the buttons beside the Data title: not repeated here.
-        items: list[MenuItem | None] = []
+        # Column Info and the chart are the buttons beside the Data title: not repeated here. Copy is
+        # there too, but a right-click is where one looks for it.
+        items: list[MenuItem | None] = [
+            MenuItem(
+                _("Copy"),
+                callback=lambda _=False: self._copy_selection(),
+                icon="copy",
+                shortcut=QKeySequence.StandardKey.Copy,
+                tooltip=_("Copy the selected cells"),
+            ),
+            None,
+        ]
         if column and lazy_model is not None:
             items.append(
                 MenuItem(
