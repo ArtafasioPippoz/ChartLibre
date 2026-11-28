@@ -70,3 +70,19 @@ def test_ok_saves_and_closes_and_stays_open_on_a_bad_query(qapp, repo: SqliteRep
     dialog.accept()
     assert dialog.result() == QDialog.DialogCode.Accepted
     assert repo.get_query("big_ones") is not None
+
+
+def test_the_result_preview_copies_from_its_menu(qapp, repo: SqliteRepo) -> None:
+    import app.dialogs.query_builder_dialog as builder_module
+
+    repo.import_dataframe(pd.DataFrame({"a": [1, 2, 3]}), table_name="t", normalize_columns=False)
+    dialog = builder_module.QueryBuilderDialog(repo)
+    dialog._editor.setPlainText('SELECT a FROM "t"')
+    assert dialog.run()
+    dialog._result_view.selectColumn(0)
+    menu = dialog._result_menu()
+    assert menu is not None
+    copy = next(action for action in menu.actions() if action.text() == "Copy")
+    copy.trigger()
+    assert qapp.clipboard().text() == "a\n1\n2\n3"  # a whole column brings its header
+    dialog.close()

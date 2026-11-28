@@ -99,6 +99,50 @@ def _type_code(decl_type: str | None) -> str:
 DATA_TABLE_ROW_HEIGHT = 32
 
 
+def copy_selected_cells(view: QTableView) -> None:
+    """Copy *view*'s selected cells as tab-separated text, rows on lines, and say how much in the status bar.
+
+    Whole columns bring their header. The Data page's table and the Query Builder's result share it.
+    """
+    model = view.model()
+    if model is None:
+        return
+    selected = {(i.row(), i.column()) for i in view.selectedIndexes()}
+    if not selected and view.currentIndex().isValid():
+        current = view.currentIndex()
+        selected = {(current.row(), current.column())}
+    if not selected:
+        return
+    rows = sorted({row for row, _col in selected})
+    columns = sorted({col for _row, col in selected})
+    selection = view.selectionModel()
+    whole_columns = selection is not None and bool(columns) and \
+        {index.column() for index in selection.selectedColumns()} >= set(columns)
+    whole_rows = selection is not None and not whole_columns and \
+        {index.row() for index in selection.selectedRows()} >= set(rows)
+    lines = []
+    if whole_columns:  # every row: the header goes too, so the pasted columns keep their names
+        lines.append("\t".join(str(model.column_name(col) or "") for col in columns))  # type: ignore[attr-defined]
+    for row in rows:
+        cells = []
+        for col in columns:
+            # The values as stored, not as formatted: pasted, they are numbers again.
+            value = model.data(model.index(row, col), Qt.ItemDataRole.EditRole) if (row, col) in selected else ""
+            cells.append("" if value is None else str(value))
+        lines.append("\t".join(cells))
+    QApplication.clipboard().setText("\n".join(lines))
+    if whole_columns:
+        count = len(columns)
+        message = _("Copied 1 column") if count == 1 else _("Copied {count} columns").format(count=count)
+    elif whole_rows:
+        count = len(rows)
+        message = _("Copied 1 row") if count == 1 else _("Copied {count} rows").format(count=count)
+    else:
+        count = len(selected)
+        message = _("Copied 1 cell") if count == 1 else _("Copied {count} cells").format(count=count)
+    applogger.info(message)
+
+
 def style_data_table(view: QTableView) -> None:
     """Draw *view* as the application draws a table of data.
 
@@ -534,44 +578,7 @@ class TablePreviewPanel(QWidget):
         return names
 
     def _copy_selection(self) -> None:
-        """Copy the selected cells as tab-separated text, rows on lines."""
-        model = self.view.model()
-        if model is None:
-            return
-        selected = {(i.row(), i.column()) for i in self.view.selectedIndexes()}
-        if not selected and self.view.currentIndex().isValid():
-            current = self.view.currentIndex()
-            selected = {(current.row(), current.column())}
-        if not selected:
-            return
-        rows = sorted({row for row, _col in selected})
-        columns = sorted({col for _row, col in selected})
-        selection = self.view.selectionModel()
-        whole_columns = selection is not None and bool(columns) and \
-            {index.column() for index in selection.selectedColumns()} >= set(columns)
-        whole_rows = selection is not None and not whole_columns and \
-            {index.row() for index in selection.selectedRows()} >= set(rows)
-        lines = []
-        if whole_columns:  # every row: the header goes too, so the pasted columns keep their names
-            lines.append("\t".join(str(model.column_name(col) or "") for col in columns))  # type: ignore[attr-defined]
-        for row in rows:
-            cells = []
-            for col in columns:
-                # The values as stored, not as formatted: pasted, they are numbers again.
-                value = model.data(model.index(row, col), Qt.ItemDataRole.EditRole) if (row, col) in selected else ""
-                cells.append("" if value is None else str(value))
-            lines.append("\t".join(cells))
-        QApplication.clipboard().setText("\n".join(lines))
-        if whole_columns:
-            count = len(columns)
-            message = _("Copied 1 column") if count == 1 else _("Copied {count} columns").format(count=count)
-        elif whole_rows:
-            count = len(rows)
-            message = _("Copied 1 row") if count == 1 else _("Copied {count} rows").format(count=count)
-        else:
-            count = len(selected)
-            message = _("Copied 1 cell") if count == 1 else _("Copied {count} cells").format(count=count)
-        applogger.info(message)
+        copy_selected_cells(self.view)
 
     # ------------------------------------------------------------------
     # Table tools
