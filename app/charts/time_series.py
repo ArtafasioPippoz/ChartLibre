@@ -183,6 +183,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         "rolling_linestyle": {
             "default": "--",
             "type": str,
+            "kind": "linestyle",
             "description": 'Line style for the rolling average line, e.g. "--".',
         },
         **ERROR_BAR_KWARGS,
@@ -218,9 +219,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         show_rolling = bool(base_kwargs.get("show_rolling", True))
         rolling_window = int(base_kwargs.get("rolling_window", 15))
         gap_threshold = str(base_kwargs.get("gap_threshold", "2h"))
-        default_rolling_linestyle = str(
-            base_kwargs.get("rolling_linestyle", "--")
-        )
+        # A name, or the tuple of a pattern of its own (kwarg_spec.resolve).
+        default_rolling_linestyle = base_kwargs.get("rolling_linestyle", "--")
 
         legend_handles_found = False
         any_temporal_axis = False
@@ -499,17 +499,14 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         )
 
     def _draw_rolling(self, ax, frame: pd.DataFrame, common_line_kwargs: dict, style: dict,
-                      default_rolling_linestyle: str, rolling_window: int, has_marker: bool, label: str,
+                      default_rolling_linestyle: Any, rolling_window: int, has_marker: bool, label: str,
                       *, raw_drawn: bool) -> bool:
         """The rolling mean of the series; True when it is in the legend."""
         rolling_kwargs = dict(common_line_kwargs)
-        rolling_linestyle = str(
-            style.get(
-                "rolling_linestyle",
-                default_rolling_linestyle,
-            )
-            or default_rolling_linestyle
-        )
+        chosen = str(style.get("rolling_linestyle") or "")
+        rolling_linestyle = self._linestyle_value(chosen) if chosen.strip().lower() not in ("", "default") else None
+        if rolling_linestyle is None:
+            rolling_linestyle = default_rolling_linestyle
         own = str(style.get("linestyle") or "").strip().lower()
         if (own not in ("", "default", "none") and "linestyle" in common_line_kwargs
                 and not style.get("rolling_linestyle")):

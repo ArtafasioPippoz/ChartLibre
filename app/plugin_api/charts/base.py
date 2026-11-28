@@ -385,8 +385,8 @@ class BaseAxisRenderer:
             if nested:
                 merged[name] = nested
         for key, value in (style or {}).items():
-            if key == "marker" and str(value).strip().lower() == DEFAULT and merged.get(key):
-                continue  # the series' "Default" marker is the axis' own
+            if key in ("marker", "linestyle") and str(value).strip().lower() == DEFAULT and merged.get(key):
+                continue  # the series' "Default" marker or line style is the axis' own
             if key not in self.VALUE_SOURCES:
                 merged[key] = value
         return merged
@@ -933,17 +933,24 @@ class BaseAxisRenderer:
             axis_value = options.get("linestyle")
             if isinstance(axis_value, str) and axis_value.strip():
                 value = axis_value.strip()
-                return value, value.lower() not in ("", "none")
+                if value.lower() == "none":
+                    return value, False
+                return BaseAxisRenderer._linestyle_value(axis_value), True
             rc_value = str(rcParams.get("lines.linestyle", "-") or "").strip().lower()
             return None, rc_value not in ("", "none")
 
         value = str(raw or "").strip()
         if value.lower() not in ("", "none"):
-            from app.plugin_api.charts.dashes import to_matplotlib  # "..--", "(0, (5, 2))" -> the tuple drawn
-
-            converted = to_matplotlib(str(raw).rstrip())
-            return (converted if converted is not None else None), True
+            return BaseAxisRenderer._linestyle_value(str(raw)), True
         return value, value.lower() not in ("", "none")
+
+    @staticmethod
+    def _linestyle_value(text: str) -> Any:
+        """A chosen line style as matplotlib takes it: a name as it is, a pattern ("..--", "(0, (5, 2))") as the
+        tuple drawn, and None - the style's own line, not an error - for what cannot be drawn."""
+        from app.plugin_api.charts.dashes import to_matplotlib
+
+        return to_matplotlib(text.rstrip())  # a space at the end is not part of a pattern
 
     def series_marker(
         self,
