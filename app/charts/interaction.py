@@ -31,7 +31,7 @@ from app.plugin_api.charts.base import (
     merge,
 )
 from app.plugin_api.charts.dashes import line_ends, solid_unless_set
-from app.plugin_api.charts.markers import drawn_or
+from app.plugin_api.charts.markers import drawn_or, edge_of
 from app.utils.coercion import column_of, to_numbers
 
 
@@ -161,6 +161,7 @@ class InteractionAxisRenderer(BaseAxisRenderer):
                 label=label if bool(style.get("show_in_legend", True)) else "_nolegend_",
                 zorder=3,
                 **line_ends(style),
+                **edge_of(style),
             )
         tags.done()
 

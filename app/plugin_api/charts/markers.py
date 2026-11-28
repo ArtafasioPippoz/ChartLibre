@@ -13,9 +13,11 @@ not look the same where the project is opened.
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from functools import cache
 from typing import Any
 
+from matplotlib.colors import is_color_like
 from matplotlib.markers import MarkerStyle
 from matplotlib.path import Path
 from matplotlib.transforms import Affine2D
@@ -128,6 +130,22 @@ def drawn_or(text: Any, fallback: Any) -> Any:
         return ""
     drawn = to_matplotlib(text)
     return fallback if drawn is None else drawn
+
+
+def edge_of(style: Mapping[str, Any]) -> dict[str, Any]:
+    """The keywords a drawn marker takes from a series' "markeredgecolor" and "markeredgewidth" (points, 0 no edge);
+    nothing for what is absent or cannot be drawn, which the chart then decides."""
+    found: dict[str, Any] = {}
+    colour = str(style.get("markeredgecolor") or "").strip()
+    if colour and is_color_like(colour):
+        found["markeredgecolor"] = colour
+    try:
+        width = float(style["markeredgewidth"])
+    except (KeyError, TypeError, ValueError):
+        return found
+    if 0 <= width < float("inf"):
+        found["markeredgewidth"] = width
+    return found
 
 
 def is_custom(text: Any) -> bool:

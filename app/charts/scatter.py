@@ -12,11 +12,13 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 from matplotlib import rcParams
+from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Ellipse
 from matplotlib.transforms import Affine2D
 
 from app.utils.logger import applogger
 from app.plugin_api.charts.dashes import line_ends
+from app.plugin_api.charts.markers import edge_of
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
     BaseAxisRenderer,
@@ -588,6 +590,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         if size_values is not None:
             scatter_kwargs["s"] = size_values
 
+        self._marker_edge(scatter_kwargs, style)
+
         # pop() must tolerate a missing key: get_kwargs only emits keys
         # whose value is not None, so "label" is absent whenever no
         # label was configured.
@@ -612,6 +616,26 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             **scatter_kwargs,
         )
         return in_legend(scatter_collection)
+
+    @staticmethod
+    def _marker_edge(scatter_kwargs: dict[str, Any], style: dict) -> None:
+        """The series' own edge on its points, in scatter's words; an unfilled marker (+, x) is all edge, so the
+        edge colour is the marker's."""
+        edge = edge_of(style)
+        if "markeredgewidth" in edge:
+            for key in ("linewidth", "lw"):
+                scatter_kwargs.pop(key, None)
+            scatter_kwargs["linewidths"] = edge["markeredgewidth"]
+        if "markeredgecolor" not in edge:
+            return
+        scatter_kwargs.pop("edgecolor", None)
+        marker = scatter_kwargs.get("marker")
+        if MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
+            scatter_kwargs["edgecolors"] = edge["markeredgecolor"]
+        else:
+            for key in ("edgecolors", "facecolors", "color", "cmap", "norm", "vmin", "vmax"):
+                scatter_kwargs.pop(key, None)
+            scatter_kwargs["c"] = edge["markeredgecolor"]
 
     def _draw_line(self, ax, style: dict, x_values: np.ndarray, y_values: np.ndarray, line_style: Any,
                    flat_color: str, label: str | None) -> bool:

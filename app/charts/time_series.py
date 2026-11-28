@@ -15,10 +15,12 @@ import pandas as pd
 from matplotlib import rcParams
 from matplotlib.colors import to_rgba
 from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
+from matplotlib.markers import MarkerStyle
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
 from app.plugin_api.charts.dashes import line_ends
+from app.plugin_api.charts.markers import edge_of
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
     BaseAxisRenderer,
@@ -384,6 +386,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             every = _marker_every(style.get("markevery"))
             if every > 1:
                 common_line_kwargs["markevery"] = every  # a marker on every n-th point, the line on all of them
+            common_line_kwargs.update(edge_of(style))  # an edge of its own wins over the markers' colour
         else:
             common_line_kwargs["marker"] = "None"
 
@@ -420,6 +423,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             size = raw_kwargs.pop("markersize", None)
             picture_colour = raw_kwargs.pop("markerfacecolor", None) or flat_color
             raw_kwargs.pop("markeredgecolor", None)
+            raw_kwargs.pop("markeredgewidth", None)
             raw_kwargs["marker"] = "None"
             drawn = picture_markers.draw(ax, frame["x"].to_numpy()[::every], frame["y"].to_numpy(dtype=float)[::every],
                                          marker_style, size_points=size, colour=picture_colour,
@@ -517,7 +521,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         # Rolling line should not show markers unless explicitly desired - and never a picture (picture_markers).
         if not has_marker or str(rolling_kwargs.get("marker", "")).startswith("image:"):
             rolling_kwargs["marker"] = "None"
-            for key in ("markevery", "markerfacecolor", "markeredgecolor"):
+            for key in ("markevery", "markerfacecolor", "markeredgecolor", "markeredgewidth"):
                 rolling_kwargs.pop(key, None)
 
         if label:
@@ -558,6 +562,16 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             return
 
         kwargs = dict(marker_kwargs)
+        # The line's names for a marker, as scatter takes them: it fails on the line's own.
+        size = kwargs.pop("markersize", None)
+        if size is not None:
+            kwargs["s"] = float(size) ** 2
+        kwargs.pop("markerfacecolor", None)  # the column colours the points
+        edge_colour = kwargs.pop("markeredgecolor", None)
+        edge_width = kwargs.pop("markeredgewidth", None)
+        if edge_width is not None:
+            kwargs.pop("linewidth", None)
+            kwargs["linewidths"] = edge_width
         color_values = points["color"]
         if color_is_discrete:
             colors = self.map_integer_colors_to_palette(color_values, fallback_color)
@@ -575,6 +589,9 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             kwargs["edgecolors"] = colors
         else:
             kwargs["c"] = to_numbers(color_values).to_numpy(dtype=float)
+        marker = kwargs.get("marker")
+        if edge_colour is not None and MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
+            kwargs["edgecolors"] = edge_colour
 
         try:
             ax.scatter(

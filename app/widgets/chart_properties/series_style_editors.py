@@ -313,11 +313,25 @@ class MarkerStyleEditor(_StyleEditor):
         self.same_colour_check = QCheckBox(_("Same colour as the line"), self)
         self.same_colour_check.setChecked(True)
         self.colour_combo = _colour_combo(self)
+        # The markers' edge: its colour and width in points; Default leaves both to the chart and the style.
+        self.edge_combo = _colour_combo(self)
+        self.edge_spin = QDoubleSpinBox(self)
+        self.edge_spin.setRange(-0.25, 50.0)  # the minimum is "Default"; 0 draws no edge
+        self.edge_spin.setDecimals(2)
+        self.edge_spin.setSingleStep(0.25)
+        self.edge_spin.setSpecialValueText(_("Default"))
+        self.edge_spin.setValue(self.edge_spin.minimum())
+        self.edge_spin.setToolTip(_("Width of the markers' edge in points: 0 draws none. Default leaves it to "
+                                    "the style."))
         self._row(_("Marker"), self.chooser)
         self._row(_("Size"), self.size_spin)
         self._row(_("Every"), self.every_spin)
         self._row("", self.same_colour_check)
         self._row(_("Color"), self.colour_combo)
+        self._row(_("Edge"), self.edge_combo)
+        self._row(_("Width"), self.edge_spin)  # the edge's: a longer label cuts the marker's option buttons
+        self.edge_combo.currentIndexChanged.connect(self._emit)
+        self.edge_spin.valueChanged.connect(self._emit)
         self.combo.currentIndexChanged.connect(self._emit)
         self.size_spin.valueChanged.connect(self._emit)
         self.every_spin.valueChanged.connect(self._emit)
@@ -326,7 +340,8 @@ class MarkerStyleEditor(_StyleEditor):
 
     def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
         return (_is_default(style.get("marker")) and not style.get("markersize") and not style.get("markevery")
-                and not style.get("markercolor"))
+                and not style.get("markercolor") and not style.get("markeredgecolor")
+                and style.get("markeredgewidth") is None)
 
     def _start_from_drawn(self) -> None:
         if self.combo.current_value() == DEFAULT:
@@ -364,10 +379,16 @@ class MarkerStyleEditor(_StyleEditor):
         colour = str(style.get("markercolor") or "")
         self.same_colour_check.setChecked(not colour)
         _set_colour(self.colour_combo, colour)
+        edge = str(style.get("markeredgecolor") or "")
+        _set_colour(self.edge_combo, edge)
+        self._keep("markeredgecolor", edge or None, self.edge_combo.currentIndex())
+        width = style.get("markeredgewidth")
+        self.edge_spin.setValue(self.edge_spin.minimum() if width is None else max(0.0, _number(width)))
 
     def values(self) -> dict[str, Any]:
         if self.default_check.isChecked():
-            return {"marker": DEFAULT, "markersize": None, "markevery": None, "markercolor": None}
+            return {"marker": DEFAULT, "markersize": None, "markevery": None, "markercolor": None,
+                    "markeredgecolor": None, "markeredgewidth": None}
         marker = self._kept_or("marker", self.combo.currentIndex(), str(self.combo.current_marker() or ""))
         return {
             "marker": marker,
@@ -375,6 +396,9 @@ class MarkerStyleEditor(_StyleEditor):
             "markevery": self.every_spin.value() if self.every_spin.value() > 1 else None,
             "markercolor": None if self.same_colour_check.isChecked()
             else (self.colour_combo.current_hex().strip() or None),
+            "markeredgecolor": self._kept_or("markeredgecolor", self.edge_combo.currentIndex(),
+                                             self.edge_combo.current_hex().strip() or None),
+            "markeredgewidth": self.edge_spin.value() if self.edge_spin.value() >= 0 else None,
         }
 
 

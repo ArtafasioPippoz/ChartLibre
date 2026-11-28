@@ -10,6 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.collections import PathCollection
+from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
 from matplotlib.markers import MarkerStyle
 from matplotlib.path import Path
@@ -21,7 +23,7 @@ from app.charts.interaction import InteractionAxisRenderer
 from app.charts.scatter import ScatterAxisRenderer
 from app.charts.time_series import TimeSeriesAxisRenderer
 from app.plugin_api.charts.base import SeriesData
-from app.plugin_api.charts.markers import is_custom, shape_of, shape_text, to_matplotlib
+from app.plugin_api.charts.markers import edge_of, is_custom, shape_of, shape_text, to_matplotlib
 from app.widgets.chart_properties.series_style_editors import MarkerStyleEditor
 from app.widgets.drop_down_controls.marker_combo import CUSTOM, MarkerStyleCombo
 from app.widgets.drop_down_controls.style_chooser import PICTURE, SHAPE, STANDARD
@@ -78,6 +80,57 @@ def test_charts_that_draw_their_own_points_take_any_series_marker(renderer, colu
                            {"showfliers": True})
     figure.savefig(io.BytesIO(), format="png")
     assert axes.lines
+
+
+def test_edge_of_keeps_what_can_be_drawn() -> None:
+    assert edge_of({}) == {} and edge_of({"markeredgecolor": "no colour", "markeredgewidth": "x"}) == {}
+    assert edge_of({"markeredgecolor": "#ff0000", "markeredgewidth": 0}) == {
+        "markeredgecolor": "#ff0000", "markeredgewidth": 0.0}
+    assert edge_of({"markeredgewidth": -1}) == {}
+
+
+EDGE = {"markeredgecolor": "#ff0000", "markeredgewidth": 2.5, "markersize": 9}
+
+
+def _drawn_edges(axes) -> list[tuple[tuple[float, ...], float]]:
+    """(edge colour, width) of every marker drawn, lines and point collections alike."""
+    found = [(to_rgb(line.get_markeredgecolor()), float(line.get_markeredgewidth()))
+             for line in axes.lines if str(line.get_marker()) not in ("None", "", "_")]
+    for points in axes.collections:
+        if isinstance(points, PathCollection) and len(points.get_edgecolor()):
+            found.append((tuple(points.get_edgecolor()[0][:3]), float(points.get_linewidths()[0])))
+    return found
+
+
+@pytest.mark.parametrize("marker", ["o", "x"])
+@pytest.mark.parametrize(("renderer", "columns"), [
+    (TimeSeriesAxisRenderer, {"x": np.arange(6.0), "y": np.arange(6.0)}),
+    (TimeSeriesAxisRenderer, {"x": np.arange(6.0), "y": np.arange(6.0), "color": np.arange(6) % 2}),
+    (ScatterAxisRenderer, {"x": np.arange(6.0), "y": np.arange(6.0)}),
+    (ScatterAxisRenderer, {"x": np.arange(6.0), "y": np.arange(6.0), "color": np.arange(6) % 2}),
+    (InteractionAxisRenderer, {"x": np.array(["a", "b"] * 3), "y": np.arange(6.0)}),
+    (BoxAxisRenderer, {"group": np.array(["a"] * 8), "value": np.array([1.0, 2, 2, 3, 3, 4, 4, 40])}),
+])
+def test_the_series_edge_is_drawn(renderer, columns, marker) -> None:
+    figure = Figure()
+    axes = figure.add_subplot()
+    axes._chartlibre_axis_id = 1
+    style = {"marker": marker, **EDGE}
+    renderer().render_axis(axes, [SeriesData(name="s", df=pd.DataFrame(columns), style=style)], {"showfliers": True})
+    figure.savefig(io.BytesIO(), format="png")
+    assert ((1.0, 0.0, 0.0), 2.5) in _drawn_edges(axes)
+
+
+def test_the_editor_loads_and_stores_the_edge(qapp) -> None:
+    editor = MarkerStyleEditor()
+    editor.load({"marker": "o"})
+    assert editor.values()["markeredgecolor"] is None and editor.values()["markeredgewidth"] is None
+    editor.load({"marker": "o", "markeredgecolor": "#ff0000", "markeredgewidth": 0})
+    assert editor.values()["markeredgecolor"] == "#ff0000" and editor.values()["markeredgewidth"] == 0.0
+    editor.load({"markeredgewidth": 0})
+    assert not editor.default_check.isChecked()
+    editor.default_check.setChecked(True)
+    assert editor.values()["markeredgewidth"] is None
 
 
 def test_the_grid_offers_every_entry_and_chooses(qapp) -> None:

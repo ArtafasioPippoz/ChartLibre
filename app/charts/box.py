@@ -7,6 +7,7 @@ requires one ``bxp`` call per box.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, ClassVar
 
 import matplotlib as mpl
@@ -20,7 +21,7 @@ from app.utils.logger import applogger
 from app.plugin_api.charts import kwarg_spec
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesArtistTags, SeriesData
 from app.plugin_api.charts.kwarg_spec import DEFAULT
-from app.plugin_api.charts.markers import drawn_or
+from app.plugin_api.charts.markers import drawn_or, edge_of
 from app.utils.coercion import column_of, to_numbers
 
 
@@ -492,6 +493,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
                 linestyle=style.get("linestyle"),
                 marker=style.get("marker"),
                 markersize=style.get("markersize"),
+                marker_edge=edge_of(style),
             )
 
             if bool(base_kwargs.get("show_stats", False)):
@@ -576,6 +578,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
         linestyle: Any = None,
         marker: Any = None,
         markersize: Any = None,
+        marker_edge: Mapping[str, Any] | None = None,
     ) -> None:
         """Apply per-box style overrides to the artists returned by ax.bxp.
 
@@ -608,6 +611,9 @@ class BoxAxisRenderer(BaseAxisRenderer):
         if _chosen(marker) and str(marker).strip():
             for flier in box_result.get("fliers", []):
                 flier.set_marker(drawn_or(str(marker), flier.get_marker()))
+        if marker_edge:
+            for flier in box_result.get("fliers", []):
+                flier.set(**marker_edge)
         if markersize not in (None, "", DEFAULT):
             try:
                 size = float(markersize)
