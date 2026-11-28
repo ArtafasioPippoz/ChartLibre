@@ -18,8 +18,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from PySide6.QtCore import QItemSelectionModel, QPoint
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import QEvent, QItemSelectionModel, QPoint, Qt
+from PySide6.QtWidgets import QApplication, QWidget
 
 from app.data.sqlite_repo import SqliteRepo
 from app.widgets.table_preview import TablePreviewPanel
@@ -249,3 +249,21 @@ def test_statistics_of_a_column_opens_the_statistics_analysis(qapp, repo) -> Non
     entry.trigger()
     assert asked == [("t", "a")]
     assert not any("unused generated" in a.text() for a in menu.actions())  # the Tables list's
+
+
+def test_a_right_click_opens_the_menu_once(qapp, tmp_db_path: Path, monkeypatch) -> None:
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QContextMenuEvent, QMouseEvent
+
+    repo = _repo_with_table_and_query(tmp_db_path)
+    host = QWidget()
+    panel = TablePreviewPanel(parent=host, repo=repo)
+    panel.set_context(repo, "t1")
+    opened = []
+    monkeypatch.setattr(panel, "_show_context_menu", lambda pos: opened.append(pos))
+    viewport = panel.view.viewport()
+    press = QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5, 5), QPointF(5, 5), Qt.MouseButton.RightButton,
+                        Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier)
+    QApplication.sendEvent(viewport, press)
+    QApplication.sendEvent(viewport, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(5, 5)))
+    assert len(opened) == 1

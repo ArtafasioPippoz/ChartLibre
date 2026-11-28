@@ -234,10 +234,8 @@ class TablePreviewPanel(QWidget):
                 event.accept()
                 return True
             if event_type == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.RightButton:  # type: ignore[attr-defined]
-                pos = event.pos()  # type: ignore[attr-defined]
-                if watched is self.view:
-                    pos = self.view.viewport().mapFrom(self.view, pos)
-                self._show_context_menu(pos)
+                # Swallowed, so the selection stays; the menu is the ContextMenu event's. Opened here too,
+                # it came twice, and after Copy (no dialog to cover it) the second one stayed open.
                 event.accept()
                 return True
         return super().eventFilter(watched, event)
