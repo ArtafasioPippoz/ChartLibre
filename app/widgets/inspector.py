@@ -19,6 +19,7 @@ of tabs of framed cards:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import cast
 
 from app.styles.style import TidyMenu
@@ -397,6 +398,15 @@ class InspectorForm(QWidget):
         self.rows: list[tuple[QLabel | None, QWidget]] = []
         self._rules: list[QFrame | None] = []
         self._grid_rows: list[int] = []  # the grid row of each entry of rows
+
+    @staticmethod
+    def align_labels(forms: Iterable[InspectorForm]) -> None:
+        """One label column for several forms, so their controls start at the same place."""
+        forms = list(forms)
+        width = max((label.sizeHint().width() for form in forms for label, _control in form.rows
+                     if label is not None), default=0)
+        for form in forms:
+            form._grid.setColumnMinimumWidth(0, width)
 
     def _rule(self) -> None:
         """A hairline above every row but the first, as the grouped lists of System Settings."""

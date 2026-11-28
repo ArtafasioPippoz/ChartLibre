@@ -25,6 +25,7 @@ from typing import Any, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import is_color_like
 from matplotlib.figure import Figure
 from matplotlib.ticker import NullLocator
 
@@ -39,6 +40,7 @@ from app.plugin_api.charts import (
     secondary_axis,
 )
 from app.plugin_api.charts.base import SeriesData
+from app.plugin_api.charts.dashes import solid_unless_set
 from app.plugin_api.charts.grids import grid_thinning_mask
 from app.plugin_api.charts.text_lines import display_text, multialignment
 from app.scanners.axis_renderer_scanner import get_renderer, import_class_from_file
@@ -1203,16 +1205,29 @@ def _apply_figure_options(figure: Figure, fig_desc: FigureDescriptor) -> None:
     except Exception:
         applogger.exception("Failed to apply figure frameon")
 
-    # Border (Figure properties): a line round the whole figure, in the axes' edge colour.
-    # Twice the width wanted: half of a line on the figure's edge falls outside it.
-    if options.get("border"):
-        figure.patch.set_edgecolor(plt.rcParams["axes.edgecolor"])
-        figure.patch.set_linewidth(2.0 * float(plt.rcParams["axes.linewidth"]))
+    _apply_border(figure, options)
 
     suptitle = options.get("suptitle")
     if isinstance(suptitle, str) and suptitle.strip():
         align = multialignment(options, "suptitle_multialignment")
         figure.suptitle(display_text(suptitle.strip()), **({"multialignment": align} if align else {}))
+
+
+def _apply_border(figure: Figure, options: dict[str, Any]) -> None:
+    """Border (Figure properties): a line round the whole figure, or none.
+
+    "border_color" and "border_style" are the line's own; without them it is solid, in the axes' edge colour.
+    Set both ways: the chart keeps one Figure, which would otherwise keep the line of an earlier draw.
+    """
+    if not options.get("border"):
+        figure.patch.set_linewidth(0.0)
+        figure.patch.set_linestyle("solid")
+        return
+    colour = options.get("border_color")
+    figure.patch.set_edgecolor(colour if colour and is_color_like(colour) else plt.rcParams["axes.edgecolor"])
+    # Twice the width wanted: half of a line on the figure's edge falls outside it.
+    figure.patch.set_linewidth(2.0 * float(plt.rcParams["axes.linewidth"]))
+    figure.patch.set_linestyle(solid_unless_set(options.get("border_style")))
 
 
 #: Allowed range for the "font_scale" option of a figure and of an axis.

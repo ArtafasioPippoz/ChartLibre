@@ -64,7 +64,7 @@ Spacing
 
 What does not change
 --------------------
-- Nothing new is stored: axis_index, row_span, col_span, sharex, sharey, twin_of, nrows, ncols, layout_mode,
+- The layout stores nothing new: axis_index, row_span, col_span, sharex, sharey, twin_of, nrows, ncols, layout_mode,
   margins, shared_vertical_space, shared_horizontal_space. Old projects and the files in Templates/ read as
   they are.
 - The renderer, apart from what step A needs.
@@ -118,6 +118,16 @@ A done (2026-11-28). What it settled:
 - The renderer reads true as the first axis also when an axis has id 1 (Python counts True as 1).
 - Rows and Cols go to the options handler with the other figure settings: one Undo step, and none when nothing
   changed. Presets and mosaics are written by main_window._apply_layout_plan.
+
+B done (2026-11-28):
+- Size has View, Width, Height, DPI, Journal column; Style has the style sheet, Look, Font size, Text effect,
+  Hand-drawn and Border; Layout has Preset, Rows, Cols, Mosaic, the panel letters, then the spacing together
+  (Figure layout, Gap V, Gap H) and "Manual spacing" as a closed sub-section, in rows like the others.
+- One label column for the whole Figure page (InspectorForm.align_labels).
+- Asked while building it: the Border has its colour and line ("border_color", "border_style" figure options,
+  absent for Default: solid, the axes' edge colour). Templates carry them.
+- New strings, not translated: "Journal column", "Choose…", "Border color", "Border style" and the two tooltips
+  of the new rows.
 
 To decide before step F
 -----------------------

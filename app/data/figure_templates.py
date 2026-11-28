@@ -38,7 +38,7 @@ SUFFIX = ".json"
 
 #: The figure options a template carries: the layout and size, not the name, title or style.
 FIGURE_KEYS: tuple[str, ...] = (
-    "border", "font_scale", "layout_mode", "panel_labels", "panel_label_position", "margins",
+    "border", "border_color", "border_style", "font_scale", "layout_mode", "panel_labels", "panel_label_position", "margins",
     "downsample_threshold", "shared_vertical_space", "shared_horizontal_space",
     OPT_FIGURE_WIDTH_CM, OPT_FIGURE_HEIGHT_CM, OPT_FIGURE_DPI,
 )
