@@ -240,7 +240,7 @@ class StyleChooser(QWidget):
         for other, editor in self._editors.items():  # all shown, beside their choice; only the chosen one on
             editor.setEnabled(other == key)
             editor.setVisible(other == key and other in self._buttons)
-        if key == STANDARD and self._is_custom(self._value()) and not self._syncing:
+        if key == STANDARD and self._is_custom(self._value()) and not self._listed() and not self._syncing:
             # Standard chosen: a value of its own no longer stands - the list's first concrete entry does.
             value = str(self._shown.currentData() or "")
             if value.lower() in ("", "default", "none"):
@@ -277,6 +277,10 @@ class StyleChooser(QWidget):
 
     def _value(self) -> str:
         return str(self._combo.currentData() or "")
+
+    def _listed(self) -> bool:
+        """Whether the value is one of the Standard list's (the arrow is a path, and listed there)."""
+        return self._shown.findData(self._value()) >= 0
 
     def _select_value(self, value: str) -> None:
         if value and value != self._value():
@@ -404,9 +408,12 @@ class StyleChooser(QWidget):
         typed = self._buttons.get(CUSTOM)
         # Typed in the Custom box, a shape or a path stays there while it is being typed.
         typing = typed is not None and typed.isChecked() and self._text.text().strip() == value
+        listed = self._listed() and not typing
         if (SAVED in self._buttons and self._buttons[SAVED].isChecked() and self.saved_list.currentData() == value
                 and value in self._saved().values()):
             key = SAVED  # picked from the saved ones, it stays shown there
+        elif listed:
+            key = STANDARD
         elif value.startswith(PREFIX) and PICTURE in self._buttons:
             key = PICTURE
         elif SHAPE in self._buttons and shape_of(value) is not None and not typing:

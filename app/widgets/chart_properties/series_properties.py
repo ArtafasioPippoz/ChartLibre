@@ -39,6 +39,7 @@ from app.styles.style import (
     mark_destructive_button,
     stdSizeAndlayout,
 )
+from app.scanners.axis_renderer_scanner import get_renderer
 from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.utils.messages import ask
@@ -786,21 +787,24 @@ class SeriesPropertiesWidget(BaseProperties):
             self._bar_picture_editor.load(style)
             if not self._effect_combo.set_current_effect(str(style.get("path_effects") or "")):
                 self._effect_combo.set_current_effect("")
+            chart_type = self._chart_type_of(int(series_desc.id))
             # Only a bar chart's series can be drawn as pictures.
-            self._groups[3].setVisible(self._is_bar_series(int(series_desc.id)))
+            self._groups[3].setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
+            entry = get_renderer(chart_type) or {}
+            self._marker_editor.set_turnable("rotation" in (entry.get("optional") or ()))
 
-    def _is_bar_series(self, series_id: int) -> bool:
-        """Whether the series is on a Bar Chart or Horizontal Bar Chart axis."""
+    def _chart_type_of(self, series_id: int) -> str:
+        """The chart type of the axis the series is on ("" when it cannot be told)."""
         if self._repo is None or self._figure_id is None:
-            return False
+            return ""
         try:
             figure = self._repo.load_figure_descriptor(int(self._figure_id))
         except Exception:
-            return False
+            return ""
         for axis in getattr(figure, "axes", ()) or ():
             if any(int(getattr(series, "id", -1)) == series_id for series in getattr(axis, "series", ()) or ()):
-                return str(getattr(axis, "name", "")) in ("Bar Chart", "Horizontal Bar Chart")
-        return False
+                return str(getattr(axis, "name", ""))
+        return ""
 
     def _clear_series_fields(self) -> None:
         """Clear form fields for the no-selection state."""

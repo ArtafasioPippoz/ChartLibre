@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout,
 
 from app.plugin_api.charts import dashes, markers
 from app.plugin_api.charts.kwarg_spec import DEFAULT
+from app.plugin_api.charts.marker_rotation import RADIANS, SCALED, UP
 from app.utils.i18n import _
 from app.widgets.drop_down_controls.color_combo import (
     DEFAULT_COLOR_LABEL,
@@ -34,6 +35,11 @@ from app.widgets.drop_down_controls.style_chooser import SYMBOLS, StyleChooser
 
 def _is_default(value: Any) -> bool:
     return isinstance(value, str) and value.strip().lower() == DEFAULT
+
+
+def _tenths(value: float) -> int:
+    """A one-decimal spin box's value as the number its stored value is kept against (_StyleEditor._keep)."""
+    return round(value * 10)
 
 
 def _number(value: Any, fallback: float = 0.0) -> float:
@@ -324,6 +330,24 @@ class MarkerStyleEditor(_StyleEditor):
         self.edge_spin.setValue(self.edge_spin.minimum())
         self.edge_spin.setToolTip(_("Width of the markers' edge in points: 0 draws none. Default leaves it to "
                                     "the style."))
+        # Markers turned by an angle (charts.marker_rotation): only where the chart turns them (set_turnable).
+        self.angle_spin = QDoubleSpinBox(self)
+        self.angle_spin.setRange(-360.0, 360.0)
+        self.angle_spin.setDecimals(1)
+        self.angle_spin.setSingleStep(15.0)
+        self.angle_spin.setToolTip(_("Turn every marker by this angle; a column in the \"rotation\" role takes its "
+                                     "place."))
+        self.units_combo = QComboBox(self)
+        for key, label in (("", _("Degrees")), (RADIANS, _("Radians")), (SCALED, _("Scaled"))):
+            self.units_combo.addItem(label, key)
+        self.units_combo.setToolTip(_("How the angles read. Scaled: the column's lowest to highest value over one "
+                                      "full turn."))
+        self.zero_combo = QComboBox(self)
+        for key, label in (("", _("Right ↺")), (UP, _("Up ↻"))):
+            self.zero_combo.addItem(label, key)
+        self.zero_combo.setToolTip(_("Where an angle of 0 points: right, counting counterclockwise, or up, counting "
+                                     "clockwise as a compass does."))
+        self._turnable = False
         self._row(_("Marker"), self.chooser)
         self._row(_("Size"), self.size_spin)
         self._row(_("Every"), self.every_spin)
@@ -331,6 +355,12 @@ class MarkerStyleEditor(_StyleEditor):
         self._row(_("Color"), self.colour_combo)
         self._row(_("Edge"), self.edge_combo)
         self._row(_("Width"), self.edge_spin)  # the edge's: a longer label cuts the marker's option buttons
+        self._row(_("Angle"), self.angle_spin)
+        self._row(_("Units"), self.units_combo)
+        self._row(_("Zero"), self.zero_combo)
+        self.angle_spin.valueChanged.connect(self._emit)
+        self.units_combo.currentIndexChanged.connect(self._emit)
+        self.zero_combo.currentIndexChanged.connect(self._emit)
         self.edge_combo.currentIndexChanged.connect(self._emit)
         self.edge_spin.valueChanged.connect(self._emit)
         self.combo.currentIndexChanged.connect(self._emit)
@@ -342,7 +372,8 @@ class MarkerStyleEditor(_StyleEditor):
     def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
         return (_is_default(style.get("marker")) and not style.get("markersize") and not style.get("markevery")
                 and not style.get("markercolor") and not style.get("markeredgecolor")
-                and style.get("markeredgewidth") is None)
+                and style.get("markeredgewidth") is None
+                and not any(style.get(key) for key in ("marker_rotation", "rotation_units", "rotation_zero")))
 
     def _start_from_drawn(self) -> None:
         if self.combo.current_value() == DEFAULT:
@@ -360,9 +391,17 @@ class MarkerStyleEditor(_StyleEditor):
         self.update_fields()
         self._emit()
 
+    def set_turnable(self, turnable: bool) -> None:
+        """Show the rotation rows: for a chart that turns its markers (it has the "rotation" role)."""
+        self._turnable = turnable
+        self.update_fields()
+
     def update_fields(self) -> None:
         super().update_fields()
         self.colour_combo.setEnabled(not self.same_colour_check.isChecked())
+        shown = self._turnable and not self.default_check.isChecked()
+        for widget in (self.angle_spin, self.units_combo, self.zero_combo):
+            self.form.setRowVisible(widget, shown)
 
     def _load(self, style: Mapping[str, Any]) -> None:
         raw = style.get("marker")
@@ -385,11 +424,19 @@ class MarkerStyleEditor(_StyleEditor):
         self._keep("markeredgecolor", edge or None, self.edge_combo.currentIndex())
         width = style.get("markeredgewidth")
         self.edge_spin.setValue(self.edge_spin.minimum() if width is None else max(0.0, _number(width)))
+        angle = style.get("marker_rotation")
+        self.angle_spin.setValue(_number(angle))
+        self._keep("marker_rotation", angle, _tenths(self.angle_spin.value()))
+        for key, combo in (("rotation_units", self.units_combo), ("rotation_zero", self.zero_combo)):
+            stored = style.get(key)
+            combo.setCurrentIndex(max(0, combo.findData(str(stored or "").strip().lower())))
+            self._keep(key, stored, combo.currentIndex())
 
     def values(self) -> dict[str, Any]:
         if self.default_check.isChecked():
             return {"marker": DEFAULT, "markersize": None, "markevery": None, "markercolor": None,
-                    "markeredgecolor": None, "markeredgewidth": None}
+                    "markeredgecolor": None, "markeredgewidth": None, "marker_rotation": None,
+                    "rotation_units": None, "rotation_zero": None}
         marker = self._kept_or("marker", self.combo.currentIndex(), str(self.combo.current_marker() or ""))
         return {
             "marker": marker,
@@ -400,6 +447,11 @@ class MarkerStyleEditor(_StyleEditor):
             "markeredgecolor": self._kept_or("markeredgecolor", self.edge_combo.currentIndex(),
                                              self.edge_combo.current_hex().strip() or None),
             "markeredgewidth": self.edge_spin.value() if self.edge_spin.value() >= 0 else None,
+            # An angle left as it was shown keeps its stored value (more decimals, or past a turn).
+            "marker_rotation": self._kept_or("marker_rotation", _tenths(self.angle_spin.value()),
+                                             self.angle_spin.value() or None),
+            **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
+               for key, combo in (("rotation_units", self.units_combo), ("rotation_zero", self.zero_combo))},
         }
 
 

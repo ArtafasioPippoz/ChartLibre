@@ -19,6 +19,7 @@ from matplotlib.markers import MarkerStyle
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
+from app.plugin_api.charts import marker_rotation
 from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.markers import edge_of
 from app.plugin_api.charts.base import (
@@ -59,6 +60,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         "color",
         # A column naming, for each point, a picture of the project to draw it as (Project > Pictures).
         "picture",
+        # A column turning each point's marker: a heading, a wind direction (charts.marker_rotation).
+        "rotation",
         # Error bands: one column for a symmetric half-width, or a low/high
         # pair for an asymmetric interval.
         "xerr",
@@ -283,6 +286,12 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
                     series_index=series_index,
                 )
 
+            # The markers' angles travel with their points, through the sorting and the gaps.
+            turn_values = marker_rotation.turns(
+                sd.df["rotation"][mask] if "rotation" in sd.df.columns else None, style, int(mask.sum()))
+            if turn_values is not None:
+                frame["turn"] = turn_values
+
             # Optional sort by X ascending.
             if bool(style.get("sort_x", False)):
                 frame = frame.sort_values("x", kind="stable")
@@ -485,7 +494,28 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
                 **raw_kwargs,
             )
             legend_handles_found = legend_handles_found or (bool(raw_lines) and in_legend(raw_lines[0]))
+            if has_marker and "turn" in frame.columns and raw_lines:
+                self._draw_turned_markers(ax, frame, raw_lines[0], marker_style,
+                                          int(raw_kwargs.get("markevery", 1) or 1))
         return legend_handles_found
+
+    @staticmethod
+    def _draw_turned_markers(ax, frame: pd.DataFrame, line: Any, marker_style: Any, every: int) -> None:
+        """The line's markers turned point by point: drawn as a scatter in the line's own looks, while the line keeps
+        its marker for the legend and shows none."""
+        points = frame.iloc[::every]
+        points = points[points["y"].notna() & points["x"].notna()]
+        marker = line.get_marker() if marker_style is None else marker_style
+        looks: dict[str, Any] = {"s": line.get_markersize() ** 2, "marker": marker, "zorder": line.get_zorder(),
+                                 "alpha": line.get_alpha(), "linewidths": line.get_markeredgewidth(),
+                                 "visible": line.get_visible(), "label": "_nolegend_"}
+        if MarkerStyle(marker).is_filled():
+            looks.update(facecolors=line.get_markerfacecolor(), edgecolors=line.get_markeredgecolor())
+        else:  # all edge: the edge's colour is the marker's
+            looks["color"] = line.get_markeredgecolor()
+        collection = ax.scatter(points["x"].to_numpy(), points["y"].to_numpy(dtype=float), **looks)
+        marker_rotation.turn_points(collection, points["turn"].to_numpy(dtype=float), marker)
+        line.set_markevery([])
 
     def _draw_marked_points(self, ax, marked_points: tuple[Any, Any, list[Any]]) -> None:
         """The points with a colour spec of their own (Outlier "Colour"), each a larger marker in that colour."""
@@ -514,6 +544,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             # left on Default, the rolling mean keeps the axis' rolling style (dashed).
             rolling_linestyle = common_line_kwargs["linestyle"]
         rolling_kwargs["linestyle"] = rolling_linestyle
+        if raw_drawn and "turn" in frame.columns:
+            rolling_kwargs["markevery"] = []  # a mean has no heading: its marker shows in the legend only
 
         # Rolling line should not show markers unless explicitly desired - and never a picture (picture_markers).
         if not has_marker or str(rolling_kwargs.get("marker", "")).startswith("image:"):
@@ -591,11 +623,13 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             kwargs["edgecolors"] = edge_colour
 
         try:
-            ax.scatter(
+            collection = ax.scatter(
                 points["x"].to_numpy(),
                 points["y"].to_numpy(dtype=float),
                 **kwargs,
             )
+            if "turn" in points.columns:
+                marker_rotation.turn_points(collection, points["turn"].to_numpy(dtype=float), marker)
         except Exception:
             applogger.exception("Failed to draw colored time-series markers.")
 

@@ -29,6 +29,9 @@ _SPECIAL = {"$": r"\$", "\\": r"\backslash", "_": r"\_", "^": r"\^{}", "{": r"\{
             "#": r"\#", "%": r"\%", "&": r"\&", "~": r"\sim", " ": r"\ "}
 
 
+#: The marker list's arrow, pointing right: the one made to show a direction (charts.marker_rotation).
+ARROW = "M0,38 L55,38 L55,15 L100,50 L55,85 L55,62 L0,62 Z"
+
 #: The inner radius of matplotlib's own stars, as a fraction of the outer one.
 STAR_INNER = 0.5
 
@@ -111,14 +114,12 @@ def to_matplotlib(text: Any) -> Any:
             return value
         star: Path = Path.unit_regular_star(sides, inner)
         return Affine2D().rotate_deg(angle).transform_path(star)
-    if len(stripped) == 1 and stripped.isprintable() and _dejavu_has(stripped):
-        if stripped in _SPECIAL:
-            return f"${_SPECIAL[stripped]}$"
-        if MarkerStyle.markers.get(stripped) is None and stripped not in MarkerStyle.markers:
-            return f"${stripped}$"
-        return stripped
     if len(stripped) == 1:
-        return None
+        if stripped in MarkerStyle.markers:  # matplotlib's own code, "^" and "_" among them: never as text
+            return stripped
+        if not (stripped.isprintable() and _dejavu_has(stripped)):
+            return None
+        return f"${_SPECIAL.get(stripped, stripped)}$"
     if svg_path.looks_like_path(stripped):
         return svg_path.marker_path(stripped)
     if stripped.startswith("$") and stripped.endswith("$") and len(stripped) > 2:

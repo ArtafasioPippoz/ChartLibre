@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 
 from app.data.sqlite_repo import SqliteRepo
 from app.utils.logger import applogger
+from app.plugin_api.charts.marker_rotation import TurnedPoints
 from app.plugin_api.charts.render_figure import animation_frame, render_figure_from_descriptor
 from app.styles.style import (
     CONTEXT_MENU_ICONS,
@@ -238,8 +239,8 @@ def _style_steps(
                 follows = np.array_equal(artist.get_edgecolor(), artist.get_facecolor())
                 steps.append(lambda v=value, edge=follows: (artist.set_facecolor(v), edge and artist.set_edgecolor(v)))
             elif key == "marker":
-                if str(value) in _NONE_STYLES:
-                    return False, []
+                if str(value) in _NONE_STYLES or isinstance(artist, TurnedPoints):
+                    return False, []  # turned point by point: only a render turns the new marker
                 style = MarkerStyle(value)
                 path = style.get_path().transformed(style.get_transform())
                 steps.append(lambda p=path: artist.set_paths([p]))

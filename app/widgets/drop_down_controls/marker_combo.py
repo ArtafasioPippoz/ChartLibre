@@ -35,6 +35,7 @@ from matplotlib.path import Path
 
 from app.plugin_api.charts import svg_path
 from app.plugin_api.charts.kwarg_spec import DEFAULT
+from app.plugin_api.charts.markers import ARROW
 from app.styles.style import create_hidpi_pixmap
 from app.widgets.drop_down_controls.icon_combo import ComboEntry, IconComboBox
 
@@ -101,6 +102,7 @@ _ENTRIES: tuple[ComboEntry, ...] = (
     ("Caret right base 9", "9"),
     ("Caret up base 10", "10"),
     ("Caret down base 11", "11"),
+    ("Arrow →", ARROW),
     ("Custom…", "__custom__"),
 )
 
