@@ -69,20 +69,6 @@ class AxisStepper(QWidget):
         self._previous.setEnabled(index > 0)
         self._next.setEnabled(0 <= index < count - 1)
 
-    @staticmethod
-    def beside(title: QWidget, stepper: AxisStepper) -> None:
-        """Put *stepper* at the right end of *title*'s line, in the layout that holds the title."""
-        layout = title.parentWidget().layout() if title.parentWidget() is not None else None
-        if layout is None:
-            return
-        index = layout.indexOf(title)
-        layout.removeWidget(title)
-        line = QHBoxLayout()
-        line.setContentsMargins(0, 0, 0, 0)
-        line.addWidget(title, 1)
-        line.addWidget(stepper)
-        layout.insertLayout(index, line)
-
 
 class ChartJumpBar(QFrame):
     """‹ › and a menu button naming the current chart."""

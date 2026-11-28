@@ -32,7 +32,8 @@ from app.utils.logger import applogger
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.styles.style import (
     MARGIN_PANEL,
-    TitledCard,
+    CardFrame,
+    create_section_title,
     create_action_button,
     create_hidpi_pixmap,
     mark_destructive_button,
@@ -231,16 +232,21 @@ class SeriesPropertiesWidget(BaseProperties):
 
     def _build_selector_section(self) -> QWidget:
         """Create the series selector and ordering controls."""
-        section = TitledCard(self, _("Axis"), "seriesSelectorCard")
-        section.setSizePolicy(
-            QSizePolicy.Policy.Expanding,
-            QSizePolicy.Policy.Preferred,
-        )
-        self._series_title = section.title_label
-        self.axis_stepper = AxisStepper(section)
-        AxisStepper.beside(section.title_label, self.axis_stepper)
-
-        layout = section.card.layout()
+        holder = QWidget(self)
+        holder.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        outer = QVBoxLayout(holder)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(4)
+        # The axis' name and its arrows, as the Overlays page has them, over a card as the Axis page's.
+        self._series_title = create_section_title(_("Axis"), holder)
+        self.axis_stepper = AxisStepper(holder)
+        heading = QHBoxLayout()
+        heading.addWidget(self._series_title, 1)
+        heading.addWidget(self.axis_stepper)
+        outer.addLayout(heading)
+        section = CardFrame(holder, "seriesSelectorCard")
+        outer.addWidget(section)
+        layout = section.layout()
 
         self._series_combo = QComboBox(section)
         stdSizeAndlayout(self._series_combo)
@@ -296,7 +302,7 @@ class SeriesPropertiesWidget(BaseProperties):
         row_layout.addStretch(1)
         layout.addWidget(row)
 
-        return section
+        return holder
 
     def _build_function_section(self) -> InspectorCard:
         """A function series' function: its formula, this series' values and range (FunctionEditor), Apply.

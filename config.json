@@ -1507,7 +1507,7 @@
     ],
     "combo_min_contents_length": 6,
     "splitter_handle_width": 6,
-    "panel_min_width": 240,
+    "panel_min_width": 316,
     "panel_default_width": 340,
     "chart_max_groups": 50,
     "chart_max_separate_axes": 24,

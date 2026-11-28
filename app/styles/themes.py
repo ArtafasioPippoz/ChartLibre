@@ -218,6 +218,11 @@ QPushButton#primaryDialogButton {
   margin: 0px 6px;
   font-weight: normal;
 }
+/* Up, Down and Delete share a narrow panel's row: the red one keeps its whole word. */
+QFrame#seriesSelectorCard QPushButton[destructive="true"] {
+  padding: 2px 4px;
+  margin: 0px 4px;
+}
 """
 
 

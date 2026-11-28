@@ -152,3 +152,17 @@ Update 2026-11-16
   under the find box; a hidden section shows again when the filter is cleared; Left / Right / Home / End move between
   the segments (the segments are reachable by Tab); each section title button has its name for screen readers.
 - Still open: Windows and Linux looks, every page at 1280x720, the Series editors at 300 px, the manual's screenshots.
+
+Update 2026-11-28
+-----------------
+- Measured offscreen on a 1280 x 720 screen, every page, with the macOS sheet and the Fluent and Ubuntu sheets as
+  they apply off macOS: the window fits and no page has a horizontal scroll bar.
+- The panel's minimum width: config.json "panel_min_width" 240 -> 316, so the inspector is never under 300 px
+  (it went down to 224 px, check boxes and option buttons cut).
+- Series: the selector no longer uses TitledCard (a title with the axis arrows over a card); AxisStepper.beside
+  removed. On macOS the red Delete keeps its whole word (themes.py, the coloured buttons).
+- Manual: screenshot_chart_options.png taken again and user_manual.pdf rebuilt.
+- At 300 px some values are still elided: the Grid and Ticks menus and Scale on the Axis page, and the words
+  "Annotations" and "Measurements" on the Overlays segments (whole in their tooltip).
+- Still open: a look on a real Windows and a real Linux machine (only their sheets were rendered, on a Mac).
+
