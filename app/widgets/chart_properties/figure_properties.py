@@ -105,7 +105,6 @@ class FigurePropertiesWidget(BaseProperties):
     style_changed = Signal(str)
     #: The current style, for every figure of the project.
     style_applied_to_all = Signal(str)
-    grid_layout_requested = Signal(int, int)
     figure_options_requested = Signal(dict)
     #: Emitted with one of app.plugin_api.charts.layout_presets.PRESETS.
     layout_preset_requested = Signal(str)
@@ -129,6 +128,9 @@ class FigurePropertiesWidget(BaseProperties):
         ("Stacked, shared x", layout_presets.STACKED_SHARED_X),
         ("Side by side, shared y", layout_presets.SIDE_BY_SIDE_SHARED_Y),
     )
+
+    #: Rows and columns offered (1 to this); a figure with more shows its own number as well.
+    GRID_CHOICES: int = 6
 
     #: The shipped style the "ChartLibreDefault" button applies (file stem in MPLSTYLES_DIR).
 
@@ -476,7 +478,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._configure_combo_width(self._nrows_combo)
         self._configure_combo_width(self._ncols_combo)
 
-        for i in range(1, 7):
+        for i in range(1, self.GRID_CHOICES + 1):
             self._nrows_combo.addItem(str(i), i)
             self._ncols_combo.addItem(str(i), i)
 
@@ -942,12 +944,7 @@ class FigurePropertiesWidget(BaseProperties):
         nrows = int(getattr(desc, "nrows", None) or 1)
         ncols = int(getattr(desc, "ncols", None) or 1)
 
-        self._nrows_combo.setCurrentIndex(
-            max(0, self._nrows_combo.findData(nrows))
-        )
-        self._ncols_combo.setCurrentIndex(
-            max(0, self._ncols_combo.findData(ncols))
-        )
+        self._show_grid(nrows, ncols)
 
         self._load_metrics_into_spins(fig_opts)
         self._load_shared_spacing_into_spins(fig_opts)
@@ -1114,18 +1111,21 @@ class FigurePropertiesWidget(BaseProperties):
 
     def _apply_all(self) -> None:
         """Apply both grid layout and figure options from one button."""
-        self._apply_grid_layout()
         self._save_figure_options()
 
-    def _apply_grid_layout(self) -> None:
-        nrows = int(self._nrows_combo.currentData() or 1)
-        ncols = int(self._ncols_combo.currentData() or 1)
-        self.grid_layout_requested.emit(nrows, ncols)
+    def _show_grid(self, nrows: int, ncols: int) -> None:
+        """Show the figure's grid; a preset or a mosaic can make one larger than the choices offered."""
+        for combo, count in ((self._nrows_combo, nrows), (self._ncols_combo, ncols)):
+            while combo.count() > self.GRID_CHOICES:
+                combo.removeItem(combo.count() - 1)
+            if combo.findData(count) < 0:
+                combo.addItem(str(count), count)
+            combo.setCurrentIndex(combo.findData(count))
 
     def _on_layout_preset_selected(self, _index: int) -> None:
         """Request the chosen preset, applied across every axis in the figure.
 
-        Unlike ``_apply_grid_layout`` (a uniform rows x cols the person
+        Unlike the Rows and Cols combos (a uniform grid the person
         chose), a preset computes its own grid size from how many axes the
         figure has - see app.plugin_api.charts.layout_presets - so there is nothing
         here to read from the Rows/Cols combos.
@@ -1427,6 +1427,8 @@ class FigurePropertiesWidget(BaseProperties):
 
         payload = {
             "name": self._name_edit.text().strip(),
+            "nrows": int(self._nrows_combo.currentData() or 1),
+            "ncols": int(self._ncols_combo.currentData() or 1),
             "border": bool(self._fig_frameon.isChecked()),
             "font_scale": float(self._font_scale.factor()),
             "text_effect": self._text_effect.current_effect(),

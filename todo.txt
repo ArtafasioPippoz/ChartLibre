@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 116,490 lines of code in 298 Python files; `dev/tests` has 36,155 lines in 284 files (measured at this commit).
+**State:** `app/` has 116,669 lines of code in 299 Python files; `dev/tests` has 36,347 lines in 285 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -14,7 +14,7 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 
 1. [SQL workpad](dev/plans/sql_workpad_plan.txt): A to D done. Open: a CSV export of a result, a Stop button, views and indexes kept.
 2. [Chart properties interface](dev/plans/chart_properties_ui_plan.txt): A to I done. Open: a look on a real Windows and Linux machine.
-3. [Axis layout map](dev/plans/axis_layout_map_plan.txt): the layout decided on a small map of the figure. Not built yet: A (four layout faults), B (sections and names), C (the operations), D (the map), E (drag and span), F (thumbnails), G (spacing), H (manual).
+3. [Axis layout map](dev/plans/axis_layout_map_plan.txt): the layout decided on a small map of the figure. A (four layout faults) done. Open: B (sections and names), C (the operations), D (the map), E (drag and span), F (thumbnails), G (spacing), H (manual).
 4. [Path effects](dev/plans/path_effects_plan.txt): steps 1 to 3 and C4 done. Open: E (copy as a call or a script), then G (cost rule) and H (themes, if wanted).
 5. [Line editor](dev/plans/line_editor_plan.txt): A (dashes) and D (option boxes) done, B (markers) partly. Open: the rest of B, and C (marker rotation by a column).
 6. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render), pausing while live updates redraw.

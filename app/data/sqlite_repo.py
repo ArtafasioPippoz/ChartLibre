@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import app.data.descriptors
+from app.plugin_api.charts import layout_edit
 
 # Re-exported, not just imported: "from app.data.sqlite_repo import
 # DatabaseReport" is what the rest of the application writes, and the split
@@ -1222,8 +1223,12 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin):
     @ensure_connection_wrapper
     @descriptor_write_wrapper
     def delete_axis(self, axis_id: int) -> None:
-        """Delete axis and all associated series (cascade via FK)."""
+        """Delete axis and all associated series (cascade via FK); the others go on sharing what they shared."""
         assert self._con is not None
+        row = self._con.execute(
+            "SELECT figure_id FROM __axis_descriptors__ WHERE id = ?", (int(axis_id),)
+        ).fetchone()
+        before = self._axis_options_in_order(int(row[0])) if row else []
         series=self.get_series(axis_id)
         if series is not None:
             for s in series:
@@ -1232,6 +1237,30 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin):
             "DELETE FROM __axis_descriptors__ WHERE id = ?", (int(axis_id),)
         )
         self._commit()
+        if row:
+            self._keep_axis_sharing(int(row[0]), before)
+
+    def _axis_options_in_order(self, figure_id: int) -> list[tuple[int, dict[str, Any]]]:
+        """(axis id, options) of a figure's axes, in grid order: what layout_edit works on."""
+        assert self._con is not None
+        rows = self._con.execute(
+            "SELECT id, options_json FROM __axis_descriptors__ WHERE figure_id = ? ORDER BY axis_index",
+            (int(figure_id),),
+        ).fetchall()
+        return [(int(row["id"]), _loads_json(row["options_json"])) for row in rows]
+
+    def _keep_axis_sharing(self, figure_id: int, before: list[tuple[int, dict[str, Any]]]) -> None:
+        """After axes moved or went, rewrite the share options so the same ones share as *before*."""
+        after = self._axis_options_in_order(figure_id)
+        options_by_id = dict(after)
+        for axis_id, changes in layout_edit.keep_sharing(before, after).items():
+            options = options_by_id[axis_id]
+            for key, value in changes.items():
+                if value is None:
+                    options.pop(key, None)
+                else:
+                    options[key] = value
+            self.set_axis_options(axis_id, options)
 
     @ensure_connection_wrapper
     @descriptor_write_wrapper
@@ -1708,6 +1737,7 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin):
             applogger.error("Cannot swap axis indexes: axis id not found.")
             return
         temporary_index = min(by_id.values()) - 1
+        before = self._axis_options_in_order(int(figure_id))
         with self.transaction(immediate=True):
             self._con.execute(
                 "UPDATE __axis_descriptors__ SET axis_index = ? WHERE id = ?",
@@ -1721,6 +1751,7 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin):
                 "UPDATE __axis_descriptors__ SET axis_index = ? WHERE id = ?",
                 (by_id[second_id], first_id),
             )
+        self._keep_axis_sharing(int(figure_id), before)
 
     @descriptor_write_wrapper
     def apply_axis_layout(

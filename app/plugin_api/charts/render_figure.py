@@ -689,15 +689,13 @@ def _subplot_kwargs_for_axis(
     sharex = subplot.get("sharex", options.get("sharex"))
     sharey = subplot.get("sharey", options.get("sharey"))
 
-    if isinstance(sharex, int) and sharex in created_by_id:
-        kwargs["sharex"] = created_by_id[sharex]
-    elif sharex is True and first_ax is not None:
-        kwargs["sharex"] = first_ax
-
-    if isinstance(sharey, int) and sharey in created_by_id:
-        kwargs["sharey"] = created_by_id[sharey]
-    elif sharey is True and first_ax is not None:
-        kwargs["sharey"] = first_ax
+    # True is the first axis, an integer the axis of that id - and True is an integer to Python, so it goes first.
+    for key, value in (("sharex", sharex), ("sharey", sharey)):
+        if value is True:
+            if first_ax is not None:
+                kwargs[key] = first_ax
+        elif isinstance(value, int) and not isinstance(value, bool) and value in created_by_id:
+            kwargs[key] = created_by_id[value]
 
     if bool(options.get("polar", False)):
         kwargs["projection"] = "polar"

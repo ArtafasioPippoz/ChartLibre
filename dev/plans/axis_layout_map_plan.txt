@@ -11,7 +11,7 @@ What is there today (read in the code, Figure page rendered offscreen)
   "Look" is a saved style.
 - Nothing is seen before it is applied: a preset is a name in a menu, a mosaic is typed ("AAB;CCB"), the margins
   are fractions. "Manual spacing" is laid out differently from the rest (PairGrid, label above the field).
-- Faults found while reading (not yet reproduced by a test; step A):
+- Faults found while reading (fixed in step A, dev/tests/test_layout_faults.py):
     1. A preset records no undo step (main_window._on_layout_preset_requested; the mosaic and the templates do).
     2. Rows / Cols: set_figure_grid is written before _on_figure_options_requested takes its snapshot, so Undo
        does not bring the old grid back.
@@ -109,7 +109,17 @@ Written in English, listed at the step that adds them, not translated: "Journal 
 "Manual", "Exact values", "Saved templates", "Share x", "Share y", "Columns", the two new presets' names, the
 map's tooltips.
 
-To decide before starting
--------------------------
+Status
+------
+A done (2026-11-28). What it settled:
+- Sharing keeps the two stored forms the renderer already read: true (the first axis in grid order) and an axis
+  id (when the first axis is not in the group). app/plugin_api/charts/layout_edit.py reads and writes them;
+  swap_axis_indexes, delete_axis, the Axis page's Share boxes and the templates go through it.
+- The renderer reads true as the first axis also when an axis has id 1 (Python counts True as 1).
+- Rows and Cols go to the options handler with the other figure settings: one Undo step, and none when nothing
+  changed. Presets and mosaics are written by main_window._apply_layout_plan.
+
+To decide before step F
+-----------------------
 1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?
 2. The share check boxes: on both the map and the Axis page (proposed), or on the map only?

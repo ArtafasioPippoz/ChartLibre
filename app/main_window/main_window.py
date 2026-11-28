@@ -73,7 +73,7 @@ from app.dialogs.log_viewer_dialog import LogViewerDialog
 from app.dialogs.query_builder_dialog import QueryBuilderDialog
 from app.utils.logger import applogger, log_events
 from app.main_window.custom_title_bar import CustomTitleBar
-from app.plugin_api.charts import layout_presets
+from app.plugin_api.charts import layout_edit, layout_presets
 from app.scanners.data_operation_scanner import import_class_from_file
 from app.styles.style import (
     CONTEXT_MENU_ICONS,
@@ -1440,7 +1440,7 @@ class MainWindow(QMainWindow):
             self._tabs.setCurrentIndex(target)
 
     # Figure payload keys handled outside the generic copy below.
-    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout"})
+    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout", "nrows", "ncols"})
 
     # Payload keys that are transport, not axis options: they are either
     # addressing (axis_id) or handled explicitly below.
@@ -2678,7 +2678,6 @@ class MainWindow(QMainWindow):
         """Connect property widgets to main-window persistence handlers."""
         self._figure_widget.style_changed.connect(self._on_figure_style_changed)
         self._figure_widget.style_applied_to_all.connect(self._on_style_applied_to_all)
-        self._figure_widget.grid_layout_requested.connect(self._on_grid_layout_requested)
         self._figure_widget.layout_preset_requested.connect(self._on_layout_preset_requested)
         self._figure_widget.layout_mosaic_requested.connect(self._on_layout_mosaic_requested)
         self._figure_widget.template_requested.connect(self._on_template_requested)
@@ -2947,14 +2946,19 @@ class MainWindow(QMainWindow):
             self._repo.set_figure_options(figure_id, options)
         self._reload_tabs(select_figure_id=self._properties_figure_id)
 
-    def _on_grid_layout_requested(self, nrows: int, ncols: int) -> None:
+    def _apply_layout_plan(self, plan: layout_presets.LayoutPlan) -> None:
+        """Write a preset's or a mosaic's plan: one Undo step of its own, then the panels and the chart again."""
         if self._properties_figure_id is None:
             return
-        self._repo.set_figure_grid(
-            self._properties_figure_id,
-            nrows=int(nrows),
-            ncols=int(ncols),
+        self._last_snapshot_label = ""  # a layout picked at once after another is still a step of its own
+        self._snapshot_descriptors(_("Figure layout"))
+        self._repo.apply_axis_layout(
+            figure_id=int(self._properties_figure_id),
+            nrows=plan.nrows,
+            ncols=plan.ncols,
+            placements=[(p.axis_id, p.axis_index, p.options) for p in plan.axes],
         )
+        self._reload_property_widgets()
         self._redraw_properties_chart()
 
     def _on_layout_mosaic_requested(self, text: str) -> None:
@@ -2968,15 +2972,7 @@ class MainWindow(QMainWindow):
         except ValueError as exc:
             QMessageBox.warning(self, _("Mosaic"), str(exc))
             return
-        self._snapshot_descriptors(_("Figure layout"))
-        self._repo.apply_axis_layout(
-            figure_id=figure_id,
-            nrows=plan.nrows,
-            ncols=plan.ncols,
-            placements=[(p.axis_id, p.axis_index, p.options) for p in plan.axes],
-        )
-        self._reload_property_widgets()
-        self._redraw_properties_chart()
+        self._apply_layout_plan(plan)
 
     def _on_template_requested(self, path: str) -> None:
         """Lay the current figure out as the template at *path* says, one undo step; what it could not do, said."""
@@ -3058,18 +3054,7 @@ class MainWindow(QMainWindow):
             axis_id
             for axis_id, _axis_index, _title in self._repo.list_axes_for_figure(figure_id)
         ]
-        plan = layout_presets.plan_layout(preset, axis_ids)
-        self._repo.apply_axis_layout(
-            figure_id=figure_id,
-            nrows=plan.nrows,
-            ncols=plan.ncols,
-            placements=[
-                (placement.axis_id, placement.axis_index, placement.options)
-                for placement in plan.axes
-            ],
-        )
-        self._reload_property_widgets()
-        self._redraw_properties_chart()
+        self._apply_layout_plan(layout_presets.plan_layout(preset, axis_ids))
 
     def _on_animation_changed(self, settings: dict[str, Any] | None) -> None:
         """Store what the Animation page says (None: not animated) and redraw the chart with its play bar."""
@@ -3099,7 +3084,20 @@ class MainWindow(QMainWindow):
         options = self._properties_figure_options()
         edited = {key for key, value in payload.items()
                   if key not in self._FIGURE_PAYLOAD_NON_OPTIONS and options.get(key) != value}
+        # The grid goes with the options, so one Undo step holds what the figure was before either changed.
+        descriptor = self._repo.load_figure_descriptor(int(self._properties_figure_id))
+        if descriptor is None:
+            return
+        stored_grid = (int(descriptor.nrows or 1), int(descriptor.ncols or 1))
+        grid = (int(payload.get("nrows") or stored_grid[0]), int(payload.get("ncols") or stored_grid[1]))
+        if grid != stored_grid:
+            edited.add("grid")
+        name = str(payload.get("name") or "").strip()
+        if not edited and name in ("", str(descriptor.name)):
+            return  # nothing to write, and no step for Undo to take back to no effect
         self._snapshot_descriptors(self._undo_label(edited, _("the figure")))
+        if grid != stored_grid:
+            self._repo.set_figure_grid(self._properties_figure_id, nrows=grid[0], ncols=grid[1])
 
         for key, value in payload.items():
             if key in self._FIGURE_PAYLOAD_NON_OPTIONS:
@@ -3255,9 +3253,15 @@ class MainWindow(QMainWindow):
             return
         axis_id = int(axis_id_value)
         options = self._repo.get_axis_options(axis_id) or {}
+        payload = dict(payload)
+        shared_with = self._sharing_changes(axis_id, options, payload)
         edited = {key for key, value in payload.items()
                   if key not in self._AXIS_PAYLOAD_NON_OPTIONS and options.get(key) != value}
         self._snapshot_descriptors(self._undo_label(edited, self._axis_label(axis_id)))
+        for other_id, changes in shared_with.items():
+            other = self._repo.get_axis_options(other_id) or {}
+            other.update(changes)
+            self._repo.set_axis_options(other_id, {key: value for key, value in other.items() if value is not None})
 
         for key, value in payload.items():
             if key in self._AXIS_PAYLOAD_NON_OPTIONS:
@@ -3284,6 +3288,31 @@ class MainWindow(QMainWindow):
             options.pop("axis_kwargs", None)
         self._repo.set_axis_options(axis_id, options)
         self._redraw_properties_chart()
+
+    def _sharing_changes(self, axis_id: int, options: dict[str, Any],
+                         payload: dict[str, Any]) -> dict[int, dict[str, Any]]:
+        """Turn the Share boxes of *payload* into what is stored, and say what the figure's other axes need.
+
+        A box says only whether the axis shares; what it stores (True, or the id of the axis shared with) is
+        layout_edit's. An unchanged box keeps the stored value.
+        """
+        others: dict[int, dict[str, Any]] = {}
+        axes: list[tuple[int, dict[str, Any]]] | None = None
+        for key in layout_edit.SHARE_KEYS:
+            if key not in payload:
+                continue
+            wanted = bool(payload[key])
+            if wanted == bool(options.get(key)):
+                payload[key] = options.get(key)
+                continue
+            if axes is None:
+                axes = [(other_id, self._repo.get_axis_options(other_id) or {})
+                        for other_id, _index, _title in self._axis_rows()]
+            changes = layout_edit.set_sharing(axes, key, axis_id, wanted)
+            payload[key] = changes.pop(axis_id, options.get(key))
+            for other_id, value in changes.items():
+                others.setdefault(other_id, {})[key] = value
+        return others
 
     def _on_overlay_options_requested(self, payload: dict[str, Any]) -> None:
         """Persist the annotations, reference lines and measurements of one axis.

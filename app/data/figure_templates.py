@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from app.plugin_api.charts import layout_edit
 from app.utils.config import TEMPLATES_DIR
 from app.utils.figure_metrics import (
     OPT_FIGURE_DPI,
@@ -57,6 +58,9 @@ def to_template(descriptor: Any, name: str = "") -> dict[str, Any]:
         if axis_options.get("twin_of") is not None:
             # An axis id means nothing in another figure: kept as the position it points at.
             axis_options["twin_of"] = position_of.get(int(axis_options["twin_of"]))
+        for key in layout_edit.SHARE_KEYS:
+            if type(axis_options.get(key)) is int:  # the id of the axis shared with, not True
+                axis_options[key] = position_of.get(axis_options[key])
         out_axes.append({"position": int(axis.index), "chart_type": str(axis.name or ""),
                          "title": axis.title or "", "x_label": axis.x_label or "",
                          "y_label": axis.y_label or "", "z_label": axis.z_label or "",
@@ -118,6 +122,9 @@ def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any]) -> li
         options = dict(spec.get("options") or {})
         if options.get("twin_of") is not None:
             options["twin_of"] = position_to_id.get(int(options["twin_of"]))
+        for key in layout_edit.SHARE_KEYS:
+            if type(options.get(key)) is int:
+                options[key] = position_to_id.get(options[key])
         current = repo.get_axis_options(axis_id)
         # The template's settings replace the axis' own; anything else of the axis' stays.
         overrides = {**{key: None for key in current if key not in options and key not in AXIS_SKIPPED

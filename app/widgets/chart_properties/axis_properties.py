@@ -856,18 +856,20 @@ class AxisPropertiesWidget(BaseProperties):
             return default
 
     def _int_option(self, options: dict[str, Any], key: str, default: int) -> int:
-        """Read a clamped int option, keeping the default when it is unusable."""
+        """Read an int option of at least 1, keeping the default when it is unusable."""
         try:
             value = int(options.get(key, default))
         except (TypeError, ValueError):
             applogger.warning("Invalid axis option %s=%r", key, options.get(key))
             return default
-        return max(1, min(value, self.MAX_GRID_SPAN))
+        return max(1, value)
 
     def _load_extended_axis_options(self, options: dict[str, Any]) -> None:
         """Populate the scale, tick, grid and spine settings from options."""
-        self._row_span_spin.setValue(self._int_option(options, "row_span", 1))
-        self._col_span_spin.setValue(self._int_option(options, "col_span", 1))
+        for spin, key in ((self._row_span_spin, "row_span"), (self._col_span_spin, "col_span")):
+            span = self._int_option(options, key, 1)
+            spin.setMaximum(max(self.MAX_GRID_SPAN, span))  # a preset's span can be wider than the usual limit
+            spin.setValue(span)
         self._linthresh_spin.setValue(self._float_option(options, "x_linthresh", 1.0))
         legacy_tick_length = self._float_option(options, "tick_length", 0.0)
         for axis in axis_options.AXES:
