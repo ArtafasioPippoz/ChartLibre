@@ -34,7 +34,6 @@ One "Layout" section, with the figure drawn small in it. What is changed is what
     Axis B:  [ ] Share x   [ ] Share y    4. the selected axis
     Spacing  [ Automatic | Manual ]       5. one place for spacing
     Panel letters / Position              6. as today
-    > Mosaic                              7. closed: the typed form, for who knows it
 
 Size keeps only how big the figure is: View, Width, Height, DPI, Journal column (today "Template").
 Style gets what is about the look: style sheet, Look, Font size, Text effect, Hand-drawn, Border.
@@ -160,6 +159,14 @@ E done (2026-11-29). The map is how the grid is arranged:
 - New strings, not translated: "Add a row", "Remove the last row", "Add a column", "Remove the last column",
   "Whether the axis selected on the map shares its scales.", the map's new tooltip.
 
-To decide before step F
------------------------
-1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?
+F done (2026-11-29): app/widgets/layout_gallery.py, dev/tests/test_layout_gallery.py.
+- Decision 1 (owner, 2026-11-29): the Mosaic field is removed, with layout_presets.plan_mosaic; the map does
+  the same. The demo "Figures for papers" no longer names it.
+- Thumbnails first in Layout: the eight presets, each drawn as it would arrange this figure's axes, the one the
+  figure is laid out as outlined (by shape, whichever axis is where). Off with fewer than two axes, drawn on
+  four. "Saved templates" under them, closed: a drawing and the name, and "Save this layout as a template…".
+- The two new presets keep the axes in their order, so picking one again moves nothing. "Main with marginals"
+  puts the marginals to the right and underneath (the first axis stays first; above would make it second).
+- New strings, not translated: "Main on the left", "Main with marginals", "Saved templates", "A preset arranges
+  two axes or more.", "A saved template also sets chart types, titles, labels and the figure's size.", the
+  demo's new sentence.

@@ -239,8 +239,8 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
     ),
     DemoProject(
         "Figures for papers - a mosaic, panel letters and stacked panels",
-        "Two multi-axis figures laid out the way a paper does: a mosaic (Figure properties > Mosaic, "
-        "AB;CC - a repeated letter is one axis spanning cells) with panel letters (a), (b), (c) on "
+        "Two multi-axis figures laid out the way a paper does: a mosaic (an axis spanning cells, as dragged "
+        "on the map of Figure properties > Layout) with panel letters (a), (b), (c) on "
         "each panel, and three price series stacked on one shared time axis with letters A, B, C "
         "inside the corners. Panel letters and the layouts are in Figure properties.",
         ("paper_mosaic", "paper_stacked"),

@@ -40,8 +40,16 @@ STACKED_SHARED_X: str = "stacked_shared_x"
 #: One row, the axes side by side on the first one's y: the same quantity under different conditions.
 SIDE_BY_SIDE_SHARED_Y: str = "side_by_side_shared_y"
 
+#: The first axis over the whole height on the left, the others stacked in a column beside it.
+MAIN_ON_THE_LEFT: str = "main_on_the_left"
+
+#: The first axis large, the second to its right on its y, the third under it on its x - a scatter plot with
+#: its marginal distributions. Further axes take the corner, then rows underneath.
+MAIN_WITH_MARGINALS: str = "main_with_marginals"
+
 PRESETS: tuple[str, ...] = (
-    GRID, SHARED_GRID, MAIN_AND_SECONDARY, OVERLAPPING, STACKED_SHARED_X, SIDE_BY_SIDE_SHARED_Y,
+    GRID, SHARED_GRID, MAIN_AND_SECONDARY, MAIN_ON_THE_LEFT, MAIN_WITH_MARGINALS, OVERLAPPING, STACKED_SHARED_X,
+    SIDE_BY_SIDE_SHARED_Y,
 )
 
 #: Keys a preset owns outright. Every placement sets all five, clearing the
@@ -189,64 +197,36 @@ def _plan_side_by_side_shared_y(ids: list[int]) -> LayoutPlan:
     return LayoutPlan(nrows=1, ncols=len(ids), axes=placements)
 
 
-def plan_mosaic(text: str, axis_ids: list[int]) -> LayoutPlan:
-    """A figure laid out as a mosaic, like ``plt.subplot_mosaic``: ``"AAB;CCB"`` or one row per line.
+def _plan_main_on_the_left(ids: list[int]) -> LayoutPlan:
+    main_id, *others = ids
+    rows = len(others)
+    # Three columns, the main axis on two of them.
+    placements = [AxisPlacement(main_id, 0, _cleared(row_span=rows if rows > 1 else None, col_span=2))]
+    placements.extend(AxisPlacement(axis_id, row * 3 + 2, _cleared()) for row, axis_id in enumerate(others))
+    return LayoutPlan(nrows=rows, ncols=3, axes=tuple(placements))
 
-    Each letter names an axis by its place in *axis_ids* (A the first, B the second...);
-    a letter filling a rectangle of cells makes that axis span them, and a dot (``.``) is
-    an empty cell. Axes the mosaic does not name are placed afterwards, one full row each.
-    Raises ``ValueError``, saying what is wrong, for rows of different lengths, a letter
-    that is not a rectangle, or one with no axis behind it.
-    """
-    ids = [int(axis_id) for axis_id in axis_ids]
-    rows = [row.strip() for row in str(text or "").replace(";", "\n").splitlines() if row.strip()]
-    if not rows:
-        raise ValueError("The mosaic is empty.")
-    columns = len(rows[0])
-    if any(len(row) != columns for row in rows):
-        raise ValueError("Every row of the mosaic needs the same number of cells.")
-    cells: dict[str, list[tuple[int, int]]] = {}
-    for r, row in enumerate(rows):
-        for c, name in enumerate(row):
-            if name != ".":
-                cells.setdefault(name, []).append((r, c))
-    placements = []
-    used: list[int] = []
-    for name, spots in sorted(cells.items(), key=lambda item: item[1][0]):
-        index = ord(name.upper()) - ord("A")
-        if not name.isalpha() or index >= len(ids):
-            raise ValueError(f"'{name}' names no axis: this figure has {len(ids)}, A to {chr(ord('A') + len(ids) - 1)}.")
-        top, left = min(r for r, _c in spots), min(c for _r, c in spots)
-        bottom, right = max(r for r, _c in spots), max(c for _r, c in spots)
-        if len(spots) != (bottom - top + 1) * (right - left + 1):
-            raise ValueError(f"'{name}' is not a rectangle.")
-        if ids[index] in used:
-            raise ValueError(f"'{name}' and its other case name the same axis.")
-        used.append(ids[index])
-        placements.append((ids[index], top, left, bottom - top + 1, right - left + 1))
-    height = len(rows)
-    for axis_id in ids:
-        if axis_id not in used:
-            placements.append((axis_id, height, 0, 1, columns))
-            height += 1
-    return LayoutPlan(
-        nrows=height,
-        ncols=columns,
-        axes=tuple(
-            AxisPlacement(
-                axis_id=axis_id,
-                axis_index=top * columns + left,
-                options=_cleared(
-                    row_span=row_span if row_span > 1 else None,
-                    col_span=col_span if col_span > 1 else None,
-                ),
-            )
-            for axis_id, top, left, row_span, col_span in placements
-        ),
-    )
+
+def _plan_main_with_marginals(ids: list[int]) -> LayoutPlan:
+    # The axes keep their order on the grid, so picking the preset again moves none of them.
+    main_id, right_id, *rest = ids
+    height = 2 if rest else 3
+    # True is the first axis of the grid, the main one, for both scales (see render_figure).
+    placements = [
+        AxisPlacement(main_id, 0, _cleared(row_span=height, col_span=2, sharex=True if rest else None, sharey=True)),
+        AxisPlacement(right_id, 2, _cleared(row_span=height, sharey=True)),
+    ]
+    if rest:
+        bottom_id, *others = rest
+        placements.append(AxisPlacement(bottom_id, 6, _cleared(col_span=2, sharex=True)))
+        # The corner under the right marginal first, then three to a row.
+        placements.extend(AxisPlacement(axis_id, 8 + number, _cleared()) for number, axis_id in enumerate(others))
+    rows = 3 + (max(0, len(rest) - 2) + 2) // 3
+    return LayoutPlan(nrows=rows, ncols=3, axes=tuple(placements))
 
 
 _PRESET_BUILDERS = {
+    MAIN_ON_THE_LEFT: _plan_main_on_the_left,
+    MAIN_WITH_MARGINALS: _plan_main_with_marginals,
     STACKED_SHARED_X: _plan_stacked_shared_x,
     SIDE_BY_SIDE_SHARED_Y: _plan_side_by_side_shared_y,
     GRID: _plan_grid,

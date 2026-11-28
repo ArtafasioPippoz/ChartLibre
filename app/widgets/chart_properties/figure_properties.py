@@ -74,6 +74,7 @@ from app.widgets.drop_down_controls.color_combo import (
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
+from app.widgets.layout_gallery import PresetGallery, TemplateList
 from app.widgets.layout_map import GridStepper, LayoutMap, ShareChecks
 
 
@@ -122,21 +123,20 @@ class FigurePropertiesWidget(BaseProperties):
     #: A saved look (app.utils.graph_templates) to put on this figure, by name; a name to save its look under.
     look_template_requested = Signal(str)
     look_template_save_requested = Signal(str)
-    #: Emitted with a mosaic text ("AAB;CCB") to arrange the axes by (layout_presets.plan_mosaic).
-    layout_mosaic_requested = Signal(str)
     #: An axis clicked on the layout map, and one double-clicked there to be edited.
     axis_selected_on_map = Signal(int)
     axis_opened_on_map = Signal(int)
     #: A layout_presets.LayoutPlan asked for on the map: a drag, a key, rows, columns or sharing.
     layout_plan_requested = Signal(object)
 
-    #: (label, preset constant) for the layout preset combo, in the order
-    #: offered. Grid first, since it is what a new figure already looks
-    #: like - re-picking it is how another preset gets undone.
+    #: (label, preset constant) of the preset thumbnails, in the order shown. Grid first, since it is what a
+    #: new figure already looks like - picking it is how another preset gets undone.
     LAYOUT_PRESETS: tuple[tuple[str, str], ...] = (
         ("Grid", layout_presets.GRID),
         ("Shared axes (grid)", layout_presets.SHARED_GRID),
         ("Main + secondary (grid)", layout_presets.MAIN_AND_SECONDARY),
+        ("Main on the left", layout_presets.MAIN_ON_THE_LEFT),
+        ("Main with marginals", layout_presets.MAIN_WITH_MARGINALS),
         ("Overlapping (twin Y)", layout_presets.OVERLAPPING),
         ("Stacked, shared x", layout_presets.STACKED_SHARED_X),
         ("Side by side, shared y", layout_presets.SIDE_BY_SIDE_SHARED_Y),
@@ -239,8 +239,6 @@ class FigurePropertiesWidget(BaseProperties):
         # _repo/_figure_id/_figure/_redraw_callback come from BaseProperties.
         #: Text of the style currently attached to the figure ("" = Matplotlib's own).
         self._style_text = ""
-        #: The layout preset last applied to each figure, shown in its combo until another is picked.
-        self._applied_presets: dict[int, str] = {}
 
         self._style_edit: QLineEdit
 
@@ -252,7 +250,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._on_resize_mode_changed: Callable[[str], None] | None = None
         self._fig_layout_mode: QComboBox
         self._downsample_combo: QComboBox
-        self._mosaic_edit: QLineEdit
         self._panel_labels_combo: QComboBox
         self._panel_position_combo: QComboBox
         # Bound before _build_ui rather than declared: the layout combo's
@@ -521,40 +518,6 @@ class FigurePropertiesWidget(BaseProperties):
         grid_section = InspectorCard(self, _("Layout"), "figureGridCard")
         grid_section_lay = grid_section.card.layout()
 
-        # A preset writes row_span/col_span/sharex/sharey/twin_of across
-        # every axis at once - the rows/cols above only ever set a uniform
-        # grid, which is one of the four this offers rather than the whole
-        # of what an axis's own options can already express.
-        #
-        # Picking one applies it there and then, with no button of its own:
-        # the same way the Display combo just above already works, and
-        # unlike the Rows/Cols combos, whose value is part of what the
-        # panel's Apply writes. It deliberately does NOT ride on Apply -
-        # this combo always reloads showing "Grid" (a preset is a one-shot
-        # rearrangement, not a stored figure property), so an Apply pressed
-        # for some unrelated edit would silently flatten a hand-built
-        # layout back to a uniform grid.
-        self._layout_preset_combo = QComboBox(grid_section)
-        # A placeholder first row, carrying no preset, and the row this
-        # combo is put back to after every apply (see
-        # _reset_layout_preset_combo). Two things need it: picking the
-        # same preset twice in a row has to work - "Grid" is how another
-        # preset gets undone, and currentIndexChanged does not fire when
-        # the index has not changed - and a combo left showing "Overlapping"
-        # would otherwise claim to describe a figure it merely rearranged
-        # once, including after switching to a different chart.
-        self._layout_preset_combo.addItem(_("Apply a preset…"), None)
-        self._fill_layout_preset_combo()
-        self._configure_combo_width(self._layout_preset_combo, minimum_contents_length=20)
-        self._layout_preset_combo.setToolTip(
-            _("Arrange every axis in this figure using the chosen layout.")
-        )
-        # activated, not currentIndexChanged: picking the preset already shown
-        # applies it again (after a hand edit, say).
-        self._layout_preset_combo.activated.connect(
-            self._on_layout_preset_selected
-        )
-
         # Axes that share a scale are drawn flush by default, the way
         # Matplotlib's own shared-axis gallery example does it - these two
         # are how to ask for a gap anyway. They apply only between axes
@@ -585,7 +548,20 @@ class FigurePropertiesWidget(BaseProperties):
         )
 
         form = InspectorForm(grid_section)
-        # The figure drawn small, first: what the rows under it arrange.
+        # Layouts to pick by their drawing; a click arranges every axis of the figure.
+        self._preset_gallery = PresetGallery(self.LAYOUT_PRESETS, grid_section)
+        self._preset_gallery.preset_chosen.connect(self.layout_preset_requested)
+        form.add_wide(self._preset_gallery)
+        templates = InspectorSection(_("Saved templates"), grid_section, key="figure.savedTemplates",
+                                     collapsed=True, card=False)
+        templates_layout = QVBoxLayout(templates.body)
+        templates_layout.setContentsMargins(0, 0, 0, 0)
+        self._template_list = TemplateList(templates.body)
+        self._template_list.template_chosen.connect(self.template_requested)
+        self._template_list.save_requested.connect(self._on_save_template)
+        templates_layout.addWidget(self._template_list)
+        form.add_wide(templates)
+        # The figure drawn small: what the rows under it arrange.
         self._layout_map = LayoutMap(grid_section)
         self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
         self._layout_map.axis_activated.connect(self.axis_opened_on_map)
@@ -601,19 +577,7 @@ class FigurePropertiesWidget(BaseProperties):
         form.add_row(_("Rows"), self._rows_stepper)
         form.add_row(_("Columns"), self._columns_stepper)
         form.add_row(_("Share"), self._share_checks, _("Whether the axis selected on the map shares its scales."))
-        form.add_row(_("Preset"), self._layout_preset_combo)
 
-        # A mosaic, as plt.subplot_mosaic reads it: letters are the axes in order, a repeated letter
-        # is one axis spanning those cells, a dot an empty cell.
-        self._mosaic_edit = QLineEdit(grid_section)
-        self._mosaic_edit.setPlaceholderText(_("AAB;CCB"))
-        self._mosaic_edit.setToolTip(
-            _("Lay the axes out as a mosaic: one letter per cell, A the first axis, B the second. "
-              "A repeated letter is one axis spanning those cells; a dot is an empty cell; ; or Enter "
-              "starts a new row. Press Enter to apply.")
-        )
-        self._mosaic_edit.returnPressed.connect(self._on_mosaic_entered)
-        form.add_row(_("Mosaic"), self._mosaic_edit)
         self._build_panel_letters_section(grid_section, form)
         # The spacing last, together: the engine, the shared gaps, and Manual's own values under them.
         form.add_row(_("Figure layout"), self._fig_layout_mode)
@@ -760,12 +724,14 @@ class FigurePropertiesWidget(BaseProperties):
             descriptor = self._repo.load_figure_descriptor(self._figure_id)
         if descriptor is None:
             self._layout_map.show_layout(None, {}, 0.0)
+            self._preset_gallery.show_figure(None, 0.0)
             return
         titles = {int(axis.id): str((axis.options or {}).get("title") or axis.title or axis.name or "")
                   .replace("\\n", " ") for axis in descriptor.axes}
         height = self._fig_height_cm.value()
-        self._layout_map.show_layout(FigureLayout.of(descriptor), titles,
-                                     self._fig_width_cm.value() / height if height > 0 else 0.0)
+        figure, aspect = FigureLayout.of(descriptor), self._fig_width_cm.value() / height if height > 0 else 0.0
+        self._layout_map.show_layout(figure, titles, aspect)
+        self._preset_gallery.show_figure(figure, aspect)
 
     def set_selected_axis(self, axis_id: int | None) -> None:
         """Mark on the map the axis the Axis page is on."""
@@ -864,7 +830,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._sketch_combo.setCurrentIndex(0)
         self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
         self._select_downsample_threshold(self.DEFAULT_DOWNSAMPLE_THRESHOLD)
-        self._reset_layout_preset_combo()
         self._load_shared_spacing_into_spins({})
         self._load_margins_into_spins({})
         self._name_edit.clear()
@@ -888,7 +853,8 @@ class FigurePropertiesWidget(BaseProperties):
             self._rows_stepper,
             self._columns_stepper,
             self._share_checks,
-            self._layout_preset_combo,
+            self._preset_gallery,
+            self._template_list,
             self._shared_vspace,
             self._shared_hspace,
             self._fig_dpi,
@@ -900,7 +866,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._sketch_combo,
             self._fig_layout_mode,
             self._downsample_combo,
-            self._mosaic_edit,
             self._panel_labels_combo,
             self._panel_position_combo,
             self._layout_map,
@@ -973,7 +938,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._sketch_combo.setCurrentIndex(0)
             self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
             self._select_downsample_threshold(self.DEFAULT_DOWNSAMPLE_THRESHOLD)
-            self._reset_layout_preset_combo()
             self._load_shared_spacing_into_spins({})
             self._load_margins_into_spins({})
             self.refresh_layout_map()
@@ -1029,10 +993,6 @@ class FigurePropertiesWidget(BaseProperties):
         except (TypeError, ValueError):
             downsample_threshold = self.DEFAULT_DOWNSAMPLE_THRESHOLD
         self._select_downsample_threshold(downsample_threshold)
-        # Nothing to restore: a preset is an action this panel performed
-        # once, not a property the figure carries, so there is no "current
-        # preset" a descriptor could tell us about.
-        self._reset_layout_preset_combo()
         self.refresh_layout_map()
 
         self._set_enabled_state(True)
@@ -1168,39 +1128,14 @@ class FigurePropertiesWidget(BaseProperties):
         """Apply the page's figure options (the layout is written as it is asked for, by the map and the presets)."""
         self._save_figure_options()
 
-    def _on_layout_preset_selected(self, _index: int) -> None:
-        """Request the chosen preset, applied across every axis in the figure.
-
-        Unlike the map's rows and columns (a grid the person
-        chose), a preset computes its own grid size from how many axes the
-        figure has - see app.plugin_api.charts.layout_presets - so there is nothing
-        here to read from the Rows/Cols combos.
-
-        Guarded on a connected figure: ``_reload_from_descriptor`` resets
-        this combo to "Grid" whenever a different chart is selected, and a
-        reset that arrived while nothing was connected would otherwise
-        rearrange whichever figure happened to be connected next.
-        """
+    def _on_save_template(self) -> None:
+        """Ask a name and have this figure's layout saved under it, then list it."""
         if self._repo is None or self._figure_id is None:
             return
-        preset = self._layout_preset_combo.currentData()
-        if not preset:
-            return
-        if preset == self.SAVE_TEMPLATE:
-            self._reset_layout_preset_combo()
-            name, accepted = QInputDialog.getText(self, _("Save as template"), field_label(_("Template name")))
-            if accepted and name.strip():
-                self.template_save_requested.emit(name.strip())
-                self._fill_layout_preset_combo()
-                self._reset_layout_preset_combo()
-            return
-        if str(preset).startswith(self.TEMPLATE_PREFIX):
-            self._applied_presets[self._figure_id] = str(preset)
-            self.template_requested.emit(str(preset)[len(self.TEMPLATE_PREFIX):])
-            return
-        # Shown again after the reload the apply triggers, for this figure only.
-        self._applied_presets[self._figure_id] = str(preset)
-        self.layout_preset_requested.emit(str(preset))
+        name, accepted = QInputDialog.getText(self, _("Save as template"), field_label(_("Template name")))
+        if accepted and name.strip():
+            self.template_save_requested.emit(name.strip())
+            self._template_list.refresh()
 
     def _on_journal_width_selected(self, _index: int) -> None:
         """The chosen column's width, the height scaled with it; the combo back on its prompt."""
@@ -1261,53 +1196,6 @@ class FigurePropertiesWidget(BaseProperties):
         else:
             self.look_template_requested.emit(str(choice))
         self._fill_look_combo()
-
-    #: The combo's data for a template (a prefix before its path) and for "save one".
-    TEMPLATE_PREFIX = "template:"
-    SAVE_TEMPLATE = "save-template"
-
-    def _fill_layout_preset_combo(self) -> None:
-        """The presets, then the templates in Templates/, then "Save this layout as a template..."."""
-        from app.data import figure_templates
-
-        combo = self._layout_preset_combo
-        combo.blockSignals(True)
-        try:
-            while combo.count() > 1:
-                combo.removeItem(1)
-            for label, preset in self.LAYOUT_PRESETS:
-                combo.addItem(_(label), preset)
-            found = figure_templates.available()
-            if found:
-                combo.insertSeparator(combo.count())
-                for name, path in found:
-                    combo.addItem(name, f"{self.TEMPLATE_PREFIX}{path}")
-            combo.insertSeparator(combo.count())
-            combo.addItem(_("Save this layout as a template…"), self.SAVE_TEMPLATE)
-        finally:
-            combo.blockSignals(False)
-
-    def _on_mosaic_entered(self) -> None:
-        """Request the mosaic typed, applied across every axis in the figure."""
-        text = self._mosaic_edit.text().strip()
-        if self._repo is None or self._figure_id is None or not text:
-            return
-        self.layout_mosaic_requested.emit(text)
-
-    def _reset_layout_preset_combo(self) -> None:
-        """Put the preset combo back on its placeholder row, silently.
-
-        Signals blocked: this runs from the reload that the apply itself
-        triggers, and an unblocked reset would read as the user picking
-        the placeholder - harmless today (it carries no preset) but only
-        by accident.
-        """
-        self._layout_preset_combo.blockSignals(True)
-        try:
-            preset = self._applied_presets.get(self._figure_id) if self._figure_id is not None else None
-            self._layout_preset_combo.setCurrentIndex(max(0, self._layout_preset_combo.findData(preset)) if preset else 0)
-        finally:
-            self._layout_preset_combo.blockSignals(False)
 
     def _select_layout_mode(self, mode: str) -> None:
         """Show *mode* in the layout combo, falling back to the default."""

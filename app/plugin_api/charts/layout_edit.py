@@ -258,6 +258,20 @@ def read_grid(figure: FigureLayout) -> Grid:
                 twins, valid=False)
 
 
+def same_shape(first: FigureLayout, second: FigureLayout) -> bool:
+    """Whether the two draw alike, whichever axis is where: the same blocks, with twins over the same ones and
+    scales shared between the same ones."""
+    def drawn(figure: FigureLayout) -> tuple:
+        grid = read_grid(figure)
+        cells = {block.axis_id: (block.row, block.col, block.row_span, block.col_span) for block in grid.blocks}
+        groups = tuple(
+            sorted(sorted(cells[axis_id] for axis_id in group) for group in sharing_groups(figure.options(), key))
+            for key in SHARE_KEYS)
+        return grid.nrows, grid.ncols, sorted(cells.values()), sorted(cells[t] for t in grid.twins.values()), groups
+
+    return drawn(first) == drawn(second)
+
+
 # ----------------------------------------------------------------------
 # Changes
 # ----------------------------------------------------------------------

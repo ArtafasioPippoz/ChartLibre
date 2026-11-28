@@ -73,6 +73,21 @@ def to_template(descriptor: Any, name: str = "") -> dict[str, Any]:
     }
 
 
+def layout_of(template: Mapping[str, Any]) -> layout_edit.FigureLayout:
+    """The layout *template* describes, its axes numbered from 1 in grid order: what its thumbnail draws."""
+    wanted = sorted(template.get("axes") or (), key=lambda axis: int(axis.get("position", 0)))
+    ids = {int(spec.get("position", 0)): number for number, spec in enumerate(wanted, start=1)}
+    axes = []
+    for number, spec in enumerate(wanted, start=1):
+        options = dict(spec.get("options") or {})
+        for key in ("twin_of", *layout_edit.SHARE_KEYS):
+            if type(options.get(key)) is int:  # a position in a template, an axis id in a figure
+                options[key] = ids.get(options[key])
+        axes.append((number, int(spec.get("position", 0)), options))
+    return layout_edit.FigureLayout(max(1, int(template.get("nrows", 1))), max(1, int(template.get("ncols", 1))),
+                                    tuple(axes))
+
+
 def _fits(chart_type: str, series: list[Any]) -> bool:
     """Whether every series has the columns *chart_type* requires (an empty axis takes any type)."""
     if not series:

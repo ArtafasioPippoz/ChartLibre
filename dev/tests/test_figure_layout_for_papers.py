@@ -1,7 +1,6 @@
-"""Panel letters, mosaic and stacked/side-by-side presets."""
+"""Panel letters and stacked/side-by-side presets."""
 from __future__ import annotations
 
-import pytest
 from matplotlib.figure import Figure
 
 from app.plugin_api.charts import layout_presets, panel_labels
@@ -33,24 +32,3 @@ def test_stacked_and_side_by_side_share_the_first_axes_scale() -> None:
     side = layout_presets.plan_layout(layout_presets.SIDE_BY_SIDE_SHARED_Y, [7, 8])
     assert (side.nrows, side.ncols) == (1, 2)
     assert side.axes[1].options["sharey"] is True
-
-
-def test_a_mosaic_places_spans_and_leaves_extra_axes_in_rows_below() -> None:
-    plan = layout_presets.plan_mosaic("AAB;CCB", [10, 11, 12])
-    assert (plan.nrows, plan.ncols) == (2, 3)
-    by_id = {p.axis_id: p for p in plan.axes}
-    assert (by_id[10].axis_index, by_id[10].options["col_span"], by_id[10].options["row_span"]) == (0, 2, None)
-    assert (by_id[11].axis_index, by_id[11].options["row_span"]) == (2, 2)
-    assert by_id[12].axis_index == 3 and by_id[12].options["col_span"] == 2
-    extra = layout_presets.plan_mosaic("A.;.B", [1, 2, 3])
-    assert (extra.nrows, extra.ncols) == (3, 2)
-    assert {p.axis_id: p.axis_index for p in extra.axes} == {1: 0, 2: 3, 3: 4}
-
-
-@pytest.mark.parametrize(
-    "text, problem",
-    [("", "empty"), ("AB;C", "same number"), ("AB;BA", "rectangle"), ("AZ", "names no axis")],
-)
-def test_a_bad_mosaic_says_what_is_wrong(text: str, problem: str) -> None:
-    with pytest.raises(ValueError, match=problem):
-        layout_presets.plan_mosaic(text, [1, 2])

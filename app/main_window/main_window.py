@@ -2679,7 +2679,6 @@ class MainWindow(QMainWindow):
         self._figure_widget.style_changed.connect(self._on_figure_style_changed)
         self._figure_widget.style_applied_to_all.connect(self._on_style_applied_to_all)
         self._figure_widget.layout_preset_requested.connect(self._on_layout_preset_requested)
-        self._figure_widget.layout_mosaic_requested.connect(self._on_layout_mosaic_requested)
         self._figure_widget.template_requested.connect(self._on_template_requested)
         self._figure_widget.template_save_requested.connect(self._on_template_save_requested)
         self._figure_widget.look_template_requested.connect(self._on_look_template_requested)
@@ -2952,8 +2951,8 @@ class MainWindow(QMainWindow):
         self._reload_tabs(select_figure_id=self._properties_figure_id)
 
     def _apply_layout_plan(self, plan: layout_presets.LayoutPlan) -> None:
-        """Write a layout's plan (a preset, a mosaic, the map): one Undo step of its own, then the panels and
-        the chart again."""
+        """Write a layout's plan (a preset, the map): one Undo step of its own, then the panels and the chart
+        again."""
         if self._properties_figure_id is None:
             return
         self._last_snapshot_label = ""  # a layout picked at once after another is still a step of its own
@@ -2966,19 +2965,6 @@ class MainWindow(QMainWindow):
         )
         self._reload_property_widgets()
         self._redraw_properties_chart()
-
-    def _on_layout_mosaic_requested(self, text: str) -> None:
-        """Arrange every axis of the current figure as the mosaic *text* says; a mistake in it is said, not applied."""
-        if self._properties_figure_id is None:
-            return
-        figure_id = int(self._properties_figure_id)
-        axis_ids = [axis_id for axis_id, _axis_index, _title in self._repo.list_axes_for_figure(figure_id)]
-        try:
-            plan = layout_presets.plan_mosaic(text, axis_ids)
-        except ValueError as exc:
-            QMessageBox.warning(self, _("Mosaic"), str(exc))
-            return
-        self._apply_layout_plan(plan)
 
     def _on_template_requested(self, path: str) -> None:
         """Lay the current figure out as the template at *path* says, one undo step; what it could not do, said."""
