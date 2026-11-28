@@ -39,7 +39,7 @@ from app.styles.style import (
     mark_destructive_button,
     stdSizeAndlayout,
 )
-from app.scanners.axis_renderer_scanner import get_renderer
+from app.scanners.axis_renderer_scanner import get_renderer, ignored_series_styles
 from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.utils.messages import ask
@@ -792,6 +792,14 @@ class SeriesPropertiesWidget(BaseProperties):
             self._groups[3].setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
             entry = get_renderer(chart_type) or {}
             self._marker_editor.set_turnable("rotation" in (entry.get("optional") or ()))
+            self._say_ignored(ignored_series_styles(chart_type))
+
+    def _say_ignored(self, ignored: frozenset[str]) -> None:
+        """Say under Line and Marker that the chart does not draw them (their colour may still be used)."""
+        self._line_editor.set_ignored(
+            _("This chart type does not draw a series' line style.") if "line" in ignored else "")
+        self._marker_editor.set_ignored(
+            _("This chart type does not draw a series' marker.") if "marker" in ignored else "")
 
     def _chart_type_of(self, series_id: int) -> str:
         """The chart type of the axis the series is on ("" when it cannot be told)."""
@@ -822,6 +830,7 @@ class SeriesPropertiesWidget(BaseProperties):
             self._bar_picture_editor.clear()
             self._effect_combo.set_current_effect("")
             self._groups[3].setVisible(False)
+            self._say_ignored(frozenset())
 
     # ------------------------------------------------------------------
     # Events and actions

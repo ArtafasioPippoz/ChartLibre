@@ -55,6 +55,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         - rolling_linestyle
     """
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     RequiredRoles = ["x", "y"]
     OptionalRoles = [
         "color",

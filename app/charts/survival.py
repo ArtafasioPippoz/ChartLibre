@@ -40,6 +40,7 @@ from app.utils.coercion import column_of, to_numbers
 class KaplanMeierAxisRenderer(BaseAxisRenderer):
     """Step survival curves with censoring ticks, confidence bands and the log-rank test."""
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line",)
     Name: str = "Kaplan-Meier"
     WhenToUse: str = "Use it for time to an event when some subjects have not reached it yet."
     Category: str = "Diagnostic plots"

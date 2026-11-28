@@ -86,6 +86,7 @@ class TriplotAxisRenderer(BaseAxisRenderer):
     )
     Link: str = "https://matplotlib.org/stable/plot_types/unstructured/triplot.html"
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("marker",)
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
     OptionalRoles: ClassVar[list[str]] = []
 

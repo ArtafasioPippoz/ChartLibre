@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 118,712 lines of code in 304 Python files; `dev/tests` has 37,874 lines in 293 files (measured at this commit).
+**State:** `app/` has 118,786 lines of code in 304 Python files; `dev/tests` has 37,984 lines in 294 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -16,13 +16,12 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 2. [Chart properties interface](dev/plans/chart_properties_ui_plan.txt): A to I done. Open: a look on a real Windows and Linux machine.
 3. [Axis layout map](dev/plans/axis_layout_map_plan.txt): the layout decided on a small map of the figure. A (four layout faults), B (sections and names, with the border's colour and line), C (the operations), D (the map) and E (drag, span, rows, columns and sharing on it) done. Open: F (thumbnails), G (spacing), H (manual).
 4. [Path effects](dev/plans/path_effects_plan.txt): steps 1 to 3 and C4 done. Open: E (copy as a call or a script), then G (cost rule) and H (themes, if wanted).
-5. [Line editor](dev/plans/line_editor_plan.txt): A to D done (dashes, markers, rotation, option boxes). Open: saying where a chart ignores a series' line style or marker.
-6. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render), pausing while live updates redraw.
-7. [Image markers](dev/plans/image_markers_plan.txt): A and B done, C partly (scatter and line markers). Open: the shipped library and the online search.
-8. [Saved models](dev/plans/saved_models_plan.txt): A to F done, one family left. Open: the portable JSON form of Fit Model's models (E), and the predictions kept in the history.
-9. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: the pack builder, the first packs of section 8, the documentation and the manual chapter.
-10. [Small models, guided](dev/plans/small_models_guided_plan.txt): guided generation (fill()) for analyses and charts. So far 0 of 15 runs produced one.
-11. [Import formats](dev/plans/import_formats_plan.txt): plan only; nothing implemented yet, except the two fixes in its section 3.
-12. [Importer plugins](dev/plans/importer_plugins_plan.txt): plan only for the parts marked TO DO; the first importer is done.
-13. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
-14. [ID09 and ID11](dev/plans/id09_id11_plan.txt): nothing is built before the owner's go.
+5. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render), pausing while live updates redraw.
+6. [Image markers](dev/plans/image_markers_plan.txt): A and B done, C partly (scatter and line markers). Open: the shipped library and the online search.
+7. [Saved models](dev/plans/saved_models_plan.txt): A to F done, one family left. Open: the portable JSON form of Fit Model's models (E), and the predictions kept in the history.
+8. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: the pack builder, the first packs of section 8, the documentation and the manual chapter.
+9. [Small models, guided](dev/plans/small_models_guided_plan.txt): guided generation (fill()) for analyses and charts. So far 0 of 15 runs produced one.
+10. [Import formats](dev/plans/import_formats_plan.txt): plan only; nothing implemented yet, except the two fixes in its section 3.
+11. [Importer plugins](dev/plans/importer_plugins_plan.txt): plan only for the parts marked TO DO; the first importer is done.
+12. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
+13. [ID09 and ID11](dev/plans/id09_id11_plan.txt): nothing is built before the owner's go.

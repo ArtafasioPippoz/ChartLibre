@@ -271,6 +271,9 @@ class BaseAxisRenderer:
     Animatable: bool = True
     RequiredRoles: ClassVar[list[str]] = []
     OptionalRoles: ClassVar[list[str]] = []
+    #: What of a series' own style the chart draws, among "line" (its line style) and "marker" (its marker's shape):
+    #: where a built-in chart does not, Series properties says so.
+    SeriesStyles: ClassVar[tuple[str, ...]] = ()
     Kwargs: ClassVar[dict[str, Any]] = {}
 
     #: Settings the renderer reads itself, never forwarded to Matplotlib.

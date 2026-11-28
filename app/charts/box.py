@@ -57,6 +57,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
 
     FILLS_FROM_STYLE = True
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     RequiredRoles = ["value"]
     OptionalRoles = ["group", "color"]
     Name = "Box Plot"

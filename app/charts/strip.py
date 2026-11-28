@@ -64,6 +64,7 @@ def swarm_offsets(values: np.ndarray, diameter_y: float, diameter_x: float, half
 class StripAxisRenderer(BaseAxisRenderer):
     """Each value as a point, grouped along x."""
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("marker",)
     Name: str = "Strip Plot"
     WhenToUse: str = "Use it to see every observation by group, with few or moderate points."
     Category: str = "Statistical distributions"

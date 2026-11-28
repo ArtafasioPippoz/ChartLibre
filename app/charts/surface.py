@@ -348,6 +348,7 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
     render_figure._subplot_kwargs_for_axis reads for every renderer.
     """
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("marker",)
     Name: str = "Scatter Plot (3D)"
     WhenToUse: str = "Use it to explore three numeric variables together."
     Category: str = "3D and volumetric data"
@@ -526,6 +527,7 @@ class Line3DAxisRenderer(BaseAxisRenderer):
     trajectories in the same 3D space.
     """
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     Name: str = "3D Line Plot"
     WhenToUse: str = "Use it for a path or a trajectory in space."
     Category: str = "3D and volumetric data"

@@ -1,0 +1,110 @@
+"""What of a series' own style each chart draws (SeriesStyles), and Series properties saying where it draws not."""
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+import numpy as np
+import pytest
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+
+from app.data.sqlite_repo import SqliteRepo
+from app.plugin_api.charts.base import BaseAxisRenderer
+from app.plugin_api.charts.render_figure import render_figure_from_descriptor
+from app.scanners import axis_renderer_scanner
+from app.scanners.axis_renderer_scanner import get_renderer, ignored_series_styles, import_class_from_file
+from app.widgets.chart_properties.series_properties import SeriesPropertiesWidget
+from dev.tests._figure_factory import SHOWCASE_CHART_TYPES, create_renderer_showcase_db
+
+PATTERN = "(0, (9, 4, 1, 4, 1, 4))"
+_EDGE = {"linewidth": 3, "edgecolor": "#000000", "edgecolors": "#000000"}
+#: What each style is compared on: a line style shows on a line, or on a patch that has an edge, filled or not.
+TRIED = {
+    "line": ([_EDGE, {**_EDGE, "fill": False}], {"linestyle": PATTERN}),
+    "marker": ([{}], {"marker": "p"}),
+}
+
+
+@pytest.fixture(scope="module")
+def showcase(tmp_path_factory: pytest.TempPathFactory):
+    path = tmp_path_factory.mktemp("styles") / "styles.dhub"
+    figures = create_renderer_showcase_db(path, n_points=400)
+    repo = SqliteRepo(db_path=path)
+    yield repo, figures
+    repo.close()
+
+
+def _pixels(repo, descriptor, style: dict) -> np.ndarray:
+    wanted = copy.deepcopy(descriptor)
+    for axis in wanted.axes:
+        for series in axis.series:
+            kept = {key: value for key, value in (series.options or {}).items()
+                    if key not in ("markersize", "linewidth")}
+            series.options = {**kept, "linestyle": "default", "marker": "default", **style}
+    figure = Figure(figsize=(6, 4), dpi=80)
+    canvas = FigureCanvasAgg(figure)
+    np.random.seed(0)
+    render_figure_from_descriptor(figure=figure, descriptor=wanted, repo=repo)
+    canvas.draw()
+    return np.asarray(canvas.buffer_rgba()).copy()
+
+
+@pytest.mark.parametrize("chart", SHOWCASE_CHART_TYPES)
+def test_a_chart_draws_what_it_says(qapp, showcase, monkeypatch, chart) -> None:
+    # adjustText, where installed, places labels differently from one drawing to the next.
+    text = import_class_from_file(get_renderer("Text"))  # the class the application loads, from its file
+    monkeypatch.setitem(text.render_axis.__globals__, "_adjust_text_function", lambda: None)
+    repo, figures = showcase
+    descriptor = repo.load_figure_descriptor(figure_id=figures[chart])
+    drawn = {name for name, (bases, change) in TRIED.items()
+             if any((_pixels(repo, descriptor, {**base, **change}) != _pixels(repo, descriptor, base)).any()
+                    for base in bases)}
+    assert drawn == {"line", "marker"} - ignored_series_styles(chart)
+
+
+def test_what_is_ignored() -> None:
+    assert ignored_series_styles("Scatter Plot") == set() == ignored_series_styles("Timeline")
+    assert ignored_series_styles("Bar Chart") == {"marker"}
+    assert ignored_series_styles("Violin Plot") == {"line", "marker"} == ignored_series_styles("Radar Chart")
+    assert ignored_series_styles("Triangular Mesh") == {"line"}
+    assert ignored_series_styles("Text") == {"line", "marker"}
+    assert ignored_series_styles("No such chart") == set()
+
+
+def test_another_s_chart_is_taken_at_its_word_only(monkeypatch, tmp_path: Path) -> None:
+    class Quiet(BaseAxisRenderer):
+        pass
+
+    class Says(BaseAxisRenderer):
+        SeriesStyles = ("line",)
+
+    entry = {"value": "Mine", "path": str(tmp_path / "mine.py")}
+    monkeypatch.setattr(axis_renderer_scanner, "renderers", [*axis_renderer_scanner.renderers, entry])
+    for renderer, ignored in ((Quiet, set()), (Says, {"marker"})):
+        monkeypatch.setattr(axis_renderer_scanner, "import_class_from_file", lambda _e, found=renderer: found)
+        assert ignored_series_styles("Mine") == ignored
+
+
+def _panel(repo, chart: str) -> SeriesPropertiesWidget:
+    figure = int(repo.create_figure_descriptor(name=chart))
+    axis = int(repo.create_axis_descriptor(figure_id=figure, axis_index=0, chart_type=chart, title="t", x_label="x",
+                                           y_label="y", options={}))
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="s", sql_query="select 1 as x, 2 as y",
+                                  roles={"x": "x", "y": "y"}, style={})
+    panel = SeriesPropertiesWidget()
+    panel.set_connected_figure(repo, figure, None)
+    return panel
+
+
+@pytest.mark.parametrize(("chart", "line", "marker"), [
+    ("Scatter Plot", False, False), ("Bar Chart", False, True), ("Violin Plot", True, True),
+    ("Kaplan-Meier", False, True), ("Strip Plot", True, False),
+])
+def test_the_panel_says_so(qapp, repo, chart, line, marker) -> None:
+    panel = _panel(repo, chart)
+    for editor, said in ((panel._line_editor, line), (panel._marker_editor, marker)):
+        assert editor.form.isRowVisible(editor.ignored_note) == said
+        assert bool(editor.ignored_note.text()) == said
+    panel._clear_series_fields()
+    assert not panel._line_editor.ignored_note.text() and not panel._marker_editor.ignored_note.text()

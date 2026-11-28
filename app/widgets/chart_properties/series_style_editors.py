@@ -18,7 +18,16 @@ from matplotlib import rcParams
 from matplotlib.colors import to_hex
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPolygonF
-from PySide6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QSizePolicy, QSpinBox, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QLabel,
+    QSizePolicy,
+    QSpinBox,
+    QWidget,
+)
 
 from app.plugin_api.charts import dashes, markers
 from app.plugin_api.charts.kwarg_spec import DEFAULT
@@ -75,6 +84,12 @@ class _StyleEditor(QWidget):
         self.form.setContentsMargins(0, 4, 0, 4)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.form.setVerticalSpacing(10)
+        # Said above the fields where the chart does not draw what they set (set_ignored).
+        self.ignored_note = QLabel(self)
+        self.ignored_note.setWordWrap(True)
+        self.ignored_note.setProperty("muted", True)
+        self.form.addRow(self.ignored_note)
+        self.form.setRowVisible(self.ignored_note, False)
         self.default_check = QCheckBox(_("Default (the axis style)"), self)
         self.default_check.toggled.connect(self._default_toggled)
         self.form.addRow(self.default_check)
@@ -105,6 +120,12 @@ class _StyleEditor(QWidget):
     def _kept_or(self, key: str, index: int, current: Any) -> Any:
         kept = self._kept.get(key)
         return kept[0] if kept is not None and index == kept[1] else current
+
+    def set_ignored(self, note: str) -> None:
+        """Show *note*, saying the chart does not draw what the editor sets; "" for a chart that does."""
+        self.ignored_note.setText(note)
+        self.form.setRowVisible(self.ignored_note, bool(note))
+        self.updateGeometry()
 
     # -- folding
     def _default_toggled(self, on: bool) -> None:

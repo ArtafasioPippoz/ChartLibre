@@ -9,8 +9,10 @@ The classes themselves are loaded from disk on demand and cached.
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 
+from app.utils import packs
 from app.utils.logger import applogger
 from app.scanners.plugin_family import PluginFamily
 from app.utils.config import USER_CHARTS_DIR
@@ -80,6 +82,35 @@ def get_renderer(name: str) -> dict | None:
         (renderer for renderer in renderers if renderer["value"] == alias),
         None,
     )
+
+
+def ignored_series_styles(name: str) -> frozenset[str]:
+    """What of a series' style - "line", "marker" - the chart type *name* does not draw (its SeriesStyles).
+
+    The application's charts and its own packs' answer for what they declare, which is nothing unless they say so.
+    A user's chart, or another pack's, is taken at its word only if it declares SeriesStyles: left unsaid, nothing
+    is held against it. Nothing either for a chart type that is unknown.
+    """
+    entry = get_renderer(name)
+    if entry is None:
+        return frozenset()
+    renderer = import_class_from_file(entry)
+    declared = any("SeriesStyles" in vars(kind) for kind in renderer.__mro__ if kind.__name__ != "BaseAxisRenderer")
+    if not declared and not _shipped(entry):
+        return frozenset()
+    return frozenset({"line", "marker"} - set(getattr(renderer, "SeriesStyles", ())))
+
+
+def _shipped(entry: dict) -> bool:
+    """Whether a discovery entry is the application's own chart, or one of a pack that came with it."""
+    if not Path(entry["path"]).resolve().is_relative_to(FAMILY.builtin_root):
+        return False  # a user's chart
+    return not entry.get("pack") or entry["pack"] in _shipped_packs()
+
+
+@cache
+def _shipped_packs() -> frozenset[str]:
+    return frozenset(pack.id for pack in packs.find() if pack.builtin)
 
 
 # Scanned once at import time; the renderer set is fixed for the process.

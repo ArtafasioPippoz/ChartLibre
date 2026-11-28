@@ -87,7 +87,12 @@ Status 2026-11-28
   path like the others, so its length is the marker size and colour, size and picking work as for any marker. A time
   series that turns its markers draws none on its rolling mean.
   Also fixed: "^" (triangle up) and "_" (horizontal line) were drawn as the characters, not as matplotlib's markers.
-  Open (the risk above): where a chart ignores a series' line style or marker, the editor does not say so.
+- The risk above, done: a chart says what of a series' style it draws (BaseAxisRenderer.SeriesStyles, "line" and
+  "marker"), and where it does not, Series properties says so under Line and Marker (the fields stay: the colour and
+  more may still be used). The application's charts and its packs' answer for what they declare; another's chart is
+  taken at its word only if it declares the attribute. A test draws every chart with and without each style and
+  holds the declaration to what changes. Bar charts and Pareto declare "line": it shows only on bars with an edge.
+- The plan is complete.
 - New strings, not translated: "Ends", "Corners", "Flat", "Projecting", "Sharp", "Bevelled", "Preview of the line".
 - New strings, not translated: "Shape", "Polygon", "Star", "Asterisk", "Type", "Sides", "Rotation",
   "Inner radius", "Degrees, counterclockwise", "A star's inner radius, as a fraction of the outer one".
@@ -104,3 +109,5 @@ Status 2026-11-28
   "Turn every marker by this angle; a column in the \"rotation\" role takes its place.",
   "How the angles read. Scaled: the column's lowest to highest value over one full turn.",
   "Where an angle of 0 points: right, counting counterclockwise, or up, counting clockwise as a compass does."
+- New strings, not translated: "This chart type does not draw a series' line style.",
+  "This chart type does not draw a series' marker."

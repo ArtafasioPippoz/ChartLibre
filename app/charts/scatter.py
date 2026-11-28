@@ -65,6 +65,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         - zorder
     """
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     RequiredRoles = ["x", "y"]
     OptionalRoles = [
         "color",

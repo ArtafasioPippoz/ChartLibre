@@ -49,6 +49,7 @@ class BarAxisRenderer(BaseAxisRenderer):
 
     FILLS_FROM_STYLE = True
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ("line",)
     Name: str = "Bar Chart"
     WhenToUse: str = "Use it to compare a value between categories."
     Category: str = "Pairwise data"

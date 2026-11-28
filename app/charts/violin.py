@@ -50,6 +50,7 @@ class ViolinAxisRenderer(BoxAxisRenderer, BaseAxisRenderer):
     alpha, zorder, linewidth.
     """
 
+    SeriesStyles: ClassVar[tuple[str, ...]] = ()
     RequiredRoles = ["value"]
     OptionalRoles = ["group", "color"]
 
