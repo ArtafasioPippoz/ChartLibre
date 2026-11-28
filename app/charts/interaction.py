@@ -30,7 +30,7 @@ from app.plugin_api.charts.base import (
     SeriesData,
     merge,
 )
-from app.plugin_api.charts.dashes import solid_unless_set
+from app.plugin_api.charts.dashes import line_ends, solid_unless_set
 from app.utils.coercion import column_of, to_numbers
 
 
@@ -159,6 +159,7 @@ class InteractionAxisRenderer(BaseAxisRenderer):
                 capsize=float(kwargs.get("capsize", 3.0)),
                 label=label if bool(style.get("show_in_legend", True)) else "_nolegend_",
                 zorder=3,
+                **line_ends(style),
             )
         tags.done()
 

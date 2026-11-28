@@ -16,6 +16,7 @@ from matplotlib.patches import Ellipse
 from matplotlib.transforms import Affine2D
 
 from app.utils.logger import applogger
+from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
     BaseAxisRenderer,
@@ -632,6 +633,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         linewidth_value = style.get("linewidth", style.get("line_width"))
         if linewidth_value not in (None, ""):
             line_kwargs["linewidth"] = linewidth_value
+        line_kwargs.update(line_ends(style))
 
         line_kwargs["label"] = label or "_nolegend_"
 

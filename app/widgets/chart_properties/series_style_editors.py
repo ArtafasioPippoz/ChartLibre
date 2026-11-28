@@ -15,7 +15,9 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from matplotlib import rcParams
-from PySide6.QtCore import Qt, Signal
+from matplotlib.colors import to_hex
+from PySide6.QtCore import QPointF, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPolygonF
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QSizePolicy, QSpinBox, QWidget
 
 from app.plugin_api.charts import dashes, markers
@@ -132,8 +134,61 @@ class _StyleEditor(QWidget):
         raise NotImplementedError
 
 
+class LinePreview(QWidget):
+    """A short line with two corners, drawn as the series' line will be: pattern, width, colour, ends, corners.
+
+    *read* gives the five as the editor stores them; what is left empty is drawn as the style sheet has it.
+    """
+
+    _CAPS = {"butt": Qt.PenCapStyle.FlatCap, "round": Qt.PenCapStyle.RoundCap,
+             "projecting": Qt.PenCapStyle.SquareCap}
+    _JOINS = {"miter": Qt.PenJoinStyle.MiterJoin, "round": Qt.PenJoinStyle.RoundJoin,
+              "bevel": Qt.PenJoinStyle.BevelJoin}
+
+    def __init__(self, read: Callable[[], tuple[str, float, str, str, str]], parent: QWidget) -> None:
+        super().__init__(parent)
+        self._read = read
+        self.setObjectName("linePreview")
+        self.setFixedHeight(40)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setAccessibleName(_("Preview of the line"))
+
+    def pen(self) -> QPen | None:
+        """The pen the preview draws with; None when the series has no line."""
+        style, width, colour, cap, join = self._read()
+        pattern = dashes.on_off(style)
+        if pattern is None:
+            return None
+        if not colour:  # the first colour of the style's cycle
+            colour = rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])[0]
+        points = width or float(rcParams["lines.linewidth"])
+        pen = QPen(QColor(to_hex(colour)))
+        pen.setWidthF(min(14.0, max(0.5, points * 96 / 72)))  # points on a 96 dpi screen; capped to the preview
+        kind = "dash" if pattern else "solid"
+        cap = cap or str(getattr(rcParams[f"lines.{kind}_capstyle"], "value", rcParams[f"lines.{kind}_capstyle"]))
+        join = join or str(getattr(rcParams[f"lines.{kind}_joinstyle"], "value", rcParams[f"lines.{kind}_joinstyle"]))
+        pen.setCapStyle(self._CAPS.get(cap, Qt.PenCapStyle.FlatCap))
+        pen.setJoinStyle(self._JOINS.get(join, Qt.PenJoinStyle.RoundJoin))
+        pen.setMiterLimit(10)
+        if pattern:
+            pen.setDashPattern([max(0.01, step) for step in pattern])
+        return pen
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
+        pen = self.pen()
+        if pen is None:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(pen)
+        width, low, high = self.width(), self.height() - 10, 10
+        painter.drawPolyline(QPolygonF([QPointF(10, low), QPointF(width * 0.35, low), QPointF(width * 0.5, high),
+                                        QPointF(width - 10, high)]))
+        painter.end()
+
+
 class LineStyleEditor(_StyleEditor):
-    """The series' line: style (Standard or Custom), width, colour."""
+    """The series' line: style (Standard or Custom), width, colour, ends and corners, and a preview of it."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -148,15 +203,45 @@ class LineStyleEditor(_StyleEditor):
         self.width_spin.setSpecialValueText(_("Default"))
         self.width_spin.setToolTip(_("Line width in points. Default leaves it to the style."))
         self.colour_combo = _colour_combo(self)
+        # How a line and its dashes end, and how it turns; Default leaves both to the style.
+        self.cap_combo = self._choice((_("Flat"), "butt"), (_("Round"), "round"), (_("Projecting"), "projecting"))
+        self.join_combo = self._choice((_("Sharp"), "miter"), (_("Round"), "round"), (_("Bevelled"), "bevel"))
+        self.preview = LinePreview(self._drawn, self)
         self._row(_("Style"), self.chooser)
         self._row(_("Width"), self.width_spin)
         self._row(_("Color"), self.colour_combo)
+        self._row(_("Ends"), self.cap_combo)
+        self._row(_("Corners"), self.join_combo)
+        self._row("", self.preview)
         self.combo.currentIndexChanged.connect(self._emit)
         self.width_spin.valueChanged.connect(self._emit)
         self.colour_combo.currentIndexChanged.connect(self._emit)
+        self.cap_combo.currentIndexChanged.connect(self._emit)
+        self.join_combo.currentIndexChanged.connect(self._emit)
+
+    def _choice(self, *entries: tuple[str, str]) -> QComboBox:
+        combo = QComboBox(self)
+        combo.addItem(_("Default"), "")
+        for label, value in entries:
+            combo.addItem(label, value)
+        return combo
+
+    def _drawn(self) -> tuple[str, float, str, str, str]:
+        return (str(self.combo.current_linestyle() or "-") if self.combo.current_value() != DEFAULT
+                else str(rcParams["lines.linestyle"]), self.width_spin.value(), self.colour(),
+                str(self.cap_combo.currentData() or ""), str(self.join_combo.currentData() or ""))
+
+    def _emit(self, *args: Any) -> None:
+        self.preview.update()
+        super()._emit(*args)
+
+    def update_fields(self) -> None:
+        super().update_fields()
+        self.preview.update()
 
     def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
-        return _is_default(style.get("linestyle")) and not style.get("linewidth") and not style.get("color")
+        return (_is_default(style.get("linestyle")) and not style.get("linewidth") and not style.get("color")
+                and not style.get("line_cap") and not style.get("line_join"))
 
     def _start_from_drawn(self) -> None:
         if self.combo.current_value() == DEFAULT:
@@ -180,6 +265,10 @@ class LineStyleEditor(_StyleEditor):
         colour = style.get("color", "")
         _set_colour(self.colour_combo, str(colour or ""))
         self._keep("color", colour, self.colour_combo.currentIndex())
+        for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo)):
+            raw_end = style.get(key)
+            combo.setCurrentIndex(max(0, combo.findData(str(raw_end or "").strip().lower())))
+            self._keep(key, raw_end, combo.currentIndex())
 
     def colour(self) -> str:
         """The line's colour as chosen ("" for the style's)."""
@@ -187,11 +276,13 @@ class LineStyleEditor(_StyleEditor):
 
     def values(self) -> dict[str, Any]:
         if self.default_check.isChecked():
-            return {"linestyle": DEFAULT, "linewidth": None, "color": ""}
+            return {"linestyle": DEFAULT, "linewidth": None, "color": "", "line_cap": None, "line_join": None}
         linestyle = self._kept_or("linestyle", self.combo.currentIndex(), str(self.combo.current_linestyle() or "-"))
         colour = self._kept_or("color", self.colour_combo.currentIndex(), self.colour())
         return {"linestyle": linestyle, "linewidth": self.width_spin.value() or None,
-                "color": colour if colour is not None else ""}
+                "color": colour if colour is not None else "",
+                **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
+                   for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo))}}
 
 
 class MarkerStyleEditor(_StyleEditor):

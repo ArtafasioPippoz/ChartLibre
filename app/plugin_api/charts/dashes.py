@@ -9,16 +9,29 @@ string too, turned into what matplotlib draws only when the chart is drawn (kwar
 
 Lengths are in line widths, as matplotlib scales its own dashes: a pattern looks the same on a thin line and a
 thick one.
+
+A series' style may also say how its line ends ("line_cap") and turns ("line_join"): see line_ends.
 """
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 from typing import Any
+
+from matplotlib import rcParams
 
 #: matplotlib's named styles, kept as they are.
 NAMED = {"-", "--", "-.", ":", "none", "None", "", " ", "solid", "dashed", "dashdot", "dotted"}
 
 DASH, DOT, GAP, SPACE = 3.7, 1.0, 1.6, 2.4  # on, on, off between marks, extra off for a " "
+
+CAPS = ("butt", "round", "projecting")
+JOINS = ("miter", "round", "bevel")
+
+#: matplotlib's names with dashes -> the rcParam that holds their (on, off, ...).
+_NAMED_PATTERNS = {"--": "lines.dashed_pattern", "dashed": "lines.dashed_pattern",
+                   "-.": "lines.dashdot_pattern", "dashdot": "lines.dashdot_pattern",
+                   ":": "lines.dotted_pattern", "dotted": "lines.dotted_pattern"}
 
 
 def _from_marks(text: str) -> tuple[float, tuple[float, ...]] | None:
@@ -72,3 +85,24 @@ def solid_unless_set(text: Any) -> Any:
         return "-"
     drawn = to_matplotlib(text.rstrip())
     return "-" if drawn is None else drawn
+
+
+def line_ends(style: Mapping[str, Any]) -> dict[str, str]:
+    """The keywords a drawn line takes from a series' "line_cap" and "line_join", the same for a solid line and a
+    dashed one; nothing for what is absent or unknown, which the style sheet then decides."""
+    found: dict[str, str] = {}
+    for key, allowed, kind in (("line_cap", CAPS, "capstyle"), ("line_join", JOINS, "joinstyle")):
+        value = str(style.get(key) or "").strip().lower()
+        if value in allowed:
+            found[f"solid_{kind}"] = found[f"dash_{kind}"] = value
+    return found
+
+
+def on_off(linestyle: str) -> tuple[float, ...] | None:
+    """The (on, off, ...) of *linestyle* in line widths, as matplotlib draws it: () a solid line, None no line."""
+    if linestyle.strip().lower() in ("", "none"):
+        return None
+    if linestyle in _NAMED_PATTERNS:
+        return tuple(float(step) for step in rcParams[_NAMED_PATTERNS[linestyle]])
+    drawn = to_matplotlib(linestyle.rstrip())
+    return drawn[1] if isinstance(drawn, tuple) else ()

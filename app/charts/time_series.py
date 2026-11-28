@@ -18,6 +18,7 @@ from matplotlib.dates import AutoDateLocator, ConciseDateFormatter
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
+from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
     BaseAxisRenderer,
@@ -401,6 +402,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         linewidth_value = style.get("linewidth", style.get("line_width"))
         if linewidth_value not in (None, ""):
             common_line_kwargs["linewidth"] = linewidth_value
+        common_line_kwargs.update(line_ends(style))
         return common_line_kwargs
 
     def _draw_raw(self, ax, tags: SeriesArtistTags, frame: pd.DataFrame, common_line_kwargs: dict, has_line: bool,

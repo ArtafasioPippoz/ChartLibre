@@ -51,3 +51,16 @@ Instead of "Custom…" at the bottom of the list, a group of choices with what e
    ○ Symbol    -> a grid of SVG symbols kept in memory (shipped with the app, open licences)
    ○ Picture   -> a button: choose an SVG / PNG, kept in the project (__images__, image_markers_plan A)
 Lines: Standard and Custom only (a picture along a line is rare). Stored values stay as they are today.
+
+
+Status 2026-11-28
+-----------------
+- A done: the named styles and patterns typed as text or as a tuple were already there; added "Ends" and "Corners"
+  (the series' "line_cap" and "line_join", drawn by Time Series, Scatter, Kaplan-Meier, Interaction and the charts
+  built on them: dashes.line_ends) and a live preview of the line in Series properties (LinePreview).
+- D done: Standard / Custom / Symbol / Picture (style_chooser.StyleChooser).
+- B partly: a character, mathtext or (sides, style, angle) typed, and a list of symbols. Open: the grid of markers,
+  the polygon / star fields, the path editor and SVG path, markers kept by name (__markers__), edge colour and width.
+- C open: marker rotation by a column.
+- New strings, not translated: "Ends", "Corners", "Flat", "Projecting", "Sharp", "Bevelled", "Preview of the line".
+

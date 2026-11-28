@@ -33,7 +33,7 @@ from app.plugin_api.charts.base import (
     SeriesData,
     merge,
 )
-from app.plugin_api.charts.dashes import solid_unless_set
+from app.plugin_api.charts.dashes import line_ends, solid_unless_set
 from app.utils.coercion import column_of, to_numbers
 
 
@@ -162,7 +162,7 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
             ax.step(steps_x, steps_y, where="post", color=colour,
                     linestyle=solid_unless_set(style.get("linestyle")),
                     linewidth=float(style.get("linewidth") or kwargs.get("linewidth", 1.6)),
-                    label=label if show else "_nolegend_", zorder=3)
+                    label=label if show else "_nolegend_", zorder=3, **line_ends(style))
             if bool(self.opt("censor_marks", options)) and curve.censored_time.size:
                 ax.plot(curve.censored_time, curve.censored_survival * scale, linestyle="",
                         marker="|", markersize=8, markeredgewidth=1.2, color=colour,
