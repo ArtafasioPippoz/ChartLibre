@@ -147,8 +147,8 @@ class DataFramePreviewModel(QAbstractTableModel):
         return str(section + 1)
 
     def data(self, index: QModelIndex|QPersistentModelIndex, role: int = Qt.ItemDataRole.DisplayRole):
-        if not index.isValid() or role != Qt.ItemDataRole.DisplayRole:
-            return None
+        if not index.isValid() or role not in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
+            return None  # EditRole is what Copy reads
         r = index.row()
         c = index.column()
         if r >= self._nrows or c >= len(self._cols):

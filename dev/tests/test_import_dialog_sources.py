@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QWidget
 
 from app.data.sqlite_repo import SqliteRepo
@@ -253,3 +254,16 @@ def test_xml_reads_without_lxml_and_xls_says_what_it_needs(tmp_path: Path) -> No
             excel_engine("book.xls")
     else:
         assert excel_engine("book.xls") == "xlrd"
+
+
+def test_the_preview_copies_from_its_menu(dialog, csv_file: Path) -> None:
+    """A file not imported yet has no table behind it: the menu is Copy alone, and copies the values."""
+    dialog.load_file(csv_file)
+    dialog._refresh_preview()
+    view = dialog._preview.view
+    view.selectColumn(1)
+    menu = dialog._preview._build_context_menu(QPoint(0, 0))
+    assert menu is not None
+    assert [action.text() for action in menu.actions()] == ["Copy"]
+    menu.actions()[0].trigger()
+    assert QApplication.clipboard().text() == "units\n10\n20"  # a whole column brings its header

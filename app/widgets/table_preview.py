@@ -122,7 +122,10 @@ def copy_selected_cells(view: QTableView) -> None:
         {index.row() for index in selection.selectedRows()} >= set(rows)
     lines = []
     if whole_columns:  # every row: the header goes too, so the pasted columns keep their names
-        lines.append("\t".join(str(model.column_name(col) or "") for col in columns))  # type: ignore[attr-defined]
+        name = getattr(model, "column_name", None)  # the column's name; a plain model has only its header
+        lines.append("\t".join(
+            str((name(col) if name else model.headerData(col, Qt.Orientation.Horizontal)) or "") for col in columns
+        ))
     for row in rows:
         cells = []
         for col in columns:
@@ -453,7 +456,7 @@ class TablePreviewPanel(QWidget):
             if self._table is None:
                 self._table = lazy_model.table
         if self._repo is None or not self._table:
-            return None
+            return copy_menu(self.view)  # a file not imported yet (Import Data): nothing but Copy applies
 
         clicked = self.view.indexAt(pos)
         # Inside the selection, the selection stays: it is what the menu acts on.
