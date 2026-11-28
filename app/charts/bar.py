@@ -458,6 +458,10 @@ class BarAxisRenderer(BaseAxisRenderer):
         else:
             fontsize_value = float(str(fontsize_option))
 
+        # Every name, thinned labels or not: the view export writes a bar's category, not its position.
+        category_axis = ax.yaxis if self.Orientation == "horizontal" else ax.xaxis
+        category_axis._chartlibre_categories = dict(zip(map(float, positions), labels))
+
         if self.Orientation == "horizontal":
             ax.set_yticks(tick_positions)
             ax.set_yticklabels(tick_labels)

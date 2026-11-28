@@ -14,6 +14,7 @@ import pandas as pd
 import PySide6.QtGui
 from matplotlib import rcParams
 from matplotlib.collections import PathCollection
+from matplotlib.container import BarContainer
 from matplotlib.dates import AutoDateFormatter, ConciseDateFormatter, DateFormatter, DateLocator, num2date
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
@@ -133,8 +134,58 @@ def _axis_values(axis: Any, numbers: np.ndarray) -> list[Any]:
     if _is_date_axis(axis):
         # To the millisecond: days as a float are not exact to the microsecond.
         return [pd.Timestamp(num2date(value).replace(tzinfo=None)).round("ms") for value in numbers]
-    names = {position: name for name, position in getattr(axis.units, "_mapping", {}).items()}
+    names = getattr(axis, "_chartlibre_categories", None)  # a bar chart's own, by position
+    if names is None:
+        names = {position: name for name, position in getattr(axis.units, "_mapping", {}).items()}
     return [names.get(float(value), float(value)) for value in numbers]
+
+
+def _bar_series(container: BarContainer) -> str:
+    """The name of the series *container* draws, as its renderer tagged or labelled it; "" when it says none."""
+    for patch in container.patches:
+        name = getattr(patch, "_chartlibre_series", None)
+        if name:
+            return str(name)
+    for artist in (container, *container.patches):
+        label = str(artist.get_label() or "").strip()
+        if label and not label.startswith("_"):
+            return label
+    return ""
+
+
+def _bars_in_view(axes: Any, container: BarContainer) -> tuple[list[Any], list[Any]]:
+    """The x and y of every bar of *container* that shows inside the zoom.
+
+    Along the bars' row, the middle of the bar (its category, when the axis has names); the other way, its own
+    length - the value drawn, not where a stacked bar ends.
+    """
+    horizontal = container.orientation == "horizontal"
+    x_min, x_max = sorted(axes.get_xlim())
+    y_min, y_max = sorted(axes.get_ylim())
+    places: list[float] = []
+    values: list[float] = []
+    for patch in container.patches:
+        x, y, width, height = patch.get_x(), patch.get_y(), patch.get_width(), patch.get_height()
+        if not np.isfinite([x, y, width, height]).all():
+            continue  # a category the series has no value for
+        left, right = sorted((x, x + width))
+        bottom, top = sorted((y, y + height))
+        if horizontal:
+            shown = bottom < y_max and top > y_min and left <= x_max and right >= x_min
+        else:
+            shown = left < x_max and right > x_min and bottom <= y_max and top >= y_min
+        if shown:
+            places.append(y + height / 2.0 if horizontal else x + width / 2.0)
+            values.append(width if horizontal else height)
+
+    place_axis, value_axis = (axes.yaxis, axes.xaxis) if horizontal else (axes.xaxis, axes.yaxis)
+    middles = np.asarray(places, dtype=float)
+    if getattr(place_axis, "_chartlibre_categories", None) is not None:
+        middles = np.round(middles)  # the bars of a group stand beside their category's position
+    named = _axis_values(place_axis, middles)
+    # A length is not a position: a number even on a dated axis.
+    lengths = [float(value) for value in values]
+    return (lengths, named) if horizontal else (named, lengths)
 
 
 class ChartToolsMixin(_Host):
@@ -2030,7 +2081,7 @@ class ChartToolsMixin(_Host):
         return pd.DataFrame(rows, columns=["axis", "series", "x", "y"])
 
     def _current_view_rows(self) -> list[dict[str, Any]]:
-        """Return every plotted point currently inside its own axes' zoom.
+        """Return every plotted point, and every bar, currently inside its own axes' zoom.
 
         Each chart axes keeps its own xlim/ylim, so "the current view" is
         computed per axes rather than once for the whole figure - a
@@ -2065,5 +2116,16 @@ class ChartToolsMixin(_Host):
 
                 mask = (xs >= x_min) & (xs <= x_max) & (ys >= y_min) & (ys <= y_max)
                 for x_value, y_value in zip(_axis_values(axes.xaxis, xs[mask]), _axis_values(axes.yaxis, ys[mask])):
+                    rows.append({"axis": int(axis_id), "series": label, "x": x_value, "y": y_value})
+
+            bars = [container for container in axes.containers if isinstance(container, BarContainer)]
+            for container in bars:
+                label = _bar_series(container)
+                if not label and len(bars) == 1:  # a lone unnamed set of bars is the axis' lone series'
+                    series = self._repo.get_series(int(axis_id))
+                    label = str(series[0]["name"]) if len(series) == 1 else ""
+                if not label:
+                    continue  # decoration, such as a bullet chart's bands
+                for x_value, y_value in zip(*_bars_in_view(axes, container)):
                     rows.append({"axis": int(axis_id), "series": label, "x": x_value, "y": y_value})
         return rows

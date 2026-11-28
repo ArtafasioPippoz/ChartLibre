@@ -311,6 +311,40 @@ def test_the_view_is_copied_and_saved_with_its_dates_and_names(
     panel.close()
 
 
+def test_the_view_has_the_bars_with_their_categories(qapp, tmp_path: Path) -> None:
+    from app.widgets.chart_panel import ChartPanel
+
+    path = tmp_path / "bars.dhub"
+    ids = create_renderer_showcase_db(path, n_points=60)
+    repo = SqliteRepo(db_path=path)
+    panel = ChartPanel(repo, ids["Bar Chart"])
+    panel.ensure_rendered()
+    axes = panel.figure.axes[0]
+    every = panel._current_view_rows()
+    assert [row["x"] for row in every][:3] == ["alpha", "beta", "gamma"] and all(row["series"] for row in every)
+    assert [row["y"] for row in every] == [pytest.approx(patch.get_height()) for patch in axes.patches]
+    axes.set_xlim(0.5, 2.5)  # a zoom on the second and third bars
+    assert [row["x"] for row in panel._current_view_rows()] == ["beta", "gamma"]
+    panel.close()
+
+    panel = ChartPanel(repo, ids["Horizontal Bar Chart"])
+    panel.ensure_rendered()
+    first = panel._current_view_rows()[0]
+    assert first["y"] == "alpha" and first["x"] == pytest.approx(panel.figure.axes[0].patches[0].get_width())
+
+    # Stacked bars give their own lengths; unnamed bars beside others are decoration.
+    panel.figure.clear()
+    axes = panel.figure.add_subplot()
+    axes._chartlibre_axis_id = 1
+    axes.bar([1, 2], [3.0, 4.0], label="low")
+    axes.bar([1, 2], [5.0, float("nan")], bottom=[3.0, 4.0], label="high")
+    axes.bar([1, 2], [20.0, 20.0], zorder=0)
+    assert [(row["series"], row["x"], row["y"]) for row in panel._current_view_rows()] == [
+        ("low", 1.0, 3.0), ("low", 2.0, 4.0), ("high", 1.0, 5.0)]
+    panel.close()
+    repo.close()
+
+
 def test_a_report_page_says_it_is_utf8() -> None:
     """A browser reading the saved HTML without a charset showed "R²" as "RÂ²"."""
     from app.utils import report_html
