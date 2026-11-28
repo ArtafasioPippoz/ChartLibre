@@ -27,6 +27,7 @@ import shiboken6
 from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QApplication,
     QFileDialog,
     QSizePolicy,
@@ -316,7 +317,7 @@ class HtmlResultsView(QWidget):
         try:
             view = self._view = self._create_viewer()
             mark_editor_panel(view)
-            layout = self.layout()
+            layout = cast(QBoxLayout | None, self.layout())
             if layout is not None:
                 layout.addWidget(view, 1)
             view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)

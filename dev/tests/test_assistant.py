@@ -147,7 +147,9 @@ def test_the_conversation_runs_the_tools_the_model_asks_for_and_streams_the_answ
 def test_the_claude_provider_is_found_and_needs_no_package_to_be_listed(qapp) -> None:
     from app.scanners.ai_provider_scanner import ai_providers, provider_class
 
-    claude = provider_class(next(entry for entry in ai_providers if entry["value"] == "Claude"))()
+    found = provider_class(next(entry for entry in ai_providers if entry["value"] == "Claude"))
+    assert found is not None
+    claude = found()
     assert claude.models() == {ACCURATE: "claude-opus-5-5", FAST: "claude-haiku-5-5"}
     assert isinstance(claude.unavailable(), str)
 

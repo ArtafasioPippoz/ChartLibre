@@ -19,11 +19,14 @@ of tabs of framed cards:
 
 from __future__ import annotations
 
+from typing import cast
+
 from app.styles.style import TidyMenu
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QAbstractButton,
     QButtonGroup,
     QFrame,
@@ -189,7 +192,7 @@ class SegmentedControl(QFrame):
         button.setObjectName("segment")
         button.setToolTip(tooltip or text)
         self._group.addButton(button, index)
-        self.layout().addWidget(button, 1)
+        cast(QBoxLayout, self.layout()).addWidget(button, 1)
         if index == 0:
             button.setChecked(True)
         return index

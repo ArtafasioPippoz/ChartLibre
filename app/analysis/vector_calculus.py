@@ -45,7 +45,7 @@ def derivatives(frame: pd.DataFrame, *, x: str, y: str, u: str, v: str, z: str =
         raise ValueError("A 3D field needs both z and w; a 2D one neither.")
     names = [x, y, z] if three else [x, y]
     comps = [u, v, w] if three else [u, v]
-    data = frame[names + comps].apply(pd.to_numeric, errors="coerce").dropna()
+    data = pd.DataFrame({name: pd.to_numeric(frame[name], errors="coerce") for name in names + comps}).dropna()
     axes = [_axis_values(data[name], label) for name, label in zip(names, "xyz")]
     shape = tuple(a.size for a in axes)
     if len(data) != int(np.prod(shape)) or data.duplicated(subset=names).any():

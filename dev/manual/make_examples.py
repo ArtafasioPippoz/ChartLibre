@@ -75,7 +75,7 @@ def _figures(repo) -> list[tuple[int, str, list[str]]]:
 def charts(demos: list[Path]) -> None:
     from app.data.sqlite_repo import SqliteRepo
 
-    chosen: dict[str, tuple[Path, int]] = {}
+    chosen: dict[str, tuple[Path, int, str]] = {}
     for path in demos:
         repo = SqliteRepo(db_path=path)
         for figure_id, name, types in _figures(repo):

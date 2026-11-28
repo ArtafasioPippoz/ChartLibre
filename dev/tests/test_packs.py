@@ -156,7 +156,7 @@ def test_a_packs_own_modules_are_importable_by_its_id(folders):
     make_pack(packs.BUILTIN_DIR, "labtools", manifest={"default": True},
               files={"lib/labtools/__init__.py": "ANSWER = 42\n", "importers/reader.py": IMPORTER})
     family(folders).discover()
-    import labtools
+    import labtools  # pyright: ignore[reportMissingImports] - the pack this test makes
 
     assert labtools.ANSWER == 42
 

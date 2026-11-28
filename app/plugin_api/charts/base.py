@@ -18,7 +18,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 from matplotlib import colormaps, rcParams  # pyright: ignore[reportAttributeAccessIssue]
-from matplotlib.colors import to_rgba
+from matplotlib.colors import is_color_like, to_rgba
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
@@ -1131,7 +1131,7 @@ class BaseAxisRenderer:
             return None
         raw = pd.Series(df["color"])
         marks = raw.where(raw.notna() & (raw.astype(str).str.strip() != ""))
-        valid = marks.dropna().map(lambda value: matplotlib.colors.is_color_like(value))
+        valid = marks.dropna().map(is_color_like)
         marks = marks.where(valid.reindex(marks.index, fill_value=False))
         count = int(marks.notna().sum())
         return marks if 0 < count < len(marks) else None

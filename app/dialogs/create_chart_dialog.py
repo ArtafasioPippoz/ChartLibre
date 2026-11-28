@@ -20,6 +20,7 @@ from typing import Any, cast
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QComboBox,
     QFormLayout,
     QFrame,
@@ -149,11 +150,11 @@ class NewPlotTabDialog(ColumnsDialog):
         renderer_layout.addWidget(self._renderer_details, 0)
 
         editor_group.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.column(0).layout().addWidget(renderer_panel, 1)
-        self.column(1).layout().addWidget(editor_group, 1)
-        self.column(1).layout().addWidget(query_group, 0)
-        self.column(2).layout().addWidget(fig_group, 0)
-        self.column(2).layout().addWidget(series_list_group, 1)
+        cast(QBoxLayout, self.column(0).layout()).addWidget(renderer_panel, 1)
+        cast(QBoxLayout, self.column(1).layout()).addWidget(editor_group, 1)
+        cast(QBoxLayout, self.column(1).layout()).addWidget(query_group, 0)
+        cast(QBoxLayout, self.column(2).layout()).addWidget(fig_group, 0)
+        cast(QBoxLayout, self.column(2).layout()).addWidget(series_list_group, 1)
         assert self.splitter is not None
         self.splitter.setSizes([230, 430, 330])
         self.add_action("apply", self._on_accept)
@@ -176,8 +177,8 @@ class NewPlotTabDialog(ColumnsDialog):
     def _build_renderer_list(self) -> None:
         """Left column: the chart types by category, searchable, and the details of the one selected."""
         self._picker = RendererPicker(renderers, self)
-        self._picker.select(self.DEFAULT_RENDERER, show=False) or (
-            renderers and self._picker.select(str(renderers[0]["value"]), show=False))
+        if not self._picker.select(self.DEFAULT_RENDERER, show=False) and renderers:
+            self._picker.select(str(renderers[0]["value"]), show=False)
         if self._picker.current:
             self.renderer = get_renderer(self._picker.current)
             self._renderer_class = self._load_renderer_class()

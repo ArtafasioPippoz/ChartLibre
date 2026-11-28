@@ -156,9 +156,11 @@ def set_api_key(key_name: str, key: str) -> bool:
         if key:
             keyring.set_password(KEYRING_SERVICE, key_name, key)
         else:
+            from keyring.errors import PasswordDeleteError
+
             try:
                 keyring.delete_password(KEYRING_SERVICE, key_name)
-            except keyring.errors.PasswordDeleteError:
+            except PasswordDeleteError:
                 pass
     except Exception:
         applogger.exception("Could not keep the assistant's key in the system keychain")

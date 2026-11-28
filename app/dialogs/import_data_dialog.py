@@ -7,6 +7,8 @@ link can later be refreshed through exactly the same code path.
 """
 from __future__ import annotations
 
+from typing import cast
+
 from app.styles.style import TidyMenu
 
 from app.styles.style import field_label
@@ -326,7 +328,7 @@ class ImportDataDialog(SettingsTableDialog):
                              "{ background: transparent; }")
         left.setAutoFillBackground(False)
         scroll.setWidget(left)
-        self.settings_frame.layout().addWidget(scroll, 1)
+        cast(QBoxLayout, self.settings_frame.layout()).addWidget(scroll, 1)
 
         # ---------------- Right: preview ----------------
         preview_card = self.add_content_card(_("Preview"), "importPreviewCard", stretch=1)

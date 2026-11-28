@@ -554,7 +554,7 @@ class TableListPanel(QWidget):
         parent = self.window()
         items = self._edit_items(parent, self.selected_sources(), any(
             kind != "table" for _name, kind in self.selected_sources())) if parent is not None else []
-        if items:
+        if items and items[0].callback is not None:
             items[0].callback()
 
     def _show_context_menu(self, pos: PySide6.QtCore.QPoint | None,

@@ -7,11 +7,12 @@ the chart (app/widgets/chart_panel/animation_bar.py).
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -137,7 +138,7 @@ class AnimationPropertiesWidget(BaseProperties):
         how.card.layout().addLayout(how_form)
 
         # The player: big round buttons - back, play (the accent one), forward - then what the chart shows now.
-        how.card.layout().addSpacing(14)  # air between the check boxes and the player
+        cast(QBoxLayout, how.card.layout()).addSpacing(14)  # air between the check boxes and the player
         row = QHBoxLayout()
         row.setSpacing(14)
         self._back = self._tool("step_back", _("A frame back"), lambda: self._player and self._player.step(-1), 40)
@@ -151,16 +152,16 @@ class AnimationPropertiesWidget(BaseProperties):
         how.card.layout().addLayout(row)
         self._frame_label = QLabel("", how.card)
         self._frame_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        how.card.layout().addWidget(self._frame_label)
+        cast(QBoxLayout, how.card.layout()).addWidget(self._frame_label)
         self._slider = QSlider(Qt.Orientation.Horizontal, how.card)
         self._slider.setToolTip(_("The frames; at the right end, all the data"))
         self._slider.valueChanged.connect(lambda value: self._player and self._player.go_to(value))
-        how.card.layout().addWidget(self._slider)
+        cast(QBoxLayout, how.card.layout()).addWidget(self._slider)
         self._save = QPushButton(_("Save as GIF…"), how.card)
         self._save.setToolTip(_("Every frame, at the figure's size, into an animated GIF"))
         self._save.clicked.connect(lambda _checked=False: self._player and self._player.save_gif(self))
-        how.card.layout().addSpacing(4)
-        how.card.layout().addWidget(self._save, 0, Qt.AlignmentFlag.AlignHCenter)  # the standard button, not stretched
+        cast(QBoxLayout, how.card.layout()).addSpacing(4)
+        cast(QBoxLayout, how.card.layout()).addWidget(self._save, 0, Qt.AlignmentFlag.AlignHCenter)  # the standard button, not stretched
         layout.addWidget(how)
         layout.addStretch(1)
         self._sync_player()

@@ -997,6 +997,7 @@ class MainWindow(QMainWindow):
                          object_name="projectImagesCard")
         return page
 
+    @staticmethod
     def _navigation_icon(action_id: str) -> QIcon:
         icon, _text, _tooltip = action_presentation(action_id)
         return icon
@@ -1523,7 +1524,11 @@ class MainWindow(QMainWindow):
         if not table or self._repo.get_data_source(table) is None:
             show_message(self, "catalog.select_a_table", title=_("Help me choose"))
             return
-        frame, declared = self._guided_table(table)
+        guided = self._guided_table(table)
+        if guided is None:  # a stored function: no rows to choose an analysis for
+            show_message(self, "catalog.select_a_table", title=_("Help me choose"))
+            return
+        frame, declared = guided
         dialog = GuidedWizardDialog(table, frame, table_profile.profile(table, frame, declared), parent=self)
         dialog.chart_requested.connect(self._create_guided_chart)
         dialog.question_requested.connect(self._open_catalog_entry_with_columns)
@@ -2531,7 +2536,7 @@ class MainWindow(QMainWindow):
         try:
             app = getattr(AppKit, "NSApp", None)
             if app is None:
-                ns_application = AppKit.NSApplication
+                ns_application = AppKit.NSApplication  # pyright: ignore[reportAttributeAccessIssue] - not in the stubs
                 app = ns_application.sharedApplication()
 
             app_menu = app.mainMenu().itemAtIndex_(0).submenu()

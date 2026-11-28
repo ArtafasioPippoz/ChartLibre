@@ -23,7 +23,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypeVar
 
 import numpy as np
 import pandas as pd
@@ -67,6 +67,10 @@ class Prediction:
 
     table: pd.DataFrame
     notes: list[str] = field(default_factory=list)
+
+
+#: A SavedModel subclass, kept as itself by SavedModel.register.
+_Kind = TypeVar("_Kind", bound="type[SavedModel]")
 
 
 class SavedModel:
@@ -143,7 +147,7 @@ class SavedModel:
                 "summary": dict(self.summary), "source_table": self.source_table}
 
     @classmethod
-    def register(cls, kind_class: type[SavedModel]) -> type[SavedModel]:
+    def register(cls, kind_class: _Kind) -> _Kind:
         """Class decorator: make a kind known by name."""
         if not kind_class.KIND:
             raise ModelError("A model kind needs a KIND.")

@@ -234,7 +234,9 @@ def main() -> int:
     from app.dialogs.guided_wizard_dialog import GuidedWizardDialog
     from app.plugin_api.data_operations import table_profile
 
-    frame, declared = window._guided_table("penguins")
+    guided = window._guided_table("penguins")
+    assert guided is not None
+    frame, declared = guided
     wizard = GuidedWizardDialog("penguins", frame, table_profile.profile("penguins", frame, declared), parent=window)
     wizard.choose(["species", "body_mass_g"])
     wizard._go_next()

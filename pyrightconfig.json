@@ -1,10 +1,28 @@
 // Pyright, the type checker, for developers (left out of the users' download and packages).
 //   NODE_OPTIONS=--max-old-space-size=8192 npx pyright --pythonpath .venv/bin/python3
-// "basic": most of what it reports is Optional access and the PySide/pandas stubs; look first at
-// reportUndefinedVariable, reportMissingImports and "not a known attribute of module".
+// "basic", less what the libraries' stubs make into noise: pandas, numpy, sympy and PySide types the stubs
+// do not know (an overload missing, a Series where a DataFrame is, layout() typed QLayout, a Qt getter that
+// may return None) were 1,600 errors of which a handful were real. Those rules are off below; what stays on
+// is what finds real bugs - an undefined or possibly unbound name, a missing import, a bad self or cls.
+// To see the excluded ones again (and pick out the real ones by hand), delete the "report..." lines and the
+// "ignore" line. The tests are analysed but not reported: they reach into private attributes and fakes.
 {
   "include": ["app", "dev", "ChartLibre.py", "install.py"],
   "exclude": ["**/__pycache__", "dev/test_results", "**/.*", "app/packages"],
+  "ignore": ["dev/tests"],
   "pythonVersion": "3.14",
-  "typeCheckingMode": "basic"
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "none",
+  "reportArgumentType": "none",
+  "reportCallIssue": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportOptionalSubscript": "none",
+  "reportOptionalIterable": "none",
+  "reportOptionalCall": "none",
+  "reportOptionalOperand": "none",
+  "reportGeneralTypeIssues": "none",
+  "reportReturnType": "none",
+  "reportAssignmentType": "none",
+  "reportIndexIssue": "none",
+  "reportOperatorIssue": "none"
 }

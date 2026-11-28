@@ -290,11 +290,7 @@ class _Lock:
     def __enter__(self) -> "_Lock":
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._file = open(self._path, "a+b")  # noqa: SIM115 - held until __exit__
-        try:
-            import fcntl
-
-            fcntl.flock(self._file.fileno(), fcntl.LOCK_EX)
-        except ImportError:  # Windows
+        if sys.platform == "win32":
             import msvcrt
 
             self._file.seek(0)
@@ -304,19 +300,23 @@ class _Lock:
                     break
                 except OSError:  # LK_LOCK gives up after ten seconds: wait again
                     continue
+        else:
+            import fcntl
+
+            fcntl.flock(self._file.fileno(), fcntl.LOCK_EX)
         return self
 
     def __exit__(self, *_exc) -> None:
         try:
-            try:
-                import fcntl
-
-                fcntl.flock(self._file.fileno(), fcntl.LOCK_UN)
-            except ImportError:
+            if sys.platform == "win32":
                 import msvcrt
 
                 self._file.seek(0)
                 msvcrt.locking(self._file.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(self._file.fileno(), fcntl.LOCK_UN)
         finally:
             self._file.close()
 

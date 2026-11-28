@@ -16,6 +16,7 @@ from typing import cast
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QDialog,
     QHBoxLayout,
     QSizePolicy,
@@ -161,7 +162,7 @@ class ColumnsDialog(PanelDialog):
         """A titled frame at the bottom of column *index*; its box, to fill (*collapsible*: see add_card)."""
         column = self._columns[index]
         titled = TitledCard(column, title, object_name, collapsible=collapsible, collapsed=collapsed)
-        column.layout().addWidget(titled, stretch)
+        cast(QBoxLayout, column.layout()).addWidget(titled, stretch)
         if stretch:
             titled.layout().setStretchFactor(titled.card, 1)
             titled.card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -199,8 +200,8 @@ class SettingsTableDialog(ColumnsDialog):
         self.content_frame = content_widget.card if isinstance(content_widget, TitledCard) else content_widget
         content_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.content_layout = cast(QVBoxLayout, self.content_frame.layout())
-        self._settings_column.layout().addWidget(settings_widget, 1)
-        self._content_column.layout().addWidget(content_widget, 1)
+        cast(QBoxLayout, self._settings_column.layout()).addWidget(settings_widget, 1)
+        cast(QBoxLayout, self._content_column.layout()).addWidget(content_widget, 1)
 
     def add_settings_card(self, title: str, object_name: str | None = None, *, stretch: int = 0,
                           collapsible: bool = False, collapsed: bool = False) -> CardFrame:

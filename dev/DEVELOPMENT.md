@@ -933,10 +933,13 @@ the machine.
   SQLite itself for the SQL Geometry writes.
 - Type checking: `pyrightconfig.json` (basic mode) at the project root, run with
   `NODE_OPTIONS=--max-old-space-size=8192 npx pyright --pythonpath .venv/bin/python3`
-  (the default 2 GB of memory is not enough). Most of what it reports is
-  Optional access and the PySide/pandas stubs; the findings that are bugs are
-  reportUndefinedVariable, reportMissingImports and "not a known attribute
-  of module" - a module moved or renamed and an import left behind.
+  (the default 2 GB of memory is not enough). It should say 0 errors. The
+  rules the libraries' stubs fill with noise (pandas, numpy, sympy and PySide
+  types they do not know, Qt getters that may return None) are off in the
+  file, and the tests are analysed but not reported; what stays on finds real
+  bugs - an undefined or possibly unbound name, a missing import, a bad self
+  or cls. Deleting the "report..." and "ignore" lines shows everything again,
+  when the noisy rules are worth a pass by hand.
 - `tmp_db_path` / `test_results_dir` / `plots_dir` fixtures give each test an
   isolated `.dhub` path and a directory for saved plots
   (`CHARTLIBRE_TEST_ARTIFACTS` env var to redirect).

@@ -710,6 +710,8 @@ def _default_entries(repo: Any, analysis: str) -> dict[str, Any] | None:
     try:
         name, entry = find_analysis(analysis)
         cls = import_class_from_file(entry)
+        if cls is None:  # its file did not load: the log says why
+            return None
         if reads_roles(entry):
             tables = [str(table) for table in repo.list_user_tables()["Table"]]
             dialog = cls(repo=repo, table=tables[0] if tables else None)

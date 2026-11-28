@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import sys
+from typing import cast
 
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import QRect, QSize, Qt
@@ -234,7 +235,7 @@ class TitledCard(QWidget):
                 header.addStretch(1)
                 layout.insertLayout(index, header)
             else:  # a collapsible card: its header is the first item
-                header = self._header = layout.itemAt(0).layout()
+                header = self._header = cast(QHBoxLayout, layout.itemAt(0).layout())
         header.addWidget(widget, 0, Qt.AlignmentFlag.AlignVCenter)
 
 

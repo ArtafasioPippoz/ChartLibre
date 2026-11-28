@@ -305,7 +305,7 @@ def _penguin_correlations() -> pd.DataFrame:
     """The penguins' four measures' correlation matrix, a row per measure: a
     table that already is the grid an Image Plot draws."""
     measures = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"]
-    matrix = _penguins()[measures].corr().round(3)
+    matrix = _penguins().loc[:, measures].corr().round(3)
     matrix.insert(0, "label", measures)
     return matrix.reset_index(drop=True)
 

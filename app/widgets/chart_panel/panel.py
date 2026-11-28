@@ -1565,7 +1565,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         say (a colour alone on a marker would need the cycle), or a chart
         without the tagged artists.
         """
-        from matplotlib.axes._base import _process_plot_format
+        from matplotlib.axes._base import _process_plot_format  # pyright: ignore[reportAttributeAccessIssue] - private
 
         axes = next((a for a in self._canvas.figure.axes if getattr(a, "_chartlibre_axis_id", None) == int(axis_id)), None)
         if axes is None:

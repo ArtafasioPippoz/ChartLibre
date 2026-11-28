@@ -33,7 +33,7 @@ _HELP = (
 
 
 #: The session's own words, for the Functions menu: (shown, written, what it does). "" is a separator.
-_FUNCTIONS: tuple[Function, ...] = (
+_FUNCTIONS: tuple[tuple[str, str, str], ...] = (
     ("get(table, column)", "get('', '')", "A column's values: numbers as an array, else a list"),
     ("get(table)", "get('')", "Every column of a table, as a dict"),
     ("tables()", "tables()", "The project's tables"),
@@ -120,7 +120,7 @@ class WorkpadPanel(NavPanel):
 
     def _available_functions(self) -> list[Function]:
         """The session's words, then the project's saved functions (each written as a call)."""
-        offered = [(label, text, _(tip) if tip else "") for label, text, tip in _FUNCTIONS]
+        offered: list[Function] = [(label, text, _(tip) if tip else "") for label, text, tip in _FUNCTIONS]
         try:
             saved = dict(self._pad.namespace["functions"]()) if "functions" in self._pad.namespace else {}
         except Exception:
