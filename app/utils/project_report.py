@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import html
 import io
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -87,6 +88,12 @@ def _local_time(stamp: str) -> str:
         return datetime.fromisoformat(stamp).astimezone().strftime("%Y-%m-%d %H:%M")
     except ValueError:
         return html.escape(stamp)
+
+
+def figure_file_stem(repo: SqliteRepo, figure_id: int) -> str:
+    """A file name for what is saved from one figure: its title, safe on every platform."""
+    title = repo.get_figure_title(figure_id) or f"figure_{figure_id}"
+    return re.sub(r"[^\w\-]+", "_", title).strip("_") or "figure"
 
 
 def build_project_report(

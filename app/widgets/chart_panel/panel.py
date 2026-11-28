@@ -709,18 +709,17 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         layout.addSpacing(3)
         layout.addWidget(separator, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addSpacing(3)
-        for action_id, tooltip, handler in (("copy", _("Copy figure"), self.copy_chart_to_clipboard),
-                                            ("save", _("Save as picture"), self.save_chart_as)):
-            button = QToolButton(pill)
-            button.setObjectName("chartToolButton")
-            button.setIcon(load_icon(action_id))
-            button.setIconSize(QSize(18, 18))
-            button.setFixedSize(QSize(28, 28))
-            button.setAutoRaise(True)
-            button.setToolTip(tooltip)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            button.clicked.connect(lambda _checked=False, call=handler: call())
-            layout.addWidget(button)
+        copy = QToolButton(pill)
+        copy.setObjectName("chartToolButton")
+        copy.setIcon(load_icon("copy"))
+        copy.setIconSize(QSize(18, 18))
+        copy.setFixedSize(QSize(28, 28))
+        copy.setAutoRaise(True)
+        copy.setToolTip(_("Copy figure"))
+        copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        copy.clicked.connect(lambda _checked=False: self.copy_chart_to_clipboard())
+        layout.addWidget(copy)
+        layout.addWidget(self._build_export_button(pill))
         # Delete the chart: at the pill's end, apart and in red, as a destructive action (out of the menu).
         separator = QFrame(pill)
         separator.setObjectName("chartNavSeparator")
@@ -739,6 +738,33 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         delete.clicked.connect(lambda _checked=False: self.delete_chart())
         layout.addWidget(delete)
         return pill
+
+    def _build_export_button(self, parent: QWidget) -> QToolButton:
+        """The "Save" button of the navigation pill: saves the picture, with the menu of every export beside it."""
+        button = QToolButton(parent)
+        button.setObjectName("chartToolButton")
+        button.setProperty("splitMenu", True)  # its own width and chevron in the style sheets
+        button.setIcon(load_icon("save"))
+        button.setIconSize(QSize(18, 18))
+        button.setFixedSize(QSize(46, 28))
+        button.setAutoRaise(True)
+        button.setToolTip(_("Save as picture"))
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        button.setMenu(create_menu(
+            button,
+            [
+                MenuItem(_("Save figure…"), _("Save the chart as a picture, in an image or vector format"), None, self.save_chart_as, False, "save"),
+                MenuItem(_("Export report…"), _("This chart and its notes as an HTML or PDF report, like File > Export for the whole project"), None, self.export_report, False, "project_report"),
+                None,
+                MenuItem(_("Copy view data"), _("Copy the rows currently on screen, to paste into a spreadsheet"), None, self.copy_view_data, False, "copy"),
+                MenuItem(_("Export view as CSV or Excel…"), _("Save the rows currently on screen as a CSV or Excel file"), None, self.export_view, False, "export_csv"),
+            ],
+            icons=CONTEXT_MENU_ICONS,
+        ))
+        button.clicked.connect(lambda _checked=False: self.save_chart_as())
+        self._export_button = button
+        return button
 
     def _build_top_row(self) -> QWidget:
         """Create a fixed-height top control row."""
@@ -1953,8 +1979,6 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             self,
             [
                 MenuItem(_("Reload"), _("Reload chart"), PySide6.QtGui.QKeySequence.StandardKey.Refresh, self.reload,False,"reload"),
-                MenuItem(_("Export report…"), _("This chart and its notes as an HTML or PDF report, like File > Export for the whole project"), None, self.export_report, False, "project_report"),
-                MenuItem(_("Export view as CSV…"),_("Save the rows currently on screen as a CSV file"),None,self.export_view_as_csv,False,"export_csv"),
                 None,
                 MenuItem(
                     text=_("Crosshair"),

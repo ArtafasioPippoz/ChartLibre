@@ -170,7 +170,7 @@ class DrawToolsMixin:
         """The "Draw" button of the navigation pill: the last tool used, with the menu of all of them beside it."""
         button = QToolButton(parent)
         button.setObjectName("chartToolButton")
-        button.setProperty("drawMenu", True)  # its own width and chevron in the style sheets
+        button.setProperty("splitMenu", True)  # its own width and chevron in the style sheets
         button.setCheckable(True)
         button.setAutoRaise(True)
         button.setIconSize(QSize(18, 18))

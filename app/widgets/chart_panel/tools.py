@@ -3,17 +3,19 @@ live updates), resize modes, zoom, background and the figure's geometry, and wha
 does to its chart (copy, save, export, delete)."""
 from __future__ import annotations
 
-import csv
 import html
 import json
 from io import BytesIO
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 import pandas as pd
 import PySide6.QtGui
 from matplotlib import rcParams
-from matplotlib.dates import AutoDateFormatter, ConciseDateFormatter, DateFormatter, DateLocator
+from matplotlib.collections import PathCollection
+from matplotlib.dates import AutoDateFormatter, ConciseDateFormatter, DateFormatter, DateLocator, num2date
+from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
@@ -44,6 +46,7 @@ from app.utils.figure_metrics import (
 from app.utils.hidpi import apply_configured_dpi, inches_to_logical, logical_to_inches
 from app.utils.i18n import _
 from app.utils.messages import ask, show_message
+from app.utils.project_report import figure_file_stem
 from app.widgets.chart_panel.constants import (
     BACKGROUND_AUTO,
     CONFIG_COPY_DPI,
@@ -114,16 +117,24 @@ else:
     _Host = object
 
 
-def _is_date_axis(axes: Any) -> bool:
-    """Whether the x axis of *axes* holds dates: the renderer put a date locator or date formatter on it.
+def _is_date_axis(axis: Any) -> bool:
+    """Whether *axis* holds dates: the renderer put a date locator or date formatter on it.
 
     A dated axis holds days since 1970 and a lag axis holds a count of steps; both are plain numbers to
     Matplotlib, which is why linked zoom has to tell them apart.
     """
-    axis = axes.xaxis
     return isinstance(axis.get_major_locator(), DateLocator) or isinstance(
         axis.get_major_formatter(), (DateFormatter, ConciseDateFormatter, AutoDateFormatter)
     )
+
+
+def _axis_values(axis: Any, numbers: np.ndarray) -> list[Any]:
+    """*numbers* as the data they stand for on *axis*: dates, category names, or the numbers themselves."""
+    if _is_date_axis(axis):
+        # To the millisecond: days as a float are not exact to the microsecond.
+        return [pd.Timestamp(num2date(value).replace(tzinfo=None)).round("ms") for value in numbers]
+    names = {position: name for name, position in getattr(axis.units, "_mapping", {}).items()}
+    return [names.get(float(value), float(value)) for value in numbers]
 
 
 class ChartToolsMixin(_Host):
@@ -270,13 +281,13 @@ class ChartToolsMixin(_Host):
             return
 
         xlim = changed_axes.get_xlim()
-        dated = _is_date_axis(changed_axes)
+        dated = _is_date_axis(changed_axes.xaxis)
         self._syncing_x_limits = True
         try:
             for axes in self._figure.axes:
                 if axes is changed_axes or not hasattr(axes, "_chartlibre_axis_id"):
                     continue
-                if _is_date_axis(axes) == dated and axes.get_xlim() != xlim:
+                if _is_date_axis(axes.xaxis) == dated and axes.get_xlim() != xlim:
                     axes.set_xlim(xlim)
         finally:
             self._syncing_x_limits = False
@@ -1923,7 +1934,7 @@ class ChartToolsMixin(_Host):
 
         preferred = normalized_save_format(get_value(CONFIG_SAVE_FORMAT))
         extension, preferred_filter = SAVE_FORMAT_FILTERS[preferred]
-        default_name = f"chart_{self._figure_id}.{extension}"
+        default_name = f"{figure_file_stem(self._repo, self._figure_id)}.{extension}"
 
         file_path, selected_filter = QFileDialog.getSaveFileName(
             self,
@@ -1964,41 +1975,59 @@ class ChartToolsMixin(_Host):
         if ask(self, "chart.confirm_delete"):
             self.close()
 
-    def export_view_as_csv(self) -> None:
+    def copy_view_data(self) -> None:
+        """Copy the rows actually on screen as tab-separated text with a header, to paste into a spreadsheet."""
+        frame = self._view_frame()
+        if frame is None:
+            return
+        QApplication.clipboard().setText(frame.to_csv(sep="\t", index=False, lineterminator="\n"))
+        count = len(frame)
+        applogger.info(_("Copied 1 row") if count == 1 else _("Copied {count} rows").format(count=count))
+
+    def export_view(self) -> None:
         """Save the rows actually on screen - after zoom and downsampling -
-        as one CSV. A sibling of copy/save-chart, for the data rather than
+        as CSV or Excel. A sibling of copy/save-chart, for the data rather than
         the picture: what a peak-fit or a "why does this look off" question
         wants is the numbers behind what is visible, not the whole series.
         """
-        file_path, _selected_filter = QFileDialog.getSaveFileName(
+        frame = self._view_frame()
+        if frame is None:
+            return
+        file_path, chosen = QFileDialog.getSaveFileName(
             self,
-            _("Export view as CSV"),
-            f"chart_{self._figure_id}_view.csv",
-            _("CSV files (*.csv)"),
+            _("Export view"),
+            f"{figure_file_stem(self._repo, self._figure_id)}_view.csv",
+            _("CSV (*.csv);;Excel (*.xlsx)"),
         )
         if not file_path:
             return
+        target = Path(file_path)
+        if target.suffix.lower() not in (".csv", ".xlsx"):
+            target = target.with_suffix(".xlsx" if "xlsx" in chosen else ".csv")
 
+        try:
+            if target.suffix.lower() == ".xlsx":
+                frame.to_excel(target, index=False, engine="openpyxl")
+            else:
+                frame.to_csv(target, index=False)
+        except Exception:
+            applogger.exception("Failed to export chart view (figure_id=%s)", self._figure_id)
+            show_message(self, "chart.save_failed")
+            return
+        applogger.info(
+            "Chart view exported (figure_id=%s, path=%s, rows=%d)",
+            self._figure_id,
+            target,
+            len(frame),
+        )
+
+    def _view_frame(self) -> pd.DataFrame | None:
+        """The rows on screen as a table; None, after saying so, when there are none."""
         rows = self._current_view_rows()
         if not rows:
             show_message(self, "chart.export_view_empty")
-            return
-
-        try:
-            with open(file_path, "w", newline="", encoding="utf-8") as handle:
-                fieldnames: list[str] = ["axis", "series", "x", "y"]
-                writer = csv.DictWriter(handle, fieldnames=fieldnames)
-                writer.writeheader()
-                writer.writerows(rows)
-            applogger.info(
-                "Chart view exported (figure_id=%s, path=%s, rows=%d)",
-                self._figure_id,
-                file_path,
-                len(rows),
-            )
-        except OSError:
-            applogger.exception("Failed to export chart view (figure_id=%s)", self._figure_id)
-            show_message(self, "chart.save_failed")
+            return None
+        return pd.DataFrame(rows, columns=["axis", "series", "x", "y"])
 
     def _current_view_rows(self) -> list[dict[str, Any]]:
         """Return every plotted point currently inside its own axes' zoom.
@@ -2013,30 +2042,28 @@ class ChartToolsMixin(_Host):
             axis_id = getattr(axes, "_chartlibre_axis_id", None)
             if axis_id is None:
                 continue
-            x_min, x_max = axes.get_xlim()
-            y_min, y_max = axes.get_ylim()
+            # Sorted: an inverted axis has its limits the other way round.
+            x_min, x_max = sorted(axes.get_xlim())
+            y_min, y_max = sorted(axes.get_ylim())
 
             for artist in (*axes.lines, *axes.collections):
                 label = str(artist.get_label() or "").strip()
                 if not label or label.startswith("_"):
                     continue
 
-                if hasattr(artist, "get_offsets"):
-                    points = np.asarray(artist.get_offsets())
-                    if points.size == 0:
-                        continue
-                    xs, ys = points[:, 0].astype(float), points[:, 1].astype(float)
+                # Both as Matplotlib places them: a date or a category as its number.
+                if isinstance(artist, Line2D):
+                    points = np.ma.asarray(artist.get_xydata())
+                elif isinstance(artist, PathCollection):
+                    points = np.ma.asarray(artist.get_offsets())
                 else:
-                    x_data, y_data = artist.get_data()
-                    try:
-                        xs = np.asarray(x_data, dtype=float)
-                        ys = np.asarray(y_data, dtype=float)
-                    except (TypeError, ValueError):
-                        continue
+                    continue  # a band or a surface has no point per row
+                if points.size == 0:
+                    continue
+                xs = np.ma.filled(points[:, 0].astype(float), np.nan)
+                ys = np.ma.filled(points[:, 1].astype(float), np.nan)
 
                 mask = (xs >= x_min) & (xs <= x_max) & (ys >= y_min) & (ys <= y_max)
-                for x_value, y_value in zip(xs[mask], ys[mask]):
-                    rows.append(
-                        {"axis": int(axis_id), "series": label, "x": float(x_value), "y": float(y_value)}
-                    )
+                for x_value, y_value in zip(_axis_values(axes.xaxis, xs[mask]), _axis_values(axes.yaxis, ys[mask])):
+                    rows.append({"axis": int(axis_id), "series": label, "x": x_value, "y": y_value})
         return rows

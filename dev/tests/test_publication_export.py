@@ -5,12 +5,13 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 
+import pandas as pd
 import pytest
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog
 
 from app.data.sqlite_repo import SqliteRepo
 from app.utils import graph_templates as gt
-from app.utils.project_report import build_project_report, write_report_html
+from app.utils.project_report import build_project_report, figure_file_stem, write_report_html
 from dev.tests._figure_factory import create_renderer_showcase_db
 
 
@@ -254,8 +255,10 @@ def test_a_charts_own_report_has_that_chart_alone(qapp, showcase, tmp_path: Path
     assert report.title == "Kaplan-Meier showcase" and "Operation history" not in report.html
 
     panel = ChartPanel(repo, ids["Kaplan-Meier"])
+    exports = [action.text() for action in panel._export_button.menu().actions()]
+    assert [text for text in exports if text] == ["Save figure…", "Export report…", "Copy view data", "Export view as CSV or Excel…"]
     menu_texts = [action.text() for action in panel._build_actions_menu().actions()]
-    assert "Export report…" in menu_texts and "Save figure" not in menu_texts  # Save is on the chart's toolbar
+    assert not {text for text in exports if text} & set(menu_texts)  # the exports are in the toolbar button's menu alone
     dialogs: list[ProjectReportDialog] = []
     monkeypatch.setattr(ProjectReportDialog, "exec", lambda self: dialogs.append(self) or 0)
     panel.export_report()
@@ -265,6 +268,46 @@ def test_a_charts_own_report_has_that_chart_alone(qapp, showcase, tmp_path: Path
     dialogs[0]._export()
     page = (tmp_path / "km.html").read_text(encoding="utf-8")
     assert page.count("data:image/png;base64,") == 1
+    panel.close()
+
+
+@pytest.mark.parametrize("x", [
+    pytest.param(pd.date_range("2026-01-01", periods=4).to_numpy(), id="dates"),
+    pytest.param(["a", "b", "c", "d"], id="categories"),
+])
+def test_the_view_is_copied_and_saved_with_its_dates_and_names(
+    qapp, showcase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, x
+) -> None:
+    from app.widgets.chart_panel import ChartPanel
+
+    repo, _ids = showcase
+    figure_id = repo.create_figure_descriptor(name="Rate: 2026 / view", nrows=1, ncols=1, options={})
+    panel = ChartPanel(repo, figure_id)
+    panel.figure.clear()
+    axes = panel.figure.add_subplot()
+    axes._chartlibre_axis_id = 1
+    axes.plot(x, [1.0, 2.0, 3.0, 4.0], label="line")
+    axes.invert_yaxis()  # limits the other way round: the rows are still in view
+    expected = [pd.Timestamp(value) for value in x] if not isinstance(x, list) else x
+
+    panel.copy_view_data()
+    lines = QApplication.clipboard().text().splitlines()
+    assert lines[0] == "axis\tseries\tx\ty" and len(lines) == 5
+    assert lines[1].split("\t")[2].startswith(str(expected[0])[:10])
+
+    stem = figure_file_stem(repo, figure_id)
+    assert stem == "Rate_2026_view"  # the figure's title, safe as a file name
+    offered: list[str] = []
+
+    def choose(_parent, _title, name: str, *_a) -> tuple[str, str]:
+        offered.append(name)
+        return str(tmp_path / "view"), "Excel (*.xlsx)"  # no suffix typed: the filter chosen gives it
+
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(choose))
+    panel.export_view()
+    assert offered == [f"{stem}_view.csv"]
+    saved = pd.read_excel(tmp_path / "view.xlsx")
+    assert list(saved["x"]) == list(expected) and list(saved["y"]) == [1.0, 2.0, 3.0, 4.0]
     panel.close()
 
 

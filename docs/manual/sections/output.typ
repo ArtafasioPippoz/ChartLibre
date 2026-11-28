@@ -4,7 +4,7 @@
 
 == Saving a figure
 
-*Save figure* (chart menu, or Ctrl+Shift+S / Cmd+Shift+S) saves the active figure as an image: *PNG* or *JPEG* (pixels), or *SVG* or *PDF* (vector — sharp at any size, the format journals ask for). The dialog opens on the default format chosen in Settings. The resolution is the figure's own *DPI*, set in Figure options — 200 unless set otherwise, sharp in print; 300 is common for journals — and the picture is trimmed to its content. The DPI is an export resolution only: on screen every chart is drawn at the screen's own density, whatever its DPI.
+*Save figure* (the chart toolbar's *Save as picture* button) saves the active figure as an image: *PNG* or *JPEG* (pixels), or *SVG* or *PDF* (vector — sharp at any size, the format journals ask for). The dialog opens on the default format chosen in Settings. The resolution is the figure's own *DPI*, set in Figure options — 200 unless set otherwise, sharp in print; 300 is common for journals — and the picture is trimmed to its content. The DPI is an export resolution only: on screen every chart is drawn at the screen's own density, whatever its DPI.
 
 For a figure that must match a journal's column width, set the figure *size* in Figure options before saving; fonts keep their point size, so the text in the saved file is the size it will be printed at.
 
@@ -16,7 +16,7 @@ A *report* is a document for people who read results rather than queries: each f
 
 #defs(
   [*Project report*], [*File* page → *Save* → *Export…*: every figure of the project, then — if ticked — the tables with their size and notes, and the operation history.],
-  [*Export report…*], [Chart menu: the same report for *this figure alone*, titled after it.],
+  [*Export report…*], [The arrow beside the chart toolbar's *Save as picture* button: the same report for *this figure alone*, titled after it.],
 )
 
 The options are the same for both:

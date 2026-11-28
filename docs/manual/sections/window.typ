@@ -74,6 +74,9 @@ The chart panel shows one *figure* at a time. The strip above the chart names th
   [*Zoom*], [Drag a rectangle to zoom in.],
   [*Zoom to fit*], [Bring the whole chart back within the panel.],
   [*Zoom slider*], [Shows the chart from 25 % to 500 % of its size, for a small figure - a journal's column - to fill the window. The range is in `config.json`, `chart_min_zoom_percent` and `chart_max_zoom_percent` in its `constants`.],
+  [*Copy figure*], [Copy the chart as a picture to the clipboard.],
+  [*Save as picture*], [A click saves the chart as PNG, JPEG, SVG or PDF, at the figure's own DPI (see @output). The arrow beside it opens the export menu: *Save figure…* (the same); *Export report…*, this chart alone, with its notes, as an HTML or PDF report (see @output); *Copy view data*, the rows actually on screen now — after zoom and downsampling — to the clipboard, to paste into a spreadsheet; *Export view as CSV or Excel…*, the same rows as a file. Each row is tagged with its axis and series; dates and category names are written as such. The names offered for the files come from the figure's title.],
+  [*Delete this figure*], [Deletes the figure, after confirmation.],
 )
 
 Resting the pointer on a point shows a label with its series name and its x and y values. Very large series are *downsampled* for drawing (see the Figure options); the data itself is never changed.
@@ -84,16 +87,11 @@ Right-clicking the chart opens its menu:
 
 #defs(
   [*Reload*], [Redraw the chart from the project, discarding zoom and pan.],
-  [*Copy*], [Copy the chart as a picture to the clipboard.],
-  [*Save figure*], [Save the chart as PNG, JPEG, SVG or PDF, at the figure's own DPI (see @output).],
-  [*Export report…*], [This chart alone, with its notes, as an HTML or PDF report (see @output).],
-  [*Export view as CSV…*], [The rows actually on screen now — after zoom and downsampling — as a CSV file, each row tagged with its axis and series.],
   [*Crosshair*], [A guide line under the pointer, shared by every axis of the figure.],
   [*Link zoom/pan across axes*], [Zooming or panning the x range of one axis applies it to every axis of the figure that reads x the same way — dates with dates, numbers with numbers: a lag axis (an ACF) does not follow a date axis. *Back*, *Forward* and *Home* put each axis back on its own view.],
   [*Select points*], [Turns the pointer into a rectangle selection tool (see below).],
   [*Deselect all*], [Shown while rows of the chart's tables are *Selected*: unmarks them all.],
   [*Live updates*], [Redraws the chart on a timer, for a table that an external process keeps filling.],
-  [*Delete*], [Deletes the figure, after confirmation.],
 )
 
 Reference lines, annotations and measurements are drawn with the tools of the *Draw* button in the toolbar. A figure's look is saved and applied as a template from the *Look* row of the Figure properties (see @templates).

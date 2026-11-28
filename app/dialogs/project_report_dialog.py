@@ -7,7 +7,6 @@ text engine on A4 pages, with the pictures as PNG.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QSizeF, QUrl
@@ -31,6 +30,7 @@ from app.utils.i18n import _
 from app.utils.project_report import (
     ProjectReport,
     build_project_report,
+    figure_file_stem,
     write_report_html,
 )
 
@@ -144,8 +144,7 @@ class ProjectReportDialog(PanelDialog):
         kind = str(self._format_combo.currentData() or "html")
         stem = Path(str(self._repo.db_path)).stem if self._repo.db_path else "report"
         if self._figure_id is not None:
-            title = self._repo.get_figure_title(self._figure_id) or f"figure_{self._figure_id}"
-            stem = re.sub(r"[^\w\-]+", "_", title).strip("_") or "figure"
+            stem = figure_file_stem(self._repo, self._figure_id)
         file_filter = _("HTML page (*.html)") if kind == "html" else _("PDF Document (*.pdf)")
         path, _filter = QFileDialog.getSaveFileName(self, _("Project report"), f"{stem}.{kind}", file_filter)
         if not path:
