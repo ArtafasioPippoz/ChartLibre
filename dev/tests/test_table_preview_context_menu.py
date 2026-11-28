@@ -265,5 +265,35 @@ def test_a_right_click_opens_the_menu_once(qapp, tmp_db_path: Path, monkeypatch)
     press = QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(5, 5), QPointF(5, 5), Qt.MouseButton.RightButton,
                         Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier)
     QApplication.sendEvent(viewport, press)
-    QApplication.sendEvent(viewport, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(5, 5)))
+    QApplication.sendEvent(viewport, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(5, 5), viewport.mapToGlobal(QPoint(5, 5))))
     assert len(opened) == 1
+
+
+def test_copy_says_what_it_copied_and_whole_columns_bring_their_header(qapp, tmp_db_path: Path, monkeypatch) -> None:
+    from app.utils.logger import applogger
+
+    repo = _repo_with_table_and_query(tmp_db_path)
+    host = QWidget()
+    panel = TablePreviewPanel(parent=host, repo=repo)
+    panel.set_context(repo, "t1")
+    said = []
+    monkeypatch.setattr(applogger, "info", lambda msg, *args, **kwargs: said.append(msg))
+    model = panel.view.model()
+    selection = panel.view.selectionModel()
+
+    selection.select(model.index(0, 0), QItemSelectionModel.SelectionFlag.ClearAndSelect)
+    selection.select(model.index(1, 0), QItemSelectionModel.SelectionFlag.Select)
+    panel._copy_selection()
+    assert said[-1] == "Copied 2 cells"
+
+    panel.view.selectColumn(1)
+    panel._copy_selection()
+    rows = model.rowCount()
+    assert qapp.clipboard().text().splitlines()[0] == str(model.column_name(1))
+    assert len(qapp.clipboard().text().splitlines()) == rows + 1
+    assert said[-1] == "Copied 1 column"
+
+    panel.view.selectRow(0)
+    panel._copy_selection()
+    assert qapp.clipboard().text().startswith("1\t4\t")  # every column of the row, no header
+    assert said[-1] == "Copied 1 row"

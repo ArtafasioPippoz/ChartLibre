@@ -546,7 +546,14 @@ class TablePreviewPanel(QWidget):
             return
         rows = sorted({row for row, _col in selected})
         columns = sorted({col for _row, col in selected})
+        selection = self.view.selectionModel()
+        whole_columns = selection is not None and bool(columns) and \
+            {index.column() for index in selection.selectedColumns()} >= set(columns)
+        whole_rows = selection is not None and not whole_columns and \
+            {index.row() for index in selection.selectedRows()} >= set(rows)
         lines = []
+        if whole_columns:  # every row: the header goes too, so the pasted columns keep their names
+            lines.append("\t".join(str(model.column_name(col) or "") for col in columns))  # type: ignore[attr-defined]
         for row in rows:
             cells = []
             for col in columns:
@@ -555,6 +562,16 @@ class TablePreviewPanel(QWidget):
                 cells.append("" if value is None else str(value))
             lines.append("\t".join(cells))
         QApplication.clipboard().setText("\n".join(lines))
+        if whole_columns:
+            count = len(columns)
+            message = _("Copied 1 column") if count == 1 else _("Copied {count} columns").format(count=count)
+        elif whole_rows:
+            count = len(rows)
+            message = _("Copied 1 row") if count == 1 else _("Copied {count} rows").format(count=count)
+        else:
+            count = len(selected)
+            message = _("Copied 1 cell") if count == 1 else _("Copied {count} cells").format(count=count)
+        applogger.info(message)
 
     # ------------------------------------------------------------------
     # Table tools
