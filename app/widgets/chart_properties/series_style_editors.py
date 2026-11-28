@@ -286,7 +286,8 @@ class LineStyleEditor(_StyleEditor):
 
 
 class MarkerStyleEditor(_StyleEditor):
-    """The series' markers: marker (Standard, Custom, Symbol, Shape, Path, Picture), size, every n-th, colour."""
+    """The series' markers: the marker (the option box, saved ones too), its size, every n-th point, colour and
+    edge."""
 
     def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any] | None = None,
                  line_colour: Callable[[], str] | None = None) -> None:
@@ -295,7 +296,7 @@ class MarkerStyleEditor(_StyleEditor):
         self.combo = MarkerStyleCombo(self)
         self.chooser = StyleChooser(self.combo, is_custom=markers.is_custom, select=self.combo.set_current_marker,
                                     hint=_("e.g. ★  or  $\\clubsuit$  or  (5, 1, 0)"), symbols=SYMBOLS,
-                                    pictures=repo, shapes=True, paths=True, parent=self)
+                                    pictures=repo, shapes=True, paths=True, library=repo, parent=self)
         # Points, as matplotlib's markersize; the minimum is "Default" (the style's), stored as nothing.
         self.size_spin = QDoubleSpinBox(self)
         self.size_spin.setRange(0.0, 1000.0)

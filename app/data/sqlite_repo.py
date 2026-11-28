@@ -43,6 +43,7 @@ from app.plugin_api.charts import layout_edit
 # DatabaseReport" is what the rest of the application writes, and the split
 # of its helpers into app/data/repo/ is meant to be invisible from outside.
 from app.data.repo.images import ImagesMixin
+from app.data.repo.markers import MarkersMixin
 from app.data.repo._common import (
     _RETURNS_ROWS_RE,
     READ_FAILURES,
@@ -221,7 +222,7 @@ def read_project_preview(path: Path) -> bytes | None:
 
 
 @dataclass(slots=True)
-class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin):
+class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin):
     """SQLite repository for ChartLibre.
 
     Manages:

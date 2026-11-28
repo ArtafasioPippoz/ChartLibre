@@ -217,6 +217,10 @@ class PathEditor(QWidget):
         """The last path that could be drawn ("" after Clear, until there are points enough)."""
         return self._value
 
+    def apply_typed(self) -> None:
+        """Take what is in the text field now, without waiting for the pause after typing."""
+        self._typed()
+
     def set_text(self, text: str) -> None:
         """Show *text* without saying it changed; the same text again, or one that cannot be read, changes nothing."""
         text = text.strip()

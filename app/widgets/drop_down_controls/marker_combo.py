@@ -703,6 +703,11 @@ class MarkerGrid(QFrame):
             min(line, key=lambda item: item[:2])[2].setFocus()
 
 
+def marker_preview_icon(value: str) -> QIcon:
+    """Public preview icon for a marker's text."""
+    return _marker_icon((value or "").strip())
+
+
 class MarkerStyleCombo(IconComboBox):
     """Combo box listing Matplotlib markers with a shape-preview icon; it opens as a grid (MarkerGrid).
 

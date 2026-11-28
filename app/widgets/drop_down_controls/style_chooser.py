@@ -1,5 +1,6 @@
 """One option box for a marker or a line style: Standard (the list), Custom (typed), Symbol (a ready-made one),
-Shape (a polygon, star or asterisk, by its sides), Path (drawn by points, or SVG path data) and Picture.
+Shape (a polygon, star or asterisk, by its sides), Path (drawn by points, or SVG path data), Picture and Saved
+(a marker kept in the project by name; "Save…" keeps the one chosen).
 
 It wraps the combo that the series panel already reads and writes: whatever is chosen here ends up selected in
 the combo (a custom value gets an entry of its own there), so loading, saving and Undo stay the combo's.
@@ -9,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QSize, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
@@ -30,7 +31,9 @@ from app.utils.i18n import _
 from app.widgets.drop_down_controls.path_editor import PathEditor
 
 STANDARD, CUSTOM, SYMBOL, SHAPE = "standard", "custom", "symbol", "shape"
-PATH, PICTURE = "path", "picture"
+PATH, PICTURE, SAVED = "path", "picture", "saved"
+#: The choices whose marker can be kept by name; a picture already is, and a standard one needs no keeping.
+KEEPABLE = (CUSTOM, SYMBOL, SHAPE, PATH)
 PREFIX = "image:"
 
 #: Symbols kept in memory: characters of DejaVu Sans, the font inside matplotlib, so they are drawn the same on
@@ -101,19 +104,21 @@ class ShapeFields(QWidget):
 
 
 class StyleChooser(QWidget):
-    """Standard / Custom / Symbol / Shape / Path / Picture around *combo*.
+    """Standard / Custom / Symbol / Shape / Path / Picture / Saved around *combo*.
 
     *is_custom* says whether a value is one of its own; *select* puts a value in the combo (adding its entry);
     *hint* is the Custom box's help; *symbols* None leaves the Symbol choice out, *shapes* False the Shape one and
-    *paths* False the Path one (line styles).
+    *paths* False the Path one (line styles). *library* gives the project's repository (or None), whose saved
+    markers are the Saved choice; without it there is no Saved choice and no "Save…".
     """
 
     def __init__(self, combo: QComboBox, *, is_custom: Callable[[str], bool], select: Callable[[str], bool],
                  hint: str, symbols: tuple[str, ...] | None = None, pictures: Any = None, shapes: bool = False,
-                 paths: bool = False, parent: QWidget | None = None) -> None:
+                 paths: bool = False, library: Any = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._combo, self._is_custom, self._select = combo, is_custom, select
         self._pictures = pictures  # () -> the project's repository (or None): its pictures (markers only)
+        self._library = library  # the same, for the markers saved by name
         index = combo.findData("__custom__")
         if index >= 0:
             combo.removeItem(index)  # the option box takes its place
@@ -139,7 +144,8 @@ class StyleChooser(QWidget):
         self._buttons: dict[str, QRadioButton] = {}
         choices = [(STANDARD, _("Standard")), (CUSTOM, _("Custom"))] + ([(SYMBOL, _("Symbol"))] if symbols else []) \
             + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PATH, _("Path"))] if paths else []) \
-            + ([(PICTURE, _("Picture"))] if pictures is not None else [])
+            + ([(PICTURE, _("Picture"))] if pictures is not None else []) \
+            + ([(SAVED, _("Saved"))] if library is not None else [])
         radios = QGridLayout()
         radios.setHorizontalSpacing(20)
         radios.setVerticalSpacing(8)
@@ -198,10 +204,31 @@ class StyleChooser(QWidget):
         self.shape_fields.changed.connect(self._select_value)
         self.path_editor = PathEditor(self)
         self.path_editor.changed.connect(self._select_value)
+        self._saved_row = QWidget(self)
+        saved_row = QVBoxLayout(self._saved_row)  # Remove under the list: beside it the names were cut
+        saved_row.setContentsMargins(0, 0, 0, 0)
+        saved_row.setSpacing(4)
+        self.saved_list = QComboBox(self._saved_row)
+        self.saved_list.setToolTip(_("The markers saved in this project"))
+        self.saved_list.setPlaceholderText(_("No saved markers"))
+        self.saved_list.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.saved_list.setMinimumContentsLength(12)
+        self.saved_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.saved_list.activated.connect(lambda _i: self._select_value(str(self.saved_list.currentData() or "")))
+        saved_row.addWidget(self.saved_list)
+        self.remove_button = QPushButton(_("Remove"), self._saved_row)
+        self.remove_button.setToolTip(_("Remove it from the saved markers; charts that use it keep it"))
+        self.remove_button.clicked.connect(self._remove_saved)
+        saved_row.addWidget(self.remove_button, 0, Qt.AlignmentFlag.AlignRight)
         self._editors = {STANDARD: self._shown, CUSTOM: self._text, SYMBOL: self._symbols, SHAPE: self.shape_fields,
-                         PATH: self.path_editor, PICTURE: self._picture_row}
+                         PATH: self.path_editor, PICTURE: self._picture_row, SAVED: self._saved_row}
         for key, _label in choices:
             column.addWidget(self._editors[key])
+        self.save_button = QPushButton(_("Save…"), self)
+        self.save_button.setToolTip(_("Keep this marker in the project under a name"))
+        self.save_button.clicked.connect(self._save_marker)
+        column.addWidget(self.save_button, 0, Qt.AlignmentFlag.AlignRight)
+        combo.currentIndexChanged.connect(lambda _i: self._update_save())
         for key, editor in self._editors.items():
             if key not in self._buttons:
                 editor.setVisible(False)
@@ -241,6 +268,11 @@ class StyleChooser(QWidget):
                 self._select_value(PREFIX + str(name))
         if key == SYMBOL and self._symbols.count() and self._symbols.findData(self._value()) < 0:
             self._select_value(self._symbols.currentData())
+        if key == SAVED:
+            self._fill_saved()
+            if not self._syncing:
+                self._select_value(str(self.saved_list.currentData() or ""))
+        self._update_save()
 
     def _value(self) -> str:
         return str(self._combo.currentData() or "")
@@ -297,6 +329,64 @@ class StyleChooser(QWidget):
         self._select_value(PREFIX + name)
         self._picture_list.setCurrentIndex(self._picture_list.findData(name))
 
+    def _library_repo(self) -> Any:
+        return self._library() if callable(self._library) else None
+
+    def _saved(self) -> dict[str, str]:
+        repo = self._library_repo()
+        return repo.saved_markers() if repo is not None else {}
+
+    def _fill_saved(self) -> None:
+        """The list of saved markers, on the one the series has if it is among them."""
+        from app.widgets.drop_down_controls.marker_combo import marker_preview_icon
+
+        saved, value = self._saved(), self._value()
+        self.saved_list.clear()
+        for name, marker in saved.items():
+            self.saved_list.addItem(marker_preview_icon(marker), name, marker)
+        index = self.saved_list.findData(value)
+        self.saved_list.setCurrentIndex(index if index >= 0 else (0 if saved else -1))
+        self.saved_list.setEnabled(bool(saved))
+        self.remove_button.setEnabled(bool(saved))
+
+    def _chosen_key(self) -> str:
+        return next((key for key, button in self._buttons.items() if button.isChecked()), STANDARD)
+
+    def _update_save(self) -> None:
+        """"Save…" under the choices that make a marker, on when the series has one of its own."""
+        value = self._value()
+        self.save_button.setVisible(self._library is not None and self._chosen_key() in KEEPABLE)
+        self.save_button.setEnabled(self._is_custom(value) and not value.startswith(PREFIX))
+
+    def _save_marker(self) -> None:
+        from PySide6.QtWidgets import QInputDialog, QMessageBox
+
+        key = self._chosen_key()
+        if key == CUSTOM:
+            self._typed()  # a button takes no focus on macOS: what was just typed is applied first
+        elif key == PATH:
+            self.path_editor.apply_typed()
+        repo, value = self._library_repo(), self._value()
+        if repo is None or not self._is_custom(value) or value.startswith(PREFIX):
+            return
+        saved = repo.saved_markers()
+        known = next((name for name, marker in saved.items() if marker == value), "")
+        name, ok = QInputDialog.getText(self, _("Save marker"), _("Name:"), text=known)
+        name = name.strip()
+        if not ok or not name:
+            return
+        if saved.get(name, value) != value and QMessageBox.question(
+                self, _("Save marker"), _("Replace the saved marker \"{name}\"?").format(name=name)
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        repo.save_marker(name, value)
+
+    def _remove_saved(self) -> None:
+        repo = self._library_repo()
+        if repo is not None and self.saved_list.currentIndex() >= 0:
+            repo.remove_marker(self.saved_list.currentText())
+            self._fill_saved()
+
     _syncing = False
 
     def sync(self) -> None:
@@ -313,7 +403,10 @@ class StyleChooser(QWidget):
         typed = self._buttons.get(CUSTOM)
         # Typed in the Custom box, a shape or a path stays there while it is being typed.
         typing = typed is not None and typed.isChecked() and self._text.text().strip() == value
-        if value.startswith(PREFIX) and PICTURE in self._buttons:
+        if (SAVED in self._buttons and self._buttons[SAVED].isChecked() and self.saved_list.currentData() == value
+                and value in self._saved().values()):
+            key = SAVED  # picked from the saved ones, it stays shown there
+        elif value.startswith(PREFIX) and PICTURE in self._buttons:
             key = PICTURE
         elif SHAPE in self._buttons and shape_of(value) is not None and not typing:
             key = SHAPE
