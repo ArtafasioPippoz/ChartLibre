@@ -16,17 +16,19 @@ from collections.abc import Callable
 from functools import cache
 
 from matplotlib import rcParams
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
     QIcon,
+    QKeyEvent,
     QPainter,
+    QPalette,
     QPen,
     QPolygonF,
 )
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QSizePolicy, QToolButton, QWidget
 
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.styles.style import create_hidpi_pixmap
@@ -566,11 +568,147 @@ def marker_style_preview_icon(value: str) -> QIcon:
     return _marker_icon((value or "").strip())
 
 
+#: The grid's width in markers.
+GRID_COLUMNS = 8
+_GRID_ICON = 18
+
+
+def _tinted(icon: QIcon, colour: QColor) -> QIcon:
+    """*icon*'s shape in *colour*: the preview icons are dark grey, unreadable on a dark popup."""
+    pixmap = icon.pixmap(QSize(_GRID_ICON, _GRID_ICON), 2.0)
+    painter = QPainter(pixmap)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(pixmap.rect(), colour)
+    painter.end()
+    return QIcon(pixmap)
+
+
+class _Cell(QToolButton):
+    """One choice of the grid: the arrows move to its neighbours, Return chooses it."""
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt override
+        grid = self.parent()
+        step = {Qt.Key.Key_Left: (0, -1), Qt.Key.Key_Right: (0, 1), Qt.Key.Key_Up: (-1, 0),
+                Qt.Key.Key_Down: (1, 0)}.get(Qt.Key(event.key()))
+        if step and isinstance(grid, MarkerGrid):
+            grid.move_focus(self, *step)
+        elif event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.click()
+        else:
+            super().keyPressEvent(event)
+
+
+class MarkerGrid(QFrame):
+    """The markers of a combo as a grid to pick from: Default and None above it, Custom… (where there is one) below.
+
+    A pop-up of the combo's own; *chosen* gives the combo's index of the entry clicked, and the grid closes.
+    """
+
+    chosen = Signal(int)
+
+    def __init__(self, combo: IconComboBox) -> None:
+        super().__init__(combo, Qt.WindowType.Popup)
+        self.setObjectName("markerGrid")
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        self.setStyleSheet(
+            "#markerGrid { background: palette(base); border: 1px solid palette(mid); }"
+            "#markerGrid QToolButton { border: 1px solid transparent; border-radius: 5px; padding: 4px;"
+            " background: transparent; color: palette(text); }"
+            "#markerGrid QToolButton:hover, #markerGrid QToolButton:focus { background: rgba(127, 127, 127, 60); }"
+            "#markerGrid QToolButton:checked { border-color: palette(highlight); }")
+        layout = QGridLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(2)
+        #: combo index -> its button.
+        self.buttons: dict[int, QToolButton] = {}
+        self._places: dict[QToolButton, tuple[int, int]] = {}
+        values = [str(combo.itemData(index) or "") for index in range(combo.count())]
+        words = [index for index, value in enumerate(values) if value in (DEFAULT, "")]
+        shapes = [index for index, value in enumerate(values) if value not in (DEFAULT, "", CUSTOM)]
+        ink = self.palette().color(QPalette.ColorRole.Text)
+        span = GRID_COLUMNS // max(1, len(words))
+        for column, index in enumerate(words):
+            self._add(combo, index, 0, column * span, span, text=True)
+        for number, index in enumerate(shapes):
+            button = self._add(combo, index, 1 + number // GRID_COLUMNS, number % GRID_COLUMNS, 1, text=False)
+            button.setIcon(_tinted(combo.itemIcon(index), ink))
+        if CUSTOM in values:
+            self._add(combo, values.index(CUSTOM), layout.rowCount(), 0, GRID_COLUMNS, text=True)
+        current = self.buttons.get(combo.currentIndex())
+        if current is not None:
+            current.setChecked(True)
+
+    def _add(self, combo: IconComboBox, index: int, row: int, column: int, span: int, *, text: bool) -> QToolButton:
+        button = _Cell(self)
+        button.setCheckable(True)
+        button.setToolTip(combo.itemText(index))
+        button.setAccessibleName(combo.itemText(index))
+        button.setIconSize(QSize(_GRID_ICON, _GRID_ICON))
+        if text:
+            button.setText(combo.itemText(index))
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        button.clicked.connect(lambda _checked=False, i=index: self._choose(i))
+        layout = self.layout()
+        assert isinstance(layout, QGridLayout)
+        layout.addWidget(button, row, column, 1, span)
+        self.buttons[index] = button
+        self._places[button] = (row, column)
+        return button
+
+    def _choose(self, index: int) -> None:
+        self.close()
+        self.chosen.emit(index)
+
+    def move_focus(self, button: QToolButton, rows: int, columns: int) -> None:
+        """Focus the neighbour of *button*: along its row, or the nearest cell of the row above or below."""
+        row, column = self._places[button]
+        if columns:
+            line = sorted((c, b) for b, (r, c) in self._places.items() if r == row)
+            at = [b for _c, b in line].index(button) + columns
+            if 0 <= at < len(line):
+                line[at][1].setFocus()
+            return
+        line = [(abs(c - column), c, b) for b, (r, c) in self._places.items() if r == row + rows]
+        if line:
+            min(line, key=lambda item: item[:2])[2].setFocus()
+
+
 class MarkerStyleCombo(IconComboBox):
-    """Combo box listing Matplotlib markers with a shape-preview icon.
+    """Combo box listing Matplotlib markers with a shape-preview icon; it opens as a grid (MarkerGrid).
 
     The stored value is the Matplotlib marker code.
     """
+
+    _grid: MarkerGrid | None = None
+
+    def showPopup(self) -> None:  # noqa: N802 - Qt override
+        self.hidePopup()
+        grid = self._grid = MarkerGrid(self)
+        grid.chosen.connect(self._choose_from_grid)
+        grid.adjustSize()
+        # Under the combo, inside the screen: above it where there is no room below.
+        screen = self.screen().availableGeometry()
+        below = self.mapToGlobal(QPoint(0, self.height()))
+        x = max(screen.left(), min(below.x(), screen.right() - grid.width() + 1))
+        y = below.y()
+        if y + grid.height() > screen.bottom() + 1:
+            y = max(screen.top(), self.mapToGlobal(QPoint(0, 0)).y() - grid.height())
+        grid.move(x, y)
+        grid.show()
+        current = grid.buttons.get(self.currentIndex())
+        if current is not None:
+            current.setFocus()
+
+    def hidePopup(self) -> None:  # noqa: N802 - Qt override
+        if self._grid is not None:
+            self._grid.close()
+            self._grid.deleteLater()
+            self._grid = None
+        super().hidePopup()
+
+    def _choose_from_grid(self, index: int) -> None:
+        self.setCurrentIndex(index)
+        self.activated.emit(index)  # as a choice from a list: the chooser and Custom… listen to it
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(

@@ -295,7 +295,7 @@ class MarkerStyleEditor(_StyleEditor):
         self.combo = MarkerStyleCombo(self)
         self.chooser = StyleChooser(self.combo, is_custom=markers.is_custom, select=self.combo.set_current_marker,
                                     hint=_("e.g. ★  or  $\\clubsuit$  or  (5, 1, 0)"), symbols=SYMBOLS,
-                                    pictures=repo, parent=self)
+                                    pictures=repo, shapes=True, parent=self)
         # Points, as matplotlib's markersize; the minimum is "Default" (the style's), stored as nothing.
         self.size_spin = QDoubleSpinBox(self)
         self.size_spin.setRange(0.0, 1000.0)

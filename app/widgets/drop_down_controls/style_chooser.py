@@ -1,4 +1,5 @@
-"""One option box for a marker or a line style: Standard (the list), Custom (typed), Symbol (a ready-made one).
+"""One option box for a marker or a line style: Standard (the list), Custom (typed), Symbol (a ready-made one),
+Shape (a polygon, star or asterisk, by its sides) and Picture.
 
 It wraps the combo that the series panel already reads and writes: whatever is chosen here ends up selected in
 the combo (a custom value gets an entry of its own there), so loading, saving and Undo stay the combo's.
@@ -8,21 +9,25 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
     QHBoxLayout,
     QLineEdit,
     QPushButton,
     QRadioButton,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
+from app.plugin_api.charts.markers import STAR_INNER, shape_of, shape_text
 from app.utils.i18n import _
 
-STANDARD, CUSTOM, SYMBOL, PICTURE = "standard", "custom", "symbol", "picture"
+STANDARD, CUSTOM, SYMBOL, SHAPE, PICTURE = "standard", "custom", "symbol", "shape", "picture"
 PREFIX = "image:"
 
 #: Symbols kept in memory: characters of DejaVu Sans, the font inside matplotlib, so they are drawn the same on
@@ -31,15 +36,77 @@ SYMBOLS = ("→", "←", "↑", "↓", "↗", "↘", "➜", "★", "☆", "♥",
            "◇", "✚", "✖", "✔", "✘", "☀", "☁", "☂", "✈", "⚑", "♀", "♂", "☺", "⌂", "⚡", "♪", "✿", "❄", "⚓", "☢")
 
 
+class ShapeFields(QWidget):
+    """A marker of (sides, style, angle) by its fields; a star's inner radius too. *changed* gives its text."""
+
+    changed = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        form = QFormLayout(self)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setVerticalSpacing(8)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        self.kind = QComboBox(self)
+        for style, label in ((0, _("Polygon")), (1, _("Star")), (2, _("Asterisk"))):
+            self.kind.addItem(label, style)
+        self.kind.setCurrentIndex(1)
+        self.sides = QSpinBox(self)
+        self.sides.setRange(2, 24)
+        self.sides.setValue(5)
+        self.angle = QDoubleSpinBox(self)
+        self.angle.setRange(-360.0, 360.0)
+        self.angle.setDecimals(1)
+        self.angle.setSingleStep(15.0)
+        self.angle.setSuffix("°")
+        self.angle.setToolTip(_("Degrees, counterclockwise"))
+        self.inner = QDoubleSpinBox(self)
+        self.inner.setRange(0.05, 1.0)
+        self.inner.setSingleStep(0.05)
+        self.inner.setValue(STAR_INNER)
+        self.inner.setToolTip(_("A star's inner radius, as a fraction of the outer one"))
+        for label, field in ((_("Type"), self.kind), (_("Sides"), self.sides), (_("Rotation"), self.angle),
+                             (_("Inner radius"), self.inner)):
+            field.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            form.addRow(label, field)
+        self.kind.currentIndexChanged.connect(self._edited)
+        for spin in (self.sides, self.angle, self.inner):
+            spin.valueChanged.connect(self._edited)
+
+    def text(self) -> str:
+        return shape_text(self.sides.value(), int(self.kind.currentData()), self.angle.value(), self.inner.value())
+
+    def set_text(self, text: str) -> None:
+        """The fields of *text*, without saying they changed; a text that is no shape leaves them as they are."""
+        shape = shape_of(text)
+        if shape is None:
+            return
+        sides, style, angle, inner = shape
+        for field in (self.kind, self.sides, self.angle, self.inner):
+            field.blockSignals(True)
+        self.kind.setCurrentIndex(self.kind.findData(style))
+        self.sides.setValue(sides)
+        self.angle.setValue(angle)
+        self.inner.setValue(inner)
+        for field in (self.kind, self.sides, self.angle, self.inner):
+            field.blockSignals(False)
+        self.inner.setEnabled(style == 1)
+
+    def _edited(self, *_args: Any) -> None:
+        self.inner.setEnabled(self.kind.currentData() == 1)
+        self.changed.emit(self.text())
+
+
 class StyleChooser(QWidget):
-    """Standard / Custom / Symbol around *combo*.
+    """Standard / Custom / Symbol / Shape / Picture around *combo*.
 
     *is_custom* says whether a value is one of its own; *select* puts a value in the combo (adding its entry);
-    *hint* is the Custom box's help; *symbols* None leaves the Symbol choice out (line styles).
+    *hint* is the Custom box's help; *symbols* None leaves the Symbol choice out and *shapes* False the Shape one
+    (line styles).
     """
 
     def __init__(self, combo: QComboBox, *, is_custom: Callable[[str], bool], select: Callable[[str], bool],
-                 hint: str, symbols: tuple[str, ...] | None = None, pictures: Any = None,
+                 hint: str, symbols: tuple[str, ...] | None = None, pictures: Any = None, shapes: bool = False,
                  parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._combo, self._is_custom, self._select = combo, is_custom, select
@@ -68,7 +135,7 @@ class StyleChooser(QWidget):
         self._group = QButtonGroup(self)
         self._buttons: dict[str, QRadioButton] = {}
         choices = [(STANDARD, _("Standard")), (CUSTOM, _("Custom"))] + ([(SYMBOL, _("Symbol"))] if symbols else []) \
-            + ([(PICTURE, _("Picture"))] if pictures is not None else [])
+            + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PICTURE, _("Picture"))] if pictures is not None else [])
         radios = QGridLayout()
         radios.setHorizontalSpacing(20)
         radios.setVerticalSpacing(8)
@@ -123,7 +190,10 @@ class StyleChooser(QWidget):
         add.setToolTip(_("Add an SVG, PNG or JPEG picture to the project and use it as the marker"))
         add.clicked.connect(self._add_picture)
         picture_row.addWidget(add)
-        self._editors = {STANDARD: self._shown, CUSTOM: self._text, SYMBOL: self._symbols, PICTURE: self._picture_row}
+        self.shape_fields = ShapeFields(self)
+        self.shape_fields.changed.connect(self._select_value)
+        self._editors = {STANDARD: self._shown, CUSTOM: self._text, SYMBOL: self._symbols, SHAPE: self.shape_fields,
+                         PICTURE: self._picture_row}
         for key, _label in choices:
             column.addWidget(self._editors[key])
         for key, editor in self._editors.items():
@@ -146,6 +216,12 @@ class StyleChooser(QWidget):
                         value = str(self._shown.itemData(index))
                         break
             self._select_value(value)
+        if key == SHAPE:
+            if shape_of(self._value()) is None:
+                if not self._syncing:
+                    self._select_value(self.shape_fields.text())
+            else:
+                self.shape_fields.set_text(self._value())
         if key == PICTURE:
             self._fill_pictures()
             name = self._picture_list.currentData()
@@ -222,8 +298,12 @@ class StyleChooser(QWidget):
     def _sync(self) -> None:
         value = self._value()
         key = STANDARD
+        typed = self._buttons.get(CUSTOM)
         if value.startswith(PREFIX) and PICTURE in self._buttons:
             key = PICTURE
+        elif (SHAPE in self._buttons and shape_of(value) is not None
+                and not (typed is not None and typed.isChecked() and self._text.text().strip() == value)):
+            key = SHAPE  # typed in the Custom box, a shape stays there while it is being typed
         elif self._is_custom(value):
             key = SYMBOL if SYMBOL in self._buttons and self._symbols.findData(value) >= 0 else CUSTOM
         if key == STANDARD:

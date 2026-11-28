@@ -20,6 +20,7 @@ from app.utils.logger import applogger
 from app.plugin_api.charts import kwarg_spec
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesArtistTags, SeriesData
 from app.plugin_api.charts.kwarg_spec import DEFAULT
+from app.plugin_api.charts.markers import drawn_or
 from app.utils.coercion import column_of, to_numbers
 
 
@@ -606,7 +607,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
                 patch.set_linestyle(linestyle)
         if _chosen(marker) and str(marker).strip():
             for flier in box_result.get("fliers", []):
-                flier.set_marker(str(marker).strip())
+                flier.set_marker(drawn_or(str(marker), flier.get_marker()))
         if markersize not in (None, "", DEFAULT):
             try:
                 size = float(markersize)

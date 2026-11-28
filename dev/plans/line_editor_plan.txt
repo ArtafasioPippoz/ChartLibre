@@ -59,8 +59,14 @@ Status 2026-11-28
   (the series' "line_cap" and "line_join", drawn by Time Series, Scatter, Kaplan-Meier, Interaction and the charts
   built on them: dashes.line_ends) and a live preview of the line in Series properties (LinePreview).
 - D done: Standard / Custom / Symbol / Picture (style_chooser.StyleChooser).
-- B partly: a character, mathtext or (sides, style, angle) typed, and a list of symbols. Open: the grid of markers,
-  the polygon / star fields, the path editor and SVG path, markers kept by name (__markers__), edge colour and width.
+- B partly: a character, mathtext or (sides, style, angle) typed, and a list of symbols. The marker list opens as a
+  grid (MarkerGrid: Default and None above, Custom below, arrows and Return). A "Shape" choice has type, sides,
+  rotation and a star's inner radius (ShapeFields); an inner radius of its own is stored as a fourth number,
+  "(5, 1, 0, 0.3)", and drawn as a path, while matplotlib's own stays three numbers. Interaction and Box plots no
+  longer fail on a custom marker (markers.drawn_or).
+  Open in B: the path editor and SVG path, markers kept by name (__markers__), edge colour and width.
 - C open: marker rotation by a column.
 - New strings, not translated: "Ends", "Corners", "Flat", "Projecting", "Sharp", "Bevelled", "Preview of the line".
+- New strings, not translated: "Shape", "Polygon", "Star", "Asterisk", "Type", "Sides", "Rotation",
+  "Inner radius", "Degrees, counterclockwise", "A star's inner radius, as a fraction of the outer one".
 

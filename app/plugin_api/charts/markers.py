@@ -4,6 +4,7 @@
     "★", "A", "♣"              one character, drawn as mathtext "$★$" in DejaVu Sans
     "$\\clubsuit$"             matplotlib's mathtext, as it is
     "(5, 1, 0)"                matplotlib's (sides, style, angle): 0 polygon, 1 star, 2 asterisk
+    "(5, 1, 0, 0.38)"          a star with an inner radius of its own (matplotlib's is 0.5), drawn as a path
 
 A character is accepted only when DejaVu Sans - the font shipped inside matplotlib, the same on macOS, Windows
 and Linux - has it: a system font would draw it differently on each, or not at all (emoji), and the chart would
@@ -16,9 +17,44 @@ from functools import cache
 from typing import Any
 
 from matplotlib.markers import MarkerStyle
+from matplotlib.path import Path
+from matplotlib.transforms import Affine2D
 
 _SPECIAL = {"$": r"\$", "\\": r"\backslash", "_": r"\_", "^": r"\^{}", "{": r"\{", "}": r"\}",
             "#": r"\#", "%": r"\%", "&": r"\&", "~": r"\sim", " ": r"\ "}
+
+
+#: The inner radius of matplotlib's own stars, as a fraction of the outer one.
+STAR_INNER = 0.5
+
+
+def shape_of(text: Any) -> tuple[int, int, float, float] | None:
+    """(sides, style, angle, inner radius) of "(5, 1, 0)" or "(5, 1, 0, 0.38)"; None for anything else.
+
+    2 to 24 sides; style 0 a polygon, 1 a star, 2 an asterisk. Only a star takes an inner radius, over 0 and up
+    to 1.
+    """
+    if not isinstance(text, str) or not text.strip().startswith("("):
+        return None
+    try:
+        value = ast.literal_eval(text.strip())
+    except (ValueError, SyntaxError):
+        return None
+    if not (isinstance(value, tuple) and len(value) in (2, 3, 4) and all(isinstance(v, (int, float)) for v in value)
+            and isinstance(value[0], int) and 2 <= value[0] <= 24 and value[1] in (0, 1, 2)):
+        return None
+    if len(value) == 4 and not (value[1] == 1 and 0 < value[3] <= 1):
+        return None
+    angle = float(value[2]) if len(value) > 2 else 0.0
+    return value[0], int(value[1]), angle, float(value[3]) if len(value) == 4 else STAR_INNER
+
+
+def shape_text(sides: int, style: int, angle: float = 0.0, inner: float = STAR_INNER) -> str:
+    """The stored text of a shape: the inner radius only for a star whose own differs from matplotlib's."""
+    parts = [str(int(sides)), str(int(style)), f"{angle:g}"]
+    if style == 1 and abs(inner - STAR_INNER) > 1e-9:
+        parts.append(f"{inner:g}")
+    return f"({', '.join(parts)})"
 
 
 @cache
@@ -61,14 +97,15 @@ def to_matplotlib(text: Any) -> Any:
     if stripped in _INTEGER_CODES:
         return int(stripped)
     if stripped.startswith("("):
-        try:
-            value = ast.literal_eval(stripped)
-        except (ValueError, SyntaxError):
+        shape = shape_of(stripped)
+        if shape is None:
             return None
-        if (isinstance(value, tuple) and len(value) in (2, 3) and all(isinstance(v, (int, float)) for v in value)
-                and isinstance(value[0], int) and 2 <= value[0] <= 24 and value[1] in (0, 1, 2)):
+        sides, _style, angle, inner = shape
+        value = ast.literal_eval(stripped)
+        if len(value) < 4:
             return value
-        return None
+        star: Path = Path.unit_regular_star(sides, inner)
+        return Affine2D().rotate_deg(angle).transform_path(star)
     if len(stripped) == 1 and stripped.isprintable() and _dejavu_has(stripped):
         if stripped in _SPECIAL:
             return f"${_SPECIAL[stripped]}$"
@@ -80,6 +117,17 @@ def to_matplotlib(text: Any) -> Any:
     if stripped.startswith("$") and stripped.endswith("$") and len(stripped) > 2:
         return stripped if _valid(stripped) else None
     return stripped if stripped in MarkerStyle.markers else None
+
+
+def drawn_or(text: Any, fallback: Any) -> Any:
+    """The marker a chart that draws its own points takes from a series' style: *fallback* when the style says
+    nothing, "default", a picture or what cannot be drawn; "" for "none"; else what *text* draws."""
+    if not isinstance(text, str) or text.strip().lower() in ("", "default") or text.startswith("image:"):
+        return fallback
+    if text.strip().lower() == "none":
+        return ""
+    drawn = to_matplotlib(text)
+    return fallback if drawn is None else drawn
 
 
 def is_custom(text: Any) -> bool:
