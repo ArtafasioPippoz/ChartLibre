@@ -29,6 +29,7 @@ import numpy as np
 from app.utils.logger import applogger
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
 from app.plugin_api.charts.grids import finite_xyz, pivot_to_grid
+from app.plugin_api.charts.markers import drawn_or
 from app.utils.config import get_constant
 
 #: Options the renderer consumes itself.  Everything else in ``Kwargs`` is
@@ -386,7 +387,7 @@ class ContourAxisRenderer(BaseAxisRenderer):
             )
             return
 
-        marker = str(self.opt("point_marker", options) or ".").strip() or "."
+        marker = drawn_or(self.opt("point_marker", options), ".")
         color = str(self.opt("point_color", options) or "").strip()
         try:
             size = float(str(self.opt("point_size", options) or 3.0))

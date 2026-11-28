@@ -213,6 +213,14 @@ def resolve(
             coerced = to_matplotlib(coerced)
             if coerced is None:
                 coerced = UNCONVERTIBLE
+        if (coerced is not UNCONVERTIBLE and meta.get("kind") == "marker"
+                and str(coerced).strip().lower() != "none"):
+            # A marker of its own ("★", "(5, 1, 0)", a path) becomes what matplotlib draws (charts.markers).
+            from app.plugin_api.charts.markers import to_matplotlib as drawn_marker
+
+            coerced = drawn_marker(coerced)
+            if coerced is None:
+                coerced = UNCONVERTIBLE
         if coerced is not UNCONVERTIBLE and meta.get("kind") == "path_effects":
             # "outline(3, white) + shadow" -> the list of path effects matplotlib draws (charts.path_effects).
             from app.plugin_api.charts.path_effects import to_matplotlib as effects

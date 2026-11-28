@@ -595,9 +595,10 @@ class BoxAxisRenderer(BaseAxisRenderer):
             for patch in box_result.get("boxes", []):
                 patch.set_alpha(alpha)
 
-        if isinstance(flier_marker, str) and flier_marker.strip():
+        # The chart's own outlier marker, already what matplotlib draws (a code, a shape or a path).
+        if flier_marker is not None:
             for flier in box_result.get("fliers", []):
-                flier.set_marker(flier_marker.strip())
+                flier.set_marker(flier_marker)
 
         # The series' own Line style draws the box's lines - its outline,
         # whiskers, caps and median - and its Marker style the outliers.

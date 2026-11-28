@@ -73,8 +73,11 @@ Status 2026-11-28
   Kept by name: "Save…" under Custom, Symbol, Shape and Path keeps the series' marker in the project (__markers__,
   repo.markers.MarkersMixin; one Undo step), and a "Saved" choice lists them with "Remove". Choosing one copies its
   text into the series, so removing or replacing a saved marker leaves the charts as they are.
-  Still to fix: an axis' own "marker" option takes only matplotlib's codes - a character, a shape or a path set
-  there (not on the series) is not drawn.
+  A chart's own marker option takes them too (kwarg_spec converts "kind": "marker"; the axis "marker" behind a
+  series' Default in Scatter and Time Series; Interaction, Strip, the Box plot's outliers, Contour's points and the
+  3D charts), and a series left on Default no longer hides the axis' marker in Strip and the 3D charts.
+  Still to fix: an axis' own "linestyle" option behind a series' Default takes only matplotlib's four - a typed
+  pattern set there fails.
 - C open: marker rotation by a column.
 - New strings, not translated: "Ends", "Corners", "Flat", "Projecting", "Sharp", "Bevelled", "Preview of the line".
 - New strings, not translated: "Shape", "Polygon", "Star", "Asterisk", "Type", "Sides", "Rotation",

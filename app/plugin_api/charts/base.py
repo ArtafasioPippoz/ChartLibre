@@ -385,6 +385,8 @@ class BaseAxisRenderer:
             if nested:
                 merged[name] = nested
         for key, value in (style or {}).items():
+            if key == "marker" and str(value).strip().lower() == DEFAULT and merged.get(key):
+                continue  # the series' "Default" marker is the axis' own
             if key not in self.VALUE_SOURCES:
                 merged[key] = value
         return merged
@@ -969,23 +971,25 @@ class BaseAxisRenderer:
         if isinstance(raw, str) and raw.strip().lower() == DEFAULT:
             axis_value = options.get("marker")
             if isinstance(axis_value, str) and axis_value.strip():
-                return axis_value.strip(), True
+                value = axis_value.strip()
+                return (value if value.lower() == "none" else self._marker_value(value)), True
             rc_value = str(rcParams.get(rcparam, "") or "").strip()
             return (None, False) if rc_value.lower() in ("", "none") else (None, True)
 
         value = str(raw or "").strip()
         if value and value.lower() != "none":
-            from app.plugin_api.charts.markers import to_matplotlib  # a character, "$...$", "(5, 1, 0)"
-            from app.plugin_api.charts.picture_markers import is_picture
-
-            if is_picture(value):
-                return value, True  # "image:<name>": the renderer draws the picture (charts.picture_markers)
-
-            converted = to_matplotlib(value)
-            if converted is None:
-                return None, True  # not drawable: the style's own marker, not an error
-            return converted, True
+            return self._marker_value(value), True
         return value, value != ""
+
+    @staticmethod
+    def _marker_value(value: str) -> Any:
+        """A chosen marker as the renderer takes it: a picture's "image:<name>" (charts.picture_markers), what
+        matplotlib draws for a character, "$...$", a shape or a path, and None - the style's own marker, not an
+        error - for what cannot be drawn."""
+        from app.plugin_api.charts.markers import to_matplotlib
+        from app.plugin_api.charts.picture_markers import is_picture
+
+        return value if is_picture(value) else to_matplotlib(value)
 
     @staticmethod
     def literal_point_colours(values: Any) -> bool:
