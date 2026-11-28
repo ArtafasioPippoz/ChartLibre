@@ -42,7 +42,7 @@ def test_size_is_how_big_style_is_the_look_and_layout_has_the_spacing(qapp) -> N
                  panel._journal_combo),
         "Style": (panel._style_edit, panel._look_combo, panel._font_scale, panel._text_effect, panel._sketch_combo,
                   panel._fig_frameon, panel._border_color_combo, panel._border_style_combo),
-        "Layout": (panel._layout_preset_combo, panel._nrows_combo, panel._ncols_combo, panel._mosaic_edit,
+        "Layout": (panel._layout_preset_combo, panel._rows_stepper, panel._columns_stepper, panel._share_checks, panel._mosaic_edit,
                    panel._fig_layout_mode, panel._shared_vspace, panel._shared_hspace, panel._panel_labels_combo),
     }
     for title, widgets in expected.items():
@@ -62,7 +62,7 @@ def test_every_control_of_the_figure_page_starts_at_the_same_place(qapp) -> None
     panel.show()
     qapp.processEvents()
     starts = {widget.mapTo(panel, QPoint(0, 0)).x() for widget in (
-        panel._resize_mode_combo, panel._look_combo, panel._nrows_combo, panel._margin_spins["left"])}
+        panel._resize_mode_combo, panel._look_combo, panel._rows_stepper, panel._margin_spins["left"])}
     panel.close()
     assert len(starts) == 1
 

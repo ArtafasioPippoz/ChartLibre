@@ -34,7 +34,7 @@ from app.dialogs.edit_mpl_styles_dialog import (
     _sanitize_mplstyle_text,
 )
 from app.utils.logger import applogger
-from app.plugin_api.charts import layout_presets, panel_labels
+from app.plugin_api.charts import layout_edit, layout_presets, panel_labels
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.plugin_api.charts.layout_edit import FigureLayout
 from app.plugin_api.charts.render_figure import (
@@ -74,7 +74,7 @@ from app.widgets.drop_down_controls.color_combo import (
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
-from app.widgets.layout_map import LayoutMap
+from app.widgets.layout_map import GridStepper, LayoutMap, ShareChecks
 
 
 def _read_text_any_encoding(path: Path) -> str:
@@ -127,6 +127,8 @@ class FigurePropertiesWidget(BaseProperties):
     #: An axis clicked on the layout map, and one double-clicked there to be edited.
     axis_selected_on_map = Signal(int)
     axis_opened_on_map = Signal(int)
+    #: A layout_presets.LayoutPlan asked for on the map: a drag, a key, rows, columns or sharing.
+    layout_plan_requested = Signal(object)
 
     #: (label, preset constant) for the layout preset combo, in the order
     #: offered. Grid first, since it is what a new figure already looks
@@ -139,9 +141,6 @@ class FigurePropertiesWidget(BaseProperties):
         ("Stacked, shared x", layout_presets.STACKED_SHARED_X),
         ("Side by side, shared y", layout_presets.SIDE_BY_SIDE_SHARED_Y),
     )
-
-    #: Rows and columns offered (1 to this); a figure with more shows its own number as well.
-    GRID_CHOICES: int = 6
 
     #: The shipped style the "ChartLibreDefault" button applies (file stem in MPLSTYLES_DIR).
 
@@ -245,8 +244,6 @@ class FigurePropertiesWidget(BaseProperties):
 
         self._style_edit: QLineEdit
 
-        self._nrows_combo: QComboBox
-        self._ncols_combo: QComboBox
         self._fig_dpi: QSpinBox
         self._fig_width_cm: QDoubleSpinBox
         self._fig_height_cm: QDoubleSpinBox
@@ -320,8 +317,6 @@ class FigurePropertiesWidget(BaseProperties):
         """
         self._watch(
             self._name_edit,  # Enter or leaving the box applies
-            self._nrows_combo,
-            self._ncols_combo,
             self._fig_layout_mode,
             self._downsample_combo,
             self._fig_dpi,
@@ -526,16 +521,6 @@ class FigurePropertiesWidget(BaseProperties):
         grid_section = InspectorCard(self, _("Layout"), "figureGridCard")
         grid_section_lay = grid_section.card.layout()
 
-        self._nrows_combo = QComboBox(grid_section)
-        self._ncols_combo = QComboBox(grid_section)
-        self._configure_combo_width(self._nrows_combo)
-        self._configure_combo_width(self._ncols_combo)
-
-        for i in range(1, self.GRID_CHOICES + 1):
-            self._nrows_combo.addItem(str(i), i)
-            self._ncols_combo.addItem(str(i), i)
-
-
         # A preset writes row_span/col_span/sharex/sharey/twin_of across
         # every axis at once - the rows/cols above only ever set a uniform
         # grid, which is one of the four this offers rather than the whole
@@ -604,10 +589,19 @@ class FigurePropertiesWidget(BaseProperties):
         self._layout_map = LayoutMap(grid_section)
         self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
         self._layout_map.axis_activated.connect(self.axis_opened_on_map)
+        self._layout_map.layout_requested.connect(self.layout_plan_requested)
         form.add_wide(self._layout_map)
+        self._rows_stepper = GridStepper(
+            self._layout_map, layout_edit.add_row, layout_edit.remove_row, lambda grid: grid.nrows,
+            _("Add a row"), _("Remove the last row"), grid_section)
+        self._columns_stepper = GridStepper(
+            self._layout_map, layout_edit.add_column, layout_edit.remove_column, lambda grid: grid.ncols,
+            _("Add a column"), _("Remove the last column"), grid_section)
+        self._share_checks = ShareChecks(self._layout_map, grid_section)
+        form.add_row(_("Rows"), self._rows_stepper)
+        form.add_row(_("Columns"), self._columns_stepper)
+        form.add_row(_("Share"), self._share_checks, _("Whether the axis selected on the map shares its scales."))
         form.add_row(_("Preset"), self._layout_preset_combo)
-        form.add_row(_("Rows"), self._nrows_combo)
-        form.add_row(_("Cols"), self._ncols_combo)
 
         # A mosaic, as plt.subplot_mosaic reads it: letters are the axes in order, a repeated letter
         # is one axis spanning those cells, a dot an empty cell.
@@ -860,8 +854,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._set_style("", None)
 
         width_cm, height_cm = self._rcparams_figsize_cm()
-        self._nrows_combo.setCurrentIndex(0)
-        self._ncols_combo.setCurrentIndex(0)
         self._fig_dpi.setValue(self._rcparams_dpi())
         self._fig_width_cm.setValue(width_cm)
         self._fig_height_cm.setValue(height_cm)
@@ -893,8 +885,9 @@ class FigurePropertiesWidget(BaseProperties):
             self._note_edit,
             self._btn_browse,
             self._btn_edit,
-            self._nrows_combo,
-            self._ncols_combo,
+            self._rows_stepper,
+            self._columns_stepper,
+            self._share_checks,
             self._layout_preset_combo,
             self._shared_vspace,
             self._shared_hspace,
@@ -968,8 +961,6 @@ class FigurePropertiesWidget(BaseProperties):
                 self._figure_id,
             )
             self._set_style("", None)
-            self._nrows_combo.setCurrentIndex(0)
-            self._ncols_combo.setCurrentIndex(0)
 
             width_cm, height_cm = self._rcparams_figsize_cm()
             self._fig_dpi.setValue(self._rcparams_dpi())
@@ -1007,11 +998,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._load_note(desc)
 
         self._load_style_from_text(str(fig_opts.get("mpl_style", "") or ""))
-
-        nrows = int(getattr(desc, "nrows", None) or 1)
-        ncols = int(getattr(desc, "ncols", None) or 1)
-
-        self._show_grid(nrows, ncols)
 
         self._load_metrics_into_spins(fig_opts)
         self._load_shared_spacing_into_spins(fig_opts)
@@ -1179,22 +1165,13 @@ class FigurePropertiesWidget(BaseProperties):
         self._load_style_from_text(edited_style_text)
 
     def _apply_all(self) -> None:
-        """Apply both grid layout and figure options from one button."""
+        """Apply the page's figure options (the layout is written as it is asked for, by the map and the presets)."""
         self._save_figure_options()
-
-    def _show_grid(self, nrows: int, ncols: int) -> None:
-        """Show the figure's grid; a preset or a mosaic can make one larger than the choices offered."""
-        for combo, count in ((self._nrows_combo, nrows), (self._ncols_combo, ncols)):
-            while combo.count() > self.GRID_CHOICES:
-                combo.removeItem(combo.count() - 1)
-            if combo.findData(count) < 0:
-                combo.addItem(str(count), count)
-            combo.setCurrentIndex(combo.findData(count))
 
     def _on_layout_preset_selected(self, _index: int) -> None:
         """Request the chosen preset, applied across every axis in the figure.
 
-        Unlike the Rows and Cols combos (a uniform grid the person
+        Unlike the map's rows and columns (a grid the person
         chose), a preset computes its own grid size from how many axes the
         figure has - see app.plugin_api.charts.layout_presets - so there is nothing
         here to read from the Rows/Cols combos.
@@ -1496,8 +1473,6 @@ class FigurePropertiesWidget(BaseProperties):
 
         payload = {
             "name": self._name_edit.text().strip(),
-            "nrows": int(self._nrows_combo.currentData() or 1),
-            "ncols": int(self._ncols_combo.currentData() or 1),
             "border": bool(self._fig_frameon.isChecked()),
             "border_color": self._border_color_combo.current_hex() or None,
             "border_style": None if self._border_style_combo.current_linestyle() == DEFAULT

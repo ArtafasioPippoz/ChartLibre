@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.logger import applogger
-from app.plugin_api.charts import axis_options, secondary_axis
+from app.plugin_api.charts import axis_options, layout_edit, secondary_axis
 from app.plugin_api.charts.render_figure import AXIS_SCALE_LABELS, SUPPORTED_AXIS_SCALES
 from app.plugin_api.charts.text_lines import display_text
 from app.styles.style import (
@@ -325,12 +325,6 @@ class AxisPropertiesWidget(BaseProperties):
         title_form.add_row(_("Font"), self._font_scale)
         title_form.add_row(_("Effect"), self._text_effect)
 
-        span = self._build_span_row(position_section.body)
-        # Two rows, each as wide as the others: the two spin boxes side by side were squeezed to a digit.
-        position_form.add_row(_("Row span"), self._row_span_spin)
-        position_form.add_row(_("Column span"), self._col_span_spin)
-        span.hide()
-        span.deleteLater()  # the row that held them, empty now
         position_form.add_row(_("Projection"), self._projection_combo)
         # How many points a series of this axis draws at most (it was the figure's, for all its axes at once).
         from app.widgets.chart_properties.figure_properties import (
@@ -751,47 +745,6 @@ class AxisPropertiesWidget(BaseProperties):
         self._renderer_value.hide()
         return section
 
-    # Matches the 1..6 range the Figure panel offers for rows/cols, so a span
-    # can never claim more of the grid than the grid itself can have.
-    MAX_GRID_SPAN: int = 6
-
-    def _build_span_row(self, section: QWidget) -> QWidget:
-        """Create the row/column span controls for non-uniform layouts.
-
-        An axis normally fills one grid cell at its position. Raising either
-        spin box lets it fill a rectangle of cells instead - e.g. a wide axis
-        across the top row of a 2x2 grid with two narrower axes below it.
-        Overlapping another axis's cells falls back to a plain compact grid
-        on render rather than drawing on top of it.
-
-        Returned as a row widget rather than as a form of its own: it joins
-        the Position form above it, whose label column it has to share or
-        else "Span" sits a few pixels off from "Sharing".
-        """
-        self._row_span_spin = QSpinBox(section)
-        self._col_span_spin = QSpinBox(section)
-        for spin in (self._row_span_spin, self._col_span_spin):
-            stdSizeAndlayout(spin)
-            spin.setRange(1, self.MAX_GRID_SPAN)
-            spin.setValue(1)
-            spin.setToolTip(
-                _(
-                    "Grid cells this axis spans from its position, so it can "
-                    "take up more room than the other axes in the figure."
-                )
-            )
-
-        span_row = QWidget(section)
-        span_layout = QHBoxLayout(span_row)
-        span_layout.setContentsMargins(0, 0, 0, 0)
-        span_layout.setSpacing(8)
-        span_layout.addWidget(QLabel(_("Rows"), span_row))
-        span_layout.addWidget(self._row_span_spin, 1)
-        span_layout.addSpacing(8)
-        span_layout.addWidget(QLabel(_("Cols"), span_row))
-        span_layout.addWidget(self._col_span_spin, 1)
-        return span_row
-
     def _update_scale_control_state(self) -> None:
         """Enable only the scale parameters the scales actually use."""
         shown = str(self._scale_combo.currentData() or "linear")
@@ -818,8 +771,6 @@ class AxisPropertiesWidget(BaseProperties):
     def _extended_option_widgets(self) -> tuple[QWidget, ...]:
         """Return the controls added by the scale and decoration sections."""
         return (
-            self._row_span_spin,
-            self._col_span_spin,
             self._scale_combo,
             self._scale_base_spin,
             self._linthresh_spin,
@@ -855,21 +806,8 @@ class AxisPropertiesWidget(BaseProperties):
             applogger.warning("Invalid axis option %s=%r", key, options.get(key))
             return default
 
-    def _int_option(self, options: dict[str, Any], key: str, default: int) -> int:
-        """Read an int option of at least 1, keeping the default when it is unusable."""
-        try:
-            value = int(options.get(key, default))
-        except (TypeError, ValueError):
-            applogger.warning("Invalid axis option %s=%r", key, options.get(key))
-            return default
-        return max(1, value)
-
     def _load_extended_axis_options(self, options: dict[str, Any]) -> None:
         """Populate the scale, tick, grid and spine settings from options."""
-        for spin, key in ((self._row_span_spin, "row_span"), (self._col_span_spin, "col_span")):
-            span = self._int_option(options, key, 1)
-            spin.setMaximum(max(self.MAX_GRID_SPAN, span))  # a preset's span can be wider than the usual limit
-            spin.setValue(span)
         self._linthresh_spin.setValue(self._float_option(options, "x_linthresh", 1.0))
         legacy_tick_length = self._float_option(options, "tick_length", 0.0)
         for axis in axis_options.AXES:
@@ -920,8 +858,6 @@ class AxisPropertiesWidget(BaseProperties):
         coordinates = self._coordinates
         scales = self._selected_scales()
         payload: dict[str, Any] = {
-            "row_span": int(self._row_span_spin.value()),
-            "col_span": int(self._col_span_spin.value()),
             # One threshold control for all three: symlog's linear region is a
             # property of the data's units, and an axis whose scale is not
             # symlog ignores the key entirely.
@@ -1339,10 +1275,6 @@ class AxisPropertiesWidget(BaseProperties):
             is_enabled and current_index < self._axis_combo.count() - 1
         )
         self._btn_delete.setEnabled(is_enabled)
-        # A span is a figure's with several axes: with one axis there is nothing to span.
-        several = self._axis_combo.count() > 1
-        for spin in (self._row_span_spin, self._col_span_spin):
-            spin.setEnabled(is_enabled and several)
 
     # ------------------------------------------------------------------
     # Descriptor binding
@@ -1358,6 +1290,16 @@ class AxisPropertiesWidget(BaseProperties):
         title = axis_options.axis_title(options, getattr(axis_desc, "title", "") or "") or f"Axis {axis_id}"
         renderer = self._axis_renderer(axis_desc, options)
         return f"{title} [{renderer}]" if renderer else title
+
+    def _shares(self, key: str, options: dict[str, Any]) -> bool:
+        """The Share box of the selected axis, ticked as the Figure page's: z says it itself, x and y may be
+        shared without the axis saying so (the first axis of a group)."""
+        figure = None
+        if key in layout_edit.SHARE_KEYS and self._repo is not None and self._figure_id is not None:
+            figure = self._repo.load_figure_descriptor(self._figure_id)  # as stored now: the map writes it too
+        if figure is None or self._current_axis_id is None:
+            return bool(options.get(key, False))
+        return layout_edit.shares(layout_edit.FigureLayout.of(figure).options(), key, self._current_axis_id)
 
     def _load_axis_descriptor(self, axis_desc: AxisDescriptorLike | None) -> None:
         """Load one axis descriptor into the form."""
@@ -1384,7 +1326,7 @@ class AxisPropertiesWidget(BaseProperties):
                 if stored is None:
                     stored = getattr(axis_desc, f"{axis}_label", "")
                 self._coordinates[axis]["label"] = str(stored or "").strip()
-                self._share_checks[axis].setChecked(bool(options.get(f"share{axis}", False)))
+                self._share_checks[axis].setChecked(self._shares(f"share{axis}", options))
             self._projection_combo.setCurrentIndex(
                 max(0, self._projection_combo.findData(projection))
             )

@@ -117,6 +117,12 @@ def keep_sharing(before: Axes, after: Axes) -> dict[int, dict[str, bool | int | 
     return changes
 
 
+def shares(axes: Axes, key: str, axis_id: int) -> bool:
+    """Whether the axis' *key* box is ticked: it says so, or others are on its scale (the first axis of a True)."""
+    stored = any(int(other) == axis_id and values.get(key) for other, values in axes)
+    return stored or any(axis_id in group for group in sharing_groups(axes, key))
+
+
 def set_sharing(axes: Axes, key: str, axis_id: int, on: bool) -> dict[int, bool | int | None]:
     """The *key* values to write when *axis_id* is made to share (*on*) or to stop sharing.
 
@@ -308,16 +314,17 @@ def _settle(blocks: Sequence[Block], first: Block, nrows: int, ncols: int) -> tu
     return settled, nrows
 
 
-def move(figure: FigureLayout, axis_id: int, row: int, col: int) -> LayoutPlan:
+def move(figure: FigureLayout, axis_id: int, row: int, col: int, *, swap: bool = True) -> LayoutPlan:
     """Drop the axis on the cell (*row*, *col*).
 
     On another axis, the two swap places and sizes. On a free cell, or one of its own, the axis moves there with
-    its size, kept inside the grid.
+    its size, kept inside the grid. Without *swap*, (*row*, *col*) is where its first cell goes whatever is
+    there, and the axes in the way make room.
     """
     grid = read_grid(figure)
     block = grid.block(axis_id)
     row, col = min(max(row, 0), grid.nrows - 1), min(max(col, 0), grid.ncols - 1)
-    other = grid.at(row, col)
+    other = grid.at(row, col) if swap else None
     if other is not None and other.axis_id != axis_id:
         swapped = {axis_id: replace(other, axis_id=axis_id), other.axis_id: replace(block, axis_id=other.axis_id)}
         return _plan(figure, grid, grid.nrows, grid.ncols, [swapped.get(b.axis_id, b) for b in grid.blocks])

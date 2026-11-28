@@ -88,13 +88,9 @@ def test_each_preset_is_one_undo_step(qapp, repo, window) -> None:
 
 def test_one_undo_brings_the_old_grid_back(qapp, repo, window) -> None:
     figure_id = window._properties_figure_id
-    panel = window._figure_widget
-    panel._apply_all()  # the figure's options stored once, as after any first edit
-    _spin(qapp, 0.6)
     window._last_snapshot_label = ""
     before = len(repo.undo_entries())
-    panel._ncols_combo.setCurrentIndex(panel._ncols_combo.findData(2))
-    panel._apply_all()
+    window._figure_widget._columns_stepper.add_button.click()
     _spin(qapp, 0.6)
     assert _grid(repo, figure_id) == (3, 2)
     assert len(repo.undo_entries()) == before + 1
@@ -111,19 +107,17 @@ def test_a_grid_of_more_than_six_rows_is_shown_and_kept(qapp, repo) -> None:
     sent: list[dict] = []
     panel.figure_options_requested.connect(sent.append)
     panel.set_connected_figure(repo, figure_id, Figure())
-    assert panel._nrows_combo.currentData() == 8
-    panel._apply_all()
-    assert sent[-1]["nrows"] == 8 and sent[-1]["ncols"] == 1
+    assert panel._rows_stepper.count() == 8
+    panel._apply_all()  # an edit of the page says nothing about the grid: it cannot write another one
+    assert "nrows" not in sent[-1] and "ncols" not in sent[-1]
 
 
-def test_a_span_of_more_than_six_cells_is_shown_and_kept(qapp) -> None:
+def test_an_edit_of_the_axis_page_leaves_a_span_as_it_is(qapp) -> None:
     from app.widgets.chart_properties.axis_properties import AxisPropertiesWidget
 
     page = AxisPropertiesWidget()
     page._load_extended_axis_options({"col_span": 7})
-    assert page._extended_axis_options_payload()["col_span"] == 7
-    page._load_extended_axis_options({})
-    assert page._col_span_spin.value() == 1
+    assert not {"row_span", "col_span"} & set(page._extended_axis_options_payload())
 
 
 # 4: sharing follows the axes --------------------------------------------------------------------------------------

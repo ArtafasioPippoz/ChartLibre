@@ -1440,7 +1440,7 @@ class MainWindow(QMainWindow):
             self._tabs.setCurrentIndex(target)
 
     # Figure payload keys handled outside the generic copy below.
-    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout", "nrows", "ncols"})
+    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout"})
 
     # Payload keys that are transport, not axis options: they are either
     # addressing (axis_id) or handled explicitly below.
@@ -2687,6 +2687,7 @@ class MainWindow(QMainWindow):
         self._figure_widget.figure_options_requested.connect(self._on_figure_options_requested)
         self._figure_widget.axis_selected_on_map.connect(self._on_map_axis_selected)
         self._figure_widget.axis_opened_on_map.connect(self._on_map_axis_opened)
+        self._figure_widget.layout_plan_requested.connect(self._apply_layout_plan)
         self._axis_widget.axis_selected.connect(self._on_axis_selected)
         # Chosen here, shown there: the chart highlights the axis or series for a moment (S-01).
         self._axis_widget.axis_picked.connect(self._flash_on_chart)
@@ -2951,7 +2952,8 @@ class MainWindow(QMainWindow):
         self._reload_tabs(select_figure_id=self._properties_figure_id)
 
     def _apply_layout_plan(self, plan: layout_presets.LayoutPlan) -> None:
-        """Write a preset's or a mosaic's plan: one Undo step of its own, then the panels and the chart again."""
+        """Write a layout's plan (a preset, a mosaic, the map): one Undo step of its own, then the panels and
+        the chart again."""
         if self._properties_figure_id is None:
             return
         self._last_snapshot_label = ""  # a layout picked at once after another is still a step of its own
@@ -3088,20 +3090,13 @@ class MainWindow(QMainWindow):
         options = self._properties_figure_options()
         edited = {key for key, value in payload.items()
                   if key not in self._FIGURE_PAYLOAD_NON_OPTIONS and options.get(key) != value}
-        # The grid goes with the options, so one Undo step holds what the figure was before either changed.
         descriptor = self._repo.load_figure_descriptor(int(self._properties_figure_id))
         if descriptor is None:
             return
-        stored_grid = (int(descriptor.nrows or 1), int(descriptor.ncols or 1))
-        grid = (int(payload.get("nrows") or stored_grid[0]), int(payload.get("ncols") or stored_grid[1]))
-        if grid != stored_grid:
-            edited.add("grid")
         name = str(payload.get("name") or "").strip()
         if not edited and name in ("", str(descriptor.name)):
             return  # nothing to write, and no step for Undo to take back to no effect
         self._snapshot_descriptors(self._undo_label(edited, _("the figure")))
-        if grid != stored_grid:
-            self._repo.set_figure_grid(self._properties_figure_id, nrows=grid[0], ncols=grid[1])
 
         for key, value in payload.items():
             if key in self._FIGURE_PAYLOAD_NON_OPTIONS:
@@ -3317,17 +3312,16 @@ class MainWindow(QMainWindow):
         layout_edit's. An unchanged box keeps the stored value.
         """
         others: dict[int, dict[str, Any]] = {}
-        axes: list[tuple[int, dict[str, Any]]] | None = None
-        for key in layout_edit.SHARE_KEYS:
-            if key not in payload:
-                continue
+        keys = [key for key in layout_edit.SHARE_KEYS if key in payload]
+        if not keys:
+            return others
+        axes = [(other_id, self._repo.get_axis_options(other_id) or {})
+                for other_id, _index, _title in self._axis_rows()]
+        for key in keys:
             wanted = bool(payload[key])
-            if wanted == bool(options.get(key)):
+            if wanted == layout_edit.shares(axes, key, axis_id):
                 payload[key] = options.get(key)
                 continue
-            if axes is None:
-                axes = [(other_id, self._repo.get_axis_options(other_id) or {})
-                        for other_id, _index, _title in self._axis_rows()]
             changes = layout_edit.set_sharing(axes, key, axis_id, wanted)
             payload[key] = changes.pop(axis_id, options.get(key))
             for other_id, value in changes.items():

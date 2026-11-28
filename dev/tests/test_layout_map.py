@@ -6,13 +6,15 @@ import time
 
 import pytest
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from app.data.sqlite_repo import SqliteRepo
 from app.main_window.main_window import MainWindow
 from app.plugin_api.charts import layout_presets
-from app.plugin_api.charts.layout_edit import FigureLayout
+from app.plugin_api.charts.layout_edit import FigureLayout, read_grid
 from app.widgets.chart_properties.figure_properties import FigurePropertiesWidget
 from app.widgets.layout_map import LayoutMap
 
@@ -97,6 +99,145 @@ def test_an_empty_map_takes_a_click_and_a_large_grid_draws(qapp) -> None:
     assert widget.block_rect(400).width() > 0 and widget.letter(27) == "AA"
 
 
+def _mouse(widget: LayoutMap, kind: QEvent.Type, position: QPointF, held: bool = True) -> None:
+    button = Qt.MouseButton.NoButton if kind == QEvent.Type.MouseMove else Qt.MouseButton.LeftButton
+    buttons = Qt.MouseButton.LeftButton if held else Qt.MouseButton.NoButton
+    QApplication.sendEvent(widget, QMouseEvent(kind, position, widget.mapToGlobal(position), button, buttons,
+                                               Qt.KeyboardModifier.NoModifier))
+
+
+def _drag(widget: LayoutMap, start: QPointF, end: QPointF, release: bool = True) -> None:
+    _mouse(widget, QEvent.Type.MouseButtonPress, start)
+    _mouse(widget, QEvent.Type.MouseMove, (start + end) / 2)
+    _mouse(widget, QEvent.Type.MouseMove, end)
+    if release:
+        _mouse(widget, QEvent.Type.MouseButtonRelease, end, held=False)
+
+
+def _editable(qapp, figure: FigureLayout) -> tuple[LayoutMap, list]:
+    """A map whose requests are written back into it, as the window does, and kept in the list."""
+    widget, _clicked, _opened = _map(qapp, figure)
+    state = {"figure": figure}
+    plans: list = []
+
+    def write(plan) -> None:
+        plans.append(plan)
+        state["figure"] = state["figure"].after(plan)
+        widget.show_layout(state["figure"], {}, 4 / 3)
+
+    widget.layout_requested.connect(write)
+    return widget, plans
+
+
+def _blocks(widget: LayoutMap) -> dict[int, tuple[int, int, int, int]]:
+    figure = widget.layout_shown()
+    assert figure is not None
+    return {b.axis_id: (b.row, b.col, b.row_span, b.col_span) for b in read_grid(figure).blocks}
+
+
+def _shift(widget: LayoutMap, key: Qt.Key) -> None:
+    """Shift and *key*, then a key without it: the application keeps the modifiers of the last key it saw, and a
+    later test's selection would be made with Shift held."""
+    QTest.keyClick(widget, key, Qt.KeyboardModifier.ShiftModifier)
+    QTest.keyClick(widget, Qt.Key.Key_Control, Qt.KeyboardModifier.NoModifier)
+    assert not QApplication.keyboardModifiers()
+
+
+PLAIN = FigureLayout(2, 3, ((1, 0, {}), (2, 1, {}), (3, 3, {})))
+
+
+def test_dragging_a_block_onto_another_swaps_them_with_one_request_at_the_release(qapp) -> None:
+    widget, plans = _editable(qapp, PLAIN)
+    first, third = widget.block_rect(1).center(), widget.block_rect(3).center()
+    _drag(widget, first, third, release=False)
+    assert not plans and widget.block_rect(1).center() == third  # shown while dragging, not yet asked for
+    _mouse(widget, QEvent.Type.MouseButtonRelease, third, held=False)
+    assert len(plans) == 1 and _blocks(widget)[1] == (1, 0, 1, 1) and _blocks(widget)[3] == (0, 0, 1, 1)
+
+
+def test_a_block_dragged_to_an_empty_cell_moves_there(qapp) -> None:
+    widget, plans = _editable(qapp, PLAIN)
+    _drag(widget, widget.block_rect(2).center(), widget.cell_rect(1, 2).center())
+    assert len(plans) == 1 and _blocks(widget)[2] == (1, 2, 1, 1)
+
+
+def test_a_wide_block_keeps_the_cell_it_was_taken_by_under_the_pointer(qapp) -> None:
+    widget, _plans = _editable(qapp, FigureLayout(2, 3, ((1, 0, {"col_span": 2}),)))
+    _drag(widget, widget.cell_rect(0, 1).center(), widget.cell_rect(1, 2).center())  # taken by its second cell
+    assert _blocks(widget)[1] == (1, 1, 1, 2)
+
+
+def test_a_drag_back_to_the_start_or_ended_with_escape_asks_for_nothing(qapp) -> None:
+    widget, plans = _editable(qapp, PLAIN)
+    start = widget.block_rect(1).center()
+    _mouse(widget, QEvent.Type.MouseButtonPress, start)
+    _mouse(widget, QEvent.Type.MouseMove, widget.block_rect(3).center())
+    _mouse(widget, QEvent.Type.MouseMove, start)
+    _mouse(widget, QEvent.Type.MouseButtonRelease, start, held=False)
+    assert not plans
+    _drag(widget, start, widget.block_rect(3).center(), release=False)
+    QTest.keyClick(widget, Qt.Key.Key_Escape)
+    assert widget.block_rect(1).center() == start
+    _mouse(widget, QEvent.Type.MouseButtonRelease, widget.block_rect(3).center(), held=False)
+    assert not plans
+
+
+def test_the_corner_handle_spans_the_cells_dragged_over(qapp) -> None:
+    widget, plans = _editable(qapp, PLAIN)
+    assert widget.handle_rect().isEmpty()  # nothing selected yet
+    _click(widget, 1)
+    _drag(widget, widget.handle_rect().center(), widget.cell_rect(1, 1).center())
+    assert len(plans) == 1 and _blocks(widget)[1] == (0, 0, 2, 2)
+    _drag(widget, widget.handle_rect().center(), widget.cell_rect(0, 0).center())
+    assert _blocks(widget)[1] == (0, 0, 1, 1)
+
+
+def test_the_arrows_move_the_selected_axis_and_shift_changes_its_span(qapp) -> None:
+    widget, plans = _editable(qapp, PLAIN)
+    _click(widget, 2)
+    QTest.keyClick(widget, Qt.Key.Key_Right)
+    assert _blocks(widget)[2] == (0, 2, 1, 1)
+    QTest.keyClick(widget, Qt.Key.Key_Down)
+    assert _blocks(widget)[2] == (1, 2, 1, 1)
+    QTest.keyClick(widget, Qt.Key.Key_Right)  # at the edge: nothing
+    _shift(widget, Qt.Key.Key_Left)  # one cell wide already: nothing
+    assert len(plans) == 2
+    QTest.keyClick(widget, Qt.Key.Key_Up)
+    _shift(widget, Qt.Key.Key_Down)
+    assert _blocks(widget)[2] == (0, 2, 2, 1) and widget.selected() == 2
+
+
+def test_a_twin_is_not_dragged(qapp) -> None:
+    widget, plans = _editable(qapp, FIGURE)
+    _drag(widget, widget.block_rect(4).center(), widget.block_rect(1).center())
+    assert not plans and widget.selected() == 4
+
+
+def test_the_rows_and_columns_and_the_share_boxes_ask_for_their_changes(qapp, tmp_path) -> None:
+    repo = SqliteRepo(db_path=tmp_path / "controls.dhub")
+    try:
+        figure_id = repo.create_figure_descriptor(name="controls")
+        repo.set_figure_grid(figure_id, nrows=1, ncols=2)
+        first, second = (repo.create_axis_descriptor(figure_id=figure_id, axis_index=n, chart_type="Scatter Plot",
+                                                     title="", x_label="", y_label="", options={}) for n in range(2))
+        panel = FigurePropertiesWidget(None)
+        plans: list = []
+        panel.layout_plan_requested.connect(plans.append)
+        panel.set_connected_figure(repo, figure_id, Figure())
+        rows, columns = panel._rows_stepper, panel._columns_stepper
+        assert (rows.count(), columns.count()) == (1, 2)
+        assert not rows.remove_button.isEnabled() and not columns.remove_button.isEnabled()  # no cell to spare
+        rows.add_button.click()
+        assert plans[-1].nrows == 2
+        assert not panel._share_checks.x.isEnabled()  # no axis selected
+        panel.set_selected_axis(second)
+        panel._share_checks.x.click()
+        assert {p.axis_id for p in plans[-1].axes if p.options.get("sharex") is True} == {first, second}
+        panel.close()
+    finally:
+        repo.close()
+
+
 def test_the_panel_shows_the_connected_figure_and_empties_without_one(qapp, tmp_path) -> None:
     repo = SqliteRepo(db_path=tmp_path / "map.dhub")
     try:
@@ -142,6 +283,20 @@ def test_the_map_and_the_axis_page_select_the_same_axis(qapp, tmp_path) -> None:
         assert layout_map.selected() == third
         window._on_axis_options_requested({"axis_id": third, "sharey": True})
         assert layout_map.marks(third) == "y"
+        # The first axis shares too, though it stores nothing: both places show it ticked, and can untick it.
+        axis_page.select_axis(first)
+        assert axis_page._share_checks["y"].isChecked() and panel._share_checks.y.isChecked()
+        panel._share_checks.y.click()
+        _spin(qapp, 0.6)
+        assert layout_map.marks(first) == layout_map.marks(third) == "" and not axis_page._share_checks["y"].isChecked()
+        axis_page.select_axis(third)
+
+        before = len(repo.undo_entries())
+        _drag(layout_map, layout_map.block_rect(first).center(), layout_map.block_rect(second).center())
+        _spin(qapp, 0.6)
+        assert len(repo.undo_entries()) == before + 1 and layout_map.letter(second) == "A"
+        assert layout_map.block_rect(second).width() > 1.8 * layout_map.block_rect(first).width()
+        axis_page.select_axis(third)
 
         panel.axis_opened_on_map.emit(second)
         assert control.currentIndex() == 1 and axis_page.current_axis_id() == second

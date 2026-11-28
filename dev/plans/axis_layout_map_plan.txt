@@ -148,7 +148,18 @@ D done (2026-11-28): app/widgets/layout_map.py, first in the Layout section; dev
 - For step E: LayoutMap.block_rect / axis_at give the geometry, layout_edit the plans to preview and write.
 - New strings, not translated: "Figure layout map", the map's tooltip.
 
+E done (2026-11-29). The map is how the grid is arranged:
+- Drag, the corner handle, the arrows (Shift: the span), Escape during a drag. The preview is on the map; the
+  release or the key emits one LayoutPlan, written by main_window._apply_layout_plan: one Undo step.
+- A drag ending on another block swaps; on an empty cell the cell taken stays under the pointer
+  (layout_edit.move, swap=False). A twin's badge is not dragged.
+- Under the map: Rows and Columns steppers, and "Share" x / y of the selected axis. Rows, Cols left the Figure
+  page; Row span, Column span the Axis page, whose payload no longer writes them.
+- Decision 2 taken as proposed: the Share boxes are on both pages, ticked alike (layout_edit.shares: also the
+  first axis of a group, which stores nothing), so both can untick it.
+- New strings, not translated: "Add a row", "Remove the last row", "Add a column", "Remove the last column",
+  "Whether the axis selected on the map shares its scales.", the map's new tooltip.
+
 To decide before step F
 -----------------------
 1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?
-2. The share check boxes: on both the map and the Axis page (proposed), or on the map only?

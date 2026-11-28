@@ -1,20 +1,29 @@
-"""The figure drawn small: its grid, one block an axis (dev/plans/axis_layout_map_plan.txt).
+"""The figure drawn small: its grid, one block an axis, to arrange by hand (dev/plans/axis_layout_map_plan.txt).
 
 Where each block goes is layout_edit.read_grid's answer, the one the renderer draws. A block carries the axis'
 letter - grid order, as the panel letters - and "x" / "y" when it shares that scale; a twin axis is a badge on
 its target (Y2, Y3). A click selects an axis, a double click asks to edit it; Space goes to the next one,
-Return edits it. The map shows the figure and does not change it.
+Return edits it.
+
+A block dragged onto another swaps with it, onto an empty cell moves there; the handle at the selected block's
+corner spans the cells dragged over. The arrows move the selected axis, Shift and the arrows change its span.
+While dragging only the map changes: the release (or the key) asks for the layout, once, as a
+layout_presets.LayoutPlan (``layout_requested``). The map writes nothing itself. GridStepper (rows, columns)
+and ShareChecks ask the same way, through the map.
 """
 from __future__ import annotations
 
 import string
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen
-from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPolygonF
+from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QWidget
 
+from app.plugin_api.charts import layout_edit
 from app.plugin_api.charts.layout_edit import SHARE_KEYS, FigureLayout, Grid, read_grid, sharing_groups
+from app.plugin_api.charts.layout_presets import LayoutPlan
 from app.utils.i18n import _
 
 #: The map's height in the panel; the figure inside keeps its proportions.
@@ -24,6 +33,14 @@ _ASPECT_RANGE: tuple[float, float] = (0.3, 4.0)
 _PADDING: float = 6.0
 _GAP: float = 4.0
 _BADGE: tuple[float, float] = (22.0, 14.0)
+_HANDLE: float = 14.0
+#: Arrow key -> (rows, columns).
+_ARROWS: dict[int, tuple[int, int]] = {
+    Qt.Key.Key_Up: (-1, 0), Qt.Key.Key_Down: (1, 0), Qt.Key.Key_Left: (0, -1), Qt.Key.Key_Right: (0, 1),
+}
+
+#: A change of layout, from the figure as it is: one of layout_edit's operations with its arguments.
+Operation = Callable[[FigureLayout], LayoutPlan]
 
 
 def _letters(number: int) -> str:
@@ -36,17 +53,45 @@ def _letters(number: int) -> str:
     return found
 
 
+def _seen(figure: FigureLayout) -> tuple:
+    """What a person can see of a layout: two that differ only in how they are stored are the same."""
+    grid = read_grid(figure)
+    rest = {axis_id: {key: value for key, value in options.items()
+                      if key not in ("row_span", "col_span") and value not in (None, False)}
+            for axis_id, options in figure.options()}
+    return grid.nrows, grid.ncols, frozenset(grid.blocks), rest
+
+
+@dataclass(slots=True)
+class _Drag:
+    """A press on a block or on its handle, a drag once the pointer has gone far enough."""
+
+    axis_id: int
+    resizing: bool
+    start: QPointF
+    grid: Grid  # as it was: the pointer's cell is read on it, whatever the preview shows
+    offset: tuple[int, int] = (0, 0)  # the cell taken, from the block's first one
+    moving: bool = False
+    plan: LayoutPlan | None = None
+
+
 class LayoutMap(QWidget):
-    """The grid of a figure as blocks to click."""
+    """The grid of a figure as blocks to click and drag."""
 
     #: An axis chosen here.
     axis_clicked = Signal(int)
     #: An axis to be edited (a double click, or Return).
     axis_activated = Signal(int)
+    #: A LayoutPlan asked for by a drag, a key, or the controls beside the map.
+    layout_requested = Signal(object)
+    #: The figure shown, or the axis selected, has changed.
+    state_changed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._grid: Grid | None = None
+        self._figure: FigureLayout | None = None
+        self._grid: Grid | None = None  # drawn: the figure's, or the preview of a drag
+        self._drag: _Drag | None = None
         self._titles: dict[int, str] = {}
         self._letters: dict[int, str] = {}
         self._marks: dict[int, str] = {}
@@ -56,14 +101,17 @@ class LayoutMap(QWidget):
         self.setMinimumWidth(120)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setMouseTracking(True)  # the pointer says what a press would do
         self.setAccessibleName(_("Figure layout map"))
-        self.setToolTip(_("The figure as it is laid out. Click an axis to select it, double-click to edit it."))
+        self.setToolTip(_("The figure as it is laid out. Click an axis to select it, double-click to edit it; "
+                          "drag it to move it, drag its corner to span more cells."))
 
     # ------------------------------------------------------------------
     # What it shows
     # ------------------------------------------------------------------
     def show_layout(self, figure: FigureLayout | None, titles: Mapping[int, str], aspect: float) -> None:
         """Draw *figure* (None: nothing), *aspect* being its width over its height; the selection stays."""
+        self._figure, self._drag = figure, None
         self._grid = None if figure is None else read_grid(figure)
         self._titles = dict(titles)
         self._aspect = min(max(aspect, _ASPECT_RANGE[0]), _ASPECT_RANGE[1]) if aspect > 0 else 4 / 3
@@ -83,6 +131,11 @@ class LayoutMap(QWidget):
             self._selected = None
         self.setAccessibleDescription("; ".join(self._described(axis_id) for axis_id in self.axes()))
         self.update()
+        self.state_changed.emit()
+
+    def layout_shown(self) -> FigureLayout | None:
+        """The figure's layout as given to show_layout (not a drag's preview)."""
+        return self._figure
 
     def axes(self) -> list[int]:
         """The axes shown, in letter order, the twins after them."""
@@ -104,6 +157,7 @@ class LayoutMap(QWidget):
     def set_selected(self, axis_id: int | None) -> None:
         self._selected = axis_id if axis_id in self._letters else None
         self.update()
+        self.state_changed.emit()
 
     def _described(self, axis_id: int) -> str:
         title = self._titles.get(axis_id, "")
@@ -134,14 +188,39 @@ class LayoutMap(QWidget):
         block = next((block for block in grid.blocks if block.axis_id == axis_id), None)
         if block is None:
             return QRectF()
+        first = self.cell_rect(block.row, block.col)
+        return first.united(self.cell_rect(block.row + block.row_span - 1, block.col + block.col_span - 1))
+
+    def _cells(self, grid: Grid) -> tuple[QRectF, float, float, float]:
+        """The room of the cells, one cell's width and height, and the gap between two."""
         inner = self.figure_rect().adjusted(_PADDING, _PADDING, -_PADDING, -_PADDING)
         # A grid of many cells has thinner gaps: they never take more than a third of a cell.
         gap = min(_GAP, inner.width() / grid.ncols / 3, inner.height() / grid.nrows / 3)
         width = (inner.width() - gap * (grid.ncols - 1)) / grid.ncols
         height = (inner.height() - gap * (grid.nrows - 1)) / grid.nrows
-        return QRectF(inner.left() + block.col * (width + gap), inner.top() + block.row * (height + gap),
-                      block.col_span * width + (block.col_span - 1) * gap,
-                      block.row_span * height + (block.row_span - 1) * gap)
+        return inner, width, height, gap
+
+    def cell_rect(self, row: int, col: int) -> QRectF:
+        """Where the cell (*row*, *col*) of the grid drawn is."""
+        if self._grid is None:
+            return QRectF()
+        inner, width, height, gap = self._cells(self._grid)
+        return QRectF(inner.left() + col * (width + gap), inner.top() + row * (height + gap), width, height)
+
+    def _cell_at(self, position: QPointF, grid: Grid) -> tuple[int, int]:
+        """The cell of *grid* under *position*, the nearest one when it is outside."""
+        inner, width, height, gap = self._cells(grid)
+        row = int((position.y() - inner.top()) // (height + gap))
+        col = int((position.x() - inner.left()) // (width + gap))
+        return min(max(row, 0), grid.nrows - 1), min(max(col, 0), grid.ncols - 1)
+
+    def handle_rect(self) -> QRectF:
+        """The corner of the selected block that is dragged to span it; empty without one (a twin has none)."""
+        if self._grid is None or self._selected is None or self._selected in self._grid.twins:
+            return QRectF()
+        block = self.block_rect(self._selected)
+        side = min(_HANDLE, block.width() / 2, block.height() / 2)
+        return QRectF(block.right() - side, block.bottom() - side, side, side)
 
     def axis_at(self, position: QPointF) -> int | None:
         """The axis under *position*: a badge first, as it lies on its target."""
@@ -160,12 +239,98 @@ class LayoutMap(QWidget):
         self.set_selected(axis_id)
         self.axis_clicked.emit(axis_id)
 
+    # ------------------------------------------------------------------
+    # Changes asked for
+    # ------------------------------------------------------------------
+    def _plan(self, operation: Operation) -> LayoutPlan | None:
+        """What *operation* would write; None when it is refused or would change nothing to be seen."""
+        if self._figure is None:
+            return None
+        try:
+            plan = operation(self._figure)
+        except ValueError:
+            return None
+        return plan if _seen(self._figure.after(plan)) != _seen(self._figure) else None
+
+    def can(self, operation: Operation) -> bool:
+        return self._plan(operation) is not None
+
+    def request(self, operation: Operation) -> None:
+        """Ask for *operation*'s layout, if it changes anything."""
+        plan = self._plan(operation)
+        if plan is not None:
+            self.layout_requested.emit(plan)
+
+    def _preview(self, plan: LayoutPlan | None) -> None:
+        if self._figure is not None:
+            self._grid = read_grid(self._figure if plan is None else self._figure.after(plan))
+            self.update()
+
+    def _end_drag(self) -> LayoutPlan | None:
+        """Forget the drag and draw the figure as it is; the plan it had reached."""
+        drag, self._drag = self._drag, None
+        if drag is None:
+            return None
+        self._preview(None)
+        self.unsetCursor()
+        return drag.plan if drag.moving else None
+
+    # ------------------------------------------------------------------
+    # Mouse and keyboard
+    # ------------------------------------------------------------------
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
-        axis_id = self.axis_at(event.position())
+        position = event.position()
+        resizing = self.handle_rect().contains(position)
+        axis_id = self._selected if resizing else self.axis_at(position)
         if event.button() != Qt.MouseButton.LeftButton or axis_id is None:
             super().mousePressEvent(event)
             return
-        self._choose(axis_id)
+        if not resizing:
+            self._choose(axis_id)
+        grid = self._grid
+        if grid is None or axis_id in grid.twins:  # a twin goes where its target goes
+            return
+        block, cell = grid.block(axis_id), self._cell_at(position, grid)
+        self._drag = _Drag(axis_id, resizing, position, grid, (cell[0] - block.row, cell[1] - block.col))
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
+        drag, position = self._drag, event.position()
+        if drag is None or not event.buttons() & Qt.MouseButton.LeftButton:
+            self._point(position)
+            return
+        if not drag.moving and (position - drag.start).manhattanLength() < QApplication.startDragDistance():
+            return
+        drag.moving = True
+        self.setCursor(Qt.CursorShape.SizeFDiagCursor if drag.resizing else Qt.CursorShape.ClosedHandCursor)
+        row, col = self._cell_at(position, drag.grid)
+        if drag.resizing:
+            drag.plan = self._plan(lambda f: layout_edit.resize(f, drag.axis_id, row, col))
+        else:
+            other = drag.grid.at(row, col)
+            if other is not None and other.axis_id != drag.axis_id:
+                drag.plan = self._plan(lambda f: layout_edit.move(f, drag.axis_id, row, col))
+            else:  # an empty cell: the cell taken stays under the pointer
+                top, left = max(row - drag.offset[0], 0), max(col - drag.offset[1], 0)
+                drag.plan = self._plan(lambda f: layout_edit.move(f, drag.axis_id, top, left, swap=False))
+        self._preview(drag.plan)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+        plan = self._end_drag()
+        if plan is not None:
+            self.layout_requested.emit(plan)
+
+    def _point(self, position: QPointF) -> None:
+        """The pointer for what a press at *position* would do."""
+        axis_id = self.axis_at(position)
+        if self.handle_rect().contains(position):
+            self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        elif axis_id is not None and self._grid is not None and axis_id not in self._grid.twins:
+            self.setCursor(Qt.CursorShape.OpenHandCursor)
+        else:
+            self.unsetCursor()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
         axis_id = self.axis_at(event.position())
@@ -177,13 +342,28 @@ class LayoutMap(QWidget):
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt override
         axes = self.axes()
-        if axes and event.key() == Qt.Key.Key_Space:
+        step = _ARROWS.get(event.key())
+        if self._drag is not None and event.key() == Qt.Key.Key_Escape:
+            self._end_drag()
+        elif step is not None and self._grid is not None and self._selected in {b.axis_id for b in self._grid.blocks}:
+            self._step(self._selected, step, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+        elif axes and event.key() == Qt.Key.Key_Space:
             current = axes.index(self._selected) if self._selected in axes else -1
             self._choose(axes[(current + 1) % len(axes)])
         elif self._selected is not None and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self.axis_activated.emit(self._selected)
         else:
             super().keyPressEvent(event)
+
+    def _step(self, axis_id: int, step: tuple[int, int], spanning: bool) -> None:
+        """An arrow on the selected axis: one cell that way, or its span one cell longer or shorter."""
+        assert self._grid is not None
+        block, (rows, cols) = self._grid.block(axis_id), step
+        if spanning:
+            row, col = block.row + block.row_span - 1 + rows, block.col + block.col_span - 1 + cols
+            self.request(lambda f: layout_edit.resize(f, axis_id, row, col))
+        else:
+            self.request(lambda f: layout_edit.move(f, axis_id, block.row + rows, block.col + cols))
 
     def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.ToolTip:
@@ -222,6 +402,12 @@ class LayoutMap(QWidget):
                 else:
                     painter.setBrush(faded(ink, 45 if badge else 18))
                 painter.drawRoundedRect(rect, 3.0, 3.0)
+                handle = self.handle_rect() if chosen and self.isEnabled() else QRectF()
+                if not handle.isEmpty():
+                    corner = handle.adjusted(2.0, 2.0, -2.0, -2.0)
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(palette.color(QPalette.ColorRole.HighlightedText))
+                    painter.drawPolygon(QPolygonF([corner.topRight(), corner.bottomRight(), corner.bottomLeft()]))
                 self._write(painter, rect, axis_id, palette.color(QPalette.ColorRole.HighlightedText)
                             if chosen else faded(ink, 230), badge)
         finally:
@@ -245,3 +431,75 @@ class LayoutMap(QWidget):
         else:
             text = letter
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+
+
+class GridStepper(QWidget):
+    """The rows, or the columns, of the map's figure: a number between - and +."""
+
+    def __init__(self, layout_map: LayoutMap, add: Operation, remove: Operation, count: Callable[[Grid], int],
+                 add_tip: str, remove_tip: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._map, self._add, self._remove, self._count = layout_map, add, remove, count
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
+        self.remove_button, self.add_button = QToolButton(self), QToolButton(self)
+        self._number = QLabel(self)
+        self._number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._number.setMinimumWidth(24)
+        for button, text, tip, operation in ((self.remove_button, "\u2212", remove_tip, remove),
+                                             (self.add_button, "+", add_tip, add)):
+            button.setText(text)
+            button.setToolTip(tip)
+            button.setAccessibleName(tip)
+            button.setFixedSize(28, 24)
+            button.clicked.connect(lambda _checked=False, change=operation: self._map.request(change))
+        for widget in (self.remove_button, self._number, self.add_button):
+            row.addWidget(widget)
+        row.addStretch(1)
+        layout_map.state_changed.connect(self.refresh)
+        self.refresh()
+
+    def count(self) -> int:
+        """The number shown: 0 without a figure."""
+        figure = self._map.layout_shown()
+        return 0 if figure is None else self._count(read_grid(figure))
+
+    def refresh(self) -> None:
+        self._number.setText(str(self.count() or ""))
+        self.remove_button.setEnabled(self._map.can(self._remove))
+        self.add_button.setEnabled(self._map.can(self._add))
+
+
+class ShareChecks(QWidget):
+    """Whether the axis selected on the map shares its x and its y scale."""
+
+    def __init__(self, layout_map: LayoutMap, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._map = layout_map
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(14)
+        self.x, self.y = QCheckBox("x", self), QCheckBox("y", self)
+        for key, check in zip(SHARE_KEYS, (self.x, self.y)):
+            check.setToolTip(_("Share the {axis} range with the other axes that share it.").format(axis=key[-1].upper()))
+            check.clicked.connect(lambda on, share_key=key: self._share(share_key, on))
+            row.addWidget(check)
+        row.addStretch(1)
+        layout_map.state_changed.connect(self.refresh)
+        self.refresh()
+
+    def _share(self, key: str, on: bool) -> None:
+        axis_id = self._map.selected()
+        if axis_id is not None:
+            self._map.request(lambda f: layout_edit.share(f, axis_id, key, on))
+        self.refresh()  # as the figure says, whether or not the change was written
+
+    def refresh(self) -> None:
+        figure, axis_id = self._map.layout_shown(), self._map.selected()
+        blocks = read_grid(figure).blocks if figure is not None else ()
+        usable = len(blocks) > 1 and any(block.axis_id == axis_id for block in blocks)
+        for key, check in zip(SHARE_KEYS, (self.x, self.y)):
+            check.setEnabled(usable)
+            check.setChecked(usable and figure is not None and axis_id is not None
+                             and layout_edit.shares(figure.options(), key, axis_id))
