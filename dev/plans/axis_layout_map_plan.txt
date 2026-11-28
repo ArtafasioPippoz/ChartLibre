@@ -1,0 +1,115 @@
+Axis layout, decided on a map of the figure (2026-11-28)
+==========================================================
+
+What is there today (read in the code, Figure page rendered offscreen)
+----------------------------------------------------------------------
+- Layout choices are in four places: "Figure layout" (the engine) in Size; Rows, Cols, Gap V, Gap H, Preset and
+  Mosaic in Layout; six numbers in "Manual spacing"; Row span and Column span on the Axis page.
+- Two pairs of gaps with different names: Gap V / Gap H work only between axes that share a scale, Column gap /
+  Row gap only under Manual.
+- Three names that read alike: "Template" is a journal's column width, "Preset" also lists the figure templates,
+  "Look" is a saved style.
+- Nothing is seen before it is applied: a preset is a name in a menu, a mosaic is typed ("AAB;CCB"), the margins
+  are fractions. "Manual spacing" is laid out differently from the rest (PairGrid, label above the field).
+- Faults found while reading (not yet reproduced by a test; step A):
+    1. A preset records no undo step (main_window._on_layout_preset_requested; the mosaic and the templates do).
+    2. Rows / Cols: set_figure_grid is written before _on_figure_options_requested takes its snapshot, so Undo
+       does not bring the old grid back.
+    3. The Rows and Cols combos stop at 6. A preset or a mosaic can make a larger grid; the combo then shows 1,
+       and the next edit on the Figure page writes that 1 back.
+    4. "sharex: true" shares with the first axis in grid order. An axis moved to the front takes that place, and
+       the axis that was first has no share key: the two stop sharing.
+
+What it becomes
+---------------
+One "Layout" section, with the figure drawn small in it. What is changed is what is seen.
+
+  v Layout
+    [##] [=_] [|=] [==] [|||] [_#]  ...   1. thumbnails: the presets, then "Saved templates", then "Save..."
+    +--------------------------------+
+    |  A   A   A                     |   2. the map: the grid, one block an axis, its letter (and x / y when
+    |  B   C   D                     |      it shares); click selects, drag swaps or moves, the corner
+    +--------------------------------+      handle spans several cells
+    Rows [-] 2 [+]     Columns [-] 3 [+]  3. the grid
+    Axis B:  [ ] Share x   [ ] Share y    4. the selected axis
+    Spacing  [ Automatic | Manual ]       5. one place for spacing
+    Panel letters / Position              6. as today
+    > Mosaic                              7. closed: the typed form, for who knows it
+
+Size keeps only how big the figure is: View, Width, Height, DPI, Journal column (today "Template").
+Style gets what is about the look: style sheet, Look, Font size, Text effect, Hand-drawn, Border.
+
+The rules of the map
+--------------------
+- Letters follow grid order, as the panel letters and the mosaic do. The tooltip has the axis' title.
+- Click: the axis is selected, on the map and on the Axis page, as a click on the chart does.
+- Drag a block onto another: they swap places and sizes. Onto an empty cell: it moves there.
+- Drag the corner handle: the axis spans the cells covered. Axes in the way go to the first free cells, one cell
+  each; a row is added when none is free.
+- Rows / Columns: + adds at the end; - is refused when the cells would be fewer than the axes. Limit 12.
+- A twin axis (twin_of) has no block of its own: a badge on its target; a click on the badge selects it; it moves
+  with its target.
+- While dragging only the map changes. On release the figure is written and redrawn once: one gesture, one Undo.
+- Keyboard: Tab reaches the map; arrows move the selected axis, Shift + arrows change its span.
+
+Spacing
+-------
+- Automatic (default): Tight, as today. Constrained and Compressed stay, in a menu under it.
+- Manual: the four margins and the two gaps have handles on the map. The numbers are in a closed "Exact values"
+  below. Switching from Automatic starts from what is drawn now (figure.subplotpars), so nothing jumps.
+- Between neighbours that share a scale, the gutter's handle sets the shared gap (0 = attached, the default).
+  No "attach everything" mode: a gap closes only between axes that share the scale, as today.
+- Matplotlib has one column gap and one row gap for the whole grid: dragging one gutter moves all of them. The
+  map shows that while dragging.
+
+What does not change
+--------------------
+- Nothing new is stored: axis_index, row_span, col_span, sharex, sharey, twin_of, nrows, ncols, layout_mode,
+  margins, shared_vertical_space, shared_horizontal_space. Old projects and the files in Templates/ read as
+  they are.
+- The renderer, apart from what step A needs.
+- Applying a saved template does more than a layout (chart types, titles, labels, figure size): its thumbnail is
+  kept apart from the presets and its tooltip says so.
+- Different widths per column or heights per row (width_ratios): not supported today, not in this plan.
+
+Building blocks
+---------------
+- app/plugin_api/charts/layout_edit.py (no Qt): from a figure's axes to rectangles, and move, swap, resize, add
+  or remove a row or column, share on or off. Each returns a layout_presets.LayoutPlan.
+- app/widgets/layout_map.py: the map, painted by one widget (no application-wide event filter). The thumbnails
+  are the same drawing, small, made from the plan itself, so a new preset needs no picture.
+- One path to write a layout: the panel emits the plan, main_window takes the snapshot, calls
+  repo.apply_axis_layout, reloads the panels and redraws. Presets, mosaic and map all go through it.
+
+Steps (one commit each; the app stays usable after each)
+---------------------------------------------------------
+A. The four faults above, each with a test that fails first. One path to write a layout.
+B. Sections and names: Size and Style as above; "Template" -> "Journal column"; the engine and "Manual spacing"
+   move into Layout.
+C. layout_edit.py and its tests.
+D. The map, read only, with selection.
+E. Drag, span, Rows / Columns. Rows, Cols leave the Figure page; Row span, Column span leave the Axis page, and
+   its payload stops sending row_span, col_span (a stale value would overwrite the map's). Its share check boxes
+   stay in step with the map's.
+F. Thumbnails replace the Preset combo. Two new presets: main on the left, main with marginals. Mosaic closed.
+G. Spacing: Automatic / Manual, the handles, the exact values.
+H. Manual: the chapter and screenshot of the Figure page; the demo text that names "Figure properties > Mosaic".
+
+Checks at every step
+--------------------
+- test_layout_presets, test_figure_templates, test_figure_and_axis_panels, test_axis_stepper,
+  test_properties_roundtrip; new: test_layout_edit, test_layout_map.
+- The panel at 300 px: nothing cut, no horizontal scroll bar; the window fits 1280 x 720.
+- Light and dark theme.
+- Tests that open or close a section put it back: user.json is the real one.
+
+Strings
+-------
+Written in English, listed at the step that adds them, not translated: "Journal column" (as a label), "Automatic",
+"Manual", "Exact values", "Saved templates", "Share x", "Share y", "Columns", the two new presets' names, the
+map's tooltips.
+
+To decide before starting
+-------------------------
+1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?
+2. The share check boxes: on both the map and the Axis page (proposed), or on the map only?
