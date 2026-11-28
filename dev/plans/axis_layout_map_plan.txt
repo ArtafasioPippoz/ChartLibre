@@ -138,6 +138,16 @@ C done (2026-11-28), dev/tests/test_layout_edit.py. What step D and E use:
   its cells when none is free. Rows and columns remove the last one.
 - Share options are rewritten only when the grid order of the axes changes.
 
+D done (2026-11-28): app/widgets/layout_map.py, first in the Layout section; dev/tests/test_layout_map.py.
+- A click selects the axis on the map and on the Axis page and shows it on the chart; the Figure page stays in
+  front (so the map is still there to work on). A double click, or Return, brings the Axis page.
+- Keyboard: Tab reaches the map, Space goes to the next axis. The arrows are left for moving (step E).
+- Letters in grid order, "x" / "y" under them when the axis shares, a twin as a badge (Y2) on its target; the
+  tooltip has the letter and the title. In a grid too fine for letters, the tooltip alone.
+- The map keeps the figure's proportions, 168 px high; it is drawn again after every layout or axis edit.
+- For step E: LayoutMap.block_rect / axis_at give the geometry, layout_edit the plans to preview and write.
+- New strings, not translated: "Figure layout map", the map's tooltip.
+
 To decide before step F
 -----------------------
 1. Mosaic: kept closed at the end of Layout (proposed), or removed once the map does the same?

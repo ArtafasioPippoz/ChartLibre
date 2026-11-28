@@ -36,6 +36,7 @@ from app.dialogs.edit_mpl_styles_dialog import (
 from app.utils.logger import applogger
 from app.plugin_api.charts import layout_presets, panel_labels
 from app.plugin_api.charts.kwarg_spec import DEFAULT
+from app.plugin_api.charts.layout_edit import FigureLayout
 from app.plugin_api.charts.render_figure import (
     DEFAULT_MPL_STYLE_KEY,
     OPT_DOWNSAMPLE_THRESHOLD,
@@ -73,6 +74,7 @@ from app.widgets.drop_down_controls.color_combo import (
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
+from app.widgets.layout_map import LayoutMap
 
 
 def _read_text_any_encoding(path: Path) -> str:
@@ -122,6 +124,9 @@ class FigurePropertiesWidget(BaseProperties):
     look_template_save_requested = Signal(str)
     #: Emitted with a mosaic text ("AAB;CCB") to arrange the axes by (layout_presets.plan_mosaic).
     layout_mosaic_requested = Signal(str)
+    #: An axis clicked on the layout map, and one double-clicked there to be edited.
+    axis_selected_on_map = Signal(int)
+    axis_opened_on_map = Signal(int)
 
     #: (label, preset constant) for the layout preset combo, in the order
     #: offered. Grid first, since it is what a new figure already looks
@@ -595,6 +600,11 @@ class FigurePropertiesWidget(BaseProperties):
         )
 
         form = InspectorForm(grid_section)
+        # The figure drawn small, first: what the rows under it arrange.
+        self._layout_map = LayoutMap(grid_section)
+        self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
+        self._layout_map.axis_activated.connect(self.axis_opened_on_map)
+        form.add_wide(self._layout_map)
         form.add_row(_("Preset"), self._layout_preset_combo)
         form.add_row(_("Rows"), self._nrows_combo)
         form.add_row(_("Cols"), self._ncols_combo)
@@ -749,6 +759,24 @@ class FigurePropertiesWidget(BaseProperties):
         self._margins_section = section
         return section
 
+    def refresh_layout_map(self) -> None:
+        """Draw the connected figure on the layout map, as it is stored now."""
+        descriptor = None
+        if self._repo is not None and self._figure_id is not None:
+            descriptor = self._repo.load_figure_descriptor(self._figure_id)
+        if descriptor is None:
+            self._layout_map.show_layout(None, {}, 0.0)
+            return
+        titles = {int(axis.id): str((axis.options or {}).get("title") or axis.title or axis.name or "")
+                  .replace("\\n", " ") for axis in descriptor.axes}
+        height = self._fig_height_cm.value()
+        self._layout_map.show_layout(FigureLayout.of(descriptor), titles,
+                                     self._fig_width_cm.value() / height if height > 0 else 0.0)
+
+    def set_selected_axis(self, axis_id: int | None) -> None:
+        """Mark on the map the axis the Axis page is on."""
+        self._layout_map.set_selected(axis_id)
+
     def _update_border_controls_enabled(self) -> None:
         """The border's colour and line are for a figure that has one."""
         enabled = self._fig_frameon.isChecked() and self._figure_id is not None
@@ -857,6 +885,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._note_edit.blockSignals(False)
         self._dates_label.clear()
         super().clear_connected_figure()
+        self.refresh_layout_map()
 
     def _set_enabled_state(self, enabled: bool) -> None:
         for widget in (
@@ -881,6 +910,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._mosaic_edit,
             self._panel_labels_combo,
             self._panel_position_combo,
+            self._layout_map,
         ):
             widget.setEnabled(enabled)
 
@@ -955,6 +985,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._reset_layout_preset_combo()
             self._load_shared_spacing_into_spins({})
             self._load_margins_into_spins({})
+            self.refresh_layout_map()
             self._set_enabled_state(False)
             return
 
@@ -1016,6 +1047,7 @@ class FigurePropertiesWidget(BaseProperties):
         # once, not a property the figure carries, so there is no "current
         # preset" a descriptor could tell us about.
         self._reset_layout_preset_combo()
+        self.refresh_layout_map()
 
         self._set_enabled_state(True)
 

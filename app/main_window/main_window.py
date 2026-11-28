@@ -2685,6 +2685,8 @@ class MainWindow(QMainWindow):
         self._figure_widget.look_template_requested.connect(self._on_look_template_requested)
         self._figure_widget.look_template_save_requested.connect(self._on_look_template_save_requested)
         self._figure_widget.figure_options_requested.connect(self._on_figure_options_requested)
+        self._figure_widget.axis_selected_on_map.connect(self._on_map_axis_selected)
+        self._figure_widget.axis_opened_on_map.connect(self._on_map_axis_opened)
         self._axis_widget.axis_selected.connect(self._on_axis_selected)
         # Chosen here, shown there: the chart highlights the axis or series for a moment (S-01).
         self._axis_widget.axis_picked.connect(self._flash_on_chart)
@@ -2791,6 +2793,7 @@ class MainWindow(QMainWindow):
             )
         self._animation_widget.set_player(getattr(panel, "animation_player", None))
         current_axis_id = self._axis_widget.current_axis_id()
+        self._figure_widget.set_selected_axis(current_axis_id)
         self._series_widget.set_current_axis_id(current_axis_id)
         self._overlay_widget.set_axis(current_axis_id)
         self._axis_widget.rebuild_kwargs_editor(current_axis_id)
@@ -2848,6 +2851,7 @@ class MainWindow(QMainWindow):
             self._figure_widget.set_resize_mode_control(
                 self._properties_panel.resize_mode, self._properties_panel.set_resize_mode
             )
+        self._figure_widget.set_selected_axis(self._axis_widget.current_axis_id())
         self._series_widget.set_current_axis_id(current_axis_id)
         self._overlay_widget.set_axis(current_axis_id)
         self._axis_widget.rebuild_kwargs_editor(current_axis_id)
@@ -3115,6 +3119,7 @@ class MainWindow(QMainWindow):
 
         self._repo.set_figure_options(self._properties_figure_id, options)
         self._rename_figure_if_requested(payload)
+        self._figure_widget.refresh_layout_map()  # the grid and the figure's proportions
         self._redraw_properties_chart()
 
     def _rename_figure_if_requested(self, payload: dict[str, Any]) -> None:
@@ -3169,13 +3174,7 @@ class MainWindow(QMainWindow):
         if not control.isVisible():
             # A click on a chart opens Chart properties on what it landed on.
             self._left_panel.select("chart_properties")
-        pages = [control.widget(index) for index in range(control.count())]
-
-        def show(widget: QWidget) -> None:
-            for index, page in enumerate(pages):
-                if page is widget or (isinstance(page, QScrollArea) and page.widget() is widget):
-                    control.setCurrentIndex(index)
-                    return
+        show = self._show_properties_page
 
         axis_id = hit.get("axis_id")
         if axis_id is None or not self._axis_widget.select_axis(int(axis_id)):
@@ -3196,7 +3195,27 @@ class MainWindow(QMainWindow):
         if panel is not None and axis_id is not None and hasattr(panel, "flash"):
             panel.flash(int(axis_id), series)
 
+    def _on_map_axis_selected(self, axis_id: int) -> None:
+        """A block clicked on the layout map: that axis on the Axis page, and shown for a moment on the chart."""
+        if self._axis_widget.select_axis(axis_id):
+            self._flash_on_chart(axis_id)
+
+    def _on_map_axis_opened(self, axis_id: int) -> None:
+        """A block double-clicked on the layout map: the Axis page, on that axis."""
+        if self._axis_widget.select_axis(axis_id):
+            self._show_properties_page(self._axis_widget)
+
+    def _show_properties_page(self, widget: QWidget) -> None:
+        """Bring the Chart properties page holding *widget* to the front."""
+        control = self._properties_control
+        for index in range(control.count()):
+            page = control.widget(index)
+            if page is widget or (isinstance(page, QScrollArea) and page.widget() is widget):
+                control.setCurrentIndex(index)
+                return
+
     def _on_axis_selected(self, axis_id: int) -> None:
+        self._figure_widget.set_selected_axis(axis_id)
         self._series_widget.set_current_axis_id(axis_id)
         # One axis selector in the application: the overlays panel edits
         # whichever axis this one is on rather than carrying a second combo
@@ -3287,6 +3306,7 @@ class MainWindow(QMainWindow):
         else:
             options.pop("axis_kwargs", None)
         self._repo.set_axis_options(axis_id, options)
+        self._figure_widget.refresh_layout_map()  # spans, sharing and titles are drawn on it
         self._redraw_properties_chart()
 
     def _sharing_changes(self, axis_id: int, options: dict[str, Any],
