@@ -247,12 +247,48 @@ def main() -> int:
 
     window.close()
     repo.close()
+
+    # 6. The Layout section of the Figure tab, on a figure whose axes do not all take one cell.
+    _figure_layout_picture(app, Path(scratch.name))
     applogger.set_status_bar(None)
     scratch.cleanup()
 
     # The window is gone; nothing below should be kept alive by a timer.
     QTimer.singleShot(0, app.quit)
     return 0
+
+
+#: The demo and the figure whose Layout section the manual shows: one axis across the top, two under it.
+LAYOUT_DEMO = "Figure layouts"
+LAYOUT_FIGURE = "main and secondary"
+
+
+def _figure_layout_picture(app: QApplication, scratch: Path) -> None:
+    """The Layout section alone - presets, map, rows and columns, spacing - with the first axis selected."""
+    from app.widgets.inspector import InspectorCard
+
+    demo = next(demo for demo in DEMO_PROJECTS if demo.file_name.startswith(LAYOUT_DEMO))
+    path = copy_demo_project(demo, scratch / f"{demo.file_name}.dhub")
+    repo = SqliteRepo(db_path=path)
+    window = main_window_module.MainWindow(repo=repo, db_path=path)
+    window.resize(*WINDOW_SIZE)
+    window.show()
+    try:
+        _settle(app)
+        _select_figure(window, LAYOUT_FIGURE)
+        _show_page(window, "chart_properties")
+        _settle(app)
+        window._main_split.setSizes([590, WINDOW_SIZE[0] - 590])  # the inspector about 340 px wide
+        card = window.findChild(InspectorCard, "figureGridCard")
+        if card is None:
+            raise RuntimeError("the Figure tab has no Layout section")
+        card.set_open(True)
+        _settle(app)
+        _quieten_status_bar(window)
+        _grab(app, card, "screenshot_figure_layout.png")
+    finally:
+        window.close()
+        repo.close()
 
 
 def _show_page(window, key: str) -> None:

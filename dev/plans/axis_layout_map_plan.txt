@@ -182,3 +182,13 @@ G done (2026-11-29): dev/tests/test_layout_spacing.py.
 - "Exact values", closed: the six Manual numbers and "Shared gap V" / "Shared gap H" (were Gap V / Gap H).
 - New strings, not translated: "Exact values", "Shared gap V", "Shared gap H", the Automatic segment's
   tooltip, the new tooltip of Manual.
+
+H done (2026-11-29): the plan is finished.
+- The manual's chapter 5 has "The Figure tab: size, style and layout"; the saving and styles sections name the
+  controls where they are now. screenshot_chart_options.png taken again and screenshot_figure_layout.png added
+  (dev/manual/make_screenshots.py takes both); user_manual.pdf rebuilt.
+- Seen in the native render and fixed: the Rows / Columns buttons were square tool buttons (now push buttons),
+  and the "Share" boxes lay against each other's word.
+- The demo text that named "Figure properties > Mosaic" was changed in step F.
+- Left for the owner: the translation of the new strings listed above; a try with the mouse in the real window.
+

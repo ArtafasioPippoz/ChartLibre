@@ -23,7 +23,7 @@ from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPolygonF
-from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolTip, QWidget
 
 from app.plugin_api.charts import layout_edit
 from app.plugin_api.charts.layout_edit import (
@@ -35,6 +35,7 @@ from app.plugin_api.charts.layout_edit import (
     sharing_groups,
 )
 from app.plugin_api.charts.layout_presets import LayoutPlan
+from app.styles.style import keep_check_box_whole
 from app.utils.i18n import _
 
 #: The map's height in the panel; the figure inside keeps its proportions.
@@ -601,7 +602,8 @@ class GridStepper(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        self.remove_button, self.add_button = QToolButton(self), QToolButton(self)
+        # Push buttons, as the page's other buttons: a tool button is drawn square beside them on macOS.
+        self.remove_button, self.add_button = QPushButton(self), QPushButton(self)
         self._number = QLabel(self)
         self._number.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._number.setMinimumWidth(24)
@@ -610,7 +612,7 @@ class GridStepper(QWidget):
             button.setText(text)
             button.setToolTip(tip)
             button.setAccessibleName(tip)
-            button.setFixedSize(28, 24)
+            button.setFixedWidth(34)
             button.clicked.connect(lambda _checked=False, change=operation: self._map.request(change))
         for widget in (self.remove_button, self._number, self.add_button):
             row.addWidget(widget)
@@ -638,7 +640,9 @@ class ShareChecks(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(14)
-        self.x, self.y = QCheckBox("x", self), QCheckBox("y", self)
+        # Laid out by their whole rectangle: by macOS' own, the second box lay against the first one's word.
+        self.x = keep_check_box_whole(QCheckBox("x", self))
+        self.y = keep_check_box_whole(QCheckBox("y", self))
         for key, check in zip(SHARE_KEYS, (self.x, self.y)):
             check.setToolTip(_("Share the {axis} range with the other axes that share it.").format(axis=key[-1].upper()))
             check.clicked.connect(lambda on, share_key=key: self._share(share_key, on))

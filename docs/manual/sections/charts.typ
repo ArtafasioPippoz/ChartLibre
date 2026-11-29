@@ -43,8 +43,8 @@ Most chart types accept any number of series per axis and draw them together (se
 
 *Chart properties* edits the selected figure, axis and series, each in its own tab - a click on the chart opens the tab of what it landed on:
 
-/ Figure: name (also the tab title), *notes* about the figure (kept with it in the project and printed under it in reports; saved as you type), its creation and last-modified dates, the grid of axes (rows and columns), the *figure layout* (tight, constrained, compressed, or manual spacing), size and DPI, frame, a Matplotlib style for this figure alone, *Hand-drawn* (Light, or XKCD - lines, bars and frames drawn as if by hand, the text in the Comic Neue font), and *downsample* (draw at most N points per series, for very large tables).
-/ Axis: chart type, title, axis labels, ranges (*Min* and *Max*, each with its *Auto*) and the major ticks' *Interval* (a tick every step, in the axis' units — days on a date axis; linear scales only), scales (linear, log with its base, symlog with its threshold) and direction (invert), shared x/y/z with neighbouring axes, grid, ticks, spines, the axis position and span in the grid, and the chart type's own *options* (number of bins, which distribution to compare with, whether to draw a colour bar, ...).
+/ Figure: its name (also the tab title) and *notes* (kept with it in the project and printed under it in reports; saved as you type), with the dates it was made and changed; its *Size*, its *Style* and its *Layout* (see @figure-layout); and *downsample* (draw at most N points per series, for very large tables).
+/ Axis: chart type, title, axis labels, ranges (*Min* and *Max*, each with its *Auto*) and the major ticks' *Interval* (a tick every step, in the axis' units — days on a date axis; linear scales only), scales (linear, log with its base, symlog with its threshold) and direction (invert), shared x/y/z with neighbouring axes, grid, ticks, spines, and the chart type's own *options* (number of bins, which distribution to compare with, whether to draw a colour bar, ...).
 / Series: name, SQL query, colour, line style, marker, legend label, visibility, sort by x, and the *plot arguments* passed to Matplotlib (line width, transparency, hatch, ...). A series that draws a stored function has a *Function* section too, closed until opened: the formula, its *Parameters* with their values (`a=1, b=2`) and its range. *Apply* saves the formula for the project - every chart of the function follows it, and the section says how many others there are - and this series' parameter values and range for this series only; one Undo takes both back. A function this computer does not trust is shown, not run, with *Trust...*.
 
 A click on an axis' ticks or label opens its *X*, *Y* or *Z* tab, on its title the axis' *Properties*; over these parts the pointer becomes a hand and a tooltip says what a click will edit. *Esc* on the chart goes back to the Figure tab. The other way round, an axis or series chosen in its list flashes on the chart for a moment - a frame round the axis, a halo under the series. *Shift*-click on more series of the same axis to edit them together: a colour, line style or marker set on the series shown applies to all of them (*Clear* under the list ends it). On scatter and time-series charts, a series' colour, line style, marker and marker size change on the chart at once, without redrawing it.
@@ -60,6 +60,41 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
   panels, one collapsible section each, over the chart they apply to.],
 )
 
+=== The Figure tab: size, style and layout <figure-layout>
+
+#defs(
+  [*Size*], [*View* (how the chart fits its panel), *Width*, *Height* and *DPI*. *Journal column* sets the width a journal asks for — Nature, Science, Cell, PNAS, IEEE, APS or an A4 page — and the height keeps the proportions.],
+  [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); and a *Border* round the figure, with its *Border color* and *Border style*.],
+  [*Layout*], [Where the axes go and the space between them, described below.],
+)
+
+*Layout* shows the figure as it is arranged and lets you change it there. Nothing needs typing, and every change is one step for *Undo*.
+
+#figure(
+  image("../screenshots/screenshot_figure_layout.png", width: 62%),
+  caption: [The *Layout* section: the presets, the map of the figure, its rows,
+  columns and sharing, and the spacing.],
+) <figure-layout-picture>
+
+*Presets.* Each small drawing is a layout, shown as it would arrange this figure's axes; a click applies it, and the one the figure already has is outlined. They are: a grid; a grid sharing its scales; a main chart over smaller ones; a main chart on the left of the others; a main chart with its marginals to the right and underneath, sharing their scales; axes overlapping in pairs, each with its own right-hand y axis; panels stacked on one x; and panels side by side on one y. They need two axes or more.
+
+*Saved templates* (closed until opened) lists the figure templates with their drawing. *Save this layout as a template…* adds the figure's own. A figure template carries more than the arrangement — chart types, titles, labels, scales, the figure's size — but no data and no style; applied to a figure, it is matched to the axes in order. The files are in the `Templates` folder of the ChartLibre installation.
+
+*The map.* One block is one axis, lettered in grid order; `x` or `y` under the letter says the axis shares that scale, and an axis drawn over another is the small label *Y2* on it.
+
+#defs(
+  [*Click*], [Selects the axis, on the *Axis* tab too, and flashes it on the chart. A double click opens the *Axis* tab on it.],
+  [*Drag a block*], [Onto another axis, the two swap places and sizes; onto an empty cell, it moves there.],
+  [*Drag its corner*], [The selected axis covers the cells you drag over; the axes in the way move to free cells, and a row is added when there is none.],
+  [*Keyboard*], [*Tab* reaches the map and *Space* goes to the next axis; the arrows move it, *Shift* with the arrows changes the cells it covers, *Return* opens it. *Esc* gives up a drag.],
+  [*Rows*, *Columns*], [*+* adds one at the end, up to 12; *−* takes the last one away, unless there would be fewer cells than axes.],
+  [*Share*], [Whether the selected axis shares its *x* or its *y* scale with the others that share it. The same boxes are on the *Axis* tab.],
+)
+
+*Letters* writes (a), (b), (c) … on the panels, and *Position* says where.
+
+*Spacing* is *Automatic* or *Manual*. Under *Automatic* an *Engine* leaves room for titles and labels: *Tight* (the default), *Constrained* (more thorough, for dense grids, figure legends and colour bars) or *Compressed* (for axes of fixed proportions). *Manual* starts from the spacing the chart has at that moment, then lets you drag the four margins and the gaps between columns and rows on the map — Matplotlib keeps one column gap and one row gap for the whole grid. Axes that share a scale and touch are drawn attached; the handle between them opens a gap, under either choice. *Exact values* (closed until opened) has the same numbers to type, as fractions of the figure or of one axes' size.
+
 *Overlay properties*, also in Chart properties, lists the annotations, reference lines and measurements of an axis — one tab each — as editable tables, so they can be positioned by exact value rather than only by dragging.
 
 === Features shared by several chart types
@@ -72,7 +107,7 @@ Some settings appear on many charts and work the same way everywhere:
   [*Confidence ellipse*], [The covariance ellipse of the point cloud, *N* standard deviations across (2 covers about 95% of a bivariate normal sample). It shows correlation as a tilt, which a cloud of points alone does not make obvious.],
   [*Distribution fit*], [On Histogram and ECDF: fit continuous distributions to each sample and draw their curves over the data. *best* draws the top-ranked candidate, *top3* or *top5* that many, or name one (`norm`, `lognorm`, `gamma`, `weibull_min`, ...).],
   [*Colour mapping*], [When a `color` role holds numbers, *colormap*, *norm* (linear, log, symlog, logit), *vmin* and *vmax* control how values become colours. Integer colour columns are treated as category ids rather than a continuous scale.],
-  [*Colour bar*], [On contour, heatmap, hexbin and mesh charts: add a colour bar with an optional label. It takes space from its own axis, so a *constrained* or *compressed* figure layout places it best.],
+  [*Colour bar*], [On contour, heatmap, hexbin and mesh charts: add a colour bar with an optional label. It takes space from its own axis, so the *Constrained* or *Compressed* spacing engine (see @figure-layout) places it best.],
   [*3D view*], [On 3D charts: *elevation*, *azimuth* and *roll* fix the camera angle in degrees; leave them empty to use the angle you set by dragging.],
   [*Rasterized*], [Draw a dense series as pixels inside an otherwise vector export (SVG, PDF), so a million points do not make the file unopenable.],
 )

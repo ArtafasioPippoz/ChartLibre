@@ -4,9 +4,9 @@
 
 == Saving a figure
 
-*Save figure* (the chart toolbar's *Save as picture* button) saves the active figure as an image: *PNG* or *JPEG* (pixels), or *SVG* or *PDF* (vector — sharp at any size, the format journals ask for). The dialog opens on the default format chosen in Settings. The resolution is the figure's own *DPI*, set in Figure options — 200 unless set otherwise, sharp in print; 300 is common for journals — and the picture is trimmed to its content. The DPI is an export resolution only: on screen every chart is drawn at the screen's own density, whatever its DPI.
+*Save figure* (the chart toolbar's *Save as picture* button) saves the active figure as an image: *PNG* or *JPEG* (pixels), or *SVG* or *PDF* (vector — sharp at any size, the format journals ask for). The dialog opens on the default format chosen in Settings. The resolution is the figure's own *DPI*, set in the *Size* section of the Figure tab — 200 unless set otherwise, sharp in print; 300 is common for journals — and the picture is trimmed to its content. The DPI is an export resolution only: on screen every chart is drawn at the screen's own density, whatever its DPI.
 
-For a figure that must match a journal's column width, set the figure *size* in Figure options before saving; fonts keep their point size, so the text in the saved file is the size it will be printed at.
+For a figure that must match a journal's column width, choose it in *Journal column* (Figure tab, *Size*) before saving; fonts keep their point size, so the text in the saved file is the size it will be printed at.
 
 *Copy* puts the figure on the clipboard, to paste into a slide or a document.
 
@@ -35,12 +35,12 @@ The options are the same for both:
 A *template* keeps the *look* of a figure and none of its content: the figure's style sheet and layout, each axis' options except its title, labels, limits and annotations, and each series' colour, marker and line style. Applied to another figure, it changes how that figure looks and nothing it says.
 
 #defs(
-  [*Save this look as a template…*], [Figure properties → *Look*. Give it a name.],
+  [*Save this look as a template…*], [Figure tab → *Style* → *Look*. Give it a name.],
   [*Apply a template…*], [Gives the active figure the look of a saved template, axis by axis and series by series, in order. Undo takes it back.],
   [*Delete a template…*], [Forgets a template.],
 )
 
-Templates are kept in the `user/templates` folder of the ChartLibre installation, not in a project, so one template serves every project.
+Templates are kept in the `user/templates` folder of the ChartLibre installation, not in a project, so one template serves every project. A *figure template* is the other kind: it keeps the arrangement of a figure rather than its look, and is saved and applied from the *Layout* section (see @figure-layout).
 
 #use[Making every figure of a paper or a thesis look the same — the same fonts, grid, tick style and marker for each series — without setting it by hand on each one.]
 
