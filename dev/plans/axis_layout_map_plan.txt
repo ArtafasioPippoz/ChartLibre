@@ -170,3 +170,15 @@ F done (2026-11-29): app/widgets/layout_gallery.py, dev/tests/test_layout_galler
 - New strings, not translated: "Main on the left", "Main with marginals", "Saved templates", "A preset arranges
   two axes or more.", "A saved template also sets chart types, titles, labels and the figure's size.", the
   demo's new sentence.
+
+G done (2026-11-29): dev/tests/test_layout_spacing.py.
+- "Spacing" is Automatic | Manual (a segmented control); "Engine" (Tight, Constrained, Compressed) is
+  Automatic's and off under Manual. Nothing new stored: layout_mode "none" is Manual.
+- Choosing Manual reads the spacing the chart is drawn with (render_figure.drawn_spacing, from the axes'
+  places, so Constrained too) over what was typed before; pressing it again reads nothing.
+- On the map: handles for the four margins and the two gaps under Manual, and for the gap between axes attached
+  by a shared scale in both modes. Release writes once, one Undo step; Escape cancels; the value shows while
+  dragging. Attached axes are drawn attached.
+- "Exact values", closed: the six Manual numbers and "Shared gap V" / "Shared gap H" (were Gap V / Gap H).
+- New strings, not translated: "Exact values", "Shared gap V", "Shared gap H", the Automatic segment's
+  tooltip, the new tooltip of Manual.

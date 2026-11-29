@@ -1440,7 +1440,7 @@ class MainWindow(QMainWindow):
             self._tabs.setCurrentIndex(target)
 
     # Figure payload keys handled outside the generic copy below.
-    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout"})
+    _FIGURE_PAYLOAD_NON_OPTIONS: frozenset[str] = frozenset({"name", "layout", "gesture"})
 
     # Payload keys that are transport, not axis options: they are either
     # addressing (axis_id) or handled explicitly below.
@@ -3082,6 +3082,8 @@ class MainWindow(QMainWindow):
         name = str(payload.get("name") or "").strip()
         if not edited and name in ("", str(descriptor.name)):
             return  # nothing to write, and no step for Undo to take back to no effect
+        if payload.get("gesture"):
+            self._last_snapshot_label = ""  # a handle let go, Manual chosen: a step of its own
         self._snapshot_descriptors(self._undo_label(edited, _("the figure")))
 
         for key, value in payload.items():

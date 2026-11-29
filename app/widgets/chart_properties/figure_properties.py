@@ -42,6 +42,7 @@ from app.plugin_api.charts.render_figure import (
     OPT_DOWNSAMPLE_THRESHOLD,
     OPT_SHARED_HORIZONTAL_SPACE,
     OPT_SHARED_VERTICAL_SPACE,
+    drawn_spacing,
 )
 from app.styles.style import (
     MARGIN_PANEL,
@@ -65,7 +66,7 @@ from app.utils.i18n import _
 from app.widgets.chart_panel import RESIZE_MODE_CHOICES
 from app.widgets.chart_properties.base_properties import BaseProperties
 from PySide6.QtGui import QPalette
-from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection, drawn_icon
+from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection, SegmentedControl, drawn_icon
 from app.widgets.drop_down_controls.color_combo import (
     DEFAULT_COLOR_LABEL,
     MatplotlibColorCombo,
@@ -75,7 +76,7 @@ from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
 from app.widgets.layout_gallery import PresetGallery, TemplateList
-from app.widgets.layout_map import GridStepper, LayoutMap, ShareChecks
+from app.widgets.layout_map import GridStepper, LayoutMap, ShareChecks, Spacing
 
 
 def _read_text_any_encoding(path: Path) -> str:
@@ -178,8 +179,8 @@ class FigurePropertiesWidget(BaseProperties):
         (
             "Manual",
             "none",
-            "No automatic spacing - the Manual spacing values below are used "
-            "instead.",
+            "The margins and gaps are set by hand: on the layout map, or in "
+            "Exact values.",
         ),
     )
 
@@ -335,7 +336,7 @@ class FigurePropertiesWidget(BaseProperties):
     def _shared_space_spin(self, parent: QWidget) -> QDoubleSpinBox:
         """A spin box for one shared-axis gap, in Matplotlib's own units.
 
-        Same range and step as the Manual spacing gaps below, which these
+        Same range and step as the Manual gaps, which these
         are the shared-axis counterpart of: a fraction of the average axis
         size, which can legitimately exceed 1 when panels need spreading
         far apart.
@@ -534,19 +535,24 @@ class FigurePropertiesWidget(BaseProperties):
         self._shared_hspace.setToolTip(
             _("Gap between shared axes side by side. 0 draws them flush.")
         )
+        # Automatic or Manual in one control; the engines that space a figure by themselves under Automatic.
+        self._spacing_mode = SegmentedControl(grid_section)
+        self._spacing_mode.add_segment(_("Automatic"), _("Matplotlib spaces the axes so that titles and labels fit."))
+        manual = next(tooltip for _label, value, tooltip in self.LAYOUT_ENGINES if value == "none")
+        self._spacing_mode.add_segment(_("Manual"), _(manual))
+        self._spacing_mode.current_changed.connect(self._on_spacing_mode)
+        self._manual_spacing = False
         self._fig_layout_mode = QComboBox(grid_section)
         self._configure_combo_width(self._fig_layout_mode, minimum_contents_length=14)
         for label, value, tooltip in self.LAYOUT_ENGINES:
+            if value == "none":
+                continue
             self._fig_layout_mode.addItem(_(label), value)
             self._fig_layout_mode.setItemData(
                 self._fig_layout_mode.count() - 1,
                 _(tooltip),
                 Qt.ItemDataRole.ToolTipRole,
             )
-        self._fig_layout_mode.currentIndexChanged.connect(
-            self._update_margin_controls_enabled
-        )
-
         form = InspectorForm(grid_section)
         # Layouts to pick by their drawing; a click arranges every axis of the figure.
         self._preset_gallery = PresetGallery(self.LAYOUT_PRESETS, grid_section)
@@ -566,6 +572,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
         self._layout_map.axis_activated.connect(self.axis_opened_on_map)
         self._layout_map.layout_requested.connect(self.layout_plan_requested)
+        self._layout_map.spacing_changed.connect(self._on_map_spacing)
         form.add_wide(self._layout_map)
         self._rows_stepper = GridStepper(
             self._layout_map, layout_edit.add_row, layout_edit.remove_row, lambda grid: grid.nrows,
@@ -579,10 +586,9 @@ class FigurePropertiesWidget(BaseProperties):
         form.add_row(_("Share"), self._share_checks, _("Whether the axis selected on the map shares its scales."))
 
         self._build_panel_letters_section(grid_section, form)
-        # The spacing last, together: the engine, the shared gaps, and Manual's own values under them.
-        form.add_row(_("Figure layout"), self._fig_layout_mode)
-        form.add_row(_("Gap V"), self._shared_vspace, self._shared_vspace.toolTip())
-        form.add_row(_("Gap H"), self._shared_hspace, self._shared_hspace.toolTip())
+        # The spacing last, together: how it is done, then the numbers in a closed sub-section.
+        form.add_row(_("Spacing"), self._spacing_mode)
+        form.add_row(_("Engine"), self._fig_layout_mode)
         grid_section_lay.addWidget(form)
         grid_section_lay.addWidget(self._build_margins_section(grid_section))
 
@@ -677,20 +683,15 @@ class FigurePropertiesWidget(BaseProperties):
 
 
     def _build_margins_section(self, parent: QWidget) -> QWidget:
-        """Spacing controls for the manual layout mode, a closed sub-section of Layout.
+        """The spacing's numbers, a closed sub-section of Layout: what the handles on the map set.
 
-        The renderer has always honoured a ``margins`` block in the figure
-        options - ``_apply_subplot_margins`` reads all six values - but nothing
-        in the UI ever wrote one, so the only way to use manual layout was to
-        edit the project file by hand.  These are those six values.
-
-        They apply only under "Manual": the three automatic engines compute
-        spacing themselves and overwrite whatever subplots_adjust set, so the
-        controls are disabled rather than silently ignored.
+        The margins and gaps apply only under "Manual" - the automatic engines compute them and overwrite
+        whatever subplots_adjust set - so they are off otherwise. The two shared gaps, between axes attached by
+        a shared scale, apply in both.
         """
-        # Closed: it applies only under the Manual layout, which few figures use. Its key is the one it had
-        # as a card of the page, so a section left open stays open.
-        section = InspectorSection(_("Manual spacing"), parent, key="figure.figureMarginsCard", collapsed=True,
+        # Closed: the map is where the spacing is set. Its key is the one it had as "Manual spacing", so a
+        # section left open stays open.
+        section = InspectorSection(_("Exact values"), parent, key="figure.figureMarginsCard", collapsed=True,
                                    card=False)
         section.setObjectName("figureMarginsCard")
         section_lay = QVBoxLayout(section.body)
@@ -713,6 +714,8 @@ class FigurePropertiesWidget(BaseProperties):
             self._margin_spins[key] = spin
             form.add_row(_(label), spin, _(tooltip))
 
+        form.add_row(_("Shared gap V"), self._shared_vspace, self._shared_vspace.toolTip())
+        form.add_row(_("Shared gap H"), self._shared_hspace, self._shared_hspace.toolTip())
         section_lay.addWidget(form)
         self._margins_section = section
         return section
@@ -730,7 +733,7 @@ class FigurePropertiesWidget(BaseProperties):
                   .replace("\\n", " ") for axis in descriptor.axes}
         height = self._fig_height_cm.value()
         figure, aspect = FigureLayout.of(descriptor), self._fig_width_cm.value() / height if height > 0 else 0.0
-        self._layout_map.show_layout(figure, titles, aspect)
+        self._layout_map.show_layout(figure, titles, aspect, self._spacing())
         self._preset_gallery.show_figure(figure, aspect)
 
     def set_selected_axis(self, axis_id: int | None) -> None:
@@ -759,18 +762,53 @@ class FigurePropertiesWidget(BaseProperties):
             self._border_style_combo.set_current_linestyle(DEFAULT)
 
     def _update_margin_controls_enabled(self) -> None:
-        """Enable the spacing controls only when the layout engine is manual."""
-        manual = str(self._fig_layout_mode.currentData() or "") == "none"
-        enabled = manual and self._figure_id is not None
+        """The margins and gaps are Manual's, the engine is Automatic's."""
+        manual = self._spacing_mode.current_index() == 1
+        connected = self._figure_id is not None
         for spin in self._margin_spins.values():
-            spin.setEnabled(enabled)
+            spin.setEnabled(manual and connected)
+        self._fig_layout_mode.setEnabled(not manual and connected)
 
-        if self._margins_section is not None:
-            self._margins_section.setToolTip(
-                ""
-                if manual
-                else _("Set Figure layout to Manual to edit spacing by hand.")
-            )
+    def _layout_mode(self) -> str:
+        """The "layout_mode" the page says: "none" under Manual, else the engine."""
+        if self._spacing_mode.current_index() == 1:
+            return "none"
+        return str(self._fig_layout_mode.currentData() or self.DEFAULT_LAYOUT_MODE)
+
+    def _on_spacing_mode(self, index: int) -> None:
+        """Automatic or Manual chosen. Manual starts from the spacing the chart is drawn with now."""
+        changed, self._manual_spacing = (index == 1) != self._manual_spacing, index == 1
+        self._update_margin_controls_enabled()
+        if not changed or self._reloading_depth or self._figure_id is None:
+            return
+        if index == 1:
+            drawn = drawn_spacing(self._figure)
+            figure = self._layout_map.layout_shown()
+            if figure is not None:  # a gap closed by sharing says nothing about the gap of Manual
+                grid = layout_edit.read_grid(figure)
+                for key, along_rows in (("hspace", True), ("wspace", False)):
+                    if layout_edit.all_neighbours_share(figure, grid, along_rows=along_rows):
+                        drawn.pop(key, None)
+            with self._reloading_controls():
+                for key, value in drawn.items():
+                    self._margin_spins[key].setValue(value)
+        self._apply_gesture()
+
+    def _on_map_spacing(self, values: dict[str, float]) -> None:
+        """A spacing handle let go on the map: its value into its field, and written."""
+        shared = {"shared_v": self._shared_vspace, "shared_h": self._shared_hspace}
+        with self._reloading_controls():
+            for name, value in values.items():
+                (shared.get(name) or self._margin_spins[name]).setValue(value)
+        self._apply_gesture()
+
+    def _spacing(self) -> Spacing:
+        """The spacing the page says, for the map to draw."""
+        return Spacing(
+            manual=self._spacing_mode.current_index() == 1,
+            shared_v=self._shared_vspace.value(), shared_h=self._shared_hspace.value(),
+            **{key: spin.value() for key, spin in self._margin_spins.items()},
+        )
 
     def _before_reload(self) -> None:
         """Push this figure's own metrics into rcParams before reloading.
@@ -864,6 +902,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._font_scale,
             self._text_effect,
             self._sketch_combo,
+            self._spacing_mode,
             self._fig_layout_mode,
             self._downsample_combo,
             self._panel_labels_combo,
@@ -1198,11 +1237,16 @@ class FigurePropertiesWidget(BaseProperties):
         self._fill_look_combo()
 
     def _select_layout_mode(self, mode: str) -> None:
-        """Show *mode* in the layout combo, falling back to the default."""
+        """Show *mode*: Manual for "none", else Automatic with that engine (the default for one unknown)."""
+        manual = str(mode or "") == "none"
         index = self._fig_layout_mode.findData(str(mode or ""))
         if index < 0:
             index = max(0, self._fig_layout_mode.findData(self.DEFAULT_LAYOUT_MODE))
-        self._fig_layout_mode.setCurrentIndex(index)
+        with self._reloading_controls():
+            self._fig_layout_mode.setCurrentIndex(index)
+            self._spacing_mode.set_current_index(1 if manual else 0)
+        self._manual_spacing = manual
+        self._update_margin_controls_enabled()
 
     def _select_downsample_threshold(self, threshold: int) -> None:
         """Show *threshold* in the downsample combo, or the default."""
@@ -1356,7 +1400,11 @@ class FigurePropertiesWidget(BaseProperties):
         if dpi > 0.0:
             rcParams["figure.dpi"] = float(dpi)
 
-    def _save_figure_options(self) -> None:
+    def _apply_gesture(self) -> None:
+        """Write the page for something done in one go - a handle let go, Manual chosen: an Undo step of its own."""
+        self._save_figure_options(gesture=True)
+
+    def _save_figure_options(self, *, gesture: bool = False) -> None:
         self._apply_size_to_rcparams()
 
         payload = {
@@ -1368,9 +1416,7 @@ class FigurePropertiesWidget(BaseProperties):
             "font_scale": float(self._font_scale.factor()),
             "text_effect": self._text_effect.current_effect(),
             "sketch": str(self._sketch_combo.currentData() or ""),
-            "layout_mode": str(
-                self._fig_layout_mode.currentData() or self.DEFAULT_LAYOUT_MODE
-            ),
+            "layout_mode": self._layout_mode(),
             "panel_labels": str(self._panel_labels_combo.currentData() or "") or None,
             "panel_label_position": str(self._panel_position_combo.currentData() or "outside"),
             # Max points is the axis' now (Axis > Max points); a figure's earlier value is kept as it is,
@@ -1385,6 +1431,8 @@ class FigurePropertiesWidget(BaseProperties):
                 for key, spin in self._margin_spins.items()
             },
         }
+        if gesture:
+            payload["gesture"] = True
         self.figure_options_requested.emit(payload)
 
         if callable(self._redraw_callback):

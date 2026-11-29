@@ -2000,6 +2000,46 @@ def _apply_aspect_options(ax: Any, options: dict[str, Any]) -> None:
             applogger.warning("Invalid axis adjustable value: %r", adjustable)
 
 
+def drawn_spacing(figure: Any) -> dict[str, float]:
+    """The margins and gaps the grid of a drawn *figure* has, as a "margins" option; {} when it has no grid.
+
+    What Manual spacing starts from, so switching to it moves nothing. A gap is read from two neighbours, as
+    Matplotlib counts it (a fraction of one cell); without any, it is left out.
+    """
+    placed = []
+    for ax in getattr(figure, "axes", ()):
+        spec = ax.get_subplotspec() if getattr(ax, "_chartlibre_axis_id", None) is not None else None
+        if spec is not None:  # an axis of the grid: not a colour bar, an inset or a twin's second copy
+            placed.append((spec, ax.get_position(original=True)))
+    if not placed:
+        return {}
+
+    def clamped(value: float, high: float = 1.0) -> float:
+        return round(min(max(float(value), 0.0), high), 3)
+
+    found = {
+        "left": clamped(min(box.x0 for _spec, box in placed)),
+        "right": clamped(max(box.x1 for _spec, box in placed)),
+        "bottom": clamped(min(box.y0 for _spec, box in placed)),
+        "top": clamped(max(box.y1 for _spec, box in placed)),
+    }
+    gaps: dict[str, list[float]] = {"wspace": [], "hspace": []}
+    for first, a in placed:
+        for second, b in placed:
+            for key, along, across, gap, size in (
+                    ("wspace", "colspan", "rowspan", b.x0 - a.x1, a.width),
+                    ("hspace", "rowspan", "colspan", a.y0 - b.y1, a.height)):
+                one, other = getattr(first, across), getattr(second, across)
+                if (getattr(first, along).stop == getattr(second, along).start
+                        and one.start < other.stop and other.start < one.stop):
+                    cells = len(getattr(first, along))
+                    cell = (size - (cells - 1) * gap) / cells  # an axis spanning cells holds their gaps too
+                    if cell > 0:
+                        gaps[key].append(gap / cell)
+    found.update({key: clamped(sum(values) / len(values), 2.0) for key, values in gaps.items() if values})
+    return found
+
+
 def _apply_layout(figure: Figure, fig_desc: FigureDescriptor) -> None:
     """Apply final figure layout.
 

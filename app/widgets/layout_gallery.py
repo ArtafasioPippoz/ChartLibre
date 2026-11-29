@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QAbstractButton, QGridLayout, QPushButton, QSizePo
 
 from app.data import figure_templates
 from app.plugin_api.charts import layout_presets
-from app.plugin_api.charts.layout_edit import FigureLayout, Grid, read_grid, same_shape, sharing_groups
+from app.plugin_api.charts.layout_edit import FigureLayout, all_neighbours_share, read_grid, same_shape
 from app.utils.i18n import _
 
 #: Presets side by side in one row of the gallery.
@@ -22,20 +22,6 @@ _COLUMNS: int = 4
 #: The axes a preset is drawn with when the figure has too few of its own to tell the presets apart.
 _SAMPLE_AXES: int = 4
 _PICTURE = QSize(52, 40)
-
-
-def _touching_all_share(grid: Grid, figure: FigureLayout, key: str, along_rows: bool) -> bool:
-    """Whether every two blocks on top of one another (*along_rows*), or side by side, share *key* - what
-    makes the renderer close that gap."""
-    groups = sharing_groups(figure.options(), key)
-    pairs = []
-    for first in grid.blocks:
-        for second in grid.blocks:
-            a, b = first.cells(), second.cells()
-            step = (1, 0) if along_rows else (0, 1)
-            if first != second and any((row + step[0], col + step[1]) in b for row, col in a):
-                pairs.append((first.axis_id, second.axis_id))
-    return bool(pairs) and all(any({a, b} <= group for group in groups) for a, b in pairs)
 
 
 class LayoutThumbnail(QAbstractButton):
@@ -114,8 +100,10 @@ class LayoutThumbnail(QAbstractButton):
         grid = read_grid(self._layout)
         inner = figure.adjusted(3.0, 3.0, -3.0, -3.0)
         # Shared neighbours are drawn touching, as the chart draws them.
-        gap_x = 0.0 if _touching_all_share(grid, self._layout, "sharey", False) else min(2.5, inner.width() / grid.ncols / 4)
-        gap_y = 0.0 if _touching_all_share(grid, self._layout, "sharex", True) else min(2.5, inner.height() / grid.nrows / 4)
+        gap_x = 0.0 if all_neighbours_share(self._layout, grid, along_rows=False) \
+            else min(2.5, inner.width() / grid.ncols / 4)
+        gap_y = 0.0 if all_neighbours_share(self._layout, grid, along_rows=True) \
+            else min(2.5, inner.height() / grid.nrows / 4)
         cell_w = (inner.width() - gap_x * (grid.ncols - 1)) / grid.ncols
         cell_h = (inner.height() - gap_y * (grid.nrows - 1)) / grid.nrows
         for block in grid.blocks:

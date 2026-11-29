@@ -258,6 +258,18 @@ def read_grid(figure: FigureLayout) -> Grid:
                 twins, valid=False)
 
 
+def all_neighbours_share(figure: FigureLayout, grid: Grid, *, along_rows: bool) -> bool:
+    """Whether every two blocks on top of one another share x (*along_rows*), or every two side by side share y:
+    what makes the renderer close the row gap, or the column gap, to the shared one."""
+    groups = sharing_groups(figure.options(), "sharex" if along_rows else "sharey")
+    group_of = {axis_id: number for number, group in enumerate(groups) for axis_id in group}
+    down, right = (1, 0) if along_rows else (0, 1)
+    owner = {cell: block.axis_id for block in grid.blocks for cell in block.cells()}
+    pairs = {(first, owner[row + down, col + right]) for (row, col), first in owner.items()
+             if owner.get((row + down, col + right), first) != first}
+    return bool(pairs) and all(first in group_of and group_of[first] == group_of.get(second) for first, second in pairs)
+
+
 def same_shape(first: FigureLayout, second: FigureLayout) -> bool:
     """Whether the two draw alike, whichever axis is where: the same blocks, with twins over the same ones and
     scales shared between the same ones."""

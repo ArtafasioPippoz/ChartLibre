@@ -43,7 +43,7 @@ def test_size_is_how_big_style_is_the_look_and_layout_has_the_spacing(qapp) -> N
         "Style": (panel._style_edit, panel._look_combo, panel._font_scale, panel._text_effect, panel._sketch_combo,
                   panel._fig_frameon, panel._border_color_combo, panel._border_style_combo),
         "Layout": (panel._preset_gallery, panel._layout_map, panel._rows_stepper, panel._columns_stepper, panel._share_checks,
-                   panel._fig_layout_mode, panel._shared_vspace, panel._shared_hspace, panel._panel_labels_combo),
+                   panel._spacing_mode, panel._fig_layout_mode, panel._panel_labels_combo),
     }
     for title, widgets in expected.items():
         assert [_section_of(widget).title() for widget in widgets] == [title] * len(widgets)
@@ -52,6 +52,8 @@ def test_size_is_how_big_style_is_the_look_and_layout_has_the_spacing(qapp) -> N
         "View", "Width", "Height", "DPI", "Journal column"]
     margins = _section_of(panel._margin_spins["left"])
     assert margins.objectName() == "figureMarginsCard" and _section_of(margins).title() == "Layout"
+    assert margins.title() == "Exact values"
+    assert _section_of(panel._shared_vspace) is margins is _section_of(panel._shared_hspace)
 
 
 def test_every_control_of_the_figure_page_starts_at_the_same_place(qapp) -> None:

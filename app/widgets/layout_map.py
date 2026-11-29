@@ -10,19 +10,30 @@ corner spans the cells dragged over. The arrows move the selected axis, Shift an
 While dragging only the map changes: the release (or the key) asks for the layout, once, as a
 layout_presets.LayoutPlan (``layout_requested``). The map writes nothing itself. GridStepper (rows, columns)
 and ShareChecks ask the same way, through the map.
+
+The spacing is drawn too (Spacing): under Manual the margins and gaps are to scale and have handles; the gap
+between axes attached by a shared scale has one in both modes. A handle asks at the release for the one value
+it set (``spacing_changed``). Matplotlib has one column gap and one row gap, so every gap of a kind moves.
 """
 from __future__ import annotations
 
 import string
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPolygonF
 from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QToolTip, QWidget
 
 from app.plugin_api.charts import layout_edit
-from app.plugin_api.charts.layout_edit import SHARE_KEYS, FigureLayout, Grid, read_grid, sharing_groups
+from app.plugin_api.charts.layout_edit import (
+    SHARE_KEYS,
+    FigureLayout,
+    Grid,
+    all_neighbours_share,
+    read_grid,
+    sharing_groups,
+)
 from app.plugin_api.charts.layout_presets import LayoutPlan
 from app.utils.i18n import _
 
@@ -51,6 +62,37 @@ def _letters(number: int) -> str:
         number, rest = divmod(number - 1, len(string.ascii_uppercase))
         found = string.ascii_uppercase[rest] + found
     return found
+
+
+@dataclass(frozen=True, slots=True)
+class Spacing:
+    """How the figure is spaced: the Manual margins and gaps (the renderer's own defaults), and the gap between
+    attached axes, which both modes have. The names are the ones ``spacing_changed`` uses."""
+
+    manual: bool = False
+    left: float = 0.04
+    right: float = 0.99
+    bottom: float = 0.06
+    top: float = 0.97
+    wspace: float = 0.08
+    hspace: float = 0.08
+    shared_v: float = 0.0
+    shared_h: float = 0.0
+
+
+#: The least room between two opposite margins, as a fraction of the figure.
+_LEAST_ROOM: float = 0.1
+
+
+@dataclass(slots=True)
+class _SpacingDrag:
+    """A spacing handle held: the value it sets, and how things were when it was taken."""
+
+    name: str
+    start: QPointF
+    before: Spacing
+    cell: tuple[float, float]  # one cell's width and height
+    after: Spacing | None = None
 
 
 def _seen(figure: FigureLayout) -> tuple:
@@ -86,12 +128,18 @@ class LayoutMap(QWidget):
     layout_requested = Signal(object)
     #: The figure shown, or the axis selected, has changed.
     state_changed = Signal()
+    #: {name of a Spacing value: value} set with a handle.
+    spacing_changed = Signal(object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._figure: FigureLayout | None = None
         self._grid: Grid | None = None  # drawn: the figure's, or the preview of a drag
         self._drag: _Drag | None = None
+        self._spacing = Spacing()
+        self._spacing_drag: _SpacingDrag | None = None
+        #: Whether the row gap, and the column gap, of the grid drawn are the shared ones.
+        self._attached = (False, False)
         self._titles: dict[int, str] = {}
         self._letters: dict[int, str] = {}
         self._marks: dict[int, str] = {}
@@ -109,10 +157,12 @@ class LayoutMap(QWidget):
     # ------------------------------------------------------------------
     # What it shows
     # ------------------------------------------------------------------
-    def show_layout(self, figure: FigureLayout | None, titles: Mapping[int, str], aspect: float) -> None:
+    def show_layout(self, figure: FigureLayout | None, titles: Mapping[int, str], aspect: float,
+                    spacing: Spacing | None = None) -> None:
         """Draw *figure* (None: nothing), *aspect* being its width over its height; the selection stays."""
-        self._figure, self._drag = figure, None
-        self._grid = None if figure is None else read_grid(figure)
+        self._figure, self._drag, self._spacing_drag = figure, None, None
+        self._spacing = spacing or Spacing()
+        self._read(figure)
         self._titles = dict(titles)
         self._aspect = min(max(aspect, _ASPECT_RANGE[0]), _ASPECT_RANGE[1]) if aspect > 0 else 4 / 3
         self._letters, self._marks = {}, {}
@@ -191,27 +241,102 @@ class LayoutMap(QWidget):
         first = self.cell_rect(block.row, block.col)
         return first.united(self.cell_rect(block.row + block.row_span - 1, block.col + block.col_span - 1))
 
-    def _cells(self, grid: Grid) -> tuple[QRectF, float, float, float]:
-        """The room of the cells, one cell's width and height, and the gap between two."""
-        inner = self.figure_rect().adjusted(_PADDING, _PADDING, -_PADDING, -_PADDING)
-        # A grid of many cells has thinner gaps: they never take more than a third of a cell.
-        gap = min(_GAP, inner.width() / grid.ncols / 3, inner.height() / grid.nrows / 3)
-        width = (inner.width() - gap * (grid.ncols - 1)) / grid.ncols
-        height = (inner.height() - gap * (grid.nrows - 1)) / grid.nrows
-        return inner, width, height, gap
+    def _read(self, figure: FigureLayout | None) -> None:
+        """The grid to draw: *figure*'s (the one shown, or a drag's preview)."""
+        self._grid = None if figure is None else read_grid(figure)
+        self._attached = (False, False)
+        if figure is not None and self._grid is not None:
+            self._attached = (all_neighbours_share(figure, self._grid, along_rows=True),
+                              all_neighbours_share(figure, self._grid, along_rows=False))
+
+    def _cells(self, grid: Grid) -> tuple[QRectF, float, float, float, float]:
+        """The room of the cells, one cell's width and height, and the column and row gaps."""
+        figure = self.figure_rect()
+        spacing = self._spacing if self._spacing_drag is None or self._spacing_drag.after is None \
+            else self._spacing_drag.after
+        rows_attached, cols_attached = self._attached
+        if spacing.manual:  # to scale, as subplots_adjust counts them
+            inner = QRectF(figure.left() + spacing.left * figure.width(),
+                           figure.top() + (1.0 - spacing.top) * figure.height(),
+                           max(spacing.right - spacing.left, _LEAST_ROOM) * figure.width(),
+                           max(spacing.top - spacing.bottom, _LEAST_ROOM) * figure.height())
+        else:
+            inner = figure.adjusted(_PADDING, _PADDING, -_PADDING, -_PADDING)
+
+        def one(room: float, count: int, attached: bool, shared: float, manual: float) -> tuple[float, float]:
+            share = shared if attached else manual if spacing.manual else None
+            if share is None:  # automatic: a small gap, never more than a third of a cell
+                gap = min(_GAP, room / count / 3)
+                return (room - gap * (count - 1)) / count, gap
+            cell = room / (count + (count - 1) * share)
+            return cell, cell * share
+
+        width, gap_x = one(inner.width(), grid.ncols, cols_attached, spacing.shared_h, spacing.wspace)
+        height, gap_y = one(inner.height(), grid.nrows, rows_attached, spacing.shared_v, spacing.hspace)
+        return inner, width, height, gap_x, gap_y
+
+    def spacing_handles(self) -> dict[str, QRectF]:
+        """Where each spacing value is taken hold of: {name of a Spacing value: its handle}."""
+        grid = self._grid
+        if grid is None:
+            return {}
+        inner, width, height, gap_x, gap_y = self._cells(grid)
+        rows_attached, cols_attached = self._attached
+        found: dict[str, QRectF] = {}
+
+        def handle(x: float, y: float, upright: bool) -> QRectF:
+            size = (7.0, 18.0) if upright else (18.0, 7.0)
+            return QRectF(x - size[0] / 2, y - size[1] / 2, *size)
+
+        if self._spacing.manual:
+            found["left"] = handle(inner.left(), inner.center().y(), True)
+            found["right"] = handle(inner.right(), inner.center().y(), True)
+            found["top"] = handle(inner.center().x(), inner.top(), False)
+            found["bottom"] = handle(inner.center().x(), inner.bottom(), False)
+        if grid.ncols > 1 and (cols_attached or self._spacing.manual):
+            name = "shared_h" if cols_attached else "wspace"
+            found[name] = handle(inner.left() + width + gap_x / 2, inner.top() + height / 2, True)
+        if grid.nrows > 1 and (rows_attached or self._spacing.manual):
+            name = "shared_v" if rows_attached else "hspace"
+            found[name] = handle(inner.left() + width / 2, inner.top() + height + gap_y / 2, False)
+        return found
+
+    def _handle_at(self, position: QPointF) -> str | None:
+        return next((name for name, rect in self.spacing_handles().items()
+                     if rect.adjusted(-2.0, -2.0, 2.0, 2.0).contains(position)), None)
+
+    def _spaced(self, drag: _SpacingDrag, position: QPointF) -> Spacing:
+        """*drag*'s spacing with the pointer at *position*."""
+        figure, before = self.figure_rect(), drag.before
+        across = (position.x() - figure.left()) / figure.width()
+        up = 1.0 - (position.y() - figure.top()) / figure.height()
+        if drag.name == "left":
+            value = min(max(across, 0.0), before.right - _LEAST_ROOM)
+        elif drag.name == "right":
+            value = min(max(across, before.left + _LEAST_ROOM), 1.0)
+        elif drag.name == "bottom":
+            value = min(max(up, 0.0), before.top - _LEAST_ROOM)
+        elif drag.name == "top":
+            value = min(max(up, before.bottom + _LEAST_ROOM), 1.0)
+        else:  # a gap: the pointer's way from where it started, in cells
+            upright = drag.name in ("wspace", "shared_h")
+            moved = position.x() - drag.start.x() if upright else position.y() - drag.start.y()
+            cell = drag.cell[0] if upright else drag.cell[1]
+            value = min(max(getattr(before, drag.name) + moved / max(cell, 1.0), 0.0), 2.0)
+        return replace(before, **{drag.name: round(value, 3)})
 
     def cell_rect(self, row: int, col: int) -> QRectF:
         """Where the cell (*row*, *col*) of the grid drawn is."""
         if self._grid is None:
             return QRectF()
-        inner, width, height, gap = self._cells(self._grid)
-        return QRectF(inner.left() + col * (width + gap), inner.top() + row * (height + gap), width, height)
+        inner, width, height, gap_x, gap_y = self._cells(self._grid)
+        return QRectF(inner.left() + col * (width + gap_x), inner.top() + row * (height + gap_y), width, height)
 
     def _cell_at(self, position: QPointF, grid: Grid) -> tuple[int, int]:
         """The cell of *grid* under *position*, the nearest one when it is outside."""
-        inner, width, height, gap = self._cells(grid)
-        row = int((position.y() - inner.top()) // (height + gap))
-        col = int((position.x() - inner.left()) // (width + gap))
+        inner, width, height, gap_x, gap_y = self._cells(grid)
+        row = int((position.y() - inner.top()) // (height + gap_y))
+        col = int((position.x() - inner.left()) // (width + gap_x))
         return min(max(row, 0), grid.nrows - 1), min(max(col, 0), grid.ncols - 1)
 
     def handle_rect(self) -> QRectF:
@@ -263,7 +388,7 @@ class LayoutMap(QWidget):
 
     def _preview(self, plan: LayoutPlan | None) -> None:
         if self._figure is not None:
-            self._grid = read_grid(self._figure if plan is None else self._figure.after(plan))
+            self._read(self._figure if plan is None else self._figure.after(plan))
             self.update()
 
     def _end_drag(self) -> LayoutPlan | None:
@@ -281,6 +406,11 @@ class LayoutMap(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
         position = event.position()
         resizing = self.handle_rect().contains(position)
+        name = None if resizing else self._handle_at(position)
+        if event.button() == Qt.MouseButton.LeftButton and name is not None and self._grid is not None:
+            _inner, width, height, _gap_x, _gap_y = self._cells(self._grid)
+            self._spacing_drag = _SpacingDrag(name, position, self._spacing, (width, height))
+            return
         axis_id = self._selected if resizing else self.axis_at(position)
         if event.button() != Qt.MouseButton.LeftButton or axis_id is None:
             super().mousePressEvent(event)
@@ -295,7 +425,15 @@ class LayoutMap(QWidget):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
         drag, position = self._drag, event.position()
-        if drag is None or not event.buttons() & Qt.MouseButton.LeftButton:
+        held = bool(event.buttons() & Qt.MouseButton.LeftButton)
+        if self._spacing_drag is not None and held:
+            spacing = self._spaced(self._spacing_drag, position)
+            self._spacing_drag.after = spacing
+            QToolTip.showText(event.globalPosition().toPoint(),
+                              f"{getattr(spacing, self._spacing_drag.name):.3f}", self)
+            self.update()
+            return
+        if drag is None or not held:
             self._point(position)
             return
         if not drag.moving and (position - drag.start).manhattanLength() < QApplication.startDragDistance():
@@ -318,6 +456,14 @@ class LayoutMap(QWidget):
         if event.button() != Qt.MouseButton.LeftButton:
             super().mouseReleaseEvent(event)
             return
+        held, self._spacing_drag = self._spacing_drag, None
+        if held is not None:
+            QToolTip.hideText()
+            self.update()
+            if held.after is not None and held.after != held.before:
+                self._spacing = held.after
+                self.spacing_changed.emit({held.name: getattr(held.after, held.name)})
+            return
         plan = self._end_drag()
         if plan is not None:
             self.layout_requested.emit(plan)
@@ -325,8 +471,12 @@ class LayoutMap(QWidget):
     def _point(self, position: QPointF) -> None:
         """The pointer for what a press at *position* would do."""
         axis_id = self.axis_at(position)
+        name = self._handle_at(position)
         if self.handle_rect().contains(position):
             self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        elif name is not None:
+            upright = name in ("left", "right", "wspace", "shared_h")
+            self.setCursor(Qt.CursorShape.SizeHorCursor if upright else Qt.CursorShape.SizeVerCursor)
         elif axis_id is not None and self._grid is not None and axis_id not in self._grid.twins:
             self.setCursor(Qt.CursorShape.OpenHandCursor)
         else:
@@ -343,8 +493,11 @@ class LayoutMap(QWidget):
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt override
         axes = self.axes()
         step = _ARROWS.get(event.key())
-        if self._drag is not None and event.key() == Qt.Key.Key_Escape:
+        if (self._drag is not None or self._spacing_drag is not None) and event.key() == Qt.Key.Key_Escape:
+            self._spacing_drag = None
             self._end_drag()
+            QToolTip.hideText()
+            self.update()
         elif step is not None and self._grid is not None and self._selected in {b.axis_id for b in self._grid.blocks}:
             self._step(self._selected, step, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
         elif axes and event.key() == Qt.Key.Key_Space:
@@ -410,6 +563,11 @@ class LayoutMap(QWidget):
                     painter.drawPolygon(QPolygonF([corner.topRight(), corner.bottomRight(), corner.bottomLeft()]))
                 self._write(painter, rect, axis_id, palette.color(QPalette.ColorRole.HighlightedText)
                             if chosen else faded(ink, 230), badge)
+            if self.isEnabled():  # the spacing handles, over the blocks' edges
+                painter.setPen(QPen(palette.color(QPalette.ColorRole.Base), 1.0))
+                painter.setBrush(faded(ink, 170))
+                for rect in self.spacing_handles().values():
+                    painter.drawRoundedRect(rect.adjusted(1.5, 1.5, -1.5, -1.5), 2.0, 2.0)
         finally:
             painter.end()
 
