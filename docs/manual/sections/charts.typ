@@ -96,7 +96,7 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 *Spacing* is *Automatic* or *Manual*. Under *Automatic* an *Engine* leaves room for titles and labels: *Tight* (the default), *Constrained* (more thorough, for dense grids, figure legends and colour bars) or *Compressed* (for axes of fixed proportions). *Manual* starts from the spacing the chart has at that moment, then lets you drag the four margins and the gaps between columns and rows on the map — Matplotlib keeps one column gap and one row gap for the whole grid. Axes that share a scale and touch are drawn attached; the handle between them opens a gap, under either choice. *Exact values* (closed until opened) has the same numbers to type, as fractions of the figure or of one axes' size.
 
-*Overlay properties*, also in Chart properties, lists the annotations, reference lines and measurements of an axis — one tab each — as editable tables, so they can be positioned by exact value rather than only by dragging.
+*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. Under the table, *Style* shows how the selected row looks (colour, font, size, line style, fill, effect) and, closed in *Advanced*, its other keyword arguments as JSON; with several rows selected, a change there applies to all of them.
 
 === Features shared by several chart types
 

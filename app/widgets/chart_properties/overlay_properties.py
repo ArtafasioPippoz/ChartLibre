@@ -20,7 +20,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Final, TypeVar, cast
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtCore import QItemSelectionModel, Qt, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QComboBox,
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QSizePolicy,
     QStackedWidget,
@@ -50,7 +51,7 @@ from app.styles.style import (
 from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.widgets.chart_jump_bar import AxisStepper
-from app.widgets.inspector import SegmentedControl
+from app.widgets.inspector import InspectorForm, InspectorSection, SegmentedControl
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.drop_down_controls.color_combo import MatplotlibColorCombo
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
@@ -64,6 +65,9 @@ LINE_ORIENTATIONS: Final[tuple[tuple[str, str], ...]] = (
     ("Vertical", "vertical"),
     ("Horizontal", "horizontal"),
 )
+
+#: Qt's own "no maximum" for a widget's width.
+_UNBOUNDED: Final[int] = 16777215
 
 TABLE_MIN_HEIGHT: Final[int] = get_constant("overlay_table_min_height", 120)
 #: Fixed width for the combo/spin columns - a colour combo sized to its
@@ -148,55 +152,122 @@ _PATH_COLS: Final[tuple[_Col, ...]] = (
 _WIDGET_KINDS: Final[frozenset[str]] = frozenset({_COLOR, _LINESTYLE, _FONT, _SIZE, _EFFECT})
 
 
-#: Room a column asks for when the table is measured against the panel (px).
-_COLUMN_ROOM: Final[dict[str, int]] = {_FLOAT: 56, _TEXT: 90, _ENUM: 90, _KWARGS: 90}
+def _value_of(editor: QWidget) -> Any:
+    """What a cell's control, or the detail's, holds."""
+    if isinstance(editor, MatplotlibColorCombo):
+        return editor.current_hex()
+    if isinstance(editor, LineStyleCombo):
+        return editor.current_linestyle()
+    if isinstance(editor, PathEffectCombo):
+        return editor.current_effect()
+    if isinstance(editor, QSpinBox):
+        return editor.value()
+    return cast(QComboBox, editor).currentData()  # the font
 
 
-class _ColumnGroups(QObject):
-    """A table too wide for the panel shows its columns a group at a time: Values, Style, Advanced.
+def _set_value(editor: QWidget, value: Any) -> None:
+    """Show *value* (as _value_of reads it) in a control of the same kind."""
+    if isinstance(editor, MatplotlibColorCombo):
+        if not (value and editor.set_current_hex(value)):
+            editor.setCurrentIndex(0)
+    elif isinstance(editor, LineStyleCombo):
+        editor.set_current_linestyle(value or DEFAULT)
+    elif isinstance(editor, PathEffectCombo):
+        editor.set_current_effect(value or "")
+    elif isinstance(editor, QSpinBox):
+        editor.setValue(int(value or 0))
+    else:
+        combo = cast(QComboBox, editor)
+        combo.setCurrentIndex(max(0, combo.findData(value)))
 
-    With room for every column (a wide panel) the table is whole and the chooser hidden. Without, the
-    chooser appears over the table and the rows take their numbers, so a row is still told from the next
-    when its values are out of sight. Never a horizontal scroll bar.
+
+class _RowDetail(InspectorSection):
+    """What the selected rows look like, under their table: the columns the table leaves out.
+
+    The table's hidden cells hold the values - what is saved is read from them, as ever. This section shows the
+    current row's, and a change made here is written to every selected row: that one value, nothing else.
     """
 
-    def __init__(self, table: QTableWidget, cols: tuple[_Col, ...], chooser: SegmentedControl) -> None:
-        super().__init__(table)
-        self._table, self._chooser = table, chooser
-        style = [i for i, col in enumerate(cols) if col.kind in _WIDGET_KINDS]
-        advanced = [i for i, col in enumerate(cols) if col.kind == _KWARGS]
-        values = [i for i in range(len(cols)) if i not in style and i not in advanced]
-        self._groups = [values, style, advanced]
-        self._needed = sum(WIDGET_COLUMN_WIDTH if col.kind in _WIDGET_KINDS else _COLUMN_ROOM[col.kind]
-                           for col in cols)
-        for title in (_("Values"), _("Style"), _("Advanced")):
-            chooser.add_segment(title)
-        chooser.current_changed.connect(lambda _index: self.fit())
-        table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        table.installEventFilter(self)  # this table only: its width decides
+    def __init__(self, panel: OverlayPropertiesWidget, table: QTableWidget, cols: tuple[_Col, ...],
+                 parent: QWidget, key: str) -> None:
+        super().__init__(_("Style"), parent, key=key)
+        self._panel, self._table = panel, table
+        self._kwargs_column = len(cols) - 1
+        layout = QVBoxLayout(self.body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        form = InspectorForm(self.body)
+        #: {descriptor key: control}
+        self.editors: dict[str, QWidget] = {}
+        for index, col in enumerate(cols):
+            if col.kind not in _WIDGET_KINDS:
+                continue
+            editor = cast(QWidget, panel._make_cell(self.body, col, {}, {}))
+            editor.setMaximumWidth(_UNBOUNDED)  # a row's width here, not a column's
+            editor.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            changed = editor.valueChanged if isinstance(editor, QSpinBox) else editor.currentIndexChanged
+            changed.connect(lambda _value=0, column=index, source=editor: self._write(column, source))
+            self.editors[col.key] = editor
+            form.add_row(_(col.header), editor)
+        layout.addWidget(form)
 
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt override
-        if watched is self._table and event.type() == QEvent.Type.Resize:
-            self.fit()
-        return False
+        advanced = InspectorSection(_("Advanced"), self.body, key=f"{key}.advanced", collapsed=True, card=False)
+        advanced_layout = QVBoxLayout(advanced.body)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
+        advanced_form = InspectorForm(advanced.body)
+        self.kwargs_edit = QLineEdit(advanced.body)
+        self.kwargs_edit.setPlaceholderText('{"linewidth": 2}')
+        self.kwargs_edit.setToolTip(table.toolTip())
+        self.kwargs_edit.editingFinished.connect(self._write_kwargs)
+        advanced_form.add_row(_("Kwargs JSON"), self.kwargs_edit)
+        advanced_layout.addWidget(advanced_form)
+        layout.addWidget(advanced)
+        InspectorForm.align_labels((form, advanced_form))
+        table.itemSelectionChanged.connect(self.sync)
+        table.currentCellChanged.connect(lambda *_cells: self.sync())
 
-    def grouped(self) -> bool:
-        return self._table.width() < self._needed
+    def _rows(self) -> list[int]:
+        return sorted({index.row() for index in self._table.selectionModel().selectedIndexes()})
 
-    def fit(self) -> None:
-        grouped = self.grouped()
-        shown = set(self._groups[max(self._chooser.current_index(), 0)]) if grouped else None
-        header = self._table.horizontalHeader()
-        for index in range(self._table.columnCount()):
-            self._table.setColumnHidden(index, shown is not None and index not in shown)
-            if index in self._groups[1]:
-                # The combos and spin boxes share the width in a group; whole, they keep their own.
-                header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch if grouped
-                                            else QHeaderView.ResizeMode.Interactive)
-                if not grouped:
-                    self._table.setColumnWidth(index, WIDGET_COLUMN_WIDTH)
-        self._chooser.setVisible(grouped)
-        self._table.verticalHeader().setVisible(grouped)
+    def sync(self) -> None:
+        """Show the current row; nothing to show without rows, nothing to change without a selected one."""
+        # The holder, not the section: the page's filter shows every section again when it is cleared.
+        self.parentWidget().setVisible(self._table.rowCount() > 0)
+        rows = self._rows()
+        self.body.setEnabled(bool(rows))
+        if not rows:
+            return
+        row = self._table.currentRow() if self._table.currentRow() in rows else rows[0]
+        with self._panel._reloading_controls():  # showing a row is not editing it
+            for column, editor in zip(self._columns(), self.editors.values()):
+                cell = self._table.cellWidget(row, column)
+                if cell is not None:
+                    _set_value(editor, _value_of(cell))
+            self.kwargs_edit.setText(self._panel._cell_text(self._table, row, self._kwargs_column))
+
+    def _columns(self) -> list[int]:
+        """The table column of each editor, in the editors' order."""
+        return [column for column in range(self._table.columnCount())
+                if self._table.horizontalHeaderItem(column).data(Qt.ItemDataRole.UserRole) in self.editors]
+
+    def _write(self, column: int, editor: QWidget) -> None:
+        if self._panel._reloading_depth:
+            return
+        value = _value_of(editor)
+        for row in self._rows():
+            cell = self._table.cellWidget(row, column)
+            if cell is not None and _value_of(cell) != value:
+                _set_value(cell, value)  # the cell's own signal queues the apply
+
+    def _write_kwargs(self) -> None:
+        if self._panel._reloading_depth:
+            return
+        text = self.kwargs_edit.text().strip()
+        rows = self._rows()
+        current = self._table.currentRow() if self._table.currentRow() in rows else (rows[0] if rows else -1)
+        if current < 0 or text == self._panel._cell_text(self._table, current, self._kwargs_column):
+            return  # left the box without a change: the other rows keep theirs
+        for row in rows:
+            self._table.item(row, self._kwargs_column).setText(text)
 
 
 class OverlayPropertiesWidget(BaseProperties):
@@ -212,6 +283,8 @@ class OverlayPropertiesWidget(BaseProperties):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._current_axis_id: int | None = None
+        self._shown_axis_id: int | None = None  # whose rows the tables hold: their selection is kept for it
+        self._details: list[_RowDetail] = []
         self._build_ui()
         self._install_auto_apply(self._emit_overlay_options_requested)
         self._annotations_table.itemChanged.connect(self._queue_auto_apply)
@@ -320,6 +393,8 @@ class OverlayPropertiesWidget(BaseProperties):
         table = QTableWidget(0, len(cols), card)
         table.setObjectName(table_name)
         table.setHorizontalHeaderLabels([_(c.header) for c in cols])
+        for index, col in enumerate(cols):
+            table.horizontalHeaderItem(index).setData(Qt.ItemDataRole.UserRole, col.key)
         table.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -331,23 +406,20 @@ class OverlayPropertiesWidget(BaseProperties):
         table.verticalHeader().setVisible(False)
         table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 
-        # Every column to its content, the JSON kwargs (last) takes the rest,
-        # the fixed-width widget columns are sized once and left alone.
+        # The table is the values; what a row looks like is under it (_RowDetail), so it is never wider than
+        # the panel. The text column takes the room left, or all of them share it.
         header = table.horizontalHeader()
-        for index, col in enumerate(cols[:-1]):
-            mode = (
-                QHeaderView.ResizeMode.Interactive
-                if col.kind in _WIDGET_KINDS
-                else QHeaderView.ResizeMode.ResizeToContents
-            )
-            header.setSectionResizeMode(index, mode)
-            if col.kind in _WIDGET_KINDS:
-                table.setColumnWidth(index, WIDGET_COLUMN_WIDTH)
-        header.setStretchLastSection(True)
-        chooser = SegmentedControl(card)
-        layout.addWidget(chooser, 0)
+        values = [i for i, col in enumerate(cols) if col.kind not in _WIDGET_KINDS and col.kind != _KWARGS]
+        has_text = any(cols[i].kind == _TEXT for i in values)
+        for index, col in enumerate(cols):
+            table.setColumnHidden(index, index not in values)
+            if index in values:
+                header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch
+                                            if not has_text or col.kind == _TEXT
+                                            else QHeaderView.ResizeMode.ResizeToContents)
+        header.setStretchLastSection(False)
+        table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(table, 1)
-        table.column_groups = _ColumnGroups(table, cols, chooser)  # type: ignore[attr-defined]
 
         row = QWidget(card)
         row_layout = QHBoxLayout(row)
@@ -360,12 +432,22 @@ class OverlayPropertiesWidget(BaseProperties):
         delete = QPushButton(_("Delete"), row)
         delete.setToolTip(_("Delete selected"))
         mark_destructive_button(delete)
-        add.clicked.connect(lambda: self._add_row(table, cols))
+        add.clicked.connect(lambda: self._add_new_row(table, cols))
         delete.clicked.connect(lambda: self._delete_selected_rows(table))
         row_layout.addWidget(add)
         row_layout.addWidget(delete)
         row_layout.addStretch(1)
         layout.addWidget(row, 0)
+
+        holder = QWidget(card)
+        holder_layout = QVBoxLayout(holder)
+        holder_layout.setContentsMargins(0, 0, 0, 0)
+        detail = _RowDetail(self, table, cols, holder, key=f"overlay.{card_name}")
+        holder_layout.addWidget(detail)
+        layout.addWidget(holder, 0)
+        table.row_detail = detail  # type: ignore[attr-defined]
+        self._details.append(detail)
+        holder.hide()
 
         buttons = (add, delete)
         if cols is _ANNOTATION_COLS:
@@ -563,12 +645,19 @@ class OverlayPropertiesWidget(BaseProperties):
         self._measurements_table.setRowCount(0)
         self._paths_table.setRowCount(0)
         self._axis_heading.setText(_("Axis: No axis selected"))
+        for detail in self._details:
+            detail.sync()
         super().clear_connected_figure()
 
     # ------------------------------------------------------------------
     # Loading
     # ------------------------------------------------------------------
     def _reload_from_descriptor(self) -> None:
+        tables = (self._annotations_table, self._lines_table, self._measurements_table, self._paths_table)
+        same = self._current_axis_id == self._shown_axis_id
+        selected = [(table.currentRow(), {i.row() for i in table.selectionModel().selectedIndexes()})
+                    if same else (-1, set()) for table in tables]
+        self._shown_axis_id = self._current_axis_id
         self._annotations_table.setRowCount(0)
         self._lines_table.setRowCount(0)
         self._measurements_table.setRowCount(0)
@@ -585,7 +674,23 @@ class OverlayPropertiesWidget(BaseProperties):
         self._load_rows(self._lines_table, _LINE_COLS, options, "lines")
         self._load_rows(self._measurements_table, _MEASUREMENT_COLS, options, "measurements")
         self._load_rows(self._paths_table, _PATH_COLS, options, "paths")
+        for table, (current, rows) in zip(tables, selected):
+            self._select_rows(table, current, rows)
         self._set_enabled_state(True)
+
+    def _select_rows(self, table: QTableWidget, current: int, rows: set[int]) -> None:
+        """Select *rows* again after a reload, *current* being the current one; the first row when none stayed."""
+        table.clearSelection()
+        rows = {row for row in rows if row < table.rowCount()}
+        if table.rowCount():
+            if current not in rows:
+                current = min(rows, default=0)
+            table.selectRow(current)
+            for row in rows - {current}:
+                table.selectionModel().select(
+                    table.model().index(row, 0),
+                    QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows)
+        table.row_detail.sync()  # type: ignore[attr-defined]
 
     def _load_rows(
         self, table: QTableWidget, cols: tuple[_Col, ...],
@@ -656,6 +761,12 @@ class OverlayPropertiesWidget(BaseProperties):
             table.setItem(
                 row, len(cols) - 1, self._item(self._kwargs_text(kwargs))
             )
+            table.row_detail.sync()  # type: ignore[attr-defined]
+
+    def _add_new_row(self, table: QTableWidget, cols: tuple[_Col, ...]) -> None:
+        """The Add button: a row of defaults, selected, so its look is there to set."""
+        self._add_row(table, cols)
+        table.selectRow(table.rowCount() - 1)
 
     def _delete_selected_rows(self, table: QTableWidget) -> None:
         rows = {index.row() for index in table.selectedIndexes()}
@@ -665,6 +776,9 @@ class OverlayPropertiesWidget(BaseProperties):
             return
         for row in sorted(rows, reverse=True):
             table.removeRow(row)
+        if table.rowCount():
+            table.selectRow(min(min(rows), table.rowCount() - 1))
+        table.row_detail.sync()  # type: ignore[attr-defined]
         self._queue_auto_apply()
 
     def _cell_text(self, table: QTableWidget, row: int, column: int) -> str:
@@ -736,6 +850,7 @@ class OverlayPropertiesWidget(BaseProperties):
             self._measurements_table, self._btn_add_measurement,
             self._btn_delete_measurement,
             self._paths_table, self._btn_add_path, self._btn_delete_path,
+            *self._details,
         ):
             widget.setEnabled(enabled)
 

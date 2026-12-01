@@ -166,3 +166,13 @@ Update 2026-11-28
   "Annotations" and "Measurements" on the Overlays segments (whole in their tooltip).
 - Still open: a look on a real Windows and a real Linux machine (only their sheets were rendered, on a Mac).
 
+J. Overlays: one row of choices, not two (asked by the owner, 2026-12-01)
+------------------------------------------------------------------------
+The Overlays page stacks the kind (Annotations, Lines, Measurements, Paths) over the table's column groups
+(Values, Style, Advanced). The second row goes: the table keeps the value columns, and what the selected rows
+look like is under it, as the other pages' rows - a "Style" section (Color, Font, Size, Effect...) with a closed
+"Advanced" for Kwargs JSON. A change there applies to every selected row. Stored data unchanged.
+Done (2026-12-01), dev/tests/test_overlay_columns.py: the table's hidden cells still hold what is saved, the
+detail (overlay_properties._RowDetail) shows the current row and writes to the selected ones; the selection is
+kept over a reload of the same axis; Add selects the new row. No new strings.
+
