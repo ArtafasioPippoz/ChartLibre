@@ -168,3 +168,22 @@ def test_the_panel_offers_the_common_charts(qapp) -> None:
     for chart, label in COMMON_CHARTS:
         buttons[label].click()
     assert [entry.key for entry in opened] == [f"chart:{chart}" for chart, _label in COMMON_CHARTS]
+
+
+def test_the_questions_are_cards_with_the_columns_in_the_accent(qapp) -> None:
+    import pandas as pd
+
+    from app.widgets.guided_panel import GuidedAnalysisPanel, QuestionCard, question_html
+
+    title = question_html("Does “{measure}” change between the groups of “{group}”?",
+                          {"measure": "run<1>", "group": "machine"}, "#123456")
+    assert "“" not in title and "run&lt;1&gt;" in title and title.count("#123456") == 2
+
+    frame = pd.DataFrame({"machine": list("ABAB") * 5, "run": range(20), "value": [x * 0.5 for x in range(20)]})
+    panel = GuidedAnalysisPanel()
+    panel.set_loader(lambda _table: (frame, {}))
+    panel.set_table("misure")
+    panel.profile()
+    cards = panel._questions.findChildren(QuestionCard)
+    assert cards and "misure" in panel._questions_heading.text()
+    assert all(card.heightForWidth(260) >= card.heightForWidth(600) for card in cards)

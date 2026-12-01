@@ -1303,3 +1303,23 @@ QSlider::handle:horizontal {
   background: palette(base);
   border: 1px solid rgba(@SHADOW_RGB@, 0.30);
 }
+
+/* Guided analysis: each question a white card with a picture of its answer;
+   the accent marks it on hover and focus, as a link would. */
+QPushButton#guidedQuestionCard {
+  background: palette(base);
+  border: 1px solid rgba(@SHADOW_RGB@, 0.12);
+  border-radius: 10px;
+  padding: 0px;
+  text-align: left;
+}
+QPushButton#guidedQuestionCard:hover,
+QPushButton#guidedQuestionCard:focus {
+  border: 1px solid rgba(@ACCENT_RGB@, 0.75);
+}
+QPushButton#guidedQuestionCard:pressed {
+  background: rgba(@ACCENT_RGB@, 0.10);
+}
+QLabel#guidedQuestionsHeading {
+  font-weight: 600;
+}

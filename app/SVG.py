@@ -329,3 +329,16 @@ ANALYSIS_DEFAULT: str = """
 <path d="M8.5 12h7"/>
 <path d="M12 8.5v7"/>
 """
+
+# ---------------------------------------------------------------------------
+# Guided analysis: a small picture of the answer, by the question's catalogue key
+# ---------------------------------------------------------------------------
+
+QUESTIONS: dict[str, str] = {
+    # Bars ranked from the longest down: the columns by how much they weigh.
+    "analysis:What has the most impact?": f'<rect x="3" y="4" width="18" height="3.5" rx="1" {_FILL}/><rect x="3" y="10.25" width="12" height="3.5" rx="1" {_FILL}/><rect x="3" y="16.5" width="6" height="3.5" rx="1" {_FILL}/>',
+    # Three box plots side by side, one higher than the others: the groups compared.
+    "analysis:Are there differences?": f'<path d="M5 3v18M12 6v15M19 2v14"/><rect x="3" y="8" width="4" height="7" {_FILL}/><rect x="10" y="11" width="4" height="6" {_FILL}/><rect x="17" y="5" width="4" height="6" {_FILL}/>',
+    # A line climbing over a time axis: the measure through time.
+    "series:Has it changed over time?": '<path d="M3 20h18"/><path d="M3 16l4-3 4 2 4-6 6-4"/><circle cx="21" cy="5" r="1.3"/>',
+}
