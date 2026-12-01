@@ -88,6 +88,29 @@ def layout_of(template: Mapping[str, Any]) -> layout_edit.FigureLayout:
                                     tuple(axes))
 
 
+def first_axes(template: Mapping[str, Any], count: int) -> dict[str, Any]:
+    """*template* with only its first *count* axes, the rows and columns nobody is left in taken away at the end:
+    what applying it to a figure of *count* axes lays out when no empty panel is wanted."""
+    wanted = sorted(template.get("axes") or (), key=lambda axis: int(axis.get("position", 0)))[:max(count, 0)]
+    ncols = max(1, int(template.get("ncols", 1)))
+    cells = [divmod(int(spec.get("position", 0)), ncols) for spec in wanted]
+    spans = [layout_edit.span(spec.get("options") or {}) for spec in wanted]
+    rows = max((row + span[0] for (row, _col), span in zip(cells, spans)), default=1)
+    columns = max((col + span[1] for (_row, col), span in zip(cells, spans)), default=1)
+    moved = {int(spec.get("position", 0)): row * columns + col for spec, (row, col) in zip(wanted, cells)}
+    axes = []
+    for spec in wanted:
+        options = dict(spec.get("options") or {})
+        for key in ("twin_of", *layout_edit.SHARE_KEYS):
+            if type(options.get(key)) is int:  # a position: it follows the axis, or goes with it
+                if options[key] in moved:
+                    options[key] = moved[options[key]]
+                else:
+                    del options[key]
+        axes.append({**spec, "position": moved[int(spec.get("position", 0))], "options": options})
+    return {**template, "nrows": rows, "ncols": columns, "axes": axes}
+
+
 def _fits(chart_type: str, series: list[Any]) -> bool:
     """Whether every series has the columns *chart_type* requires (an empty axis takes any type)."""
     if not series:

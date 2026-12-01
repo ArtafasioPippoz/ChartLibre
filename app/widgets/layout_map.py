@@ -7,6 +7,9 @@ Return edits it.
 
 A block dragged onto another swaps with it, onto an empty cell moves there; the handle at the selected block's
 corner spans the cells dragged over. The arrows move the selected axis, Shift and the arrows change its span.
+An axis without series is drawn dashed; the Delete key, or its menu, asks for it to be deleted
+(``delete_requested``). The figure's only axis is not.
+
 While dragging only the map changes: the release (or the key) asks for the layout, once, as a
 layout_presets.LayoutPlan (``layout_requested``). The map writes nothing itself. GridStepper (rows, columns)
 and ShareChecks ask the same way, through the map.
@@ -18,12 +21,33 @@ it set (``spacing_changed``). Matplotlib has one column gap and one row gap, so 
 from __future__ import annotations
 
 import string
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, replace
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPolygonF
-from PySide6.QtWidgets import QApplication, QCheckBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolTip, QWidget
+from PySide6.QtGui import (
+    QColor,
+    QContextMenuEvent,
+    QFont,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+    QPen,
+    QPolygonF,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSizePolicy,
+    QToolTip,
+    QWidget,
+)
 
 from app.plugin_api.charts import layout_edit
 from app.plugin_api.charts.layout_edit import (
@@ -35,7 +59,7 @@ from app.plugin_api.charts.layout_edit import (
     sharing_groups,
 )
 from app.plugin_api.charts.layout_presets import LayoutPlan
-from app.styles.style import keep_check_box_whole
+from app.styles.style import TidyMenu, keep_check_box_whole
 from app.utils.i18n import _
 
 #: The map's height in the panel; the figure inside keeps its proportions.
@@ -125,6 +149,8 @@ class LayoutMap(QWidget):
     axis_clicked = Signal(int)
     #: An axis to be edited (a double click, or Return).
     axis_activated = Signal(int)
+    #: An axis without series to be deleted.
+    delete_requested = Signal(int)
     #: A LayoutPlan asked for by a drag, a key, or the controls beside the map.
     layout_requested = Signal(object)
     #: The figure shown, or the axis selected, has changed.
@@ -142,6 +168,7 @@ class LayoutMap(QWidget):
         #: Whether the row gap, and the column gap, of the grid drawn are the shared ones.
         self._attached = (False, False)
         self._titles: dict[int, str] = {}
+        self._empty: frozenset[int] = frozenset()  # the axes without series
         self._letters: dict[int, str] = {}
         self._marks: dict[int, str] = {}
         self._aspect = 4 / 3
@@ -159,10 +186,11 @@ class LayoutMap(QWidget):
     # What it shows
     # ------------------------------------------------------------------
     def show_layout(self, figure: FigureLayout | None, titles: Mapping[int, str], aspect: float,
-                    spacing: Spacing | None = None) -> None:
+                    spacing: Spacing | None = None, *, empty: Collection[int] = ()) -> None:
         """Draw *figure* (None: nothing), *aspect* being its width over its height; the selection stays."""
         self._figure, self._drag, self._spacing_drag = figure, None, None
         self._spacing = spacing or Spacing()
+        self._empty = frozenset(empty)
         self._read(figure)
         self._titles = dict(titles)
         self._aspect = min(max(aspect, _ASPECT_RANGE[0]), _ASPECT_RANGE[1]) if aspect > 0 else 4 / 3
@@ -204,6 +232,36 @@ class LayoutMap(QWidget):
 
     def selected(self) -> int | None:
         return self._selected
+
+    def is_empty(self, axis_id: int) -> bool:
+        """Whether the axis has no series."""
+        return axis_id in self._empty and axis_id in self._letters
+
+    def _deletable(self, axis_id: int | None) -> bool:
+        return axis_id is not None and self.is_empty(axis_id) and len(self._letters) > 1
+
+    def tooltip_for(self, axis_id: int) -> str:
+        """What the pointer over an axis says."""
+        text = self._described(axis_id)
+        if self._deletable(axis_id):
+            text += "\n" + _("Empty: the Delete key removes it.")
+        return text
+
+    def menu_for(self, axis_id: int | None) -> QMenu | None:
+        """The right-click menu of an axis: only an empty one has something to offer."""
+        if axis_id is None or not self._deletable(axis_id):
+            return None
+        menu = TidyMenu(self)
+        action = menu.addAction(_("Delete"))
+        action.triggered.connect(lambda _checked=False, chosen=axis_id: self.delete_requested.emit(chosen))
+        return menu
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802 - Qt override
+        menu = self.menu_for(self.axis_at(QPointF(event.pos())))
+        if menu is None:
+            super().contextMenuEvent(event)
+            return
+        menu.exec(event.globalPos())
 
     def set_selected(self, axis_id: int | None) -> None:
         self._selected = axis_id if axis_id in self._letters else None
@@ -501,6 +559,9 @@ class LayoutMap(QWidget):
             self.update()
         elif step is not None and self._grid is not None and self._selected in {b.axis_id for b in self._grid.blocks}:
             self._step(self._selected, step, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+        elif event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace) and self._selected is not None \
+                and self._deletable(self._selected):
+            self.delete_requested.emit(self._selected)
         elif axes and event.key() == Qt.Key.Key_Space:
             current = axes.index(self._selected) if self._selected in axes else -1
             self._choose(axes[(current + 1) % len(axes)])
@@ -523,7 +584,7 @@ class LayoutMap(QWidget):
         if event.type() == QEvent.Type.ToolTip:
             axis_id = self.axis_at(QPointF(event.pos()))  # pyright: ignore[reportAttributeAccessIssue]
             if axis_id is not None:
-                QToolTip.showText(event.globalPos(), self._described(axis_id), self)  # pyright: ignore[reportAttributeAccessIssue]
+                QToolTip.showText(event.globalPos(), self.tooltip_for(axis_id), self)  # pyright: ignore[reportAttributeAccessIssue]
                 return True
         return super().event(event)
 
@@ -550,9 +611,15 @@ class LayoutMap(QWidget):
                 rect = self.block_rect(axis_id)
                 chosen = axis_id == self._selected
                 badge = self._grid is not None and axis_id in self._grid.twins
-                painter.setPen(QPen(accent if chosen else faded(ink, 90), 1.0))
+                empty = self.is_empty(axis_id)
+                outline = QPen(accent if chosen else faded(ink, 150 if empty else 90), 1.0)
+                if empty and not chosen:
+                    outline.setStyle(Qt.PenStyle.DashLine)
+                painter.setPen(outline)
                 if chosen:
                     painter.setBrush(accent)
+                elif empty:
+                    painter.setBrush(Qt.BrushStyle.NoBrush)
                 else:
                     painter.setBrush(faded(ink, 45 if badge else 18))
                 painter.drawRoundedRect(rect, 3.0, 3.0)
@@ -627,8 +694,25 @@ class GridStepper(QWidget):
 
     def refresh(self) -> None:
         self._number.setText(str(self.count() or ""))
-        self.remove_button.setEnabled(self._map.can(self._remove))
-        self.add_button.setEnabled(self._map.can(self._add))
+        for button, operation in ((self.remove_button, self._remove), (self.add_button, self._add)):
+            allowed = self._map.can(operation)
+            button.setEnabled(allowed)
+            button.setToolTip(button.accessibleName() if allowed else self._refusal(button is self.add_button))
+
+    def _refusal(self, adding: bool) -> str:
+        """Why - or + is off."""
+        figure = self._map.layout_shown()
+        if figure is None:
+            return ""
+        if adding:
+            return _("A grid has at most {count} rows or columns.").format(count=layout_edit.MAX_GRID)
+        if self.count() <= 1:
+            return _("A figure has at least one row and one column.")
+        blocks = read_grid(figure).blocks
+        text = _("The figure's {count} axes need these cells: delete an axis first.").format(count=len(blocks))
+        if any(self._map.is_empty(block.axis_id) for block in blocks):
+            text += "\n" + _("An empty axis, dashed on the map, is deleted with the Delete key.")
+        return text
 
 
 class ShareChecks(QWidget):

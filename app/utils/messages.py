@@ -300,3 +300,25 @@ def ask(
         QMessageBox.StandardButton.Yes if default_yes else QMessageBox.StandardButton.No
     )
     return box.exec() == QMessageBox.StandardButton.Yes
+
+
+def ask_with_cancel(parent: QWidget | None, message_id: str, **fields: Any) -> bool | None:
+    """Ask a catalogued question with two answers and a way out: True for Yes, False for No, None for Cancel.
+
+    No is the default: like ``ask``, Return takes the answer that adds and removes nothing.
+    """
+    spec = message(message_id)
+    title, text = spec.translated(**fields)
+
+    box = QMessageBox(parent)
+    box.setIcon(_ICONS.get(spec.level, QMessageBox.Icon.Question))
+    box.setWindowTitle(title)
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.setText(text)
+    yes, no, cancel = (QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
+                       QMessageBox.StandardButton.Cancel)
+    box.setStandardButtons(yes | no | cancel)
+    box.setDefaultButton(no)
+    box.setEscapeButton(cancel)
+    answer = box.exec()
+    return True if answer == yes else False if answer == no else None

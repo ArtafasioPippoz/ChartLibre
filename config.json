@@ -988,6 +988,11 @@
       "title": "Apply to all figures",
       "text": "Give all {count} figures of the project this style? Their own styles are replaced (Undo brings them back)."
     },
+    "figure.template_missing_panels": {
+      "level": "question",
+      "title": "Apply a template",
+      "text": "The template has {panels} panels and the figure has {axes} axes. Add the {missing} missing as empty panels?\n\nNo arranges only the figure's own axes."
+    },
     "axis.confirm_delete": {
       "level": "question",
       "title": "Delete axis",

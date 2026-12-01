@@ -120,7 +120,7 @@ from app.utils.data_sources import (
 )
 from app.utils.dialog_state import restore_window_geometry, save_window_geometry
 from app.utils.i18n import _
-from app.utils.messages import ask, message, show_message
+from app.utils.messages import ask, ask_with_cancel, message, show_message
 from app.utils.screen_fit import fit_on_show
 from app.utils.startup import PROJECT_FILE_FILTER
 from app.widgets.analysis_panel import AnalysisPanel, plot_operation, plugin_icon
@@ -2686,6 +2686,7 @@ class MainWindow(QMainWindow):
         self._figure_widget.figure_options_requested.connect(self._on_figure_options_requested)
         self._figure_widget.axis_selected_on_map.connect(self._on_map_axis_selected)
         self._figure_widget.axis_opened_on_map.connect(self._on_map_axis_opened)
+        self._figure_widget.axis_delete_requested.connect(self._on_map_axis_delete)
         self._figure_widget.layout_plan_requested.connect(self._apply_layout_plan)
         self._axis_widget.axis_selected.connect(self._on_axis_selected)
         # Chosen here, shown there: the chart highlights the axis or series for a moment (S-01).
@@ -2977,6 +2978,16 @@ class MainWindow(QMainWindow):
         except ValueError as exc:
             QMessageBox.warning(self, _("Template"), str(exc))
             return
+        have = len(self._axis_rows())
+        panels = len(template.get("axes") or ())
+        if 0 < have < panels:  # a figure without axes takes the template's; one with some is asked
+            add = ask_with_cancel(self, "figure.template_missing_panels", panels=panels, axes=have,
+                                  missing=panels - have)
+            if add is None:
+                return
+            if not add:
+                template = figure_templates.first_axes(template, have)
+        self._last_snapshot_label = ""  # a template picked at once after another is still a step of its own
         self._snapshot_descriptors(_("Figure template"))
         notes = figure_templates.apply_template(self._repo, int(self._properties_figure_id), template)
         for note in notes:
@@ -3187,6 +3198,13 @@ class MainWindow(QMainWindow):
         """A block double-clicked on the layout map: the Axis page, on that axis."""
         if self._axis_widget.select_axis(axis_id):
             self._show_properties_page(self._axis_widget)
+
+    def _on_map_axis_delete(self, axis_id: int) -> None:
+        """An empty axis deleted on the layout map: nothing to lose, so unasked, and one Undo step."""
+        if axis_id not in {row[0] for row in self._axis_rows()} or self._repo.get_series(axis_id):
+            return
+        self._last_snapshot_label = ""  # each one deleted is a step of its own
+        self._on_axis_action_requested({"action": "delete", "axis_id": axis_id})
 
     def _show_properties_page(self, widget: QWidget) -> None:
         """Bring the Chart properties page holding *widget* to the front."""

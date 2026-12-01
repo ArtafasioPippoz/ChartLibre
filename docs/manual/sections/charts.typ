@@ -78,16 +78,17 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 *Presets.* Each small drawing is a layout, shown as it would arrange this figure's axes; a click applies it, and the one the figure already has is outlined. They are: a grid; a grid sharing its scales; a main chart over smaller ones; a main chart on the left of the others; a main chart with its marginals to the right and underneath, sharing their scales; axes overlapping in pairs, each with its own right-hand y axis; panels stacked on one x; and panels side by side on one y. They need two axes or more.
 
-*Saved templates* (closed until opened) lists the figure templates with their drawing. *Save this layout as a template…* adds the figure's own. A figure template carries more than the arrangement — chart types, titles, labels, scales, the figure's size — but no data and no style; applied to a figure, it is matched to the axes in order. The files are in the `Templates` folder of the ChartLibre installation.
+*Saved templates* (closed until opened) lists the figure templates with their drawing. *Save this layout as a template…* adds the figure's own. A figure template carries more than the arrangement — chart types, titles, labels, scales, the figure's size — but no data and no style; applied to a figure, it is matched to the axes in order. When it has more panels than the figure has axes, ChartLibre asks whether to add the missing ones as empty panels or to arrange only the figure's own. The files are in the `Templates` folder of the ChartLibre installation.
 
-*The map.* One block is one axis, lettered in grid order; `x` or `y` under the letter says the axis shares that scale, and an axis drawn over another is the small label *Y2* on it.
+*The map.* One block is one axis, lettered in grid order; `x` or `y` under the letter says the axis shares that scale, and an axis drawn over another is the small label *Y2* on it. A dashed block is an empty axis, one without series.
 
 #defs(
   [*Click*], [Selects the axis, on the *Axis* tab too, and flashes it on the chart. A double click opens the *Axis* tab on it.],
   [*Drag a block*], [Onto another axis, the two swap places and sizes; onto an empty cell, it moves there.],
   [*Drag its corner*], [The selected axis covers the cells you drag over; the axes in the way move to free cells, and a row is added when there is none.],
   [*Keyboard*], [*Tab* reaches the map and *Space* goes to the next axis; the arrows move it, *Shift* with the arrows changes the cells it covers, *Return* opens it. *Esc* gives up a drag.],
-  [*Rows*, *Columns*], [*+* adds one at the end, up to 12; *−* takes the last one away, unless there would be fewer cells than axes.],
+  [*Delete an empty axis*], [Select its dashed block and press the *Delete* key, or choose *Delete* in its right-click menu. *Undo* brings it back. An axis with data is deleted on the *Axis* tab.],
+  [*Rows*, *Columns*], [*+* adds one at the end, up to 12; *−* takes the last one away, unless there would be fewer cells than axes — its tooltip then says why.],
   [*Share*], [Whether the selected axis shares its *x* or its *y* scale with the others that share it. The same boxes are on the *Axis* tab.],
 )
 

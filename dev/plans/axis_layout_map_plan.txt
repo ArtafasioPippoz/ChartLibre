@@ -192,3 +192,17 @@ H done (2026-11-29): the plan is finished.
 - The demo text that named "Figure properties > Mosaic" was changed in step F.
 - Left for the owner: the translation of the new strings listed above; a try with the mouse in the real window.
 
+After the plan (2026-12-01, found by the owner)
+-----------------------------------------------
+A three-panel template picked on a figure of two axes added an empty third one without a word; the rows then
+stopped at three and nothing said why. dev/tests/test_empty_axes.py.
+- A template with more panels than the figure has axes asks: add the empty ones, arrange only the figure's axes
+  (figure_templates.first_axes; the default), or cancel. A figure with no axis takes the template's, unasked.
+- An axis without series is dashed on the map; Delete (or Backspace) and its right-click menu delete it, one
+  Undo step. The figure's only axis stays; an axis with series is deleted on the Axis page.
+- A - or + that is off says why in its tooltip.
+- New strings, not translated: the question (config.json, figure.template_missing_panels), "Empty: the Delete
+  key removes it.", "A grid has at most {count} rows or columns.", "A figure has at least one row and one
+  column.", "The figure's {count} axes need these cells: delete an axis first.", "An empty axis, dashed on the
+  map, is deleted with the Delete key."
+

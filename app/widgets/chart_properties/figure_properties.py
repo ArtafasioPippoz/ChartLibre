@@ -127,6 +127,8 @@ class FigurePropertiesWidget(BaseProperties):
     #: An axis clicked on the layout map, and one double-clicked there to be edited.
     axis_selected_on_map = Signal(int)
     axis_opened_on_map = Signal(int)
+    #: An axis without series to be deleted, asked for on the map.
+    axis_delete_requested = Signal(int)
     #: A layout_presets.LayoutPlan asked for on the map: a drag, a key, rows, columns or sharing.
     layout_plan_requested = Signal(object)
 
@@ -571,6 +573,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._layout_map = LayoutMap(grid_section)
         self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
         self._layout_map.axis_activated.connect(self.axis_opened_on_map)
+        self._layout_map.delete_requested.connect(self.axis_delete_requested)
         self._layout_map.layout_requested.connect(self.layout_plan_requested)
         self._layout_map.spacing_changed.connect(self._on_map_spacing)
         form.add_wide(self._layout_map)
@@ -733,7 +736,8 @@ class FigurePropertiesWidget(BaseProperties):
                   .replace("\\n", " ") for axis in descriptor.axes}
         height = self._fig_height_cm.value()
         figure, aspect = FigureLayout.of(descriptor), self._fig_width_cm.value() / height if height > 0 else 0.0
-        self._layout_map.show_layout(figure, titles, aspect, self._spacing())
+        empty = {int(axis.id) for axis in descriptor.axes if not axis.series}
+        self._layout_map.show_layout(figure, titles, aspect, self._spacing(), empty=empty)
         self._preset_gallery.show_figure(figure, aspect)
 
     def set_selected_axis(self, axis_id: int | None) -> None:
