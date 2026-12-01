@@ -120,7 +120,7 @@ from app.utils.data_sources import (
 )
 from app.utils.dialog_state import restore_window_geometry, save_window_geometry
 from app.utils.i18n import _
-from app.utils.messages import ask, ask_with_cancel, message, show_message
+from app.utils.messages import ask, choose, message, show_message
 from app.utils.screen_fit import fit_on_show
 from app.utils.startup import PROJECT_FILE_FILTER
 from app.widgets.analysis_panel import AnalysisPanel, plot_operation, plugin_icon
@@ -2978,22 +2978,48 @@ class MainWindow(QMainWindow):
         except ValueError as exc:
             QMessageBox.warning(self, _("Template"), str(exc))
             return
-        have = len(self._axis_rows())
-        panels = len(template.get("axes") or ())
-        if 0 < have < panels:  # a figure without axes takes the template's; one with some is asked
-            add = ask_with_cancel(self, "figure.template_missing_panels", panels=panels, axes=have,
-                                  missing=panels - have)
-            if add is None:
-                return
-            if not add:
-                template = figure_templates.first_axes(template, have)
+        fitted = self._fit_template_to_axes(template)
+        if fitted is None:
+            return
+        template, delete_extra = fitted
         self._last_snapshot_label = ""  # a template picked at once after another is still a step of its own
         self._snapshot_descriptors(_("Figure template"))
-        notes = figure_templates.apply_template(self._repo, int(self._properties_figure_id), template)
+        notes = figure_templates.apply_template(self._repo, int(self._properties_figure_id), template,
+                                                delete_extra=delete_extra)
         for note in notes:
             applogger.info(note)
         self._reload_property_widgets()
         self._redraw_properties_chart()
+
+    def _fit_template_to_axes(self, template: dict[str, Any]) -> tuple[dict[str, Any], bool] | None:
+        """Ask what to do when *template*'s panels and the figure's axes differ in number.
+
+        Returns the template to apply and whether the axes it has no panel for are to be deleted; None when the
+        person cancels. Nothing is asked for a figure without axes: it takes the template's.
+        """
+        from app.data import figure_templates
+
+        assert self._properties_figure_id is not None
+        descriptor = self._repo.load_figure_descriptor(int(self._properties_figure_id))
+        axes = sorted(descriptor.axes if descriptor is not None else [], key=lambda axis: int(axis.index))
+        have, panels = len(axes), len(template.get("axes") or ())
+        if not have or have == panels:
+            return template, False
+        if have < panels:
+            answer = choose(self, "figure.template_fewer_axes",
+                            [_("Arrange only my axes"), _("Add empty panels")],
+                            panels=panels, axes=have, missing=panels - have)
+            if answer is None:
+                return None
+            return (figure_templates.first_axes(template, have) if answer == 0 else template), False
+        extra = axes[panels:]
+        names = [f"{chr(ord('A') + number) if number < 26 else number + 1} "
+                 f"({str((axis.options or {}).get('title') or axis.title or axis.name)})".replace("\\n", " ")
+                 for number, axis in enumerate(extra, start=panels)]
+        answer = choose(self, "figure.template_more_axes", [_("Keep all axes"), _("Delete the extra axes")],
+                        panels=panels, axes=have, extra=len(extra), with_data=sum(bool(a.series) for a in extra),
+                        names=", ".join(names[:6]) + (", …" if len(names) > 6 else ""))
+        return None if answer is None else (template, answer == 1)
 
     def _on_template_save_requested(self, name: str) -> None:
         """The current figure's layout and settings saved as template *name*, in Templates/."""

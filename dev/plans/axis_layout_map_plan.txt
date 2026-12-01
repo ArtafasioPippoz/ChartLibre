@@ -205,4 +205,13 @@ stopped at three and nothing said why. dev/tests/test_empty_axes.py.
   key removes it.", "A grid has at most {count} rows or columns.", "A figure has at least one row and one
   column.", "The figure's {count} axes need these cells: delete an axis first.", "An empty axis, dashed on the
   map, is deleted with the Delete key."
+- Same day, asked by the owner: a template whose panels and the figure's axes differ in number always asks
+  (main_window._fit_template_to_axes, messages.choose, a button named for each answer). Fewer axes: arrange only
+  them (default) or add empty panels. More: keep all (default) or delete the extra ones, named in the question
+  with how many have data. A figure without axes takes the template's unasked.
+- Fault found with it: kept extra axes were placed after the template's last position and kept their spans, so
+  they could land under a spanning panel and the whole figure fell back to the plain grid. They now take the
+  free cells, then rows below, one cell each (figure_templates._place_extra).
+- Replaces the strings of the first question: "Arrange only my axes", "Add empty panels", "Keep all axes",
+  "Delete the extra axes", config.json figure.template_fewer_axes and figure.template_more_axes.
 

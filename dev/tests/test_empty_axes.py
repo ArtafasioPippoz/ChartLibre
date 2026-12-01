@@ -1,4 +1,4 @@
-"""A template never adds panels without asking, an empty axis is seen on the layout map and removed there, and a
+"""A template asks what to do when its panels and the figure's axes differ in number, an empty axis is seen on the layout map and removed there, and a
 row or column that cannot go says why."""
 from __future__ import annotations
 
@@ -69,40 +69,120 @@ def test_a_template_cut_to_the_figure_s_axes_leaves_no_empty_row() -> None:
     assert (cut["nrows"], cut["ncols"]) == (1, 2)
 
 
-@pytest.mark.parametrize("answer, axes, steps", [(True, 3, 1), (False, 2, 1), (None, 2, 0)])
-def test_a_template_with_more_panels_asks_first(qapp, repo, tmp_path, monkeypatch, answer, axes, steps) -> None:
+MAIN = {"version": 1, "name": "main and one", "nrows": 2, "ncols": 2, "figure": {},
+        "axes": [{"position": 0, "options": {"row_span": 2}}, {"position": 1, "options": {}}]}
+
+
+@pytest.mark.parametrize("answer, axes, rows, steps", [(0, 2, 2, 1), (1, 3, 3, 1), (None, 2, 2, 0)])
+def test_a_template_with_more_panels_than_axes_asks(qapp, repo, tmp_path, monkeypatch, answer, axes, rows,
+                                                    steps) -> None:
+    """Arrange only the figure's axes (0), add the empty panels (1), or cancel."""
     figure_id, _ids = _figure(repo, 2)
     asked: list[dict] = []
 
-    def choose(_parent, message_id, **fields):
-        asked.append({"id": message_id, **fields})
+    def choose(_parent, message_id, choices, **fields):
+        asked.append({"id": message_id, "choices": len(choices), **fields})
         return answer
 
-    monkeypatch.setattr(main_window_module, "ask_with_cancel", choose)
+    monkeypatch.setattr(main_window_module, "choose", choose)
     path = figure_templates.save(STACK, tmp_path)
     window = MainWindow(repo, tmp_path / "empty.dhub")
     try:
         window._properties_figure_id = figure_id
         before = len(repo.undo_entries())
         window._on_template_requested(str(path))
-        assert asked == [{"id": "figure.template_missing_panels", "panels": 3, "axes": 2, "missing": 1}]
+        assert asked == [{"id": "figure.template_fewer_axes", "choices": 2, "panels": 3, "axes": 2, "missing": 1}]
         assert _axes(repo, figure_id) == axes and len(repo.undo_entries()) == before + steps
         descriptor = repo.load_figure_descriptor(figure_id)
-        assert descriptor is not None
-        assert descriptor.nrows == (axes if answer is not None else 2)
+        assert descriptor is not None and descriptor.nrows == rows
         assert bool(descriptor.options.get("panel_labels")) == (answer is not None)
         asked.clear()
-        window._on_template_requested(str(path))  # nothing is missing now, or it was cancelled
-        assert bool(asked) == (answer is not True)
+        window._on_template_requested(str(path))  # three axes now match the three panels: nothing to ask
+        assert bool(asked) == (axes != 3)
     finally:
         window.close()
 
 
-def test_the_question_is_in_the_catalogue(qapp) -> None:
+@pytest.mark.parametrize("answer, axes, steps", [(0, 4, 1), (1, 2, 1), (None, 4, 0)])
+def test_a_template_with_fewer_panels_than_axes_asks_what_to_do_with_the_others(
+        qapp, repo, tmp_path, monkeypatch, answer, axes, steps) -> None:
+    """Keep all the axes (0), delete the extra ones (1), or cancel."""
+    figure_id, ids = _figure(repo, 3, empty=1)
+    repo.update_axis_descriptor(axis_id=ids[2], title="the third", x_label="", y_label="", z_label="")
+    asked: list[dict] = []
+
+    def choose(_parent, message_id, choices, **fields):
+        asked.append({"id": message_id, "choices": len(choices), **fields})
+        return answer
+
+    monkeypatch.setattr(main_window_module, "choose", choose)
+    path = figure_templates.save(MAIN, tmp_path)
+    window = MainWindow(repo, tmp_path / "empty.dhub")
+    try:
+        window._properties_figure_id = figure_id
+        before = len(repo.undo_entries())
+        window._on_template_requested(str(path))
+        question = asked[0]
+        assert question["id"] == "figure.template_more_axes" and question["choices"] == 2
+        assert (question["panels"], question["axes"], question["extra"], question["with_data"]) == (2, 4, 2, 1)
+        assert question["names"] == "C (the third), D (Scatter Plot)"
+        assert _axes(repo, figure_id) == axes and len(repo.undo_entries()) == before + steps
+        descriptor = repo.load_figure_descriptor(figure_id)
+        assert descriptor is not None
+        if answer is not None:
+            grid = read_grid(FigureLayout.of(descriptor))
+            assert grid.valid and grid.block(ids[0]).row_span == 2  # the template's own layout, kept whole
+        if answer == 1:
+            assert [row[0] for row in repo.list_axes_for_figure(figure_id)] == ids[:2]
+            assert not repo.get_series(ids[2])
+            repo.undo_last()  # the deleted ones come back, with their series
+            assert _axes(repo, figure_id) == 4 and repo.get_series(ids[2])
+    finally:
+        window.close()
+
+
+def test_kept_extra_axes_take_the_free_cells_then_rows_below_one_cell_each(repo) -> None:
+    figure_id, ids = _figure(repo, 5)
+    repo.apply_axis_layout(figure_id=figure_id, nrows=5, ncols=2, placements=[
+        (axis_id, n * 2, {"col_span": 2}) for n, axis_id in enumerate(ids)])  # each across two columns
+    notes = figure_templates.apply_template(repo, figure_id, MAIN)
+    descriptor = repo.load_figure_descriptor(figure_id)
+    assert descriptor is not None and notes
+    grid = read_grid(FigureLayout.of(descriptor))
+    assert grid.valid and (grid.nrows, grid.ncols) == (3, 2)
+    cells = {b.axis_id: (b.row, b.col, b.row_span, b.col_span) for b in grid.blocks}
+    assert [cells[axis_id] for axis_id in ids] == [
+        (0, 0, 2, 1), (0, 1, 1, 1), (1, 1, 1, 1), (2, 0, 1, 1), (2, 1, 1, 1)]
+
+
+@pytest.mark.parametrize("fields, message_id", [
+    ({"panels": 3, "axes": 2, "missing": 1}, "figure.template_fewer_axes"),
+    ({"panels": 1, "axes": 4, "extra": 3, "with_data": 2, "names": "B, C, D"}, "figure.template_more_axes"),
+])
+def test_the_questions_are_in_the_catalogue(qapp, fields: dict, message_id: str) -> None:
     from app.utils.messages import message
 
-    title, text = message("figure.template_missing_panels").translated(panels=3, axes=2, missing=1)
-    assert title and "3" in text and "2" in text and "{" not in text
+    title, text = message(message_id).translated(**fields)
+    assert title and "{" not in text and str(fields["axes"]) in text and str(fields["panels"]) in text
+
+
+@pytest.mark.parametrize("pressed, answer", [("Keep", 0), ("Delete", 1), ("Cancel", None)])
+def test_a_choice_returns_the_button_pressed(qapp, monkeypatch, pressed: str, answer: int | None) -> None:
+    from PySide6.QtWidgets import QMessageBox
+
+    from app.utils.messages import choose
+
+    shown: dict = {}
+
+    def press(box) -> int:
+        shown["default"] = box.defaultButton().text()
+        next(button for button in box.buttons() if pressed in button.text()).click()
+        return 0
+
+    monkeypatch.setattr(QMessageBox, "exec", press)
+    assert choose(None, "figure.template_more_axes", ["Keep", "Delete"], panels=1, axes=2, extra=1, with_data=0,
+                  names="B") == answer
+    assert shown["default"] == "Keep"  # Return takes the answer that loses nothing
 
 
 # The map ----------------------------------------------------------------------------------------------------------

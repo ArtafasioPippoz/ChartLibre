@@ -18,7 +18,6 @@ No Qt: Figure properties calls this, and records the undo step around it.
 from __future__ import annotations
 
 import json
-import math
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -126,8 +125,14 @@ def _fits(chart_type: str, series: list[Any]) -> bool:
     return all(required <= set(parse_roles(one.roles)) for one in series)
 
 
-def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any]) -> list[str]:
-    """Lay figure *figure_id* out as *template* says; the notes on what could not be applied."""
+def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any], *,
+                   delete_extra: bool = False) -> list[str]:
+    """Lay figure *figure_id* out as *template* says; the notes on what could not be applied.
+
+    Axes the template has and the figure lacks are added empty (see ``first_axes`` for not adding them). Axes
+    the figure has beyond the template's are kept in the free cells and in rows below, one cell each, or with
+    *delete_extra* deleted with their series.
+    """
     notes: list[str] = []
     descriptor = repo.load_figure_descriptor(int(figure_id))
     if descriptor is None:
@@ -135,6 +140,12 @@ def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any]) -> li
     wanted = sorted(template.get("axes") or (), key=lambda axis: int(axis.get("position", 0)))
     existing = sorted(descriptor.axes, key=lambda axis: int(axis.index))
     nrows, ncols = max(1, int(template.get("nrows", 1))), max(1, int(template.get("ncols", 1)))
+    extra = existing[len(wanted):]
+    if delete_extra and extra:
+        for axis in extra:
+            repo.delete_axis(int(axis.id))
+        notes.append(f"{len(extra)} axes beyond the template's were deleted.")
+        existing, extra = existing[:len(wanted)], []
 
     # The template's axes onto the figure's, in order; the ones missing made empty.
     ids: list[int] = []
@@ -171,13 +182,8 @@ def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any]) -> li
         repo.update_axis_descriptor(axis_id=axis_id, title=str(spec.get("title") or ""),
                                     x_label=str(spec.get("x_label") or ""), y_label=str(spec.get("y_label") or ""),
                                     z_label=str(spec.get("z_label") or ""))
-    # The figure's extra axes after the template's, the grid grown to show them.
-    extra = existing[len(wanted):]
     if extra:
-        first = max((int(spec.get("position", 0)) for spec in wanted), default=-1) + 1
-        for offset, axis in enumerate(extra):
-            placements.append((int(axis.id), first + offset, {}))
-        nrows = max(nrows, math.ceil((first + len(extra)) / ncols))
+        nrows = _place_extra(placements, extra, wanted, nrows, ncols)
         notes.append(f"{len(extra)} axes beyond the template's were kept, after its own.")
     repo.apply_axis_layout(figure_id=int(figure_id), nrows=nrows, ncols=ncols, placements=placements)
 
@@ -187,6 +193,42 @@ def apply_template(repo: Any, figure_id: int, template: Mapping[str, Any]) -> li
     figure_options.update(dict(template.get("figure") or {}))
     repo.set_figure_options(int(figure_id), figure_options)
     return notes
+
+
+def _place_extra(placements: list[tuple[int, int, dict[str, Any]]], extra: list[Any], wanted: list[Any],
+                 nrows: int, ncols: int) -> int:
+    """Add to *placements* the figure's axes the template has no panel for; the rows the grid then needs.
+
+    Each takes one cell, a free one of the template's grid or one of a row below, so the template's own layout
+    stays as it is. A twin keeps to its target and takes none.
+    """
+    options = [(axis_id, overrides) for axis_id, _position, overrides in placements]
+    options += [(int(axis.id), dict(axis.options or {})) for axis in extra]
+    twins = layout_edit.twin_targets(options)
+    used: set[tuple[int, int]] = set()
+    for (axis_id, position, _overrides), spec in zip(placements, wanted):
+        if axis_id not in twins:
+            block = layout_edit.Block(axis_id, *divmod(position, ncols), *layout_edit.span(spec.get("options") or {}))
+            used |= block.cells()
+    cells: dict[int, tuple[int, int]] = {}
+    for axis in extra:
+        if int(axis.id) in twins:
+            continue
+        free = next(((row, col) for row in range(nrows) for col in range(ncols) if (row, col) not in used), None)
+        if free is None:
+            free, nrows = (nrows, 0), nrows + 1
+        used.add(free)
+        cells[int(axis.id)] = free
+    placements.extend((int(axis.id), 0, {"row_span": None, "col_span": None}) for axis in extra)
+    # Every position again: a twin's own is past the cells, where no cell added here can meet it.
+    twin_position = nrows * ncols
+    for number, (axis_id, position, overrides) in enumerate(placements):
+        if axis_id in twins:
+            position, twin_position = twin_position, twin_position + 1
+        elif axis_id in cells:
+            position = cells[axis_id][0] * ncols + cells[axis_id][1]
+        placements[number] = (axis_id, position, overrides)
+    return nrows
 
 
 #: Axis options a template leaves to the axis even when it does not set them (what the series drawn there need).

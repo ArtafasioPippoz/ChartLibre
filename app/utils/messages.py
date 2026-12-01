@@ -47,6 +47,7 @@ what makes that fallback a safety net rather than a way to lose messages.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from PySide6.QtCore import Qt
@@ -302,10 +303,11 @@ def ask(
     return box.exec() == QMessageBox.StandardButton.Yes
 
 
-def ask_with_cancel(parent: QWidget | None, message_id: str, **fields: Any) -> bool | None:
-    """Ask a catalogued question with two answers and a way out: True for Yes, False for No, None for Cancel.
+def choose(parent: QWidget | None, message_id: str, choices: Sequence[str], **fields: Any) -> int | None:
+    """Ask a catalogued question with a button for each of *choices* (already translated) and Cancel.
 
-    No is the default: like ``ask``, Return takes the answer that adds and removes nothing.
+    Returns the index of the button pressed, None for Cancel. The first choice is the default, so it must be
+    the one that loses nothing.
     """
     spec = message(message_id)
     title, text = spec.translated(**fields)
@@ -315,10 +317,9 @@ def ask_with_cancel(parent: QWidget | None, message_id: str, **fields: Any) -> b
     box.setWindowTitle(title)
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setText(text)
-    yes, no, cancel = (QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
-                       QMessageBox.StandardButton.Cancel)
-    box.setStandardButtons(yes | no | cancel)
-    box.setDefaultButton(no)
-    box.setEscapeButton(cancel)
-    answer = box.exec()
-    return True if answer == yes else False if answer == no else None
+    buttons = [box.addButton(choice, QMessageBox.ButtonRole.ActionRole) for choice in choices]
+    box.setEscapeButton(box.addButton(QMessageBox.StandardButton.Cancel))
+    box.setDefaultButton(buttons[0])
+    box.exec()
+    pressed = box.clickedButton()
+    return buttons.index(pressed) if pressed in buttons else None

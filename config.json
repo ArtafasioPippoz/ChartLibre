@@ -988,10 +988,15 @@
       "title": "Apply to all figures",
       "text": "Give all {count} figures of the project this style? Their own styles are replaced (Undo brings them back)."
     },
-    "figure.template_missing_panels": {
-      "level": "question",
+    "figure.template_fewer_axes": {
+      "level": "warning",
       "title": "Apply a template",
-      "text": "The template has {panels} panels and the figure has {axes} axes. Add the {missing} missing as empty panels?\n\nNo arranges only the figure's own axes."
+      "text": "The template has {panels} panels, the figure has {axes} axes: {missing} panels have no axis."
+    },
+    "figure.template_more_axes": {
+      "level": "warning",
+      "title": "Apply a template",
+      "text": "The template has {panels} panels, the figure has {axes} axes: {extra} too many ({names}).\n\nKept, they go in the free cells and in rows below. Deleted, their series go with them ({with_data} of them have data); Undo brings them back."
     },
     "axis.confirm_delete": {
       "level": "question",
