@@ -1593,6 +1593,8 @@ def _apply_sketch(figure: Figure, descriptor: FigureDescriptor) -> None:
     kind = str((descriptor.options or {}).get("sketch") or "")
     params = SKETCH_PRESETS.get(kind)
     if params is None:
+        # The chart keeps one Figure and clear() keeps its patch: without this the frame stays hand-drawn.
+        figure.patch.set_sketch_params(None)
         return
     for artist in figure.findobj():
         try:
