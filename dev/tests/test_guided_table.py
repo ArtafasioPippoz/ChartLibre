@@ -164,10 +164,10 @@ def test_the_panel_offers_the_common_charts(qapp) -> None:
     panel = GuidedAnalysisPanel()
     opened: list = []
     panel.entry_requested.connect(opened.append)
-    buttons = {button.text(): button for button in panel.findChildren(type(panel.help_button))}
-    for chart, label in COMMON_CHARTS:
+    buttons = {button.accessibleName(): button for button in panel.findChildren(type(panel.help_button))}
+    for chart, label, _hint in COMMON_CHARTS:
         buttons[label].click()
-    assert [entry.key for entry in opened] == [f"chart:{chart}" for chart, _label in COMMON_CHARTS]
+    assert [entry.key for entry in opened] == [f"chart:{chart}" for chart, _label, _hint in COMMON_CHARTS]
 
 
 def test_the_questions_are_cards_with_the_columns_in_the_accent(qapp) -> None:

@@ -33,13 +33,13 @@ from app.widgets.catalog_search import entry_icon
 from app.widgets.nav_bar import NavPanel
 
 #: The common charts, by the chart type and what each shows - the bars, the scatter, the distribution...
-COMMON_CHARTS: tuple[tuple[str, str], ...] = (
-    ("Bar Chart", "Bars: a value per category"),
-    ("Scatter Plot", "Scatter: one measure against another"),
-    ("Histogram", "Distribution: how the values spread"),
-    ("Box Plot", "Box plot: groups compared"),
-    ("Time Series", "Line over time"),
-    ("Pie Chart", "Pie: shares of a whole"),
+COMMON_CHARTS: tuple[tuple[str, str, str], ...] = (
+    ("Bar Chart", "Bars", "A value per category"),
+    ("Scatter Plot", "Scatter", "One measure against another"),
+    ("Histogram", "Distribution", "How the values spread"),
+    ("Box Plot", "Box plot", "Groups compared"),
+    ("Time Series", "Line over time", "How a measure moves through time"),
+    ("Pie Chart", "Pie", "Shares of a whole"),
 )
 
 
@@ -83,6 +83,9 @@ class QuestionCard(QPushButton):
     def __init__(self, icon: QIcon, title: str, hint: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("guidedQuestionCard")
+        # macOS lays a push button out by a rect smaller than the widget (room for its focus ring):
+        # stacked cards would overlap. The card's own rect is the one to lay out.
+        self.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         row = QHBoxLayout(self)
@@ -186,15 +189,19 @@ class GuidedAnalysisPanel(NavPanel):
         charts = QWidget(self)
         charts_layout = QVBoxLayout(charts)
         charts_layout.setContentsMargins(0, 0, 0, 0)
-        for chart, label in COMMON_CHARTS:
+        charts_layout.setSpacing(CARD_SPACING)
+        accent = self.palette().color(QPalette.ColorRole.Highlight).name()
+        for chart, label, hint in COMMON_CHARTS:
             entry = by_key.get(f"chart:{chart}")
             if entry is None:  # a chart type removed (they are plugins)
                 continue
-            button = QPushButton(entry_icon(entry), _(label), charts)
-            button.setObjectName("quickAnswerButton")
-            button.setToolTip(_(entry.description))
-            button.clicked.connect(lambda _checked=False, e=entry: self.entry_requested.emit(e))
-            charts_layout.addWidget(button)
+            drawing = SVG.COMMON_CHARTS.get(chart)
+            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_icon(entry)
+            card = QuestionCard(icon, html.escape(_(label)), _(hint), charts)
+            card.setAccessibleName(_(label))
+            card.setToolTip(_(entry.description))
+            card.clicked.connect(lambda _checked=False, e=entry: self.entry_requested.emit(e))
+            charts_layout.addWidget(card)
         self.add_frame(_("Common charts"), charts, object_name="guidedChartsCard")
 
         choose = QWidget(self)
