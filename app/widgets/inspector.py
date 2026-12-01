@@ -52,7 +52,8 @@ SECTIONS_KEY = "inspector_sections"
 
 
 def _draw_page_icon(painter: QPainter, kind: str, rect: QRectF, colour: QColor) -> None:
-    """A page's icon, drawn as lines in *colour* inside *rect* (a square): figure, axis, series, animation, overlays."""
+    """A page's icon, drawn as lines in *colour* inside *rect* (a square): figure, axis, series, animation, overlays,
+    and the folder and trash can of the buttons beside a field."""
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     pen = QPen(colour)
@@ -101,6 +102,12 @@ def _draw_page_icon(painter: QPainter, kind: str, rect: QRectF, colour: QColor) 
     elif kind == "folder":  # a folder
         painter.drawPolyline([pt(0.08, 0.3), pt(0.08, 0.8), pt(0.92, 0.8), pt(0.92, 0.3), pt(0.5, 0.3),
                               pt(0.42, 0.18), pt(0.08, 0.18), pt(0.08, 0.3)])
+    elif kind == "trash":  # a can: its lid and handle, the body narrowing down, two ribs
+        painter.drawLine(pt(0.12, 0.24), pt(0.88, 0.24))
+        painter.drawPolyline([pt(0.38, 0.24), pt(0.38, 0.12), pt(0.62, 0.12), pt(0.62, 0.24)])
+        painter.drawPolyline([pt(0.2, 0.24), pt(0.27, 0.9), pt(0.73, 0.9), pt(0.8, 0.24)])
+        painter.drawLine(pt(0.42, 0.38), pt(0.43, 0.76))
+        painter.drawLine(pt(0.58, 0.38), pt(0.57, 0.76))
     elif kind == "overlays":  # two layers
         painter.drawPolygon([pt(0.5, 0.12), pt(0.92, 0.38), pt(0.5, 0.64), pt(0.08, 0.38)])
         painter.drawPolyline([pt(0.08, 0.58), pt(0.5, 0.84), pt(0.92, 0.58)])
@@ -633,7 +640,7 @@ def page_shows_anything(page: QWidget) -> bool:
 
 
 def drawn_icon(kind: str, colour: QColor, size: int = 16) -> QIcon:
-    """A line icon of the inspector's own set (figure, axis, series, animation, overlays, folder), as a QIcon.
+    """A line icon of the inspector's own set (figure, axis, series, animation, overlays, folder, trash), as a QIcon.
 
     For a button whose catalogue icon does not draw (a blank grey button): this one is painted here, in *colour*.
     """

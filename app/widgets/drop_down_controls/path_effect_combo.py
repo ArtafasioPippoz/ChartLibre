@@ -9,9 +9,9 @@ from __future__ import annotations
 from functools import cache
 
 import shiboken6
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QIcon, QImage, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QToolButton, QWidget
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QImage, QPalette, QPixmap
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
 from app.plugin_api.charts.path_effects import is_valid, parse
 from app.utils.i18n import _
@@ -19,25 +19,6 @@ from app.utils.i18n import _
 _ICON_W, _ICON_H = 28, 16  # the size the effect is drawn at; a larger preview grows from it
 
 _PREVIEW_SIZE = (64, 24)
-
-
-def _red_trash() -> QIcon:
-    """The catalogue's Delete icon (the system's trash can), painted red: it goes with the red Delete buttons."""
-    from PySide6.QtCore import QSize
-    from PySide6.QtGui import QColor, QPainter
-
-    from app.styles.style import action_presentation
-
-    ratio, side = 2, 16
-    source = action_presentation("delete")[0].pixmap(QSize(side, side) * ratio)
-    if source.isNull():
-        return QIcon()
-    painter = QPainter(source)
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    painter.fillRect(source.rect(), QColor("#d9342b"))
-    painter.end()
-    source.setDevicePixelRatio(ratio)
-    return QIcon(source)
 
 
 @cache
@@ -109,12 +90,16 @@ class PathEffectCombo(QWidget):
         self._preview.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)  # level with the row's label
         self._preview.setToolTip(_("The effect on a piece of text, over a dark line"))
         layout.addWidget(self._preview, 1)
-        # A tool button: on macOS a push button shows words only (its stylesheet gives it no icon size), so a push
-        # button with just the trash can drew empty.
-        self._reset = QToolButton(self)
-        self._reset.setIcon(_red_trash())
-        self._reset.setToolTip(_("Back to %s") % inherit if inherit else _("Remove the effect"))
-        self._reset.clicked.connect(self._on_reset)
+        # The app's icon button, as the style's folder beside its field: a push button 34 wide with a line icon drawn
+        # in its own text colour (the catalogue's icons draw blank on a macOS push button).
+        from app.styles.widgets import create_action_button
+        from app.widgets.inspector import drawn_icon
+
+        tip = _("Back to %s") % inherit if inherit else _("Remove the effect")
+        self._reset = create_action_button(self, "remove_effect", self._on_reset, presentation=(QIcon(), "", tip))
+        self._reset.setFixedWidth(34)
+        self._reset.setIcon(drawn_icon("trash", self._reset.palette().color(QPalette.ColorRole.ButtonText)))
+        self._reset.setIconSize(QSize(16, 16))
         layout.addWidget(self._reset)
         self._helper = QPushButton(_("Edit…"), self)
         self._helper.setToolTip(_("An outline, a shadow or a glow drawn under the text, so it stays readable over "
