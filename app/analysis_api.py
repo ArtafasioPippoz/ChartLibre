@@ -6,7 +6,8 @@
 This is the engine the assistant's run_analysis tool used, taken out of it: the analysis dialogs stay the one
 implementation, and everything that wants an analysis - the assistant, the SymPy workpad (workpad names Analysis,
 Chart), a saved function, a script - goes through here. Nothing is shown: the dialog is built, filled, run as its OK
-runs it (one Undo step, the history row, the tables, the figure) and closed.
+runs it - after the computing button it has of its own, Fit's Fit - (one Undo step, the history row, the tables,
+the figure) and closed.
 """
 from __future__ import annotations
 
@@ -297,16 +298,25 @@ def run_analysis(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] 
         problems = dialog.problems() if hasattr(dialog, "problems") else []
         if problems:
             raise AnalysisError("; ".join(problems))
-        dialog.ok()
         deadline = time.monotonic() + timeout
-        while dialog.job_running and time.monotonic() < deadline and keep_waiting():
-            QApplication.processEvents()
-            time.sleep(0.01)
-        if dialog.job_running:
-            dialog.stop()
-            raise RuntimeError("The analysis was stopped before it finished.")
+
+        def wait() -> None:
+            while dialog.job_running and time.monotonic() < deadline and keep_waiting():
+                QApplication.processEvents()
+                time.sleep(0.01)
+            if dialog.job_running:
+                dialog.stop()
+                raise RuntimeError("The analysis was stopped before it finished.")
+
+        dialog.run_before_ok()
+        wait()
+        if dialog.failed_before_ok():
+            raise AnalysisError(plain_text(str(getattr(dialog.results_widget(), "_html", "") or ""))
+                                or f"{name} gave no result; the log says why.")
+        dialog.ok()
+        wait()
         report_html = str(getattr(dialog.results_widget(), "_html", "") or "")
-        figures = list(dialog.created_figure_ids)
+        figures = dialog.drawn_figure_ids()
         fitted = getattr(dialog, "fitted_model", None)
     finally:
         dialog.close()

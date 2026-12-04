@@ -131,7 +131,7 @@ def main() -> int:
     show_figure(figure_id)
     shot("2. Plot two columns", 2600)
 
-    # The Fit Curve window itself, as its Fit button and then OK work it (run_analysis only evaluates).
+    # The Fit Curve window itself, as its Fit button and then OK work it: its window is in the pictures.
     fit, _name, _casting = _filled_dialog(repo, "Fit Curve", "global_temperature", {"x": ["year"], "y": ["anomaly_c"]},
                                           {"confidence_band": True}, "", "same_axis", lambda: figure_id)
     fit.current_figure_id = figure_id

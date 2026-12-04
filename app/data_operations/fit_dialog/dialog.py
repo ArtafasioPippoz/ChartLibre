@@ -911,10 +911,20 @@ class SeriesFitDialog(DataOperationDialogBase):
         """
         self.evaluate(self._after_fit, background=True, optimise=True)
 
+    def run_before_ok(self) -> None:
+        """A script's run is Fit, then OK: OK alone draws the parameters of the table, never optimised."""
+        self._fit_came_back = False
+        self.on_fit()
+
+    def failed_before_ok(self) -> bool:
+        # A fit that did not converge came back too: it is drawn, its status in the report, as in the window.
+        return not self._fit_came_back
+
     def _after_fit(self, results: Sequence[SeriesFitResult]) -> None:
         """Back on the GUI thread with the optimum: table, report, preview."""
         if not results:
             return
+        self._fit_came_back = True
         result = results[0]
         # The table is the single source of truth for what gets drawn, so the
         # optimum has to land in it rather than only in the report - every

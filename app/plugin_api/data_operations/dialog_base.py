@@ -3105,6 +3105,14 @@ class DataOperationDialogBase(QDialog):
         except Exception:
             applogger.exception("Failed to emit preview refresh signal.")
 
+    def drawn_figure_ids(self) -> list[int]:
+        """The figures an applied run made: its report figures, the new figure its result is on, and the one
+        drawn from a table's columns (Same axis puts the result there)."""
+        figures = [*self.created_figure_ids]
+        if self._applied:
+            figures += [self._result_figure_id, self._table_figure_id]
+        return list(dict.fromkeys(int(figure) for figure in figures if figure is not None))
+
     def sync_preview_figure(self) -> None:
         """Tell the window about the figure a Preview made: shown when there is one, dropped when it went."""
         figure_id = self._result_figure_id
@@ -3429,6 +3437,14 @@ class DataOperationDialogBase(QDialog):
         """Compute and draw, to be looked at: undone by the next Preview, or by Cancel."""
         applogger.debug("Preview")
         return self._run_operation(commit=False)
+
+    def run_before_ok(self) -> None:
+        """What a window run without being shown (app.analysis_api) does before OK: an analysis whose
+        computing has a button of its own (Fit) presses it here. May start a background job. Nothing by default."""
+
+    def failed_before_ok(self) -> bool:
+        """Asked once run_before_ok's job is over: True when it gave nothing, and OK must not be pressed."""
+        return False
 
     def ok(self) -> None:
         """Compute if needed, write for good and close."""
