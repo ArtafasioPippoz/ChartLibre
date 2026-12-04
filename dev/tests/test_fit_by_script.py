@@ -52,3 +52,25 @@ def test_a_fit_that_gives_nothing_is_an_error_and_writes_nothing(project, monkey
         analysis_api.run_analysis(project, "Fit Curve", "birds", {"x": ["x"], "y": ["y"]})
     assert not project.operations()
     assert project.query_df("SELECT COUNT(*) AS n FROM __figure_descriptors__")["n"][0] == 0
+
+
+def test_repeated_x_are_fitted_row_by_row(project) -> None:
+    """Least squares on the rows, not on the mean per x: the numbers numpy gives."""
+    rng = np.random.default_rng(4)
+    x = rng.integers(170, 190, 200).astype(float)
+    y = -5780.0 + 49.7 * x + rng.normal(0.0, 400.0, x.size)
+    project.import_dataframe(pd.DataFrame({"x": x, "y": y}), table_name="ties", normalize_columns=False)
+    result = analysis_api.run_analysis(project, "Fit Curve", "ties", {"x": ["x"], "y": ["y"]}, draw_on="same_axis")
+    rows = project.query_df(f'SELECT x, y, y_fit FROM "{result.tables[0]}" WHERE y IS NOT NULL')
+    assert len(rows) == x.size
+    expected = np.polyfit(x, y, 1)
+    at_rows = np.polyval(expected, rows["x"])
+    np.testing.assert_allclose(rows["y_fit"], at_rows, rtol=1e-8)
+    assert f"{x.size - 2} residual degrees of freedom" in result.report_text
+
+
+def test_too_few_distinct_x_for_the_parameters_is_refused(project) -> None:
+    project.import_dataframe(pd.DataFrame({"x": [5.0] * 20, "y": np.arange(20.0)}), table_name="one_x",
+                             normalize_columns=False)
+    with pytest.raises(analysis_api.AnalysisError, match="distinct x"):
+        analysis_api.run_analysis(project, "Fit Curve", "one_x", {"x": ["x"], "y": ["y"]})

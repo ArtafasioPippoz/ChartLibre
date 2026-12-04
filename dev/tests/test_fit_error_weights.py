@@ -11,7 +11,7 @@ from scipy.optimize import curve_fit
 
 from app.data.sqlite_repo import SqliteRepo
 from app.data_operations.fit_dialog import SeriesFitDialog
-from app.data_operations.fit_dialog.dialog import _merge_points_with_errors
+from app.data_operations.fit_dialog.dialog import _points_with_errors
 from app.utils.logger import applogger
 
 RNG = np.random.default_rng(3)
@@ -55,10 +55,10 @@ def test_error_bars_weigh_the_fit_as_curve_fit_does(dialog: SeriesFitDialog) -> 
     assert "chi2_reduced" in result.metrics
 
 
-def test_repeated_x_merge_into_their_weighted_mean() -> None:
-    x, y, sigma = _merge_points_with_errors(
+def test_repeated_x_keep_their_rows_and_errors() -> None:
+    x, y, sigma = _points_with_errors(
         np.array([1.0, 0.0, 1.0]), np.array([4.0, 9.0, 2.0]), np.array([1.0, 1.0, 2.0]), "s"
     )
-    np.testing.assert_allclose(x, [0.0, 1.0])
-    np.testing.assert_allclose(y, [9.0, (4.0 + 2.0 / 4.0) / 1.25])
-    np.testing.assert_allclose(sigma, [1.0, 1.0 / np.sqrt(1.25)])
+    np.testing.assert_allclose(x, [0.0, 1.0, 1.0])
+    np.testing.assert_allclose(y, [9.0, 4.0, 2.0])
+    np.testing.assert_allclose(sigma, [1.0, 1.0, 2.0])

@@ -60,6 +60,7 @@ from app.data_operations.sympy_store import catalog as stored_sympy_catalog
 from app.data_operations.sympy_store import functions_by_name
 from app.data_operations.sympy_store import make_model as make_stored_sympy_model
 from app.utils.logger import applogger
+from app.utils.series_validation import clean_xy
 from app.plugin_api import reading_guide
 from app.plugin_api.data_operations.dialog_base import (
     DataOperationDialogBase,
@@ -107,13 +108,12 @@ def _bound_text(value: float) -> str:
     return f"{float(value):.12g}"
 
 
-def _merge_points_with_errors(
+def _points_with_errors(
     x: np.ndarray, y: np.ndarray, sigma: np.ndarray, label: str
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Drop points without a usable error, sort by x, merge repeated x.
+    """Drop points without a usable error and sort by x.
 
-    What prepare_input_xy does, done first so each point keeps its error:
-    repeated x become their weighted mean, with the error of that mean.
+    What prepare_input_xy does, done first so each point keeps its error.
     """
     x, y, sigma = (np.asarray(values, dtype=float) for values in (x, y, sigma))
     usable = np.isfinite(x) & np.isfinite(y) & np.isfinite(sigma) & (sigma > 0.0)
@@ -121,15 +121,20 @@ def _merge_points_with_errors(
     if dropped:
         applogger.warning(f"{label}: {dropped} point(s) without a positive, finite error left out of the fit.")
     x, y, sigma = x[usable], y[usable], sigma[usable]
-    unique_x, inverse = np.unique(x, return_inverse=True)
-    if unique_x.size == x.size:
-        order = np.argsort(x, kind="stable")
-        return x[order], y[order], sigma[order]
-    weight = 1.0 / np.square(sigma)
-    total = np.bincount(inverse, weights=weight)
-    merged_y = np.bincount(inverse, weights=weight * y) / total
-    applogger.warning(f"{label}: {x.size - unique_x.size} repeated x merged into their weighted mean.")
-    return unique_x, merged_y, 1.0 / np.sqrt(total)
+    order = np.argsort(x, kind="stable")
+    return x[order], y[order], sigma[order]
+
+
+def _one_y_per_x(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """A curve's points with repeated x averaged: for reading starting values only, never for the fit.
+
+    The estimators read peaks, periods and widths off neighbouring points, which the replicates at one x
+    would pass off as the curve's own ups and downs. A surface's x (two columns) is returned as it is.
+    """
+    if np.ndim(x) != 1:
+        return x, y
+    x, y, _report = clean_xy(x, y, sort_x=True, merge_duplicate_x=True)
+    return x, y
 
 
 class _StoredFunctionGuess:
@@ -177,13 +182,11 @@ class SeriesFitDialog(DataOperationDialogBase):
     # Jacobian singular, and the optimiser returns the starting guess with a
     # success flag rather than reporting that there was nothing to fit.
     #
-    # Sorting and duplicate merging are declared because this dialog has always
-    # done both - it sorted by x and averaged repeated x before fitting. A fit
-    # does not strictly need either, but the declaration has to describe what
-    # the code actually does to the data, or the report is a lie.
+    # Sorted by x for the curve's table and its residuals. Repeated x are NOT
+    # averaged: least squares fits the rows, as JMP does - on the means the
+    # estimates, their errors and R² are those of other data.
     INPUT_REQUIRES_VARYING_Y = True
     INPUT_REQUIRES_SORTED_X = True
-    INPUT_REQUIRES_UNIQUE_X = True
     INPUT_MINIMUM_POINTS = 2
 
     #: The Charts tab: the curve, its bands, the extra charts. The accessory charts cost a new axis
@@ -950,6 +953,14 @@ class SeriesFitDialog(DataOperationDialogBase):
             return None
         model, _model_p0 = built
         p0, lb, ub, fixed = self._collect_params_from_table()
+        distinct = len(np.unique(x_data, axis=0))
+        if optimise and distinct < np.count_nonzero(~fixed):
+            # Repeated x add rows, not places: a line through one x has no one slope.
+            message = _("{distinct} distinct x value(s) cannot determine {count} parameters.").format(
+                distinct=distinct, count=int(np.count_nonzero(~fixed)))
+            applogger.error(message)
+            self.show_failure(message)
+            return None
         global_parts = None
         layout = getattr(self, "_table_layout", None)
         if layout is not None and x_data.ndim == 2:
@@ -1313,7 +1324,7 @@ class SeriesFitDialog(DataOperationDialogBase):
     def _per_series_xy(self) -> list[tuple[np.ndarray, np.ndarray]]:
         _x, _y, clean = self._load_global_fit_data()
         return [
-            (part["x"].to_numpy(float), part["target"].to_numpy(float))
+            _one_y_per_x(part["x"].to_numpy(float), part["target"].to_numpy(float))
             for _number, part in clean.groupby("series", sort=True)
         ]
 
@@ -1765,11 +1776,10 @@ class SeriesFitDialog(DataOperationDialogBase):
         sigma = None
         if self._weights_key() == "errors":
             sigma = self._error_column(frame, columns, roles, source_name)
-            x_raw, y_raw, sigma = _merge_points_with_errors(x_raw, y_raw, sigma, source_name)
+            x_raw, y_raw, sigma = _points_with_errors(x_raw, y_raw, sigma, source_name)
 
-        # Same three repairs as before - drop non-finite, sort by x, average
-        # repeated x - but reported rather than silent. With errors they were
-        # made above, carrying each point's error along.
+        # Drop non-finite and sort by x, reported rather than silent. With
+        # errors that was done above, carrying each point's error along.
         x_prepared, target_prepared = self.prepare_input_xy(x_raw, y_raw, label=source_name)
 
         clean_frame = cast(
@@ -1962,7 +1972,7 @@ class SeriesFitDialog(DataOperationDialogBase):
             return False
 
         p0, lb, ub, _fixed = self._collect_params_from_table()
-        estimate = ask_the_function(function_class, x_data, target_data, expected=p0.size)
+        estimate = ask_the_function(function_class, *_one_y_per_x(x_data, target_data), expected=p0.size)
         if estimate is None:
             return False
 
@@ -1992,8 +2002,7 @@ class SeriesFitDialog(DataOperationDialogBase):
             p0, lb, ub, fixed = self._collect_params_from_table()
             start = choose_starting_point(
                 model,
-                x_data,
-                target_data,
+                *_one_y_per_x(x_data, target_data),
                 declared=p0,
                 lower=lb,
                 upper=ub,
