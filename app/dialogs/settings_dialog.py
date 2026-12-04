@@ -526,6 +526,13 @@ class SettingsDialog(PanelDialog):
 
         # Folded like Advanced: most people never open it.
         form = self._section(tr("Assistant"), forms)
+        warning = QLabel(tr("⚠ Under development - not tested"), card)
+        warning.setObjectName("assistantWarning")
+        warning.setWordWrap(True)
+        warning.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        warning.setStyleSheet("QLabel#assistantWarning { font-size: 20px; font-weight: bold; color: #1f1400;"
+                              " background: #ffc233; border: 2px solid #b45309; border-radius: 8px; padding: 12px; }")
+        form.addRow(warning)
         self._assistant_in_navigation = QCheckBox(tr("Show the Assistant in the navigation bar"), card)
         self._assistant_in_navigation.setChecked(assistant.in_navigation())
         form.addRow(tr("Navigation"), self._assistant_in_navigation)
@@ -708,7 +715,7 @@ class SettingsDialog(PanelDialog):
         restart_for = []
         appearance = self._value(self._appearance_combo)
         if style_key != self._entry_style or appearance != self._entry_appearance:
-            restart_for.append(tr("look"))
+            restart_for.append(tr("Look"))
         if self._packs_panel.restart_needed():
             restart_for.append(tr("packs"))
         set_value(CONFIG_APP_STYLE, style_key)

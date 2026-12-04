@@ -69,7 +69,8 @@ PERMISSION_KEY = "assistant_permission"
 CONSENT_KEY = "assistant_consent"
 SAMPLE_ROWS_KEY = "assistant_sample_rows"
 MODE_KEY = "assistant_mode"
-#: Whether the Assistant has its row in the navigation bar (Settings > Assistant); shown by default.
+#: Whether the Assistant has its row in the navigation bar (Settings > Assistant); off by default, the
+#: Assistant being under development and not tested.
 NAVIGATION_KEY = "assistant_in_navigation"
 #: Where the keychain files the keys.
 KEYRING_SERVICE = "ChartLibre"
@@ -101,7 +102,7 @@ def mode() -> str:
 
 
 def in_navigation() -> bool:
-    return bool(get_value(NAVIGATION_KEY, True))
+    return bool(get_value(NAVIGATION_KEY, False))
 
 
 def set_in_navigation(shown: bool) -> None:

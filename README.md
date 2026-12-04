@@ -103,7 +103,7 @@ The three **quick answers** — *Are there differences?*, *What has the most imp
 
 ### Ask the assistant — optional, your choice of model
 
-An optional panel answers questions about your project and, if you allow it, runs analyses and draws charts. It reads your tables and runs the same analyses as the dialogs.
+**Under development and not tested; off by default** (turn it on in *Settings > Assistant*). An optional panel answers questions about your project and, if you allow it, runs analyses and draws charts. It reads your tables and runs the same analyses as the dialogs.
 
 - **Your choice of model** — [Claude](https://www.anthropic.com/claude) or GitHub Models with your own key or token, or [Ollama](https://ollama.com) on your own computer, or Apple's on-device model on a recent Mac (questions about your data only, for now).
 - **Reliability depends on the model** — analyses and charts are meant for Claude; small local models answer simple questions well and often get analyses wrong.
