@@ -95,6 +95,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Release notes
+        uses: actions/checkout@v5
+        with:
+          path: source
+          sparse-checkout: dev/release_notes.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v4
         with:
           path: packages
@@ -110,10 +117,9 @@ jobs:
           ls -l
       - uses: softprops/action-gh-release@v2
         with:
+          name: ${{ github.ref_name }} (work in progress, collaborators wanted)
+          # Not marked pre-release: the README's releases/latest/download links would stop working.
+          prerelease: false
+          body_path: source/dev/release_notes.md
           files: packages/*
           draft: false
-          body: |
-            Ready-made ChartLibre packages: Python and every library are inside, so nothing needs installing first and no internet is needed.
-
-            - **macOS**: open the .dmg (Apple Silicon; on an Intel Mac use the source download, whose ChartLibre.app fetches its own Python) and drag the ChartLibre folder to Applications, then open ChartLibre.app inside it. The first time, macOS may say it cannot check the app: System Settings > Privacy & Security > Open Anyway.
-            - **Windows**: run the -setup.exe (no administrator rights needed), or unzip the -portable.zip anywhere and open ChartLibre.exe. If Windows says it protected your PC: More info > Run anyway.

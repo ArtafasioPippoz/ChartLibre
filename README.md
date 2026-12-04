@@ -1,5 +1,7 @@
 # ChartLibre
 
+> **🚧 Work in progress** — ChartLibre is unfinished and under active development. It works, but expect rough edges, and check results that matter. **Collaborators wanted**: testers, bug reports, fixes, translations, packaging, a Linux check — no code needed for much of it. See [Contributing](#contributing).
+
 **A free, open-source desktop application for analysing data and turning it into scientific charts — a free alternative to JMP, Minitab, Origin and Prism for everyday work, without writing code and without a licence fee.**
 
 Statistics and charting software is usually the expensive part of a small lab's or a student's toolchain. ChartLibre covers the everyday ground those packages are bought for — import a dataset, query it, test it, model it, fit it, plot it, export it at publication resolution — as a plain MIT-licensed desktop application you install and use for free, on Windows and macOS.¹
@@ -47,7 +49,7 @@ ChartLibre aims at the first of those without the price tag:
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding *both* the data and every chart definition built on it. Copy it, email it, commit it to git. No proprietary container, no cloud, no lock-in: any SQLite tool can read the data back out.
 - **Publication output** — export to PNG, JPEG, **SVG** and **PDF** at a DPI you choose.
 
-> **Status: early, and not thoroughly tested.** ChartLibre is at version 0.3.0 and under active development. The feature list below is what is implemented and covered by the automated test suite, not a roadmap — but it has had little testing by real users on real data yet. Expect rough edges, and check results that matter.
+> **Status: work in progress, early and not thoroughly tested.** ChartLibre is at version 0.3.1 and under active development. The feature list below is what is implemented and covered by the automated test suite, not a roadmap — but it has had little testing by real users on real data yet. Expect rough edges, and check results that matter.
 >
 > **Collaborators wanted.** Testers, bug reports, fixes, translations, a Linux check, packaging: see [Contributing](#contributing).
 
