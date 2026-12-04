@@ -8,6 +8,8 @@ Statistics and charting software is usually the expensive part of a small lab's 
 
 Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, **statsmodels**, scikit-learn and SymPy — and the charts are **Matplotlib** charts, with broad support for it: 65 chart types, multi-axis layouts, annotations, the full rcParams style editor and a library of ready-made `.mplstyle` styles. You get the same results a Python script would give you, reached through a GUI, and every analysis can be copied out as the Python call that makes it.
 
+![Importing a file, plotting it, fitting a line and exporting the result](docs/images/demo.gif)
+
 ![The ChartLibre main window](docs/manual/screenshots/screenshot_main_window.png)
 
 <table>
