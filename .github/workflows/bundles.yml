@@ -76,7 +76,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ChartLibre-${{ env.VERSION }}-${{ matrix.os }}
           path: |
@@ -102,7 +102,7 @@ jobs:
           sparse-checkout: dev/release_notes.md
           sparse-checkout-cone-mode: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: packages
           merge-multiple: true
@@ -115,7 +115,7 @@ jobs:
           mv ./*-windows-x86_64-setup.exe ChartLibre-Windows-Setup.exe
           mv ./*-windows-x86_64-portable.zip ChartLibre-Windows-Portable.zip
           ls -l
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: ${{ github.ref_name }} (work in progress, collaborators wanted)
           # Not marked pre-release: the README's releases/latest/download links would stop working.
