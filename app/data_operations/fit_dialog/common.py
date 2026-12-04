@@ -109,6 +109,8 @@ class _FitJob:
     global_parts: tuple | None = None
     #: Fit every series of a global job on its own (no parameter is shared).
     separate: bool = False
+    #: The setup the fit started from, kept with the applied fit (FitSetup).
+    setup: dict[str, Any] | None = None
     #: The per-series fits of a separate job, filled by :meth:`run`.
     parts: list[fit_engine.CurveFit] | None = None
 

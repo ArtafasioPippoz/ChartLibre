@@ -50,6 +50,8 @@ class AnalysisResult:
     #: Private, so a workpad's filter keeps it out of reach of the user's own commands.
     _repo: Any = field(default=None, repr=False, compare=False)
     draw_on: str = "new_figure"
+    #: The window's choices that are not parameters, as the call gave them.
+    entries: dict[str, Any] = field(default_factory=dict)
 
     def __repr__(self) -> str:
         return (f"{self.name} on {self.source}. Tables written: {', '.join(self.tables) or 'none'}. "
@@ -72,7 +74,7 @@ class AnalysisResult:
     def code(self) -> str:
         """The call that makes this analysis again."""
         return call_text("Analysis", self.name, self.source, self.roles, self.parameters,
-                         model=self.model, draw_on=self.draw_on)
+                         model=self.model, draw_on=self.draw_on, entries=self.entries)
 
     def save_model(self, name: str, *, replace: bool = False) -> str:
         """Keep the model this analysis fitted in the project under *name* (see Model)."""
@@ -90,7 +92,7 @@ class AnalysisResult:
         """The same analysis again - on *table* when given (its columns must have the same names), with
         *parameters* changed where given."""
         return run_analysis(self._repo, self.name, table or self.source, self.roles, {**self.parameters, **parameters},
-                            model=self.model, draw_on=self.draw_on)
+                            model=self.model, draw_on=self.draw_on, entries=self.entries)
 
 
 def _quote(name: str) -> str:
@@ -201,6 +203,7 @@ def _filled_dialog(repo: Any, analysis: str, table: str, roles: Mapping[str, Any
     """The analysis' dialog built on *table* and filled: (dialog, its name, the roles as set). Not run, not shown.
 
     *entries* are the window's own choices that are not parameters (a smoothing's dimension), by name."""
+    from app.data_operations.fit_dialog.setup import SETUP_ENTRY
     from app.scanners.data_operation_scanner import import_class_from_file, reads_roles
     from app.utils.dialog_state import set_dialog_entries
 
@@ -244,11 +247,19 @@ def _filled_dialog(repo: Any, analysis: str, table: str, roles: Mapping[str, Any
                 raise AnalysisError(f"No table named '{table}'.")
             dialog.current_figure_id = current_figure()
             dialog.roles_widget.set_casting(casting)
+        entries = dict(entries or {})
+        setup = entries.pop(SETUP_ENTRY, None)
         if entries:
             set_dialog_entries(dialog, entries, quietly=False)
         for form in dialog.parameter_forms():
             form.set_values(dict(parameters or {}))
-        if model and getattr(dialog, "model_combo", None) is not None:
+        if hasattr(dialog, "choose_model"):  # Fit Curve: a tree of models and a parameter table
+            if model or setup:
+                try:
+                    dialog.choose_model(model, setup)
+                except ValueError as error:
+                    raise AnalysisError(str(error)) from error
+        elif model and getattr(dialog, "model_combo", None) is not None:
             index = dialog.model_combo.findData(model)
             if index < 0:
                 raise AnalysisError(f"'{model}' is not one of {name}'s models.")
@@ -328,7 +339,7 @@ def run_analysis(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] 
         report_html=report_html, report_text=plain_text(report_html), tables=written,
         figures=[int(figure) for figure in figures],
         operation_id=new_operations[-1] if new_operations else None, seconds=time.monotonic() - started,
-        fitted=fitted, _repo=repo, draw_on=draw_on)
+        fitted=fitted, _repo=repo, draw_on=draw_on, entries=dict(entries or {}))
 
 
 # ----------------------------------------------------------------------
@@ -350,15 +361,18 @@ def settings_of(source: Any, repo: Any = None) -> dict[str, Any]:
         if found is None:
             raise AnalysisError(f"{source.operation} was run on series that are not one table's columns.")
         name, (table, roles) = str(source.operation), found
+        problem = _unrepeatable(source)
+        if problem:
+            raise AnalysisError(f"{name}: {problem}")
         parameters = {key: value for key, value in dict(source.parameters).items() if key != "model"}
         model = str(dict(source.parameters).get("model") or dict(source.entries).get("model_combo") or "")
     settings = {"format": SETTINGS_FORMAT, "version": SETTINGS_VERSION, "analysis": name, "table": table,
                 "roles": {key: list(value) for key, value in dict(roles).items()}, "parameters": dict(parameters),
                 "model": model, "app_version": str(APP_VERSION)}
-    if not isinstance(source, AnalysisResult):
-        entries = _changed_entries(repo, source, dict(source.parameters))
-        if entries:
-            settings["entries"] = entries
+    entries = (dict(source.entries) if isinstance(source, AnalysisResult)
+               else _changed_entries(repo, source, dict(source.parameters)))
+    if entries:
+        settings["entries"] = entries
     return settings
 
 
@@ -404,7 +418,8 @@ def open_settings_dialog(repo: Any, settings: Mapping[str, Any], parent: Any = N
     """The analysis' own dialog, filled from *settings*, shown for the user to look at and press OK (modal)."""
     dialog, _name, _casting = _filled_dialog(repo, str(settings["analysis"]), table or str(settings["table"]),
                                              settings.get("roles"), settings.get("parameters"),
-                                             str(settings.get("model") or ""), "new_figure", lambda: None)
+                                             str(settings.get("model") or ""), "new_figure", lambda: None,
+                                             settings.get("entries"))
     if parent is not None:
         dialog.setParent(parent, dialog.windowFlags())
     dialog.finished.connect(lambda _code=0: _drop_scratch(repo, dialog))
@@ -427,7 +442,7 @@ def history_script(records: Iterable[Any], project: str = "", repo: Any = None) 
     calls = []
     for record in records:
         call = record_call(record, repo)
-        calls.append(f"    {call}" if call else f"    # {record.operation}: its series are not one table's columns")
+        calls.append(f"    {call}" if call else f"    # {record.operation}: {_why_no_call(record)}")
     body = "\n".join(calls) or "    pass"
     return (f'"""The analyses of {project or "a ChartLibre project"}, as calls.\n\n'
             f'    python this_script.py path/to/project.dhub\n"""\n'
@@ -744,24 +759,44 @@ def _default_entries(repo: Any, analysis: str) -> dict[str, Any] | None:
     return found
 
 
+def _setup_entries(record: Any) -> dict[str, Any]:
+    """Fit Curve's setup (model, parameter table, optimiser), needed to make the same fit: always kept."""
+    from app.data_operations.fit_dialog.setup import SETUP_ENTRY
+
+    setup = dict(record.entries).get(SETUP_ENTRY)
+    return {SETUP_ENTRY: setup} if setup else {}
+
+
+def _unrepeatable(record: Any) -> str | None:
+    """Why a recorded operation cannot be made again, or None: a fit recorded before its model was."""
+    if str(getattr(record, "dialog", "")).endswith(":SeriesFitDialog") and not dict(record.parameters).get("model"):
+        return "recorded by an earlier version without the model it fitted"
+    return None
+
+
+def _why_no_call(record: Any) -> str:
+    return _unrepeatable(record) or "its series are not one table's columns"
+
+
 def _changed_entries(repo: Any, record: Any, parameters: Mapping[str, Any]) -> dict[str, Any]:
     """The window's choices of a recorded operation that are not parameters and differ from the defaults."""
+    kept = _setup_entries(record)
     if repo is None:
-        return {}
+        return kept
     defaults = _default_entries(repo, str(record.operation))
     if defaults is None:
-        return {}
+        return kept
     model = dict(record.entries).get("model_combo")
-    return {key: value for key, value in dict(record.entries).items()
-            if key in defaults and defaults[key] != value and key not in parameters
-            and not _SOURCE_ENTRY.search(key) and value != model}
+    return {**{key: value for key, value in dict(record.entries).items()
+               if key in defaults and defaults[key] != value and key not in parameters
+               and not _SOURCE_ENTRY.search(key) and value != model}, **kept}
 
 
 def record_call(record: Any, repo: Any = None) -> str | None:
     """The Analysis(...) call that makes a recorded operation again, or None when it was not run on a table
     (an analysis of a chart's series has no table to name)."""
     found = record_source(record)
-    if found is None:
+    if found is None or _unrepeatable(record):
         return None
     parameters = _changed_parameters(str(record.operation),
                                      {key: value for key, value in dict(record.parameters).items() if key != "model"})
@@ -788,7 +823,7 @@ def history_code(records: Iterable[Any], repo: Any = None) -> str:
     lines = []
     for record in records:
         call = record_call(record, repo)
-        lines.append(call if call else f"# {record.operation}: its series are not one table's columns")
+        lines.append(call if call else f"# {record.operation}: {_why_no_call(record)}")
     return "\n".join(lines)
 
 
@@ -815,16 +850,18 @@ def function_code(name: str, record: Any, description: str = "") -> str:
     found = record_source(record)
     if found is None:
         raise AnalysisError(f"{record.operation} was run on series that are not one table's columns.")
-    problem = valid_function_name(name)
+    problem = _unrepeatable(record) or valid_function_name(name)
     if problem:
         raise AnalysisError(problem)
     model = str(dict(record.parameters).get("model") or dict(record.entries).get("model_combo") or "")
     defaults = {key: value for key, value in dict(record.parameters).items() if key != "model"}
     roles = found[1]
+    setup = _setup_entries(record)
+    entries = f", entries={setup!r}" if setup else ""
     doc = description or f"{record.operation} on {found[0]}, as it was run."
     return (f"def {name}(table={found[0]!r}, roles=None, model={model!r}, **parameters):\n"
             f"    {doc!r}\n"
-            f"    return Analysis({str(record.operation)!r}, table, roles or {roles!r}, model=model,\n"
+            f"    return Analysis({str(record.operation)!r}, table, roles or {roles!r}, model=model{entries},\n"
             f"                    **{{**{defaults!r}, **parameters}})\n")
 
 

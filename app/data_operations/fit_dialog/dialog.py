@@ -56,6 +56,7 @@ from app.data_operations.fit_dialog.common import (
     _FitJob,
     _SurfaceInitialGuessAdapter,
 )
+from app.data_operations.fit_dialog.setup import FitSetup
 from app.data_operations.sympy_store import catalog as stored_sympy_catalog
 from app.data_operations.sympy_store import functions_by_name
 from app.data_operations.sympy_store import make_model as make_stored_sympy_model
@@ -153,7 +154,7 @@ class _StoredFunctionGuess:
                              functions=self._functions)
 
 
-class SeriesFitDialog(DataOperationDialogBase):
+class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     """Fit a model to a series, or draw the parameters as they stand.
 
     Two verbs, deliberately separate:
@@ -253,6 +254,9 @@ class SeriesFitDialog(DataOperationDialogBase):
         self._surface_scanner = SurfaceFunctionScanner()
         self._param_defaults: list[float] = [0.0, 1.0]
         self._last_result: SeriesFitResult | None = None
+        #: The last fit's starting setup and optimum, and whether a script's run is to optimise (FitSetup).
+        self._fit_start: tuple[dict[str, Any] | None, np.ndarray] | None = None
+        self._replay_optimise = True
         self._source_name = "Selected series"
         self._source_x_col = "x"
         self._source_x2_col: str | None = None
@@ -916,8 +920,10 @@ class SeriesFitDialog(DataOperationDialogBase):
 
     def run_before_ok(self) -> None:
         """A script's run is Fit, then OK: OK alone draws the parameters of the table, never optimised."""
-        self._fit_came_back = False
-        self.on_fit()
+        # A recorded run that only drew the table's values is drawn again, not fitted.
+        self._fit_came_back = not self._replay_optimise
+        if self._replay_optimise:
+            self.on_fit()
 
     def failed_before_ok(self) -> bool:
         # A fit that did not converge came back too: it is drawn, its status in the report, as in the window.
@@ -993,6 +999,7 @@ class SeriesFitDialog(DataOperationDialogBase):
             sigma=clean["sigma"].to_numpy(float) if "sigma" in clean.columns else None,
             global_parts=global_parts,
             separate=global_parts is not None and not self._fit_is_global(),
+            setup=self._fit_snapshot() if optimise else None,
         )
 
     def _weights_key(self) -> str:
@@ -1008,6 +1015,8 @@ class SeriesFitDialog(DataOperationDialogBase):
         elif not job.optimise:
             outcome.message = self._evaluation_message(job, outcome)
         self._last_table_params = np.asarray(outcome.params, dtype=float)
+        if job.optimise:
+            self._remember_fit(job, self._last_table_params)
         parts = self._split_global(job, outcome) if job.global_parts is not None else [(job, outcome)]
         try:
             results = [self._result_from(part_job, part, optimise=job.optimise) for part_job, part in parts]
@@ -1477,8 +1486,11 @@ class SeriesFitDialog(DataOperationDialogBase):
                 self._models_tree.setCurrentItem(first)
                 return
 
-    def select_model(self, name: str) -> bool:
-        """Select the catalogue model called *name*; False when there is none."""
+    def select_model(self, name: str, *, stored: bool | None = None) -> bool:
+        """Select the catalogue model called *name*; False when there is none.
+
+        *stored* tells a project's stored function from a library one of the same name.
+        """
         wanted = name.strip().lower()
         for i in range(self._models_tree.topLevelItemCount()):
             cat = self._models_tree.topLevelItem(i)
@@ -1490,7 +1502,8 @@ class SeriesFitDialog(DataOperationDialogBase):
                     continue
                 payload = child.data(0, Qt.ItemDataRole.UserRole)
                 label = payload.get("name", child.text(0)) if isinstance(payload, dict) else child.text(0)
-                if str(label).strip().lower() == wanted:
+                is_stored = isinstance(payload, dict) and bool(payload.get("_sympy_stored"))
+                if str(label).strip().lower() == wanted and stored in (None, is_stored):
                     cat.setExpanded(True)
                     self._models_tree.setCurrentItem(child)
                     return True
@@ -1660,6 +1673,11 @@ class SeriesFitDialog(DataOperationDialogBase):
             "Pseudo-Voigt": "Σ Aᵢ [ηᵢ Lᵢ(x) + (1-ηᵢ) Gᵢ(x)] + C",
         }.get(family, "multi-peak")
 
+        # No model of the tree is the chosen one any more: it can be picked again.
+        blocked = self._models_tree.blockSignals(True)
+        self._models_tree.clearSelection()
+        self._models_tree.setCurrentItem(None)
+        self._models_tree.blockSignals(blocked)
         self._selected_model = {
             "name": f"Multi {family} ({count})",
             "_multi_peak": True,
@@ -1812,6 +1830,8 @@ class SeriesFitDialog(DataOperationDialogBase):
         return np.mean(halves, axis=0)
 
     def _model_name(self) -> str:
+        if self._selected_model.get("_multi_peak"):
+            return str(self._selected_model["name"])
         item = self._models_tree.currentItem()
         if item is not None and item.parent() is not None:
             return item.text(0)
