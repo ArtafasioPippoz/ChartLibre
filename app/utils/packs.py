@@ -72,6 +72,9 @@ class Pack:
     author: str = ""
     #: The oldest ChartLibre it runs on; empty for any.
     needs_app: str = ""
+    #: Windows it offers from the navigation bar's Developer tools page: {"class": "module:Class",
+    #: "action": an action of config.json, "title" and "description" where the action's own do not fit}.
+    tools: list[dict] = field(default_factory=list)
     #: pip names it needs beyond the application's own.
     packages: list[str] = field(default_factory=list)
     #: On until switched off (the application's own packs only).
@@ -105,6 +108,9 @@ def read(path: Path, *, builtin: bool = False) -> Pack:
         packages = manifest.get("packages", [])
         pack.packages = [str(item) for item in packages] if isinstance(packages, list) else []
         pack.default = builtin and bool(manifest.get("default", False))
+        tools = manifest.get("tools", [])
+        pack.tools = [dict(tool) for tool in tools if isinstance(tool, dict) and ":" in str(tool.get("class", ""))] \
+            if isinstance(tools, list) else []
         if pack.needs_app and _version(pack.needs_app) > _version(APP_VERSION):
             raise PackError(f"It needs ChartLibre {pack.needs_app} or later.")
     except KeyError:
@@ -177,6 +183,20 @@ def is_enabled(pack: Pack) -> bool:
     if os.environ.get(ALL_PACKS_ENV) == "1":
         return not pack.error
     return not pack.error and is_switched_on(pack) and is_trusted(pack)
+
+
+def tools() -> list[dict]:
+    """The windows the installed, enabled packs offer (their manifest's "tools"), in the packs' order."""
+    have = installed()
+    return [tool for pack in find() if pack.id in have and is_enabled(pack) for tool in pack.tools]
+
+
+def open_tool(tool: dict, parent) -> None:
+    """Show *tool*'s window; its module is one of the pack's own, on sys.path once the pack is installed."""
+    import importlib
+
+    module, _colon, name = str(tool["class"]).partition(":")
+    getattr(importlib.import_module(module), name)(parent).exec()
 
 
 # ----------------------------------------------------------------------

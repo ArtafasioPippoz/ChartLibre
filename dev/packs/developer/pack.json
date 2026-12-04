@@ -1,0 +1,19 @@
+{
+  "id": "developer",
+  "name": "Developer tools",
+  "version": "1.0.0",
+  "description": "Helpers that write a new analysis, fit function or chart type, the translation editor, a SQL workpad, a table inventory and the Qt style editor. For people who write or translate ChartLibre.",
+  "author": "ChartLibre",
+  "needs_app": "0.3.1",
+  "packages": [],
+  "default": false,
+  "tools": [
+    {"class": "developer.data_operation_helper:DataOperationBuilderDialog", "action": "data_operation_builder"},
+    {"class": "developer.function_creator_helper:FunctionCreatorDialog", "action": "function_creator"},
+    {"class": "developer.renderer_helper:RendererHelperDialog", "action": "renderer_helper"},
+    {"class": "developer.tables_inventory:TablesInventoryDialog", "action": "database_info", "title": "Project tables", "description": "Every table of a project file, the app's own included, with a preview of its rows."},
+    {"class": "developer.sql_workpad_dialog:SqlWorkpadDialog", "action": "nav_sql_workpad", "title": "SQL workpad", "description": "SQL on a project file; changes are made on a copy and kept only with Apply."},
+    {"class": "developer.localization_helper:EditLocalizationDialog", "action": "edit_localization"},
+    {"class": "developer.qss_editor:QssEditorDialog", "action": "settings", "title": "Qt style editor", "description": "Edit one of app/styles/*.qss and try it live on the app's widgets, light or dark."}
+  ]
+}

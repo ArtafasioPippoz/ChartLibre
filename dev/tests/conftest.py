@@ -20,6 +20,12 @@ ensure_visible_plugins()  # macOS may flag the environment's Qt plugins hidden; 
 import matplotlib
 import pytest
 
+import sys
+from pathlib import Path
+
+# The developer helpers are the Developer tools pack's own modules: tested from its source.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packs" / "developer" / "lib"))
+
 # The assistant's key lives in the system keychain: the tests never read or write the developer's.
 os.environ["PYTHON_KEYRING_BACKEND"] = "keyring.backends.null.Keyring"
 os.environ["CHARTLIBRE_ALL_PACKS"] = "1"  # every pack loaded, whatever this machine's Preferences say (app.utils.packs)

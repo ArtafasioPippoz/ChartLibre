@@ -96,7 +96,16 @@ def check(folder: Path) -> list[str]:
             plugins += len(names)
             for name in sorted(set(names) & builtin):
                 wrong.append(f'{where}: "{name}" is already the name of a plugin built into ChartLibre.')
-    if not plugins and not wrong:
+    tools = manifest.get("tools", [])
+    for tool in tools if isinstance(tools, list) else [tools]:
+        target = str(tool.get("class", "")) if isinstance(tool, dict) else ""
+        module, _colon, name = target.partition(":")
+        source_file = folder / "lib" / (module.replace(".", "/") + ".py")
+        if not (name and str(tool.get("action", "")) and source_file.is_file()
+                and f"class {name}" in source_file.read_text(encoding="utf-8", errors="replace")):
+            wrong.append(f'A tool of {packs.MANIFEST} needs an "action" and a "class" "module:Class" found in lib/: '
+                         f"{tool}.")
+    if not plugins and not tools and not wrong:
         wrong.append(f"The pack adds nothing: no plugin in {', '.join(packs.FAMILIES)}.")
     return wrong
 

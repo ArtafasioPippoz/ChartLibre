@@ -24,6 +24,8 @@ from numpy._typing._nested_sequence import _NestedSequence
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+# The developer helpers are the Developer tools pack's own modules: here taken from its source.
+sys.path.insert(0, str(ROOT / "dev" / "packs" / "developer" / "lib"))
 
 from app.utils.qt_plugins import ensure_visible_plugins  # noqa: E402
 
@@ -192,9 +194,9 @@ class DeveloperWindow(QMainWindow):
         return page
 
     def _code_column(self) -> NavPanel:
-        from dev.developer.data_operation_helper import DataOperationBuilderDialog
-        from dev.developer.function_creator_helper import FunctionCreatorDialog
-        from dev.developer.renderer_helper import RendererHelperDialog
+        from developer.data_operation_helper import DataOperationBuilderDialog
+        from developer.function_creator_helper import FunctionCreatorDialog
+        from developer.renderer_helper import RendererHelperDialog
 
         page = NavPanel(self)
         page.add_buttons("Write code", [
@@ -218,7 +220,7 @@ class DeveloperWindow(QMainWindow):
         return page
 
     def _localization_column(self) -> NavPanel:
-        from dev.developer.localization_helper import EditLocalizationDialog
+        from developer.localization_helper import EditLocalizationDialog
 
         page = NavPanel(self)
         page.add_buttons("Localization", [
@@ -240,7 +242,7 @@ class DeveloperWindow(QMainWindow):
         return page
 
     def _tables_inventory(self) -> None:
-        from dev.developer.tables_inventory import TablesInventoryDialog
+        from developer.tables_inventory import TablesInventoryDialog
 
         TablesInventoryDialog(self).exec()
 
@@ -263,12 +265,12 @@ class DeveloperWindow(QMainWindow):
                                                       "copy it into app/packages/ to ship it with ChartLibre.")
 
     def _sql_workpad(self) -> None:
-        from dev.developer.sql_workpad_dialog import SqlWorkpadDialog
+        from developer.sql_workpad_dialog import SqlWorkpadDialog
 
         SqlWorkpadDialog(self).exec()
 
     def _qss_editor(self) -> None:
-        from dev.developer.qss_editor import QssEditorDialog
+        from developer.qss_editor import QssEditorDialog
 
         QssEditorDialog(self).exec()
 

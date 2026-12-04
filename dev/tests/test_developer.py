@@ -14,7 +14,7 @@ import runpy
 import pandas as pd
 
 from app.data.sqlite_repo import SqliteRepo
-from dev.developer.sql_workpad_dialog import SqlWorkpadDialog
+from developer.sql_workpad_dialog import SqlWorkpadDialog
 from dev.tools import make_launcher as ml
 
 
@@ -53,7 +53,7 @@ def test_the_launcher_shows_every_tool_and_counts_the_project(qapp) -> None:
 
 
 def test_the_qss_editor_fills_the_tokens_and_saves_with_a_backup(qapp, tmp_path, monkeypatch) -> None:
-    import dev.developer.qss_editor as editor
+    import developer.qss_editor as editor
 
     sheet = tmp_path / "try.qss"
     sheet.write_text("QWidget { color: @ACCENT_RGB@; }\n", encoding="utf-8")

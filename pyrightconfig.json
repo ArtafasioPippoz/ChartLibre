@@ -11,6 +11,7 @@
   "exclude": ["**/__pycache__", "dev/test_results", "**/.*", "app/packages"],
   "ignore": ["dev/tests"],
   "pythonVersion": "3.14",
+  "extraPaths": ["dev/packs/developer/lib"],
   "typeCheckingMode": "basic",
   "reportAttributeAccessIssue": "none",
   "reportArgumentType": "none",

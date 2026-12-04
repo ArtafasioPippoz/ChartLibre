@@ -204,7 +204,7 @@ To remove it: *Settings → Apps → Installed apps → ChartLibre → Uninstall
 
 ### Your first steps
 
-The very first start asks which extension packs to enable (you can change that later in *Preferences > Packages*). When ChartLibre opens it asks whether to create a new project, open one, or **load a demo**. Start with one of the fifty-two demos: each opens a project with data and charts already made, which is the quickest way to see what ChartLibre does — *Quick answers* asks three questions of real data and answers them in words. The [user manual](docs/manual/user_manual.pdf) explains every window.
+The very first start asks which extension packs to enable (you can change that later in *Preferences > Packages*); *Developer tools*, off unless ticked, adds a page with the helpers that write a new analysis, function or chart type, the translation editor, a SQL workpad and the style editor. When ChartLibre opens it asks whether to create a new project, open one, or **load a demo**. Start with one of the fifty-two demos: each opens a project with data and charts already made, which is the quickest way to see what ChartLibre does — *Quick answers* asks three questions of real data and answers them in words. The [user manual](docs/manual/user_manual.pdf) explains every window.
 
 <details>
 <summary>Mac with an Intel processor, Linux, or the source code</summary>
