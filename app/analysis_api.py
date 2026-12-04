@@ -52,6 +52,8 @@ class AnalysisResult:
     draw_on: str = "new_figure"
     #: The window's choices that are not parameters, as the call gave them.
     entries: dict[str, Any] = field(default_factory=dict)
+    #: The series it read by their own queries (a filter, a limit...), as the call gave them; else empty.
+    series: list[dict[str, Any]] = field(default_factory=list)
 
     def __repr__(self) -> str:
         return (f"{self.name} on {self.source}. Tables written: {', '.join(self.tables) or 'none'}. "
@@ -74,7 +76,8 @@ class AnalysisResult:
     def code(self) -> str:
         """The call that makes this analysis again."""
         return call_text("Analysis", self.name, self.source, self.roles, self.parameters,
-                         model=self.model, draw_on=self.draw_on, entries=self.entries)
+                         model=self.model, draw_on=self.draw_on, entries=self.entries,
+                         series=self.series)
 
     def save_model(self, name: str, *, replace: bool = False) -> str:
         """Keep the model this analysis fitted in the project under *name* (see Model)."""
@@ -92,7 +95,7 @@ class AnalysisResult:
         """The same analysis again - on *table* when given (its columns must have the same names), with
         *parameters* changed where given."""
         return run_analysis(self._repo, self.name, table or self.source, self.roles, {**self.parameters, **parameters},
-                            model=self.model, draw_on=self.draw_on, entries=self.entries)
+                            model=self.model, draw_on=self.draw_on, entries=self.entries, series=self.series)
 
 
 def _quote(name: str) -> str:
@@ -100,7 +103,8 @@ def _quote(name: str) -> str:
 
 
 def call_text(function: str, name: str, table: str, roles: Mapping[str, Any], parameters: Mapping[str, Any], *,
-              model: str = "", draw_on: str = "new_figure", entries: Mapping[str, Any] | None = None) -> str:
+              model: str = "", draw_on: str = "new_figure", entries: Mapping[str, Any] | None = None,
+              series: Iterable[Mapping[str, Any]] | None = None) -> str:
     """A call as Python source: Analysis("Fit Y by X", "t", {"x": ["a"]}, degree=2)."""
     arguments = [repr(name), repr(table), repr({key: list(value) for key, value in dict(roles).items()})]
     plain = {key: value for key, value in dict(parameters).items() if str(key).isidentifier()}
@@ -114,6 +118,8 @@ def call_text(function: str, name: str, table: str, roles: Mapping[str, Any], pa
         arguments.append(f"draw_on={draw_on!r}")
     if entries:
         arguments.append(f"entries={dict(entries)!r}")
+    if series:
+        arguments.append(f"series={[dict(one) for one in series]!r}")
     return f"{function}({', '.join(arguments)})"
 
 
@@ -199,38 +205,55 @@ def _list_of_columns(value: Any) -> list[str]:
 def _filled_dialog(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] | None,
                    parameters: Mapping[str, Any] | None, model: str, draw_on: str,
                    current_figure: Callable[[], int | None],
-                   entries: Mapping[str, Any] | None = None) -> tuple[Any, str, dict[str, list[str]]]:
+                   entries: Mapping[str, Any] | None = None,
+                   series: Iterable[Mapping[str, Any]] | None = None) -> tuple[Any, str, dict[str, list[str]]]:
     """The analysis' dialog built on *table* and filled: (dialog, its name, the roles as set). Not run, not shown.
 
-    *entries* are the window's own choices that are not parameters (a smoothing's dimension), by name."""
+    *entries* are the window's own choices that are not parameters (a smoothing's dimension), by name.
+    *series* are series to read by their own queries ({"name", "sql", "roles"}) in place of the table's columns."""
     from app.data_operations.fit_dialog.setup import SETUP_ENTRY
     from app.scanners.data_operation_scanner import import_class_from_file, reads_roles
     from app.utils.dialog_state import set_dialog_entries
 
     name, entry = find_analysis(analysis)
     table = find_table(repo, table)
-    casting = {str(key): find_columns(repo, table, _list_of_columns(columns))
+    series = [dict(one) for one in series or []]
+    casting = {str(key): (_list_of_columns(columns) if series  # a query's own columns, which may not be the table's
+                          else find_columns(repo, table, _list_of_columns(columns)))
                for key, columns in dict(roles or {}).items()}
     cls = import_class_from_file(entry)
     if cls is None:  # its file went, or did not load: the log says why
         raise AnalysisError(f"The analysis '{name}' could not be loaded; the log says why.")
     generates = bool(getattr(cls, "GENERATES", False))  # reads no data (Random data): a figure to open on, no source
     on_series = not reads_roles(entry)
+    if series:
+        if not on_series or generates:
+            raise AnalysisError(f"{name} reads a table's columns, not series.")
+        _check_series(repo, table, series)
     scratch: int | None = None
     if on_series or generates:
         # An analysis of a chart's series: its table's columns drawn as the chart it reads (what its Table source does).
         scratch = int(repo.create_figure_descriptor(name=f"{name} (script)"))
-        if generates:  # the window opens on an axis, and puts its figure beside it
-            repo.create_axis_descriptor(figure_id=scratch, axis_index=0, chart_type="Scatter Plot", title=name,
-                                        x_label="", y_label="", options={})
+        if generates or series:  # the window opens on an axis (Random data puts its figure beside it)
+            axis = repo.create_axis_descriptor(figure_id=scratch, axis_index=0, chart_type="Scatter Plot",
+                                               title=name, x_label="", y_label="", options={})
+        for index, one in enumerate(series):
+            repo.create_series_descriptor(axis_id=axis, series_index=index, name=str(one.get("name") or index + 1),
+                                          sql_query=str(one["sql"]), roles=dict(one.get("roles") or {}))
         dialog = cls(repo=repo, figure_id=scratch)
     else:
         dialog = cls(repo=repo, table=table)
     dialog._analysis_scratch = scratch
+    #: The figure drawn from the recorded queries stays when the analysis is applied, as a table's does.
+    dialog._analysis_series_figure = scratch if series else None
     try:
         dialog.revert_entries()  # from its defaults, not from how the window was last left (a 2D smoothing, say)
         if generates:
             pass
+        elif series:
+            if dialog.source_chart_radio is not None:
+                dialog.source_chart_radio.setChecked(True)
+            dialog.series_selector.set_figure_id(scratch, select_all_series=True)
         elif on_series:
             dialog.source_table_radio.setChecked(True)
             x = casting.get("x") or [""]
@@ -274,11 +297,24 @@ def _filled_dialog(repo: Any, analysis: str, table: str, roles: Mapping[str, Any
     return dialog, name, casting
 
 
+def _check_series(repo: Any, table: str, series: list[dict[str, Any]]) -> None:
+    """Each series' query only reads, runs on this project, and reads *table*: not silently another one."""
+    for one in series:
+        sql = str(one.get("sql") or "")
+        ok, reason = repo.validate_query(sql)
+        if not ok:
+            raise AnalysisError(f"The series query cannot be run: {reason} ({sql})")
+        match = _SERIES_SQL.match(sql)
+        if match is not None and _unquote(match["table"]) != table:
+            raise AnalysisError(f"The series reads {_unquote(match['table'])} by its own query: it cannot be run "
+                                f"on {table}. Leave series out to read the columns of {table}.")
+
+
 def _drop_scratch(repo: Any, dialog: Any) -> None:
-    """The empty figure a series analysis was opened on, once the dialog is done with it."""
+    """The figure a series analysis was opened on, once the dialog is done with it - unless it holds the result."""
     scratch = getattr(dialog, "_analysis_scratch", None)
     dialog._analysis_scratch = None
-    if scratch is not None:
+    if scratch is not None and not (scratch == getattr(dialog, "_analysis_series_figure", None) and dialog._applied):
         try:
             repo.delete_figure(int(scratch))
         except Exception:
@@ -289,21 +325,24 @@ def run_analysis(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] 
                  parameters: Mapping[str, Any] | None = None, *, model: str = "", draw_on: str = "new_figure",
                  current_figure: Callable[[], int | None] = lambda: None,
                  keep_waiting: Callable[[], bool] = lambda: True,
-                 timeout: float = ANALYSIS_TIMEOUT_S, entries: Mapping[str, Any] | None = None) -> AnalysisResult:
+                 timeout: float = ANALYSIS_TIMEOUT_S, entries: Mapping[str, Any] | None = None,
+                 series: Iterable[Mapping[str, Any]] | None = None) -> AnalysisResult:
     """Run *analysis* on *table* as its dialog's OK would, and return what it gave.
 
     *roles* maps each role of the analysis (see describe_analysis) to its columns; *parameters* are its parameter
     values by name; *model* one of its models; *draw_on* where the figure goes ("new_figure", or what its
     destination list offers). *current_figure* gives the figure the window shows (for a destination on it);
-    *keep_waiting* lets a caller cancel a long run. Raises AnalysisError for what is wrong with the request.
+    *keep_waiting* lets a caller cancel a long run. *series* ({"name", "sql", "roles"} each) makes an analysis of
+    chart series read these queries - a recorded run's, filters and all - in place of *table*'s columns. Raises AnalysisError for what is wrong with the request.
     """
     from PySide6.QtWidgets import QApplication
 
     tables_before = set(repo.list_user_tables()["Table"].astype(str))
     operations_before = {record.id for record in repo.operations()}
     started = time.monotonic()
+    series = [dict(one) for one in series or []]
     dialog, name, casting = _filled_dialog(repo, analysis, table, roles, parameters, model, draw_on, current_figure,
-                                            entries)
+                                            entries, series)
     table = getattr(dialog, "table", table)
     try:
         problems = dialog.problems() if hasattr(dialog, "problems") else []
@@ -328,6 +367,9 @@ def run_analysis(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] 
         wait()
         report_html = str(getattr(dialog.results_widget(), "_html", "") or "")
         figures = dialog.drawn_figure_ids()
+        own = dialog._analysis_series_figure
+        if own is not None and dialog._applied and own not in figures:
+            figures.append(own)
         fitted = getattr(dialog, "fitted_model", None)
     finally:
         dialog.close()
@@ -339,14 +381,15 @@ def run_analysis(repo: Any, analysis: str, table: str, roles: Mapping[str, Any] 
         report_html=report_html, report_text=plain_text(report_html), tables=written,
         figures=[int(figure) for figure in figures],
         operation_id=new_operations[-1] if new_operations else None, seconds=time.monotonic() - started,
-        fitted=fitted, _repo=repo, draw_on=draw_on, entries=dict(entries or {}))
+        fitted=fitted, _repo=repo, draw_on=draw_on, entries=dict(entries or {}), series=series)
 
 
 # ----------------------------------------------------------------------
 # Settings files: an analysis kept as a file, to open or run again
 # ----------------------------------------------------------------------
 SETTINGS_FORMAT = "chartlibre-analysis"
-SETTINGS_VERSION = 1
+#: 2: with series, which a version that reads 1 would leave out - and analyse the whole table.
+SETTINGS_VERSION = 2
 
 
 def settings_of(source: Any, repo: Any = None) -> dict[str, Any]:
@@ -366,13 +409,16 @@ def settings_of(source: Any, repo: Any = None) -> dict[str, Any]:
             raise AnalysisError(f"{name}: {problem}")
         parameters = {key: value for key, value in dict(source.parameters).items() if key != "model"}
         model = str(dict(source.parameters).get("model") or dict(source.entries).get("model_combo") or "")
-    settings = {"format": SETTINGS_FORMAT, "version": SETTINGS_VERSION, "analysis": name, "table": table,
+    series = list(source.series) if isinstance(source, AnalysisResult) else _own_series(source)
+    settings = {"format": SETTINGS_FORMAT, "version": SETTINGS_VERSION if series else 1, "analysis": name, "table": table,
                 "roles": {key: list(value) for key, value in dict(roles).items()}, "parameters": dict(parameters),
                 "model": model, "app_version": str(APP_VERSION)}
     entries = (dict(source.entries) if isinstance(source, AnalysisResult)
                else _changed_entries(repo, source, dict(source.parameters)))
     if entries:
         settings["entries"] = entries
+    if series:
+        settings["series"] = series
     return settings
 
 
@@ -411,7 +457,7 @@ def run_settings(repo: Any, settings: Mapping[str, Any], table: str | None = Non
     """Run the analysis the settings describe - on *table* when given - with *parameters* changed where given."""
     return run_analysis(repo, str(settings["analysis"]), table or str(settings["table"]), settings.get("roles"),
                         {**dict(settings.get("parameters") or {}), **parameters}, model=str(settings.get("model") or ""),
-                        entries=settings.get("entries"))
+                        entries=settings.get("entries"), series=settings.get("series"))
 
 
 def open_settings_dialog(repo: Any, settings: Mapping[str, Any], parent: Any = None, table: str | None = None) -> Any:
@@ -419,7 +465,7 @@ def open_settings_dialog(repo: Any, settings: Mapping[str, Any], parent: Any = N
     dialog, _name, _casting = _filled_dialog(repo, str(settings["analysis"]), table or str(settings["table"]),
                                              settings.get("roles"), settings.get("parameters"),
                                              str(settings.get("model") or ""), "new_figure", lambda: None,
-                                             settings.get("entries"))
+                                             settings.get("entries"), settings.get("series"))
     if parent is not None:
         dialog.setParent(parent, dialog.windowFlags())
     dialog.finished.connect(lambda _code=0: _drop_scratch(repo, dialog))
@@ -634,13 +680,14 @@ def make_callables(repo_getter: Callable[[], Any], *, current_figure: Callable[[
 
     def Analysis(name: str, table: str, columns: Any = None, *, roles: Mapping[str, Any] | None = None,  # noqa: N802
                  model: str = "", draw_on: str = "new_figure", entries: Mapping[str, Any] | None = None,
-                 **parameters: Any) -> AnalysisResult:
+                 series: Iterable[Mapping[str, Any]] | None = None, **parameters: Any) -> AnalysisResult:
         """Run an analysis: Analysis("Fit Y by X", "table", ["column"], degree=2); see analysis_names().
 
-        *entries* are the window's choices that are not parameters, as a copied call lists them."""
+        *entries* are the window's choices that are not parameters, and *series* the queries the series are read
+        by, as a copied call lists them."""
         result = run_analysis(repo_getter(), name, table, _roles_of(name, columns, roles), parameters, model=model,
                               draw_on=draw_on, current_figure=current_figure, keep_waiting=keep_waiting,
-                              entries=entries)
+                              entries=entries, series=series)
         on_change(result.figures)
         return result
 
@@ -715,6 +762,37 @@ def record_source(record: Any) -> tuple[str, dict[str, list[str]]] | None:
         return None
     x = xs.pop()
     return tables.pop(), {"x": [x] if x else [], "y": ys}
+
+
+def _is_table_series(source: Mapping[str, Any]) -> bool:
+    """Whether a recorded series is exactly what Data from: Table draws of its columns, so they say it all."""
+    from app.widgets.table_source_selector import ROW_NUMBER, TableSourceSelector
+
+    sql = str(source.get("sql_query") or "")
+    match = _SERIES_SQL.match(sql)
+    if match is None or set(dict(source.get("roles") or {})) - {"x", "y", "value", "name"}:
+        return False
+
+    def bare(text: str) -> str:  # as the project stores it: the row id selected, hidden rows left out
+        text = re.sub(r',\s*"?_id"?(?=\s+FROM\b)|\s+AND\s+"?Hide"?\s*=\s*0\b', "", text, flags=re.IGNORECASE)
+        return " ".join(text.replace('"', "").split())
+
+    table, x, y = _unquote(match["table"]), _unquote(match["x"]), _unquote(match["y"])
+    x = ROW_NUMBER if x.lower() == "rowid" else x
+    return bare(sql) in {bare(TableSourceSelector.chart_series(chart, table, x, y)[0])
+                         for chart in ("Scatter Plot", "Histogram")}
+
+
+def _own_series(record: Any) -> list[dict[str, Any]]:
+    """The series of a recorded operation that must be read by their own queries to be made again (a filter, a
+    limit, another column...); empty for a table's roles, or when the table's columns say all of it."""
+    sources = list(getattr(record, "sources", []) or [])
+    if not sources or not all(source.get("sql_query") for source in sources):
+        return []
+    if all(_is_table_series(source) for source in sources):
+        return []
+    return [{"name": str(source.get("name") or ""), "sql": str(source["sql_query"]),
+             "roles": dict(source.get("roles") or {})} for source in sources]
 
 
 #: Entries that say where the data came from or where the result goes: not part of what the analysis does.
@@ -802,7 +880,7 @@ def record_call(record: Any, repo: Any = None) -> str | None:
                                      {key: value for key, value in dict(record.parameters).items() if key != "model"})
     model = str(dict(record.parameters).get("model") or dict(record.entries).get("model_combo") or "")
     return call_text("Analysis", str(record.operation), found[0], found[1], parameters, model=model,
-                     entries=_changed_entries(repo, record, dict(record.parameters)))
+                     entries=_changed_entries(repo, record, dict(record.parameters)), series=_own_series(record))
 
 
 def _changed_parameters(analysis: str, parameters: Mapping[str, Any]) -> dict[str, Any]:
@@ -858,6 +936,8 @@ def function_code(name: str, record: Any, description: str = "") -> str:
     roles = found[1]
     setup = _setup_entries(record)
     entries = f", entries={setup!r}" if setup else ""
+    series = _own_series(record)
+    entries += f", series={series!r}" if series else ""
     doc = description or f"{record.operation} on {found[0]}, as it was run."
     return (f"def {name}(table={found[0]!r}, roles=None, model={model!r}, **parameters):\n"
             f"    {doc!r}\n"
