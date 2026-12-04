@@ -22,12 +22,9 @@ applogger.debug("Application starting...")
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app import APP_NAME, APP_VERSION
-from app.data.sqlite_repo import SqliteRepo
-from app.main_window.main_window import MainWindow
 from app.styles.style import apply_platform_style, ensure_icon_theme
 from app.utils.config import get_language, set_last_database
 from app.utils.i18n import install_qt_translations, set_language
-from app.utils.startup import select_database
 
 # ----------------------------------------------------------------------
 # CLI / bootstrap
@@ -96,7 +93,21 @@ def run_app() -> int:
     # that whole class of desktop silently falls back to the shipped SVGs.
     applogger.info("Icon theme: %s", ensure_icon_theme() or "none installed")
 
+    # A first start asks which extension packs to switch on. Before the imports below: they scan the
+    # plugin families, which installs the packs that are on at that moment.
+    from app.dialogs.first_run_packs_dialog import ask_if_first_run
+
+    if ask_if_first_run():
+        from app.utils import packs
+
+        packs.sync()
+        set_language(get_language())  # the installed packs bring their own translations
+
     _install_pack_libraries()
+
+    from app.data.sqlite_repo import SqliteRepo
+    from app.main_window.main_window import MainWindow
+    from app.utils.startup import select_database
 
     try:
         # Which database this run is about, and what to do when there is
