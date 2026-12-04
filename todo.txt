@@ -24,3 +24,4 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 10. [Importer plugins](dev/plans/importer_plugins_plan.txt): the plugin family is done and described in DEVELOPMENT.md. Open: the Importer Builder and trying a file in it, the list of installed importers, recognising a .csv or .txt by its first lines, the manual and an example.
 11. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
 12. [ID09 and ID11](dev/plans/id09_id11_plan.txt): ID09 (errors in plain words, a first run that teaches) is not built; ID11's open readers and tools are in 9 and 10. Nothing is built before the owner's go.
+13. [Window drag](dev/plans/window_drag_plan.txt): the window does not move when dragged by the top part of the properties panels. Not started.

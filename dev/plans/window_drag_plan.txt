@@ -1,0 +1,14 @@
+Dragging the window by the top of the properties panels (reported 2026-12-04)
+=============================================================================
+
+Problem: a drag that starts on the top part of a properties panel does not move the window.
+
+Where to look (read in the code, the fault not yet reproduced):
+- on macOS the content runs under a title bar that paints nothing (main_window.py, EXPANDED_CLIENT_AREA_HINT and
+  NoTitleBarBackgroundHint), so a widget in that strip has to start the move itself;
+- the navigation rail's title strip does (custom_title_bar.py, mousePressEvent, startSystemMove) and so does the
+  chart jump bar (chart_jump_bar.py, on macOS); the top of the properties panels has no such handler.
+
+To do: the empty parts of the panels' top strip start the move, and a double click there maximizes as on the title
+strips; buttons, combos, the segments and the find box keep their clicks. To check on Windows and Linux too, where
+the title bar is the app's own. A test sends the press to the strip and sees startSystemMove asked for, offscreen.
