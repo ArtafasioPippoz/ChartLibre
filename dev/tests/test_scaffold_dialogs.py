@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-import developer.developer_helper_base as common
-from developer.data_operation_helper import DataOperationBuilderDialog
-from developer.function_creator_helper import FunctionCreatorDialog
-from developer.renderer_helper import RendererHelperDialog
+import dev.developer.developer_helper_base as common
+from dev.developer.data_operation_helper import DataOperationBuilderDialog
+from dev.developer.function_creator_helper import FunctionCreatorDialog
+from dev.developer.renderer_helper import RendererHelperDialog
 
 
 @pytest.fixture

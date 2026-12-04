@@ -36,10 +36,7 @@ def describe(pack: packs.Pack) -> str:
     if pack.error:
         lines.append(tr("Not usable: {why}").format(why=tr(pack.error)))
         return "\n".join(lines)
-    counts = [(FAMILY_WORDS[family], count) for family, count in packs.contents(pack).items()]
-    if pack.tools:
-        counts.append(("developer tools", len(pack.tools)))
-    adds = ", ".join(f"{tr(word)} ({count})" for word, count in counts)
+    adds = ", ".join(f"{tr(FAMILY_WORDS[family])} ({count})" for family, count in packs.contents(pack).items())
     if adds:
         lines.append(tr("Adds: {what}").format(what=adds))
     missing = packs.missing_packages(pack)

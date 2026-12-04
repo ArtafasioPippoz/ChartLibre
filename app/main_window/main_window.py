@@ -126,7 +126,7 @@ from app.utils.startup import PROJECT_FILE_FILTER
 from app.widgets.analysis_panel import AnalysisPanel, plot_operation, plugin_icon
 from app.widgets.assistant_panel import AssistantPanel
 from app.widgets.workpad_panel import WorkpadPanel
-from app.utils import packs, recent_analyses
+from app.utils import recent_analyses
 from app.widgets.catalog_search import CatalogSearch
 from app.widgets.chart_jump_bar import ChartJumpBar
 from app.widgets.chart_panel import ChartPanel
@@ -1074,7 +1074,7 @@ class MainWindow(QMainWindow):
         # The SymPy workpad: commands on the project's tables (app.utils.workpad).
         workpad_panel = self._workpad_panel = WorkpadPanel(self, repo=lambda: self._repo, current_table=lambda: self._table_panel.current)
         workpad_panel.project_changed.connect(self._on_assistant_changed)
-        # The SQL workpad moved to ChartLibre Developer (the Developer tools pack).
+        # The SQL workpad moved to ChartLibre Developer (dev/developer/sql_workpad_dialog.py).
 
         # Workspace is the house beside the sidebar button where the window has its own title strip
         # (macOS, Windows); elsewhere it stays a row of the bar (ID47).
@@ -1129,12 +1129,6 @@ class MainWindow(QMainWindow):
                 ),
             },
         }
-        pack_tools = packs.tools()
-        if pack_tools:  # the Developer tools pack, off by default (Preferences > Packages)
-            sections["Tools"]["pack_tools"] = NavBarItem(
-                _("Developer tools"), self._rail_icon("database_info"), self._pack_tools_panel(pack_tools),
-                _("Write analyses, functions and chart types; translate and style the application"),
-            )
         if not IS_MACOS:
             # macOS has Help in its menu bar; elsewhere the rail is the menu.
             sections["Settings"] = {
@@ -1180,16 +1174,6 @@ class MainWindow(QMainWindow):
         navigation.panel_changed.connect(self._on_navigation_panel_changed)
         navigation.bar_hidden_changed.connect(self._on_bar_hidden_changed)
         return navigation
-
-    def _pack_tools_panel(self, pack_tools: list[dict]) -> NavPanel:
-        """A button for each window the enabled packs offer (app.utils.packs.tools)."""
-        panel = NavPanel(self)
-        panel.add_buttons(_("Developer tools"), [
-            NavButton(str(tool["action"]), lambda tool=tool: packs.open_tool(tool, self),
-                      text=_(tool["title"]) if tool.get("title") else None,
-                      tooltip=_(tool["description"]) if tool.get("description") else None, described=True)
-            for tool in pack_tools], separated=True)
-        return panel
 
     def toggle_workspace(self) -> None:
         """The title strip's house: the panels hidden - the charts alone - or back as they were."""

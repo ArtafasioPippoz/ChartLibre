@@ -17,7 +17,7 @@ def _catalogue(root: Path, code: str, entries: dict[str, str]) -> Path:
 
 @pytest.fixture
 def dialog(qapp, tmp_path: Path, monkeypatch):
-    from developer import localization_helper as helper
+    from dev.developer import localization_helper as helper
 
     monkeypatch.setattr(i18n, "LOCALES_DIR", tmp_path)
     monkeypatch.setattr(i18n, "source_translator_calls", lambda root=None: {"Apple", "Pear"})
@@ -84,7 +84,7 @@ def test_a_language_is_removed_to_the_trash_after_a_question(dialog, tmp_path: P
 def test_a_packs_catalogue_is_edited_and_written_into_the_packs_own_folder(qapp, tmp_path: Path, monkeypatch) -> None:
     import json
 
-    from developer import localization_helper as helper
+    from dev.developer import localization_helper as helper
 
     app_locales = tmp_path / "locales"
     packs_dir = tmp_path / "packs"
@@ -132,7 +132,7 @@ def test_translate_all_languages_fills_and_saves_each(dialog, tmp_path: Path, mo
     import threading
 
     from app.utils import machine_translation as mt
-    from developer import localization_helper as helper
+    from dev.developer import localization_helper as helper
 
     def fake(missing, *, language, on_result, **_kw):
         for source in missing:
@@ -163,7 +163,7 @@ def test_translate_all_does_the_packs_first_and_a_failure_does_not_stop_it(dialo
     import threading
 
     from app.utils import machine_translation as mt
-    from developer import localization_helper as helper
+    from dev.developer import localization_helper as helper
 
     order: list[tuple[str, str]] = []
 

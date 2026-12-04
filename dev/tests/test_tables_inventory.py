@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 
 from app.data.sqlite_repo import SqliteRepo
-from developer.tables_inventory import TablesInventoryDialog
+from dev.developer.tables_inventory import TablesInventoryDialog
 
 
 def test_lists_the_tables_and_previews_the_selected_one(qapp, tmp_path) -> None:

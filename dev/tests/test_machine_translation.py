@@ -163,7 +163,7 @@ def test_each_service_gets_its_own_language_code() -> None:
 def test_the_dialog_fills_only_empty_cells(qapp, monkeypatch: pytest.MonkeyPatch) -> None:
     from PySide6.QtCore import Qt
 
-    import developer.localization_helper as dialog_module
+    import dev.developer.localization_helper as dialog_module
 
     monkeypatch.setattr(mt, "available", lambda: True)
     monkeypatch.setattr(mt, "_make_translator", lambda provider, language: Echo())
@@ -406,7 +406,7 @@ def test_edit_localization_keeps_a_cell_being_typed_and_return_does_not_save(qap
     """OK writes the text still in the cell's editor; Return only ends the edit (OK is not the default)."""
     from PySide6.QtWidgets import QPushButton
 
-    import developer.localization_helper as helper
+    import dev.developer.localization_helper as helper
     from app.utils import i18n
 
     monkeypatch.setattr(i18n, "LOCALES_DIR", tmp_path)

@@ -28,8 +28,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import app
-
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
@@ -78,8 +76,7 @@ _NEW_CATALOG_HEADER_TEMPLATE = (
 
 #: The packs' source folders (dev/packs/<id>/): each can hold locales/<language>/pack.po, read by the application
 #: as it is once the pack is installed (app.utils.packs.catalogues).
-#: The packs' sources: only in a developer's clone; elsewhere the list has the application's catalogue alone.
-PACKS_DIR: Path = Path(app.__file__).resolve().parents[1] / "dev" / "packs"
+PACKS_DIR: Path = Path(__file__).resolve().parents[1] / "packs"
 
 
 def pack_sources() -> list[tuple[str, str]]:

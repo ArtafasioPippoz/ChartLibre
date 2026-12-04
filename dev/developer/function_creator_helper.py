@@ -19,17 +19,17 @@ from __future__ import annotations
 from app.styles.style import field_label
 from pathlib import Path
 
-import app
-
 from PySide6.QtWidgets import QFormLayout, QLineEdit, QWidget
 
-from developer.developer_helper_base import DeveloperDialogBase
+from dev.developer.developer_helper_base import DeveloperDialogBase
 from app.utils.config import USER_FUNCTIONS_DIR
 from app.utils.i18n import _
 
 #: Where functions_scanner.py itself looks for the built-in functions -
 #: used here only to check a new name against them, never written to.
-BUILTIN_FUNCTIONS_DIR: Path = Path(app.__file__).resolve().parent / "functions"#: Where this dialog writes - a user-authored function, kept separate from
+BUILTIN_FUNCTIONS_DIR: Path = Path(__file__).resolve().parents[2] / "app" / "functions"
+
+#: Where this dialog writes - a user-authored function, kept separate from
 #: the app's own shipped source. Created on first use.
 FUNCTIONS_DIR: Path = USER_FUNCTIONS_DIR
 

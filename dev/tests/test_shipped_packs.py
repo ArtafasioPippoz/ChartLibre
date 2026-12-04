@@ -37,13 +37,3 @@ def test_the_default_packs_plugins_are_among_the_applications() -> None:
 
     assert {entry["value"]: entry.get("pack") for entry in renderers}.get("Wafer Map") == "semiconductors"
     assert {entry["value"]: entry.get("pack") for entry in data_operations}.get("Wafer Map") == "semiconductors"
-
-
-def test_the_developer_tools_pack_is_off_until_ticked_and_its_windows_are_there() -> None:
-    import importlib
-
-    pack = next(pack for pack in packs.find() if pack.id == "developer")
-    assert not pack.default and pack.tools
-    for tool in pack.tools:
-        module, _colon, name = tool["class"].partition(":")
-        assert hasattr(importlib.import_module(module), name), tool["class"]

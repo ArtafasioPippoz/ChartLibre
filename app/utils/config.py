@@ -62,7 +62,7 @@ TEMPLATES_DIR = _repo_root().parent / "Templates"
 
 #: Where a user-authored plugin (a renderer, a data operation, a fit
 #: function) lives, one subfolder per kind, mirroring the shipped folder it
-#: extends - see dev/packs/developer/lib/developer/renderer_helper.py and its
+#: extends - see dev/developer/renderer_helper.py and its
 #: siblings. Kept beside config.json/user.json/mplstyles/ rather than inside
 #: app/ itself: a packaged build's own app/ tree may be read-only, and
 #: user-authored code has no business living alongside the app's own shipped
