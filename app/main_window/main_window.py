@@ -1159,6 +1159,8 @@ class MainWindow(QMainWindow):
             else (SPACING_DEFAULT, 4, SPACING_DEFAULT, 4),
             panel_min_width=PANEL_MIN_WIDTH,
         )
+        if IS_MACOS:  # the panels reach the window's top edge; elsewhere the app's title bar is above them
+            navigation.drag_window_by_top()
         # The search sits at the top of the rail (under Workspace where that is a row); its matches list
         # under it while typing.
         if workspace_row:

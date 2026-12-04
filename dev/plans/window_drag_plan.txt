@@ -12,3 +12,9 @@ Where to look (read in the code, the fault not yet reproduced):
 To do: the empty parts of the panels' top strip start the move, and a double click there maximizes as on the title
 strips; buttons, combos, the segments and the find box keep their clicks. To check on Windows and Linux too, where
 the title bar is the app's own. A test sends the press to the strip and sees startSystemMove asked for, offscreen.
+
+Done (2026-12-04), dev/tests/test_window_drag.py (offscreen): on macOS the panels' side of the navigation bar moves
+the window from an empty part of its top 60 px (nav_bar._PanelsFrame, DRAG_STRIP_HEIGHT; the main window asks with
+drag_window_by_top), on every page, and a double click there maximizes. Buttons, segments and fields keep their
+clicks. Off macOS nothing changes: the app's own title bar is above the panels.
+Open: a try on the real window (the move itself is the system's and cannot be seen offscreen).

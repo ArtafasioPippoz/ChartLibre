@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QMouseEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -59,6 +59,38 @@ from app.utils.i18n import _
 
 #: Qt's "no maximum" width.
 _NO_MAXIMUM = 16_777_215
+
+#: How far down from the panels' top a drag moves the window (drag_window_by_top): the title strip's height and
+#: the panels' first row under it.
+DRAG_STRIP_HEIGHT = 60
+
+
+class _PanelsFrame(QFrame):
+    """The panels' side of the bar. With *drags_window*, a press on an empty part of its top strip moves the window,
+    as a title bar does, and a double click there maximizes it: a widget that does nothing with a press passes it
+    up to here, a button or a field keeps it."""
+
+    drags_window = False
+
+    def _on_strip(self, event: QMouseEvent) -> bool:
+        return (self.drags_window and event.button() == Qt.MouseButton.LeftButton
+                and event.position().y() < DRAG_STRIP_HEIGHT)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
+        handle = self.window().windowHandle()
+        if self._on_strip(event) and handle is not None:
+            handle.startSystemMove()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt override
+        if self._on_strip(event):
+            window = self.window()
+            window.showNormal() if window.isMaximized() else window.showMaximized()
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,7 +353,7 @@ class NavigationBar(QWidget):
         self._section_scroller.setWidget(self._section_widget)
         self._bar_layout.addWidget(self._section_scroller, 1)
 
-        self.panels = QFrame(self)
+        self.panels = _PanelsFrame(self)
         self.panels.setObjectName("navigationPanels")
         self.panels.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.panels.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -547,6 +579,11 @@ class NavigationBar(QWidget):
             self._resize_in_splitter(
                 self.width() + moved if self.panel_visible else self.visible_bar_width
             )
+
+    def drag_window_by_top(self) -> None:
+        """Let the empty parts of the panels' top strip move the window: for a window whose panels reach its top
+        edge, under a title bar that paints nothing (macOS)."""
+        self.panels.drags_window = True
 
     def set_bar_hidden(self, hidden: bool) -> None:
         """Hide the rail itself, or bring it back, leaving the panels as they are.
