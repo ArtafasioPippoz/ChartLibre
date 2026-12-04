@@ -331,6 +331,15 @@ def update_section(name: str, **values: Any) -> None:
     set_section(name, section)
 
 
+#: Whether the SymPy workpad has its row in the navigation bar (Settings > Advanced). A first install turns it
+#: off (app.dialogs.first_run_packs_dialog); someone who already had ChartLibre keeps it.
+WORKPAD_NAVIGATION_KEY = "workpad_in_navigation"
+
+
+def workpad_in_navigation() -> bool:
+    return bool(get_value(WORKPAD_NAVIGATION_KEY, True))
+
+
 def get_value(name: str, default: Any = None) -> Any:
     """Return one top-level scalar from either file, the user's winning."""
     return load_config().get(name, default)

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from app import APP_NAME
 from app.dialogs.two_panels_dialog_base import PanelDialog
-from app.utils.config import get_value, set_value
+from app.utils.config import WORKPAD_NAVIGATION_KEY, get_value, set_value
 from app.utils.i18n import tr
 from app.widgets.packs_panel import PacksPanel
 from app.utils import packs
@@ -59,5 +59,6 @@ def ask_if_first_run() -> bool:
     """Show the question when this is a first start; True when it was shown."""
     if not is_needed():
         return False
+    set_value(WORKPAD_NAVIGATION_KEY, False)  # a first install starts without the SymPy workpad
     FirstRunPacksDialog().exec()
     return True

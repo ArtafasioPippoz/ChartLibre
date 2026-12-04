@@ -368,6 +368,11 @@ class SettingsDialog(PanelDialog):
                                                  "against mistakes and lines pasted from the web, not a sandbox."))
         self._workpad_filter_check.setChecked(workpad_filter_enabled())
         form.addRow(tr("SymPy workpad"), self._workpad_filter_check)
+        from app.utils.config import workpad_in_navigation
+
+        self._workpad_in_navigation = QCheckBox(tr("Show the SymPy workpad in the navigation bar"), card)
+        self._workpad_in_navigation.setChecked(workpad_in_navigation())
+        form.addRow("", self._workpad_in_navigation)
 
         # The application log: read here (it was a page of the Project panel), emptied at start if wanted.
         form = self._section(tr("Log"), forms)
@@ -729,6 +734,9 @@ class SettingsDialog(PanelDialog):
         set_value(_config.SELECTED_SIZE_KEY, int(self._selected_size_spin.value()))
         set_value(SQL_GUARD_KEY, bool(self._sql_guard_check.isChecked()))
         set_value(WORKPAD_FILTER_KEY, bool(self._workpad_filter_check.isChecked()))
+        from app.utils.config import WORKPAD_NAVIGATION_KEY
+
+        set_value(WORKPAD_NAVIGATION_KEY, bool(self._workpad_in_navigation.isChecked()))
         from app.plugin_api import reading_guide
         from app.plugin_api.data_operations import next_steps
 

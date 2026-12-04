@@ -102,6 +102,7 @@ from app.styles.style import (
 from app.utils import column_summary
 from app.utils.coercion import column_of, to_numbers
 from app.utils.config import (
+    workpad_in_navigation,
     clear_recent_databases,
     forget_database,
     get_constant,
@@ -635,6 +636,7 @@ class MainWindow(QMainWindow):
             self._refresh_recent_section()  # its count may have changed (Settings > General)
         # Shown in the navigation bar or not (Settings > Assistant).
         self._left_panel.set_item_hidden("assistant", not assistant_settings.in_navigation())
+        self._left_panel.set_item_hidden("workpad", not workpad_in_navigation())
         # The key, the consent or the permissions may have changed: the panel says what is missing.
         assistant = getattr(self, "_assistant_panel", None)
         if assistant is not None:
@@ -1170,6 +1172,7 @@ class MainWindow(QMainWindow):
             navigation.set_top_widget(self._rail_search)
             navigation.panel_visible_changed.connect(self._on_panels_shown_or_hidden)
         navigation.set_item_hidden("assistant", not assistant_settings.in_navigation())
+        navigation.set_item_hidden("workpad", not workpad_in_navigation())
         navigation.action_clicked.connect(self._on_navigation_action)
         navigation.panel_changed.connect(self._on_navigation_panel_changed)
         navigation.bar_hidden_changed.connect(self._on_bar_hidden_changed)

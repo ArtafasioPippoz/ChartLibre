@@ -70,7 +70,7 @@ ChartLibre aims at the first of those without the price tag:
 | **SciPy** | Curve fitting, interpolation, smoothing, filtering and spectral analysis, statistical tests. |
 | **statsmodels** | ANOVA and linear models, time-series tests (ADF, KPSS, autocorrelation), smoothing and gauge studies. |
 | **scikit-learn** | Clustering, outlier detection, decision trees, Bootstrap Forest and Boosted Tree, Lasso / Ridge / Elastic Net, Partial Least Squares, Gaussian-process regression, decomposition. |
-| **SymPy** | Your own fit functions as expressions, stored functions, symbolic calculus, and the *SymPy workpad* (Tools) for working with formulas next to the data. |
+| **SymPy** | Your own fit functions as expressions, stored functions, symbolic calculus, and the *SymPy workpad* (Tools; off on a new installation, switched on in Preferences > Advanced) for working with formulas next to the data. |
 
 Every analysis the Tables menu offers is also a Python call — `Analysis("Are there differences?", "Birds", roles={...})` — in the workpad or a script. *Project > History* lists each analysis you ran, with **Copy as Python**, **Save as function** and **Export script**, so a result can be run again on other data.
 

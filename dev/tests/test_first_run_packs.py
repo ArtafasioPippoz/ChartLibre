@@ -48,3 +48,12 @@ def test_nothing_scans_the_plugins_before_the_question() -> None:
             "print([m for m in sys.modules if m.startswith('app.scanners') or m.startswith('app.main_window')])")
     done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True)
     assert done.stdout.strip().splitlines()[-1] == "[]"
+
+
+def test_a_first_install_starts_without_the_sympy_workpad(settings, monkeypatch) -> None:
+    from app.utils import config
+
+    monkeypatch.setattr(first_run.FirstRunPacksDialog, "exec", lambda self: 0)
+    monkeypatch.setattr(config, "get_value", lambda name, default=None: settings.get(name, default))
+    assert config.workpad_in_navigation()  # someone who had ChartLibre before keeps it
+    assert first_run.ask_if_first_run() and not config.workpad_in_navigation()
