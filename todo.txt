@@ -14,13 +14,13 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 
 1. [SQL workpad](dev/plans/sql_workpad_plan.txt): A to D done. Open: a CSV export of a result, a Stop button, views and indexes kept.
 2. [Chart properties interface](dev/plans/chart_properties_ui_plan.txt): A to J done. Open: a look on a real Windows and Linux machine.
-3. [Path effects](dev/plans/path_effects_plan.txt): steps 1 to 3 and C4 done. Open: E (copy as a call or a script), then G (cost rule) and H (themes, if wanted).
+3. [Path effects](dev/plans/path_effects_plan.txt): A to H done (E needed nothing). Open: effects on a series for the charts that do not tag what they draw (histogram, hexbin).
 4. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render), pausing while live updates redraw.
-5. [Image markers](dev/plans/image_markers_plan.txt): A and B done, C partly (scatter and line markers). Open: the shipped library and the online search.
-6. [Saved models](dev/plans/saved_models_plan.txt): A to F done, one family left. Open: the portable JSON form of Fit Model's models (E), and the predictions kept in the history.
-7. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: the pack builder, the first packs of section 8, the documentation and the manual chapter.
-8. [Small models, guided](dev/plans/small_models_guided_plan.txt): guided generation (fill()) for analyses and charts. So far 0 of 15 runs produced one.
-9. [Import formats](dev/plans/import_formats_plan.txt): plan only; nothing implemented yet, except the two fixes in its section 3.
-10. [Importer plugins](dev/plans/importer_plugins_plan.txt): plan only for the parts marked TO DO; the first importer is done.
+5. [Image markers](dev/plans/image_markers_plan.txt): A and B done, with the shipped icon library (Lucide, flags); C done (scatter, line, bubble, bar and pie markers, pictures in titles). Open: the online icon search (Iconify), the export checks (D) and the credits list in a report.
+6. [Saved models](dev/plans/saved_models_plan.txt): A to F done. Open: the portable JSON form of Fit Model's models (E), the predictions kept in the history, and the manual chapter (G).
+7. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: building a pack from Developer mode, a pack's demo and docs shown by the application, and "Writing a pack" in DEVELOPMENT.md and the manual (step 6).
+8. [Small models, guided](dev/plans/small_models_guided_plan.txt): Ollama fills one form (13 of 20 requests with llama3.2). Open: guided generation (fill()) for Apple's model, which without it produced no analysis or chart in 15 tries.
+9. [Import formats](dev/plans/import_formats_plan.txt): the importer family and most readers are built (spreadsheets, statistics, columnar, NetCDF, TDMS, Touchstone, SPICE, VCD, JCAMP-DX, LabVIEW and others). Open: HDF5, compressed JCAMP-DX, the lab instruments' exports (they need sample files) and the manual's table of formats.
+10. [Importer plugins](dev/plans/importer_plugins_plan.txt): the plugin family is done and described in DEVELOPMENT.md. Open: the Importer Builder and trying a file in it, the list of installed importers, recognising a .csv or .txt by its first lines, the manual and an example.
 11. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
-12. [ID09 and ID11](dev/plans/id09_id11_plan.txt): nothing is built before the owner's go.
+12. [ID09 and ID11](dev/plans/id09_id11_plan.txt): ID09 (errors in plain words, a first run that teaches) is not built; ID11's open readers and tools are in 9 and 10. Nothing is built before the owner's go.
