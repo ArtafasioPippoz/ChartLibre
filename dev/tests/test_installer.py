@@ -376,3 +376,17 @@ def test_a_translocated_launcher_with_no_folder_says_what_to_do(tmp_path: Path) 
     launcher, calls, env = _translocated_launcher(tmp_path)
     done = subprocess.run(["/bin/bash", str(launcher)], env=env, timeout=30)
     assert done.returncode == 1 and "temporary copy" in calls.read_text()
+
+
+def test_the_developer_tools_are_packed_apart_from_chartlibre() -> None:
+    from dev.tools.build_bundle import developer_file, wanted_file
+
+    for system in ("macos", "windows"):
+        assert developer_file("dev/ChartLibreDeveloper.py", system) and not wanted_file("dev/ChartLibreDeveloper.py", system)
+        assert developer_file("dev/developer/qss_editor.py", system) and developer_file("dev/tools/make_pack.py", system)
+        assert not developer_file("dev/plans/extension_packs_plan.txt", system)
+        assert not developer_file("app/__init__.py", system)
+    assert developer_file("dev/ChartLibre Developer.exe", "windows")
+    assert not developer_file("dev/ChartLibre Developer.exe", "macos")
+    script = (ROOT / "dev" / "tools" / "installer" / "chartlibre.iss").read_text(encoding="utf-8")
+    assert 'Name: "developer"' in script and "Components: developer" in script

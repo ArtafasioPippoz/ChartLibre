@@ -2,7 +2,11 @@
 ; Inno Setup 6 from the ready-made folder (Python and libraries included):
 ;
 ;   iscc /DAppVersion=0.1.0 /DSourceDir=...\ChartLibre /DOutputDir=dist
+;        /DDeveloperDir=...\developer-tools
 ;        /DOutputName=ChartLibre-0.1.0-windows-x86_64-setup chartlibre.iss
+;
+; ChartLibre Developer and the other tools (DeveloperDir\dev) are a component
+; of their own, unticked: installed into the same folder only when asked for.
 ;
 ; It installs for the current user only, under %LOCALAPPDATA%\Programs, so it
 ; needs no administrator rights - and ChartLibre keeps its settings and logs
@@ -13,6 +17,9 @@
 #endif
 #ifndef SourceDir
   #error SourceDir must be given: the ready-made ChartLibre folder
+#endif
+#ifndef DeveloperDir
+  #error DeveloperDir must be given: the folder holding the developer tools' dev folder
 #endif
 #ifndef IconFile
   #error IconFile must be given: dev\tools\launcher\chartlibre.ico
@@ -55,15 +62,26 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 
+[Types]
+Name: "custom"; Description: "ChartLibre"; Flags: iscustom
+
+[Components]
+Name: "app"; Description: "ChartLibre"; Types: custom; Flags: fixed
+; In no type: unticked until chosen.
+Name: "developer"; Description: "Developer tools (ChartLibre Developer: for people who write or translate ChartLibre)"
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: app
+Source: "{#DeveloperDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: developer
 
 [Icons]
 Name: "{group}\ChartLibre"; Filename: "{app}\ChartLibre.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\ChartLibre"; Filename: "{app}\ChartLibre.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+Name: "{group}\ChartLibre Developer"; Filename: "{app}\dev\ChartLibre Developer.exe"; WorkingDir: "{app}"; Components: developer
 
 [Run]
 Filename: "{app}\ChartLibre.exe"; Description: "{cm:LaunchProgram,ChartLibre}"; Flags: nowait postinstall skipifsilent

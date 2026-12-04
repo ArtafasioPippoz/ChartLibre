@@ -21,6 +21,10 @@ and no internet. It is the same folder the launchers make on a first launch
 6. packed for the system: a .dmg on macOS, a .zip (and, with Inno Setup, an
    installer .exe) on Windows, a .tar.gz on Linux.
 
+ChartLibre Developer and the other tools of dev/ are not part of ChartLibre's
+package: they are installed apart, into the same folder - a component of the
+Windows installer (unticked), and a -developer.zip holding the dev folder.
+
 Built by .github/workflows/bundles.yml on each system. Needs only the
 standard library, git, and on macOS hdiutil.
 """
@@ -39,6 +43,7 @@ import tarfile
 import time
 import urllib.request
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 # python.org's Python on a Mac has no certificates until its "Install Certificates" command is run, and
@@ -88,6 +93,29 @@ LEAVE_OUT_ANYWHERE = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cach
 REMOVE_AFTER_INSTALL = ("requirements.txt",)
 
 
+#: Under dev/ but not among the developer tools: the project's own notes and records.
+NOT_DEVELOPER_TOOLS = ("dev/plans/", "dev/test_results/", "dev/appsize.csv", "dev/release_notes.md")
+
+#: The Developer launchers of each system, in dev/.
+DEVELOPER_LAUNCHER_FILES: dict[str, tuple[str, ...]] = {
+    "macos": ("dev/ChartLibre Developer.app",),
+    "windows": ("dev/ChartLibre Developer.exe", "dev/ChartLibre Developer.bat"),
+    "linux": (),
+}
+
+
+def developer_file(path: str, system: str) -> bool:
+    """Whether the tracked *path* goes into *system*'s developer tools, installed apart from ChartLibre."""
+    if not path.startswith("dev/") or path.startswith(NOT_DEVELOPER_TOOLS) or "__pycache__" in path.split("/"):
+        return False
+    if path.endswith(".command"):  # starts a developer's own environment, which a package has not
+        return False
+    for other, names in DEVELOPER_LAUNCHER_FILES.items():
+        if other != system and any(path == name or path.startswith(name + "/") for name in names):
+            return False
+    return True
+
+
 def platform_key() -> str:
     """This system's key in make_launcher.PYTHON_ARCHIVES."""
     machine = platform.machine().lower()
@@ -119,13 +147,15 @@ def wanted_file(path: str, system: str) -> bool:
     return True
 
 
-def copy_application(folder: Path, system: str) -> int:
-    """Copy the tracked files *system* needs into *folder*; return how many."""
+def copy_application(folder: Path, system: str, wanted: Callable[[str, str], bool] = wanted_file) -> int:
+    """Copy the tracked files *system* needs into *folder*; return how many.
+
+    *wanted* says which: ChartLibre's own (wanted_file) or the developer tools' (developer_file)."""
     listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout
     count = 0
     for raw in listed.split(b"\0"):
         path = raw.decode("utf-8")
-        if not path or not wanted_file(path, system):
+        if not path or not wanted(path, system):
             continue
         source = ROOT / path
         if not source.is_file():
@@ -324,7 +354,21 @@ def clean_runtime_state(folder: Path) -> None:
             shutil.rmtree(cache, ignore_errors=True)
 
 
-def package(folder: Path, key: str, version: str) -> list[Path]:
+def package_developer_tools(folder: Path, key: str, version: str) -> Path:
+    """Zip *folder*'s dev/ on its own, to unzip into an installed ChartLibre folder."""
+    DIST.mkdir(parents=True, exist_ok=True)
+    archive = DIST / f"ChartLibre-{version}-{key}-developer.zip"
+    archive.unlink(missing_ok=True)
+    if system_of(key) == "macos":  # ditto keeps the launcher executable; zipfile would not
+        subprocess.run(["ditto", "-c", "-k", "--norsrc", "--keepParent", str(folder / "dev"), str(archive)], check=True)
+    else:
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as out:
+            for path in sorted((folder / "dev").rglob("*")):
+                out.write(path, path.relative_to(folder))
+    return archive
+
+
+def package(folder: Path, key: str, version: str, developer: Path) -> list[Path]:
     """Pack *folder* the way *key*'s system expects; return the files made."""
     stem = f"ChartLibre-{version}-{key}"
     DIST.mkdir(parents=True, exist_ok=True)  # not in a fresh clone
@@ -355,7 +399,8 @@ def package(folder: Path, key: str, version: str) -> list[Path]:
         if iscc:
             script = Path(__file__).with_name("installer") / "chartlibre.iss"
             subprocess.run([iscc, f"/DAppVersion={version}", f"/DSourceDir={folder}", f"/DIconFile={make_launcher.WINDOWS_ICON}",
-                            f"/DOutputDir={DIST}", f"/DOutputName={stem}-setup", str(script)], check=True)
+                            f"/DDeveloperDir={developer}", f"/DOutputDir={DIST}", f"/DOutputName={stem}-setup",
+                            str(script)], check=True)
             made.append(DIST / f"{stem}-setup.exe")
         else:
             print("Inno Setup not found: no installer .exe, only the portable .zip.")
@@ -398,7 +443,10 @@ def main() -> int:
     if args.no_package:
         print(f"Built {folder}")
         return 0
-    for made in package(folder, key, args.version):
+    developer = work / "developer-tools"
+    print(f"Copied {copy_application(developer, system, developer_file)} developer files.")
+    made_all = [*package(folder, key, args.version, developer), package_developer_tools(developer, key, args.version)]
+    for made in made_all:
         print(f"Made {made} ({made.stat().st_size / 1e6:.0f} MB)")
     return 0
 

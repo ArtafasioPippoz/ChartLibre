@@ -202,6 +202,17 @@ To remove it: *Settings → Apps → Installed apps → ChartLibre → Uninstall
 [ChartLibre-Windows-Portable.zip](https://github.com/ArtafasioPippoz/ChartLibre/releases/latest/download/ChartLibre-Windows-Portable.zip) is the same application in a folder: unzip it anywhere (a USB stick works too) and double-click `ChartLibre.exe` inside. Delete the folder to remove it.
 </details>
 
+<details>
+<summary>Developer tools (for people who write or translate ChartLibre)</summary>
+
+ChartLibre Developer and the other tools are not part of ChartLibre; they are installed apart, from the first release after 0.3.1:
+
+- **Windows installer**: tick *Developer tools* in the list of components.
+- **Mac, or the Windows portable version**: download `ChartLibre-Mac-Developer-Tools.zip` or `ChartLibre-Windows-Developer-Tools.zip` from the release, unzip it, and move the `dev` folder into the ChartLibre folder.
+
+Then open *ChartLibre Developer* inside `dev`.
+</details>
+
 ### Your first steps
 
 The very first start asks which extension packs to enable (you can change that later in *Preferences > Packages*). When ChartLibre opens it asks whether to create a new project, open one, or **load a demo**. Start with one of the fifty-two demos: each opens a project with data and charts already made, which is the quickest way to see what ChartLibre does — *Quick answers* asks three questions of real data and answers them in words. The [user manual](docs/manual/user_manual.pdf) explains every window.

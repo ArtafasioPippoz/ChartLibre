@@ -114,6 +114,8 @@ jobs:
           mv ./*-macos-arm64.dmg ChartLibre-Mac.dmg
           mv ./*-windows-x86_64-setup.exe ChartLibre-Windows-Setup.exe
           mv ./*-windows-x86_64-portable.zip ChartLibre-Windows-Portable.zip
+          mv ./*-macos-arm64-developer.zip ChartLibre-Mac-Developer-Tools.zip
+          mv ./*-windows-x86_64-developer.zip ChartLibre-Windows-Developer-Tools.zip
           ls -l
       - uses: softprops/action-gh-release@v3
         with:
