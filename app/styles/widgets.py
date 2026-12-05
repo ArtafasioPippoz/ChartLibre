@@ -699,6 +699,13 @@ def apply_dialog_shell(
 
     dialog.resize(resolved)
 
+
+#: Set on a combo once configure_combo_width has connected it: "tooltip" when the tooltip follows the text too.
+_COMBO_WIDTH_CONNECTED = "_comboWidthConnected"
+#: Item text widths already measured, by font key: QFont.key() -> {text: pixels}.
+_TEXT_WIDTHS: dict[str, dict[str, int]] = {}
+
+
 def configure_combo_width(
     combo: QComboBox,
     minimum_contents_length: int = 0,
@@ -735,21 +742,45 @@ def configure_combo_width(
         combo.fontMetrics().horizontalAdvance("x") * characters + _COMBO_CHROME_WIDTH
     )
 
+    # The connections below are made once: relax_minimum_width configures again combos configured already.
+    connected = combo.property(_COMBO_WIDTH_CONNECTED)
     if follow_tooltip:  # unless the combo says something of its own there
         combo.setToolTip(combo.currentText())
-        combo.currentTextChanged.connect(combo.setToolTip)
+        if connected != "tooltip":
+            combo.currentTextChanged.connect(combo.setToolTip)
     # The list that drops down shows every choice whole, however narrow the box - and keeps doing so when
     # the choices change.
     _widen_popup(combo)
-    combo.model().rowsInserted.connect(lambda *_args, box=combo: _widen_popup(box))
+    if follow_tooltip or not connected:
+        combo.setProperty(_COMBO_WIDTH_CONNECTED, "tooltip" if follow_tooltip else "popup")
+    if connected:
+        return combo
+    # Added rows are measured alone; removed ones measure the rest again, so the list can narrow.
+    combo.model().rowsInserted.connect(
+        lambda _parent, first, last, box=combo: _widen_popup(box, first, last))
+    combo.model().rowsRemoved.connect(lambda *_args, box=combo: _widen_popup(box))
     combo.model().modelReset.connect(lambda box=combo: _widen_popup(box))
     return combo
 
 
-def _widen_popup(combo: QComboBox) -> None:
+def _widen_popup(combo: QComboBox, first: int = 0, last: int | None = None) -> None:
+    """Make the drop-down list as wide as its widest choice: of all of them, or else only rows *first*..*last*
+    added to the ones it is already wide enough for."""
     metrics = combo.fontMetrics()
-    widest = max((metrics.horizontalAdvance(combo.itemText(index)) for index in range(combo.count())), default=0)
-    combo.view().setMinimumWidth(widest + _COMBO_CHROME_WIDTH)
+    # Several combos list the same thousand fonts: each text is measured once per font.
+    widths = _TEXT_WIDTHS.setdefault(combo.font().key(), {})
+    rows = range(first, combo.count() if last is None else last + 1)
+    widest = 0
+    for index in rows:
+        text = combo.itemText(index)
+        width = widths.get(text)
+        if width is None:
+            width = widths[text] = metrics.horizontalAdvance(text)
+        widest = max(widest, width)
+    width = widest + _COMBO_CHROME_WIDTH
+    if last is not None:
+        width = max(width, combo.view().minimumWidth())
+    combo.view().setMinimumWidth(width)
 
 
 def fit_spin_width(spin: QtWidgets.QAbstractSpinBox) -> None:
