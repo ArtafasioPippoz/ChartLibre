@@ -5,8 +5,8 @@
   <key>CFBundleName</key><string>ChartLibre Developer</string>
   <key>CFBundleDisplayName</key><string>ChartLibre Developer</string>
   <key>CFBundleIdentifier</key><string>org.chartlibre.developer</string>
-  <key>CFBundleVersion</key><string>0.3.1</string>
-  <key>CFBundleShortVersionString</key><string>0.3.1</string>
+  <key>CFBundleVersion</key><string>0.3.2</string>
+  <key>CFBundleShortVersionString</key><string>0.3.2</string>
   <key>CFBundleExecutable</key><string>ChartLibre Developer</string>
   <key>CFBundleIconFile</key><string>ChartLibre Developer</string>
   <key>CFBundlePackageType</key><string>APPL</string>

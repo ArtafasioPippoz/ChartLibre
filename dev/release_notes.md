@@ -6,16 +6,15 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.3.0
+## New since 0.3.1
 
-- **Figure layout** edited on a small map of the figure: drag, span, rows, columns, shared axes, presets and saved templates.
-- **Lines and markers**: a line style and marker editor, with custom markers kept by name.
-- **Drawing tools**: paths with Bezier curves, areas, shapes, arrows and notes, editable afterwards.
-- **Guided analysis**: questions and common charts as cards with a picture.
-- **Complex numbers pack**: Domain Colouring, Complex Path, Riemann Surface.
-- **Export** from the chart toolbar: picture, report, or the data shown (copy, CSV, Excel).
-- **Tables**: Copy in the previews, the Query Builder, Import Data and Edit table.
-- Search over the demos, chart zoom up to 500 %, clearer selected points, and many fixes.
+- **First start**: asks which extension packs to enable; *Preferences > Packages* changes it later.
+- **A quieter first window**: the SymPy workpad and the Assistant (under development, not tested) are off on a new installation, and switched on in Preferences.
+- **Fit Curve**: run again, and the copied Python code, make the same fit — the model and its setup are recorded; least squares on every row, repeated x no longer averaged; scripts fit before OK.
+- **Run again** keeps a series' filter or limit.
+- **Developer tools installed apart**: a component of the Windows installer, or the `ChartLibre-*-Developer-Tools.zip` below.
+- **The manual** brought up to date: installation, settings, the window, with new screenshots.
+- On macOS the window can be dragged by the empty top of the panels; faster demo search and combo boxes, and fixes.
 
 ## Download
 
@@ -23,3 +22,4 @@ Python and every library are inside: nothing to install first, and no internet n
 
 - **macOS** (Apple Silicon): open `ChartLibre-Mac.dmg`, drag the ChartLibre folder to Applications, then open `ChartLibre.app` inside it. The first time, macOS may say it cannot check the app: *System Settings > Privacy & Security > Open Anyway*. On an Intel Mac use the source download.
 - **Windows**: run `ChartLibre-Windows-Setup.exe` (no administrator rights needed), or unzip `ChartLibre-Windows-Portable.zip` anywhere and open `ChartLibre.exe`. If Windows says it protected your PC: *More info > Run anyway*.
+- **Developer tools** (for people who write or translate ChartLibre): unzip `ChartLibre-Mac-Developer-Tools.zip` or `ChartLibre-Windows-Developer-Tools.zip` and move its `dev` folder into the ChartLibre folder, then open *ChartLibre Developer* inside it.

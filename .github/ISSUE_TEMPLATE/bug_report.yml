@@ -47,8 +47,8 @@ body:
     id: version
     attributes:
       label: ChartLibre version
-      description: Shown in the Credits window, e.g. 0.3.1.
-      placeholder: "0.3.1"
+      description: Shown in the Credits window, e.g. 0.3.2.
+      placeholder: "0.3.2"
     validations:
       required: true
   - type: dropdown

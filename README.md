@@ -51,7 +51,7 @@ ChartLibre aims at the first of those without the price tag:
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding *both* the data and every chart definition built on it. Copy it, email it, commit it to git. No proprietary container, no cloud, no lock-in: any SQLite tool can read the data back out.
 - **Publication output** — export to PNG, JPEG, **SVG** and **PDF** at a DPI you choose.
 
-> **Status: work in progress, early and not thoroughly tested.** ChartLibre is at version 0.3.1 and under active development. The feature list below is what is implemented and covered by the automated test suite, not a roadmap — but it has had little testing by real users on real data yet. Expect rough edges, and check results that matter.
+> **Status: work in progress, early and not thoroughly tested.** ChartLibre is at version 0.3.2 and under active development. The feature list below is what is implemented and covered by the automated test suite, not a roadmap — but it has had little testing by real users on real data yet. Expect rough edges, and check results that matter.
 >
 > **Collaborators wanted.** Testers, bug reports, fixes, translations, a Linux check, packaging: see [Contributing](#contributing).
 
@@ -205,7 +205,7 @@ To remove it: *Settings → Apps → Installed apps → ChartLibre → Uninstall
 <details>
 <summary>Developer tools (for people who write or translate ChartLibre)</summary>
 
-ChartLibre Developer and the other tools are not part of ChartLibre; they are installed apart, from the first release after 0.3.1:
+ChartLibre Developer and the other tools are not part of ChartLibre; they are installed apart, from version 0.3.2:
 
 - **Windows installer**: tick *Developer tools* in the list of components.
 - **Mac, or the Windows portable version**: download `ChartLibre-Mac-Developer-Tools.zip` or `ChartLibre-Windows-Developer-Tools.zip` from the release, unzip it, and move the `dev` folder into the ChartLibre folder.
