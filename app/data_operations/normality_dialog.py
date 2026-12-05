@@ -25,9 +25,7 @@ from app.data_operations.distribution_dialog import (
 from app.plugin_api import reading_guide
 from app.plugin_api.data_operations.dialog_base import DataOperationDialogBase
 from app.plugin_api.data_operations.next_steps import NextStep
-from app.plugin_api.data_operations.quick_answer import answer_html
 from app.plugin_api.data_operations.results import OperationResult
-from app.utils import report_html
 from app.utils.i18n import _
 
 #: The FROM of a series' query: the table it reads, quoted or bare, last in the query.
@@ -129,13 +127,7 @@ class NormalityDialog(DataOperationDialogBase):
 
     def report_for(self, result: NormalityResult) -> str:
         """One series' answer: the sentences, the test it rests on, and the "What next?" links."""
-        answer = result.answer
-        box = ""
-        if reading_guide.enabled():
-            box = report_html.reading_guide(_("How to read this"), self.reading_for(result))
-        body = report_html.section(f"{result.source_name} (N = {answer.rows})",
-                                   report_html.with_reading_guide(answer_html(answer), box))
-        return body + self.what_next(result)
+        return self.answer_report(result, lambda: self.reading_for(result))
 
     def reading_for(self, result: NormalityResult) -> list[str]:
         """One series' "How to read this" lines, in its own section (the base's box stays empty)."""

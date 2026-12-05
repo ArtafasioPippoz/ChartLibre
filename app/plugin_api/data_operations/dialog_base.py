@@ -2322,6 +2322,18 @@ class DataOperationDialogBase(QDialog):
         """The "What next?" section of *result*'s report, empty when turned off or there is none."""
         return next_steps.section_html(self.next_steps(result)) if next_steps.enabled() else ""
 
+    def answer_report(self, result: Any, reading: Callable[[], list[str]]) -> str:
+        """*result*'s quick answer in a section of its own, named for its series and its N: the sentences, a
+        "How to read this" box with the lines *reading* gives (asked only when the guide is on), and the
+        "What next?" links."""
+        from app.plugin_api.data_operations.quick_answer import answer_html
+
+        answer = result.answer
+        box = report_html.reading_guide(_("How to read this"), reading()) if reading_guide.enabled() else ""
+        body = report_html.section(f"{result.source_name} (N = {answer.rows})",
+                                   report_html.with_reading_guide(answer_html(answer), box))
+        return body + self.what_next(result)
+
     def results_document(self, subtitle: str, *sections: str) -> str:
         """The Results pane's document, the same frame for every operation: its name, *subtitle*, *sections*."""
         return report_html.document(_(self.operation_label), subtitle, *sections)

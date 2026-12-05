@@ -26,12 +26,10 @@ from app.plugin_api.data_operations.dialog_base import (
 )
 from app.plugin_api.data_operations.next_steps import NextStep
 from app.plugin_api.data_operations.quick_answer import (
-    answer_html,
     measured_query,
     points_query,
 )
 from app.plugin_api.data_operations.results import OperationResult
-from app.utils import report_html
 from app.utils.i18n import _
 
 #: The order column the chart reads: a column of the series' own, never a name a measure can take.
@@ -137,13 +135,8 @@ class InControlDialog(DataOperationDialogBase):
     def report_for(self, result: ControlSeriesResult) -> str:
         """One series' answer: the sentences, the limits read, and the "What next?" links."""
         answer = result.answer
-        box = ""
-        if reading_guide.enabled():
-            box = report_html.reading_guide(_("How to read this"), [
-                reading_guide.control_limits(answer.center, answer.lower, answer.upper, signals=answer.signals)])
-        body = report_html.section(f"{result.source_name} (N = {answer.rows})",
-                                   report_html.with_reading_guide(answer_html(answer), box))
-        return body + self.what_next(result)
+        return self.answer_report(result, lambda: [
+            reading_guide.control_limits(answer.center, answer.lower, answer.upper, signals=answer.signals)])
 
     def next_steps(self, result: ControlSeriesResult) -> list[NextStep]:
         """On to whether it drifted, whether it is normal (the limits assume it), or another measure."""

@@ -27,12 +27,10 @@ from app.plugin_api.data_operations.dialog_base import (
 )
 from app.plugin_api.data_operations.next_steps import NextStep, other_columns
 from app.plugin_api.data_operations.quick_answer import (
-    answer_html,
     measured_query,
     points_query,
 )
 from app.plugin_api.data_operations.results import OperationResult
-from app.utils import report_html
 from app.utils.i18n import _
 
 #: The time column the test reads: a column of the series' own, never a name a measure can take.
@@ -135,13 +133,7 @@ class ChangeDialog(DataOperationDialogBase):
 
     def report_for(self, result: ChangeSeriesResult) -> str:
         """One series' answer: the sentences, the tests it rests on, and the "What next?" links."""
-        answer = result.answer
-        box = ""
-        if reading_guide.enabled():
-            box = report_html.reading_guide(_("How to read this"), self.reading_for(result))
-        body = report_html.section(f"{result.source_name} (N = {answer.rows})",
-                                   report_html.with_reading_guide(answer_html(answer), box))
-        return body + self.what_next(result)
+        return self.answer_report(result, lambda: self.reading_for(result))
 
     def reading_for(self, result: ChangeSeriesResult) -> list[str]:
         """One series' "How to read this" lines, in its own section (the base's box stays empty)."""
