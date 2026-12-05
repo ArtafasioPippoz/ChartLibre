@@ -98,7 +98,7 @@ class CalendarHeatmapAxisRenderer(BaseAxisRenderer):
             present = np.zeros((7, 54), dtype=bool)
             offset = start.weekday()
             for day in days:
-                column = (day.dayofyear - 1 + offset) // 7
+                column = (day.day_of_year - 1 + offset) // 7
                 # Monday on the top row: rows count up from Sunday.
                 row = 6 - day.weekday()
                 present[row, column] = True
@@ -122,7 +122,7 @@ class CalendarHeatmapAxisRenderer(BaseAxisRenderer):
                         fontsize="x-small", color="0.35")
 
         first_year = pd.Timestamp(year=years[0], month=1, day=1)
-        month_columns = [((pd.Timestamp(year=years[0], month=month, day=1).dayofyear - 1 + first_year.weekday())
+        month_columns = [((pd.Timestamp(year=years[0], month=month, day=1).day_of_year - 1 + first_year.weekday())
                           // 7) + 0.5 for month in range(1, 13)]
         ax.set_xticks(month_columns, _MONTHS)
         ax.xaxis.tick_top()
