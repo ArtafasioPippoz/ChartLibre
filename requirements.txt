@@ -1,9 +1,9 @@
 # Python 3.15 is the interpreter the pins are for (the first releases with a cp315
 # wheel; older interpreters take the same pins where those releases support them).
-PySide6==6.12.0
+PySide6==6.12.1
 matplotlib==3.11.2
 numpy==2.5.5
-pandas==3.1.1
+pandas==3.1.2
 # Required for every .xlsx/.xlsm import and export - app.dialogs.import_data_dialog
 # and app.widgets.table_list both hardcode engine="openpyxl", with no fallback.
 openpyxl==3.1.5
@@ -61,7 +61,7 @@ pyreadr==0.5.7; python_version < "3.15"
 # whatever Python this ships on next, the same reasoning as adjustText above
 # just without the fallback, since importing a server database has no local
 # equivalent to fall back to.
-pg8000==1.31.6
+pg8000==1.31.8
 PyMySQL==1.2.4
 
 # Import - Web's own CA bundle (app.utils.data_sources.read_web_url). A
@@ -79,5 +79,5 @@ certifi==2026.11.20
 # application is the same; without keyring the API key is read from the
 # environment (ANTHROPIC_API_KEY) instead of the macOS Keychain or the Windows
 # Credential Manager. Both are pure Python, on every platform.
-anthropic==2.14.0
+anthropic==2.17.0
 keyring==25.7.0

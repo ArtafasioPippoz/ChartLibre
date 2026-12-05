@@ -1,0 +1,134 @@
+# Français translation for the pack semiconductors.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A measured die above it is binned High; empty: no upper limit."
+msgstr "Une puce mesurée au-dessus est classée dans la catégorie « Élevé » ; vide : pas de limite supérieure."
+
+msgid "A measured die below it is binned Low; empty: no lower limit."
+msgstr "Une puce mesurée en dessous est classée dans la catégorie Bas ; vide : pas de limite inférieure."
+
+msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
+msgstr "Une encoche sur les plaquettes de 200 mm et plus, un méplat sur les plus petites."
+
+msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
+msgstr "Mesures d’une plaquette ou défauts sur la plaquette et par puce : carte de contour, catégories de puces et rendement, densité de défauts - encoche ou méplat, tout diamètre, rotation."
+
+msgid "Centre to edge"
+msgstr "Du centre au bord"
+
+msgid "Contour grid"
+msgstr "Grille de contour"
+
+msgid "Diameter"
+msgstr "Diamètre"
+
+msgid "Die bins"
+msgstr "Classes de puces"
+
+msgid "Die bins (with limits)"
+msgstr "Catégories de puces (avec limites)"
+
+msgid "Die grid shift x"
+msgstr "Décalage de la grille de matrice x"
+
+msgid "Die grid shift y"
+msgstr "Décalage de la grille de la matrice y"
+
+msgid "Die height"
+msgstr "Hauteur de la matrice"
+
+msgid "Die width"
+msgstr "Largeur de la matrice"
+
+msgid "Dies (means, or defects per die)"
+msgstr "Matrices (moyenne ou défauts par matrice)"
+
+msgid "Edge exclusion"
+msgstr "Exclusion des bords"
+
+msgid "Flat"
+msgstr "Plat"
+
+msgid "Lower limit"
+msgstr "Limite inférieure"
+
+msgid "Map (contour, or the defects)"
+msgstr "Carte (contour ou défauts)"
+
+msgid "Mark at"
+msgstr "Marquer à"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "Notch"
+msgstr "Encoche"
+
+msgid "Orientation mark"
+msgstr "Repère d’orientation"
+
+msgid "Points across the wafer the measurements are interpolated on."
+msgstr "Points sur la plaquette sur lesquels les mesures sont interpolées."
+
+msgid "Quality and Process"
+msgstr "Qualité et processus"
+
+msgid "Rotation"
+msgstr "Rotation"
+
+msgid "Semiconductor analysis"
+msgstr "Analyse des semi-conducteurs"
+
+msgid "Summary"
+msgstr "Résumé"
+
+msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
+msgstr "Décalage de la grille par rapport au centre, en mm : un demi-dé place un coin du dé au centre."
+
+msgid "The ring at the edge left out, mm: its points count nowhere."
+msgstr "L'anneau au bord laissé de côté, mm : ses points ne comptent nulle part."
+
+msgid "The wafer's diameter."
+msgstr "Le diamètre de la plaquette."
+
+msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
+msgstr "Fait pivoter les données dans le sens inverse des aiguilles d’une montre autour du centre, degrés : une carte lue avec l’encoche ailleurs amenée au repère."
+
+msgid "Upper limit"
+msgstr "Limite supérieure"
+
+msgid "Wafer"
+msgstr "Plaquette"
+
+msgid "Wafer Map"
+msgstr "Carte de plaquette"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Cartes de plaquettes : sites, puces et défauts sur une plaquette, catégories de puces par rapport aux limites et au rendement."
+
+msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
+msgstr "Où l’encoche ou le méplat est dessiné : les données sont dans le cadre propre de la plaquette, le repère où la carte l’indique."
+
+msgid "mm."
+msgstr "mm."
+
+msgid "mm. The dies are the whole ones on the usable wafer."
+msgstr "mm. Les puces sont celles entières sur la plaquette utilisable."
+
+msgid "{name}: defects"
+msgstr "{name} : défauts"
+
+msgid "{name}: defects per die"
+msgstr "{name} : défauts par puce"
+
+msgid "{name}: die bins"
+msgstr "{name} : bacs de puces"
+
+msgid "{name}: die means"
+msgstr "{name} : moyens de découpe"
+
+msgid "{name}: map"
+msgstr "{name} : carte"

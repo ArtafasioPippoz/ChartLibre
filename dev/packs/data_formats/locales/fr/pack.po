@@ -1,0 +1,65 @@
+# Français translation for the pack data_formats.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A GPX file's track, route and waypoints: latitude, longitude, elevation, time."
+msgstr "Le tracé, l’itinéraire et les points de cheminement d’un fichier GPX : latitude, longitude, altitude, heure."
+
+msgid "A MATLAB .mat file (v4 to v7): each numeric variable a dataset, or all of one length side by side."
+msgstr "Un fichier .mat MATLAB (v4 à v7) : chaque variable numérique est un jeu de données, ou toutes les variables d’une même longueur sont côte à côte."
+
+msgid "A NetCDF file (.nc): the variables of each set of dimensions as one table."
+msgstr "Un fichier NetCDF (.nc) : les variables de chaque ensemble de dimensions sous la forme d’un seul tableau."
+
+msgid "A Prism XML project: each data table a dataset, replicates as numbered columns."
+msgstr "Un projet Prism XML : chaque tableau de données est un jeu de données, les réplicats sont des colonnes numérotées."
+
+msgid "A WAV recording: time and one column per channel."
+msgstr "Un enregistrement WAV : heure et une colonne par canal."
+
+msgid "An Apache Arrow IPC file (Feather)."
+msgstr "Un fichier Apache Arrow IPC (Feather)."
+
+msgid "An Apache Parquet file."
+msgstr "Un fichier Apache Parquet."
+
+msgid "Columnar and scientific"
+msgstr "Colonnes et scientifiques"
+
+msgid "Columnar and scientific data files: Parquet, Feather/Arrow, NetCDF, MATLAB, WAV audio, GPS tracks (GPX) and GraphPad Prism."
+msgstr "Fichiers de données colonnaires et scientifiques : Parquet, Feather/Arrow, NetCDF, MATLAB, audio WAV, traces GPS (GPX) et GraphPad Prism."
+
+msgid "Data formats"
+msgstr "Formats de données"
+
+msgid "Feather / Arrow"
+msgstr "Feather/Arrow"
+
+msgid "GPS track (GPX)"
+msgstr "Tracé GPS (GPX)"
+
+msgid "GraphPad Prism (.pzfx)"
+msgstr "GraphPad Prism (.pzfx)"
+
+msgid "Lab instruments"
+msgstr "Instruments de laboratoire"
+
+msgid "MATLAB"
+msgstr "MATLAB"
+
+msgid "NetCDF"
+msgstr "NetCDF"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Parquet"
+msgstr "Parquet"
+
+msgid "Statistics software"
+msgstr "Logiciel de statistiques"
+
+msgid "WAV audio"
+msgstr "Audio WAV"

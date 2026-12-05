@@ -1,0 +1,11 @@
+# Español translation for the pack medicine.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "Charts of the clinic: the left ventricle's 17-segment bullseye and multi-channel traces such as an EEG."
+msgstr "Gráficos de la clínica: la diana de 17 segmentos del ventrículo izquierdo y los trazos multicanal, como un EEG."
+
+msgid "Medicine"
+msgstr "Medicina"

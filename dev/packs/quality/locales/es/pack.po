@@ -1,0 +1,338 @@
+# Español translation for the pack quality.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "1 and 2 sigma lines"
+msgstr "Líneas de 1 y 2 sigma"
+
+msgid "3 is the Shewhart convention: on a stable normal process it gives about one false alarm per 370 points, which balances missed signals against chasing noise."
+msgstr "3 es la convención de Shewhart: en un proceso normal estable, da aproximadamente una falsa alarma por cada 370 puntos, lo que equilibra las señales perdidas con la búsqueda de ruido."
+
+msgid "Analysis of variance"
+msgstr "Análisis de la varianza"
+
+msgid "Best fit (AIC)"
+msgstr "Mejor ajuste (AIC)"
+
+msgid "Bias (mean difference)"
+msgstr "Sesgo (diferencia media)"
+
+msgid "Bias {bias}: {y} reads on average {bias} more than {x}. 95% of the differences fall between {lower} and {upper} - whether that is close enough depends on what the results are used for."
+msgstr "Sesgo {bias}: {y} registra de media {bias} más que {x}. El 95 % de las diferencias se sitúan entre {lower} y {upper}. Que eso sea lo suficientemente cercano depende de para qué se usen los resultados."
+
+msgid "Bland-Altman"
+msgstr "Bland-Altman"
+
+msgid "Bland-Altman agreement"
+msgstr "Concordancia de Bland-Altman"
+
+msgid "CUSUM h (sigma)"
+msgstr "CUSUM h (sigma)"
+
+msgid "CUSUM k (sigma)"
+msgstr "CUSUM k (sigma)"
+
+msgid "Centre line"
+msgstr "Línea central"
+
+msgid "Chart"
+msgstr "Gráfico"
+
+msgid "Confidence"
+msgstr "Confianza"
+
+msgid "Consecutive points averaged into each plotted subgroup. Rational subgrouping: choose it so variation within a subgroup is only common-cause noise."
+msgstr "Puntos consecutivos promediados en cada subgrupo representado. Subagrupación racional: elíjala de forma que la variación dentro de un subgrupo sea únicamente ruido de causa común."
+
+msgid "Control chart"
+msgstr "Gráfico de control"
+
+msgid "Control charts, Gage R&R and method comparison, with the multi-vari and bullet charts."
+msgstr "Gráficos de control, R&R de instrumentos y comparación de métodos, con los gráficos multivariables y de barras."
+
+msgid "Control limits"
+msgstr "Límites de control"
+
+msgid "Deming: the method tested's error variance over the reference's - 1 when they are alike (each one's repeatability, squared)."
+msgstr "Deming: la varianza del error del método probado sobre la de la referencia - 1 cuando son iguales (la repetibilidad de cada uno, elevada al cuadrado)."
+
+msgid "Difference vs mean: slope, p"
+msgstr "Diferencia frente a media: pendiente, p"
+
+msgid "Distinct categories"
+msgstr "Categorías distintas"
+
+msgid "Distribution"
+msgstr "Distribución"
+
+msgid "Do two methods agree on the same samples? Bland-Altman bias and limits of agreement, Deming and Passing-Bablok regression with their intervals."
+msgstr "¿Coinciden dos métodos en las mismas muestras? Sesgo de Bland-Altman y límites de concordancia, regresión de Deming y de Passing-Bablok con sus intervalos."
+
+msgid "Draws the signalling points again as separate markers."
+msgstr "Dibuja los puntos de señalización de nuevo como marcadores separados."
+
+msgid "EWMA and CUSUM: the process sigma (empty: the moving range's). Levey-Jennings: the material's assigned standard deviation (empty: the data's)."
+msgstr "EWMA y CUSUM: el sigma del proceso (vacío: el del rango móvil). Levey-Jennings: la desviación estándar asignada al material (vacío: la de los datos)."
+
+msgid "EWMA and CUSUM: the target the process should stay at. Levey-Jennings: the control material's assigned mean. Empty: the data's own."
+msgstr "EWMA y CUSUM: el objetivo en el que debe mantenerse el proceso. Levey-Jennings: la media asignada del material de control. Vacío: el propio de los datos."
+
+msgid "EWMA weight (lambda)"
+msgstr "Peso EWMA (lambda)"
+
+msgid "Error variance ratio"
+msgstr "Coeficiente de varianza de error"
+
+msgid "Estimator"
+msgstr "Estimador"
+
+msgid "Exclude flagged points"
+msgstr "Excluir puntos marcados"
+
+msgid "Fewer than 30 points: the capability indices are rough estimates."
+msgstr "Menos de 30 puntos: los índices de capacidad son estimaciones aproximadas."
+
+msgid "Flags runs, trends and other patterns that stay inside the limits - the signals a limits-only chart misses. The zone rules switch themselves off on a chart whose limits move."
+msgstr "Señala rachas, tendencias y otros patrones que se mantienen dentro de los límites: las señales que se pierden en un gráfico solo de límites. Las reglas de zona se desactivan en un gráfico cuyos límites se mueven."
+
+msgid "For Cpm; needs both limits."
+msgstr "Para Cpm; necesita ambos límites."
+
+msgid "Gage R&R"
+msgstr "Gage R&R"
+
+msgid "Gamma"
+msgstr "Gamma"
+
+msgid "Half the shift to detect, in sigmas: 0.5 for a shift of one sigma."
+msgstr "La mitad del cambio que se debe detectar, en sigmas: 0,5 para un cambio de un sigma."
+
+msgid "Highlight flagged"
+msgstr "Resaltar marcado"
+
+msgid "How much of the variation the measuring system adds: repeatability and reproducibility by the ANOVA method, % of the study variation and of the tolerance, distinct categories."
+msgstr "Qué parte de la variación añade el sistema de medición: repetibilidad y reproducibilidad mediante el método ANOVA, % de la variación del estudio y de la tolerancia, categorías distintas."
+
+msgid "Identity"
+msgstr "Identidad"
+
+msgid "Limits at sigma"
+msgstr "Límites en sigma"
+
+msgid "Lognormal"
+msgstr "Lognormal"
+
+msgid "Lower control limit"
+msgstr "Límite de control inferior"
+
+msgid "Lower limit of agreement"
+msgstr "Límite inferior de concordancia"
+
+msgid "Lower spec (LSL)"
+msgstr "Especificación inferior (LSL)"
+
+msgid "Mean"
+msgstr "Media"
+
+msgid "Mean (target)"
+msgstr "Media (objetivo)"
+
+msgid "Mean lower limit"
+msgstr "Límite inferior medio"
+
+msgid "Mean of the two methods"
+msgstr "Media de los dos métodos"
+
+msgid "Mean upper limit"
+msgstr "Límite superior de la media"
+
+msgid "Measurement"
+msgstr "Medición"
+
+msgid "Measurements above the line, counts below it."
+msgstr "Mediciones por encima de la línea, recuentos por debajo de ella."
+
+msgid "Measurements per part and operator"
+msgstr "Mediciones por pieza y operador"
+
+msgid "Method Comparison"
+msgstr "Comparación de métodos"
+
+msgid "Monitor process stability (I-MR, X-bar, p, np, c, u)"
+msgstr "Supervisar la estabilidad del proceso (I-MR, X-barra, p, np, c, u)"
+
+msgid "Nelson rules"
+msgstr "Reglas de Nelson"
+
+msgid "No points signal. The process is in statistical control - which says it is stable, not that it meets any specification."
+msgstr "Señal de ausencia de puntos. El proceso está bajo control estadístico, lo que indica que es estable, no que cumpla ninguna especificación."
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Operator"
+msgstr "Operador"
+
+msgid "Operators"
+msgstr "Operadores"
+
+msgid "Optional: who measured. Without it, repeatability alone."
+msgstr "Opcional: quién realizó la medición. Sin este dato, solo se indica la repetibilidad."
+
+msgid "Part"
+msgstr "Pieza"
+
+msgid "Parts"
+msgstr "Piezas"
+
+msgid "Percentile method (ISO 22514-4): the fitted distribution's 0.135% and 99.865% points stand for -/+3 sigma, its median for the mean."
+msgstr "Método de percentiles (ISO 22514-4): los puntos 0,135 % y 99,865 % de la distribución ajustada representan -/+3 sigma, y su mediana representa la media."
+
+msgid "Point"
+msgstr "Punto"
+
+msgid "Points plotted"
+msgstr "Puntos trazados"
+
+msgid "Process capability"
+msgstr "Capacidad del proceso"
+
+msgid "Quality and Process"
+msgstr "Calidad y proceso"
+
+msgid "Quality and process"
+msgstr "Calidad y proceso"
+
+msgid "Recomputes the limits without the points they flagged - the trial-limits-then-revised-limits pass every SPC text runs. Use only when the flagged points have an assigned cause you have removed; otherwise it hides the problem."
+msgstr "Vuelve a calcular los límites sin los puntos que han marcado: los límites de prueba y, posteriormente, los límites revisados superan todas las ejecuciones de texto de SPC. Utilícelo solo cuando los puntos marcados tengan una causa asignada que haya eliminado; de lo contrario, oculta el problema."
+
+msgid "Regression"
+msgstr "Regresión"
+
+msgid "Rule"
+msgstr "Regla"
+
+msgid "SD of the differences"
+msgstr "DE de las diferencias"
+
+msgid "Sample size column"
+msgstr "Columna de tamaño de la muestra"
+
+msgid "Samples"
+msgstr "Muestras"
+
+msgid "Sigma"
+msgstr "Sigma"
+
+msgid "Sigma (overall)"
+msgstr "Sigma (general)"
+
+msgid "Sigma (within)"
+msgstr "Sigma (dentro)"
+
+msgid "Sigma estimate"
+msgstr "Estimación de sigma"
+
+msgid "Signal"
+msgstr "Señal"
+
+msgid "Study"
+msgstr "Estudio"
+
+msgid "Subgroup size"
+msgstr "Tamaño del subgrupo"
+
+msgid "Target"
+msgstr "Objetivo"
+
+msgid "The A/B/C zones the run rules are phrased in: \"two of three beyond two sigma\" is a statement about a line worth seeing."
+msgstr "Las zonas A/B/C en las que se expresan las reglas de ejecución: «dos de tres por encima de dos sigma» es una afirmación sobre una línea que merece la pena ver."
+
+msgid "The column holding the sample size (units inspected) at each point."
+msgstr "La columna que contiene el tamaño de la muestra (unidades inspeccionadas) en cada punto."
+
+msgid "The decision interval: 4 or 5 sigmas, with k = 0.5."
+msgstr "El intervalo de decisión: 4 o 5 sigmas, con k = 0,5."
+
+msgid "The level of every interval."
+msgstr "El nivel de cada intervalo."
+
+msgid "The limits move with the sample size, so the zone rules (Nelson 5-8) do not apply and were not run."
+msgstr "Los límites cambian con el tamaño de la muestra, por lo que las reglas de las zonas (Nelson 5-8) no se aplican y no se ejecutaron."
+
+msgid "The measured values."
+msgstr "Los valores medidos."
+
+msgid "The newest value's weight: 0.05-0.25 for small shifts (smaller, smaller shifts); 1 is an individuals chart. Limits at the sigma above (2.7-3 with 0.1-0.2)."
+msgstr "Peso del valor más reciente: 0,05-0,25 para cambios pequeños (cambios cada vez más pequeños); 1 es un gráfico de individuos. Límites en el sigma superior (2,7-3 con 0,1-0,2)."
+
+msgid "The process is not in statistical control: capability describes a stable process, so read these indices with care."
+msgstr "El proceso no está bajo control estadístico: la capacidad describe un proceso estable, así que lea estos índices con cuidado."
+
+msgid "The process mean the limits are built around."
+msgstr "La media del proceso en torno a la cual se establecen los límites."
+
+msgid "The process' distribution for the capability. Not normal: the percentile method (ISO 22514-4) - Pp and Ppk from the fitted distribution's 0.135% and 99.865% points."
+msgstr "La distribución del proceso para la capacidad. No normal: el método de percentiles (ISO 22514-4) - Pp y Ppk de los puntos 0,135 % y 99,865 % de la distribución ajustada."
+
+msgid "The results of the method being tested."
+msgstr "Los resultados del método que se está probando."
+
+msgid "The same samples' results by the reference method."
+msgstr "Los resultados de las mismas muestras con el método de referencia."
+
+msgid "The upper and lower limits. Without them the chart is a run chart - the points, but nothing to judge them against."
+msgstr "Los límites superior e inferior. Sin ellos, el gráfico es un gráfico de ejecución: los puntos, pero nada con lo que compararlos."
+
+msgid "The width of the specification: adds each source's share of it (% Tolerance)."
+msgstr "La amplitud de la especificación: añade la parte correspondiente a cada fuente (% de tolerancia)."
+
+msgid "Tolerance (USL - LSL)"
+msgstr "Tolerancia (USL - LSL)"
+
+msgid "Upper control limit"
+msgstr "Límite de control superior"
+
+msgid "Upper limit of agreement"
+msgstr "Límite superior de concordancia"
+
+msgid "Upper spec (USL)"
+msgstr "Especificación superior (USL)"
+
+msgid "Variance components"
+msgstr "Componentes de la varianza"
+
+msgid "Weibull"
+msgstr "Weibull"
+
+msgid "Which part each measurement is of."
+msgstr "A qué pieza corresponde cada medición."
+
+msgid "With a specification limit the report gives the process capability: Cp, Cpk, Pp, Ppk and the share out of specification. Empty when there is none."
+msgstr "Con un límite de especificación, el informe proporciona la capacidad del proceso: Cp, Cpk, Pp, Ppk y la proporción fuera de especificación. Vacío cuando no hay ninguno."
+
+msgid "X, reference"
+msgstr "X, referencia"
+
+msgid "Y, method tested"
+msgstr "Y, método probado"
+
+msgid "the difference did not change with the level"
+msgstr "la diferencia no cambió con el nivel"
+
+msgid "the difference grows with the level (a proportional bias)"
+msgstr "La diferencia aumenta con el nivel (un sesgo proporcional)"
+
+msgid "{count} of {total} points signal. The process is not in statistical control."
+msgstr "Señal de {count} de {total} puntos. El proceso no está bajo control estadístico."
+
+msgid "{measure} by part and operator"
+msgstr "{measure} por pieza y operador"
+
+msgid "{y} - {x}"
+msgstr "{y} - {x}"
+
+msgid "{y} against {x}"
+msgstr "{y} frente a {x}"

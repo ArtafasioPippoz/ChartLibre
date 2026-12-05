@@ -1,0 +1,134 @@
+# Español translation for the pack semiconductors.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A measured die above it is binned High; empty: no upper limit."
+msgstr "Un dado medido por encima de él se clasifica como Alto; vacío: sin límite superior."
+
+msgid "A measured die below it is binned Low; empty: no lower limit."
+msgstr "Un dado medido por debajo de él se clasifica como Bajo; vacío: sin límite inferior."
+
+msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
+msgstr "Una muesca en obleas de 200 mm o más, un chaflán en las más pequeñas."
+
+msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
+msgstr "Medidas de una oblea o defectos en la oblea y por dado: mapa de contorno, categorías de dados y rendimiento, densidad de defectos - muesca o plano, cualquier diámetro, rotación."
+
+msgid "Centre to edge"
+msgstr "Del centro al borde"
+
+msgid "Contour grid"
+msgstr "Cuadrícula de contorno"
+
+msgid "Diameter"
+msgstr "Diámetro"
+
+msgid "Die bins"
+msgstr "Categorías de dados"
+
+msgid "Die bins (with limits)"
+msgstr "Categorías de dados (con límites)"
+
+msgid "Die grid shift x"
+msgstr "Desplazamiento de la cuadrícula del troquel x"
+
+msgid "Die grid shift y"
+msgstr "Desplazamiento de la cuadrícula del troquel y"
+
+msgid "Die height"
+msgstr "Altura del troquel"
+
+msgid "Die width"
+msgstr "Ancho del troquel"
+
+msgid "Dies (means, or defects per die)"
+msgstr "Matrices (media o defectos por matriz)"
+
+msgid "Edge exclusion"
+msgstr "Exclusión de bordes"
+
+msgid "Flat"
+msgstr "Plano"
+
+msgid "Lower limit"
+msgstr "Límite inferior"
+
+msgid "Map (contour, or the defects)"
+msgstr "Mapa (contorno o defectos)"
+
+msgid "Mark at"
+msgstr "Marca en"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Notch"
+msgstr "Muesca"
+
+msgid "Orientation mark"
+msgstr "Marca de orientación"
+
+msgid "Points across the wafer the measurements are interpolated on."
+msgstr "Puntos de la oblea en los que se interpolan las mediciones."
+
+msgid "Quality and Process"
+msgstr "Calidad y proceso"
+
+msgid "Rotation"
+msgstr "Rotación"
+
+msgid "Semiconductor analysis"
+msgstr "Análisis de semiconductores"
+
+msgid "Summary"
+msgstr "Resumen"
+
+msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
+msgstr "Desplazamiento de la cuadrícula desde el centro, mm: medio dado coloca una esquina del dado en el centro."
+
+msgid "The ring at the edge left out, mm: its points count nowhere."
+msgstr "El anillo del borde se deja fuera, mm: sus puntos no cuentan en ninguna parte."
+
+msgid "The wafer's diameter."
+msgstr "El diámetro de la oblea."
+
+msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
+msgstr "Gira los datos en sentido antihorario alrededor del centro, grados: un mapa leído con la muesca en otro lugar llevado a la marca."
+
+msgid "Upper limit"
+msgstr "Límite superior"
+
+msgid "Wafer"
+msgstr "Wafer"
+
+msgid "Wafer Map"
+msgstr "Mapa de la oblea"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Mapas de obleas: sitios, matrices y defectos en una oblea, contenedores de matrices en relación con los límites y el rendimiento."
+
+msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
+msgstr "Dónde se dibuja la muesca o el chaflán: los datos están en el propio marco de la oblea, la marca donde el mapa la muestra."
+
+msgid "mm."
+msgstr "mm."
+
+msgid "mm. The dies are the whole ones on the usable wafer."
+msgstr "mm. Los dados son los enteros de la oblea utilizable."
+
+msgid "{name}: defects"
+msgstr "{name}: defectos"
+
+msgid "{name}: defects per die"
+msgstr "{name}: defectos por dado"
+
+msgid "{name}: die bins"
+msgstr "{name}: contenedores de dados"
+
+msgid "{name}: die means"
+msgstr "{name}: medios de troquelado"
+
+msgid "{name}: map"
+msgstr "{name}: mapa"

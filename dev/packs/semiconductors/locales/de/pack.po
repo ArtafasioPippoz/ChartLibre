@@ -1,0 +1,134 @@
+# Deutsch translation for the pack semiconductors.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A measured die above it is binned High; empty: no upper limit."
+msgstr "Ein darüber liegender gemessener Chip wird als „Hoch“ eingestuft; leer: keine Obergrenze."
+
+msgid "A measured die below it is binned Low; empty: no lower limit."
+msgstr "Ein darunter gemessener Chip wird als „Niedrig“ eingestuft; leer: keine Untergrenze."
+
+msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
+msgstr "Eine Kerbe bei Wafern ab 200 mm, eine Abflachung bei kleineren Wafern."
+
+msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
+msgstr "Messungen eines Wafers oder Defekte auf dem Wafer und pro Chip: Konturkarte, Chip-Bins und Ausbeute, Defektdichte – Kerbe oder Abflachung, beliebiger Durchmesser, Drehung."
+
+msgid "Centre to edge"
+msgstr "Mitte bis Rand"
+
+msgid "Contour grid"
+msgstr "Konturgitter"
+
+msgid "Diameter"
+msgstr "Durchmesser"
+
+msgid "Die bins"
+msgstr "Chip-Bins"
+
+msgid "Die bins (with limits)"
+msgstr "Chip-Bins (mit Grenzwerten)"
+
+msgid "Die grid shift x"
+msgstr "Matrizenrasterverschiebung x"
+
+msgid "Die grid shift y"
+msgstr "Matrizenrasterverschiebung y"
+
+msgid "Die height"
+msgstr "Matrizenhöhe"
+
+msgid "Die width"
+msgstr "Breite der Matrize"
+
+msgid "Dies (means, or defects per die)"
+msgstr "Wafer (Mittelwert oder Fehler pro Wafer)"
+
+msgid "Edge exclusion"
+msgstr "Rand-Ausschluss"
+
+msgid "Flat"
+msgstr "Flach"
+
+msgid "Lower limit"
+msgstr "Untergrenze"
+
+msgid "Map (contour, or the defects)"
+msgstr "Karte (Kontur oder die Fehler)"
+
+msgid "Mark at"
+msgstr "Markieren bei"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Notch"
+msgstr "Kerbe"
+
+msgid "Orientation mark"
+msgstr "Orientierungsmarkierung"
+
+msgid "Points across the wafer the measurements are interpolated on."
+msgstr "Punkte auf dem Wafer, auf denen die Messungen interpoliert werden."
+
+msgid "Quality and Process"
+msgstr "Qualität und Prozess"
+
+msgid "Rotation"
+msgstr "Drehung"
+
+msgid "Semiconductor analysis"
+msgstr "Halbleiteranalyse"
+
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
+msgstr "Verschiebung des Rasters von der Mitte, mm: Eine halbe Matrize platziert eine Ecke der Matrize in der Mitte."
+
+msgid "The ring at the edge left out, mm: its points count nowhere."
+msgstr "Der Ring am Rand wird ausgelassen, mm: Seine Punkte zählen nirgendwo."
+
+msgid "The wafer's diameter."
+msgstr "Der Durchmesser des Wafers."
+
+msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
+msgstr "Dreht die Daten gegen den Uhrzeigersinn um den Mittelpunkt, Grad: Eine Karte, die mit der Kerbe an einer anderen Stelle auf die Markierung ausgerichtet ist."
+
+msgid "Upper limit"
+msgstr "Obergrenze"
+
+msgid "Wafer"
+msgstr "Wafer"
+
+msgid "Wafer Map"
+msgstr "Wafer-Karte"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Waferkarten: Stellen, Chips und Fehler auf einem Wafer, Chip-Bins im Vergleich zu Grenzwerten und Ausbeute."
+
+msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
+msgstr "Wo die Kerbe oder Abflachung eingezeichnet ist: Die Daten befinden sich im eigenen Rahmen des Wafers, die Markierung dort, wo sie auf der Karte angezeigt wird."
+
+msgid "mm."
+msgstr "mm."
+
+msgid "mm. The dies are the whole ones on the usable wafer."
+msgstr "mm. Die Chips sind die vollständigen Chips auf dem verwendbaren Wafer."
+
+msgid "{name}: defects"
+msgstr "{name}: Fehler"
+
+msgid "{name}: defects per die"
+msgstr "{name}: Fehler pro Chip"
+
+msgid "{name}: die bins"
+msgstr "{name}: Chip-Bins"
+
+msgid "{name}: die means"
+msgstr "{name}: Werkzeugmittel"
+
+msgid "{name}: map"
+msgstr "{name}: Karte"

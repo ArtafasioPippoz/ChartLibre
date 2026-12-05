@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "1 leaves x alone; 2 doubles it about the centre below."
 msgstr "1 foglie x da solo; 2 la raddoppia sul centro sottostante."
@@ -317,4 +317,4 @@ msgid "m33"
 msgstr "M33"
 
 msgid "{n} nodes, {dims}D"
-msgstr ""
+msgstr "{n} nodi, {dims}D"

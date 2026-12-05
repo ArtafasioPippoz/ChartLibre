@@ -1,0 +1,320 @@
+# Deutsch translation for the pack vector_fields.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "1 leaves x alone; 2 doubles it about the centre below."
+msgstr "1 lässt x unverändert; 2 verdoppelt es um den Mittelpunkt unten."
+
+msgid "1 leaves y alone; 2 doubles it about the centre below."
+msgstr "1 lässt y unverändert; 2 verdoppelt es um den Mittelpunkt unten."
+
+msgid "1 leaves z alone; 2 doubles it about the centre below."
+msgstr "1 lässt z unverändert; 2 verdoppelt es um den Mittelpunkt unten."
+
+msgid "A field in space needs both Z and W; a flat one neither."
+msgstr "Ein Feld im Raum benötigt sowohl Z als auch W; ein ebenes Feld keines von beiden."
+
+msgid "A vector field sampled on a grid: its divergence (where it spreads out or gathers) and its curl (where and how fast it turns), in 2D or 3D."
+msgstr "Ein Vektorfeld, das auf einem Gitter abgetastet wird: seine Divergenz (wo es sich ausbreitet oder zusammenzieht) und sein Rotationsvektor (wo und wie schnell es sich dreht), in 2D oder 3D."
+
+msgid "Added to every new x, after the matrix."
+msgstr "Zu jedem neuen x nach der Matrix hinzugefügt."
+
+msgid "Added to every new y, after the matrix."
+msgstr "Zu jedem neuen y nach der Matrix hinzugefügt."
+
+msgid "Added to every new z, after the matrix."
+msgstr "Zu jedem neuen z nach der Matrix hinzugefügt."
+
+msgid "Added to every x, after any rotation. Negative moves left."
+msgstr "Wird nach jeder Drehung zu jedem x addiert. Negative Werte bewegen sich nach links."
+
+msgid "Added to every y, after any rotation. Negative moves down."
+msgstr "Wird nach jeder Drehung zu jedem y addiert. Negative Werte bewegen sich nach unten."
+
+msgid "Added to every z, after any rotation."
+msgstr "Wird nach jeder Drehung zu jedem z addiert."
+
+msgid "Adds this much x for each unit of y above the centre."
+msgstr "Fügt diesen Wert von x für jede Einheit von y oberhalb der Mitte hinzu."
+
+msgid "Adds this much y for each unit of x right of the centre."
+msgstr "Fügt diesen Wert von y für jede Einheit von x rechts vom Mittelpunkt hinzu."
+
+msgid "Angle"
+msgstr "Winkel"
+
+msgid "Angle (°)"
+msgstr "Winkel (°)"
+
+msgid "Angles (x, y, z)"
+msgstr "Winkel (x, y, z)"
+
+msgid "Applied first. Positive turns y towards z (right-hand rule)."
+msgstr "Zuerst angewendet. Positive Werte drehen y in Richtung z (Rechte-Hand-Regel)."
+
+msgid "Applied last. Positive turns x towards y - the 2D rotation."
+msgstr "Zuletzt angewendet. Positive Drehungen von x in Richtung y – die 2D-Drehung."
+
+msgid "Applied second. Positive turns z towards x."
+msgstr "Als Zweites angewendet. Positive Drehungen von z in Richtung x."
+
+msgid "Central differences on the grid (numpy.gradient); one-sided at its edges, where they are less accurate."
+msgstr "Zentrale Differenzen im Raster (numpy.gradient); einseitig an den Rändern, wo sie weniger genau sind."
+
+msgid "Centre"
+msgstr "Zentrieren"
+
+msgid "Centre on the data"
+msgstr "Auf die Daten zentrieren"
+
+msgid "Centre x"
+msgstr "x zentrieren"
+
+msgid "Centre y"
+msgstr "y zentrieren"
+
+msgid "Centre z"
+msgstr "Zentrieren z"
+
+msgid "Choose a series, then press Preview."
+msgstr "Wählen Sie eine Serie aus und klicken Sie dann auf „Vorschau“."
+
+msgid "Counter-clockwise, about the centre below. The query spells this out as cos(radians(...)) rather than as a decimal, so it can be read and edited afterwards."
+msgstr "Gegen den Uhrzeigersinn, um den Mittelpunkt unten. Die Abfrage gibt dies als cos(Radians(...)) und nicht als Dezimalzahl an, sodass sie später gelesen und bearbeitet werden kann."
+
+msgid "Curl"
+msgstr "Curl"
+
+msgid "Curves"
+msgstr "Kurven"
+
+msgid "Divergence"
+msgstr "Divergenz"
+
+msgid "Draws a square mesh (a box in 3D) over the source's extent and the same mesh after the transform. A rotation turns it, a scale stretches it, a shear leans it over - which is easier to read off the mesh than off the points."
+msgstr "Zeichnet ein quadratisches Netz (einen Quader in 3D) über die Ausdehnung der Quelle und dasselbe Netz nach der Transformation. Eine Rotation dreht es, eine Skalierung dehnt es, eine Scherung neigt es – was am Gitter leichter abzulesen ist als an den Punkten."
+
+msgid "Each new coordinate is its row of the matrix times x and y (and z, for a 3D series), about the centre below. With offsets adds the last column afterwards. Untick 'Centre on the data' and set the centre to 0 for the matrix exactly as written."
+msgstr "Jede neue Koordinate ist ihre Zeile der Matrix mal x und y (und z für eine 3D-Reihe), bezogen auf den unten dargestellten Mittelpunkt. Mit Offsets wird anschließend die letzte Spalte hinzugefügt. Deaktivieren Sie „Auf die Daten zentrieren“ und setzen Sie den Mittelpunkt für die Matrix genau wie angegeben auf 0."
+
+msgid "Each role needs a column of its own."
+msgstr "Jede Rolle benötigt eine eigene Spalte."
+
+msgid "Field"
+msgstr "Feld"
+
+msgid "How much of x goes into the new x."
+msgstr "Wie viel von x in das neue x eingeht."
+
+msgid "How much of x goes into the new y."
+msgstr "Wie viel von x geht in das neue y ein."
+
+msgid "How much of x goes into the new z."
+msgstr "Wie viel von x geht in das neue z ein."
+
+msgid "How much of y goes into the new x."
+msgstr "Wie viel von y geht in das neue x ein."
+
+msgid "How much of y goes into the new y."
+msgstr "Wie viel von y geht in das neue y ein."
+
+msgid "How much of y goes into the new z."
+msgstr "Wie viel von y geht in das neue z ein."
+
+msgid "How much of z goes into the new x."
+msgstr "Wie viel von z geht in das neue x ein."
+
+msgid "How much of z goes into the new y."
+msgstr "Wie viel von z geht in das neue y ein."
+
+msgid "How much of z goes into the new z."
+msgstr "Wie viel von z geht in das neue z ein."
+
+msgid "Its curl, coloured by its size"
+msgstr "Seine Krümmung, gefärbt nach seiner Größe"
+
+msgid "Matrix"
+msgstr "Matrix"
+
+msgid "Max"
+msgstr "Max"
+
+msgid "Mean"
+msgstr "Mittelwert"
+
+msgid "Min"
+msgstr "Min"
+
+msgid "Mirror across"
+msgstr "Spiegeln über"
+
+msgid "Mirror line"
+msgstr "Spiegellinie"
+
+msgid "Motion"
+msgstr "Bewegung"
+
+msgid "Move x by"
+msgstr "x verschieben um"
+
+msgid "Move y by"
+msgstr "y verschieben um"
+
+msgid "Move z by"
+msgstr "Z verschieben um"
+
+msgid "Offset"
+msgstr "Versatz"
+
+msgid "Optional: the field's z component, with Z."
+msgstr "Optional: die z-Komponente des Feldes, mit Z."
+
+msgid "Optional: the nodes' z, for a field in space."
+msgstr "Optional: das z der Knoten für ein Feld im Raum."
+
+msgid "Points"
+msgstr "Punkte"
+
+msgid "Press Preview to see where the points move."
+msgstr "Klicken Sie auf Vorschau, um zu sehen, wohin sich die Punkte bewegen."
+
+msgid "Quantity"
+msgstr "Anzahl"
+
+msgid "Query"
+msgstr "Abfrage"
+
+msgid "Rotate, move, scale or mirror a series' coordinates"
+msgstr "Koordinaten einer Serie drehen, verschieben, skalieren oder spiegeln"
+
+msgid "Rotation x (°)"
+msgstr "Drehung x (°)"
+
+msgid "Rotation y (°)"
+msgstr "Drehung y (°)"
+
+msgid "Rotation z (°)"
+msgstr "Drehung z (°)"
+
+msgid "Scale"
+msgstr "Skalieren"
+
+msgid "Scale x by"
+msgstr "x skalieren um"
+
+msgid "Scale y by"
+msgstr "Y skalieren um"
+
+msgid "Scale z by"
+msgstr "Z-Achse skalieren um"
+
+msgid "Shear"
+msgstr "Scherung"
+
+msgid "Shear x per y"
+msgstr "Scherung x pro y"
+
+msgid "Shear y per x"
+msgstr "Scherung y pro x"
+
+msgid "Show grid"
+msgstr "Raster anzeigen"
+
+msgid "The field's x component."
+msgstr "Die x-Komponente des Feldes."
+
+msgid "The field's y component."
+msgstr "Die y-Komponente des Feldes."
+
+msgid "The field, coloured by its divergence"
+msgstr "Das Feld, gefärbt nach seiner Divergenz"
+
+msgid "The fixed point's z."
+msgstr "Das z des Fixpunkts."
+
+msgid "The fixed point. Rotation, scaling, mirroring and shearing all leave this point exactly where it is; a translation ignores it."
+msgstr "Der Fixpunkt. Drehung, Skalierung, Spiegelung und Scherung belassen diesen Punkt genau dort, wo er ist; eine Translation ignoriert ihn."
+
+msgid "The line to reflect in, through the centre below. In 3D, z is left alone."
+msgstr "Die Linie, an der gespiegelt werden soll, durch den Mittelpunkt unten. In 3D wird z nicht verändert."
+
+msgid "The nodes' x."
+msgstr "Das x der Knoten."
+
+msgid "The nodes' y."
+msgstr "Das y der Knoten."
+
+msgid "The other half of the fixed point."
+msgstr "Die andere Hälfte des Fixpunkts."
+
+msgid "U"
+msgstr "U"
+
+msgid "Use the middle of the series' own extent as the fixed point instead of the values above - which is what is wanted when the intent is 'turn this shape', not 'turn it about the origin'."
+msgstr "Verwenden Sie die Mitte des eigenen Umfangs der Reihe als festen Punkt anstelle der oben genannten Werte – was gewünscht ist, wenn die Absicht darin besteht, „diese Form zu drehen“ und nicht „sie um den Ursprung zu drehen“."
+
+msgid "V"
+msgstr "V"
+
+msgid "Vector Field"
+msgstr "Vektorfeld"
+
+msgid "Vector fields - divergence, curl, streamlines - with the Quiver and Quiver 3D charts, and Geometry: rotate, move and scale a series."
+msgstr "Vektorfelder – Divergenz, Rotation, Stromlinien – mit den Quiver- und Quiver-3D-Diagrammen und Geometrie: Drehen, Verschieben und Skalieren einer Reihe."
+
+msgid "Vector fields and geometry"
+msgstr "Vektorfelder und Geometrie"
+
+msgid "W"
+msgstr "W"
+
+msgid "X"
+msgstr "X"
+
+msgid "Y"
+msgstr "Y"
+
+msgid "Z"
+msgstr "Z"
+
+msgid "b1"
+msgstr "b1"
+
+msgid "b2"
+msgstr "b2"
+
+msgid "b3"
+msgstr "b3"
+
+msgid "m11"
+msgstr "m11"
+
+msgid "m12"
+msgstr "m12"
+
+msgid "m13"
+msgstr "m13"
+
+msgid "m21"
+msgstr "m21"
+
+msgid "m22"
+msgstr "m22"
+
+msgid "m23"
+msgstr "m23"
+
+msgid "m31"
+msgstr "m31"
+
+msgid "m32"
+msgstr "m32"
+
+msgid "m33"
+msgstr "m33"
+
+msgid "{n} nodes, {dims}D"
+msgstr "{n} Knoten, {dims}D"

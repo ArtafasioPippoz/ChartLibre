@@ -1,0 +1,47 @@
+# Deutsch translation for the pack statistics_files.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A SAS dataset (.sas7bdat) or transport file (.xpt)."
+msgstr "Ein SAS-Dataset (.sas7bdat) oder eine Transportdatei (.xpt)."
+
+msgid "A Stata dataset (.dta), value labels as categories."
+msgstr "Ein Stata-Dataset (.dta), Wertebeschriftungen als Kategorien."
+
+msgid "An R data file (.rds, .RData): each object a dataset."
+msgstr "Eine R-Datendatei (.rds, .RData): Jedes Objekt ist ein Datensatz."
+
+msgid "An SPSS data file (.sav, .zsav), value labels as categories."
+msgstr "Eine SPSS-Datendatei (.sav, .zsav), Wertebeschriftungen als Kategorien."
+
+msgid "Closed formats (JMP, Minitab, Origin)"
+msgstr "Geschlossene Formate (JMP, Minitab, Origin)"
+
+msgid "Files of programs whose format has no free reader: export them as CSV or Excel."
+msgstr "Dateien von Programmen, deren Format keinen kostenlosen Reader hat: Exportieren Sie sie als CSV oder Excel."
+
+msgid "Files of statistics programs: SPSS, Stata, SAS and R, and what to do with JMP, Minitab and Origin files."
+msgstr "Dateien von Statistikprogrammen: SPSS, Stata, SAS und R sowie Vorgehensweise bei JMP-, Minitab- und Origin-Dateien."
+
+msgid "Other"
+msgstr "Sonstiges"
+
+msgid "R"
+msgstr "R"
+
+msgid "SAS"
+msgstr "SAS"
+
+msgid "SPSS"
+msgstr "SPSS"
+
+msgid "Stata"
+msgstr "Stata"
+
+msgid "Statistics software"
+msgstr "Statistiksoftware"
+
+msgid "Statistics software files"
+msgstr "Dateien für Statistiksoftware"

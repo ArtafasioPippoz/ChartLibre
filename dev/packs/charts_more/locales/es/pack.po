@@ -1,0 +1,11 @@
+# Español translation for the pack charts_more.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "More chart types"
+msgstr "Más tipos de gráficos"
+
+msgid "Sankey, treemap, ternary, wind rose, radar, ridgeline, calendar heatmap, cell plot, dumbbell, slope, waterfall, timeline, broken bar, event plot, lollipop, 3D bars and triangular meshes."
+msgstr "Sankey, mapa de árbol, ternario, rosa de los vientos, radar, línea de cresta, mapa de calor de calendario, gráfico de celdas, mancuerna, pendiente, cascada, línea de tiempo, barra partida, gráfico de eventos, piruleta, barras 3D y mallas triangulares."

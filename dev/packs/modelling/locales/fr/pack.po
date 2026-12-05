@@ -1,0 +1,422 @@
+# Français translation for the pack modelling.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "0 finds it from the dates (12 for months, 7 for days, 4 for quarters); 1 means none."
+msgstr "0 le trouve à partir des dates (12 pour les mois, 7 pour les jours, 4 pour les trimestres) ; 1 signifie aucun."
+
+msgid "1 for a series that wanders or has a trend; 0 for one that comes back to its mean."
+msgstr "1 pour une série qui fluctue ou qui présente une tendance ; 0 pour une série qui revient à sa moyenne."
+
+msgid "1 takes away last season's value: for a season that repeats steadily."
+msgstr "1 enlève la valeur de la saison précédente : pour une saison qui se répète de manière régulière."
+
+msgid "95% prediction interval"
+msgstr "Intervalle de prédiction à 95 %"
+
+msgid "A measure in time order: its autocorrelation (ACF, PACF, Ljung-Box), its trend and season (STL), and an ARIMA or exponential-smoothing forecast with its prediction interval."
+msgstr "Une mesure dans l'ordre chronologique : son autocorrélation (ACF, PACF, Ljung-Box), sa tendance et sa saisonnalité (STL), et une prévision ARIMA ou à lissage exponentiel avec son intervalle de prédiction."
+
+msgid "A step lasts from then on; a pulse affects that one time only."
+msgstr "Une étape dure à partir de ce moment-là ; une impulsion n’a d’effet qu’une seule fois."
+
+msgid "ARIMA d (differences)"
+msgstr "ARIMA d (différences)"
+
+msgid "ARIMA only: a date (or a number of the time column) when something changed - a new process, a policy, a fault. Its estimate is the change it made."
+msgstr "ARIMA uniquement : une date (ou un numéro de la colonne temporelle) à laquelle quelque chose a changé - un nouveau processus, une politique, un défaut. Son estimation correspond au changement qu'il a entraîné."
+
+msgid "ARIMA only: the input enters the model at the lag where its prewhitened cross-correlation is strongest; its coefficient says how much Y moves per unit of X. Ahead of that lag the forecast uses X's own forecast."
+msgstr "ARIMA uniquement : l’entrée pénètre dans le modèle au décalage où sa corrélation croisée pré-blanchie est la plus forte ; son coefficient indique de combien Y se déplace par unité de X. Avant ce décalage, la prévision utilise la propre prévision de X."
+
+msgid "ARIMA p (autoregressive)"
+msgstr "ARIMA p (autorégressif)"
+
+msgid "ARIMA q (moving average)"
+msgstr "ARIMA q (moyenne mobile)"
+
+msgid "ARIMA with a season: how many past seasons the next value depends on (the ACF's spikes at the season's multiples)."
+msgstr "ARIMA avec une saison : de combien de saisons passées la valeur suivante dépend (les pics de l'ACF aux multiples de la saison)."
+
+msgid "ARIMA: the next value from the last ones (p), the changes (d) and the last errors (q), with a season (P, D, Q) of its own. ARIMA, order chosen by AIC: the differences from the stationarity tests, then the p, q, P, Q with the lowest AIC. Exponential smoothing: a level, a trend and a season that each follow the newest values most. State space: a level and a slope that wander a little each step (a local linear trend), with a season - estimated by the Kalman filter."
+msgstr "ARIMA : la valeur suivante par rapport aux dernières (p), les changements (d) et les dernières erreurs (q), avec sa propre saisonnalité (P, D, Q). ARIMA, ordre choisi par le critère d’information d’Akaike (AIC) : les différences par rapport aux tests de stationnarité, puis les p, q, P, Q avec le critère d’information d’Akaike (AIC) le plus bas. Lissage exponentiel : un niveau, une tendance et une saison qui suivent chacun le plus les valeurs les plus récentes. Espace d’état : un niveau et une pente qui fluctuent légèrement à chaque étape (une tendance linéaire locale), avec une saisonnalité - estimés par le filtre de Kalman."
+
+msgid "Actual"
+msgstr "Réel"
+
+msgid "Actual by predicted"
+msgstr "Réel par rapport au prévu"
+
+msgid "All rows"
+msgstr "Toutes les lignes"
+
+msgid "Autocorrelation (ACF)"
+msgstr "Autocorrélation (ACF)"
+
+msgid "Autocorrelation, first 12 lags"
+msgstr "Autocorrélation, 12 premiers décalages"
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Boosted Tree: how much each tree corrects the ones before. Smaller needs more trees."
+msgstr "Arbre boosté : dans quelle mesure chaque arbre corrige les précédents. Plus la valeur est faible, plus il faut d’arbres."
+
+msgid "Chance"
+msgstr "Hasard"
+
+msgid "Choose the kernel."
+msgstr "Choisir le noyau."
+
+msgid "Column contributions"
+msgstr "Contributions des colonnes"
+
+msgid "Confusion matrix (training rows)"
+msgstr "Matrice de confusion (lignes d'apprentissage)"
+
+msgid "Cross-correlation with {input}, prewhitened"
+msgstr "Corrélation croisée avec {input}, pré-blanchi"
+
+msgid "Cross-correlation with {input}, strongest lags"
+msgstr "Corrélation croisée avec {input}, décalages les plus importants"
+
+msgid "Decision tree of a continuous or nominal response on many factors: split and prune a step at a time, or automatically on validation rows; leaves, column contributions and each row's leaf and prediction."
+msgstr "Arbre de décision d'une réponse continue ou nominale sur de nombreux facteurs : diviser et élaguer une étape à la fois, ou automatiquement sur les lignes de validation ; feuilles, contributions des colonnes et feuille et prédiction de chaque ligne."
+
+msgid "Each of the last values forecast one step ahead from only the values before it, the model refitted each time; its errors beside those of the naive forecast (the last value). Below 1 relative to naive: the model forecasts better than it."
+msgstr "Chacune des dernières valeurs est prédite une étape à l'avance à partir uniquement des valeurs qui la précèdent, le modèle étant réajusté à chaque fois ; ses erreurs sont comparées à celles de la prédiction naïve (la dernière valeur). Inférieur à 1 par rapport à la prévision naïve : le modèle prévoit mieux que celle-ci."
+
+msgid "False positive rate"
+msgstr "Taux de faux positifs"
+
+msgid "Fit by number of trees"
+msgstr "Ajustement par nombre d'arbres"
+
+msgid "Forecast"
+msgstr "Prévision"
+
+msgid "Forecast periods"
+msgstr "Périodes de prévision"
+
+msgid "Gaussian process regression with an uncertainty band"
+msgstr "Régression par processus gaussien avec une bande d'incertitude"
+
+msgid "Gaussian process regression, partition trees and time series models."
+msgstr "Régression par processus gaussien, arbres de partition et modèles de séries temporelles."
+
+msgid "Granger causality (VAR)"
+msgstr "Causalité de Granger (VAR)"
+
+msgid "Grow the tree"
+msgstr "Développer l’arbre"
+
+msgid "Here it follows {measure} one step behind: the model predicts little beyond the last value. A model that fits better (ARIMA chosen by AIC, a season) brings it onto the data."
+msgstr "Ici, il suit {measure} avec un pas de retard : le modèle prédit peu au-delà de la dernière valeur. Un modèle qui s’ajuste mieux (ARIMA choisi par le critère d’information d’Akaike, une saison) l’applique aux données."
+
+msgid "How far back the autocorrelations look."
+msgstr "Jusqu’où remontent les autocorrélation."
+
+msgid "How many past errors the next value depends on: the lags where the ACF stands out."
+msgstr "Du nombre d’erreurs passées dont dépend la valeur suivante : les décalages où l’ACF se distingue."
+
+msgid "How many past seasons' errors the next value depends on."
+msgstr "Nombre d’erreurs des saisons passées dont dépend la valeur suivante."
+
+msgid "How many past values the next depends on: the lags where the PACF stands out."
+msgstr "Du nombre de valeurs passées dont dépend la valeur suivante : les décalages où la PACF se distingue."
+
+msgid "How many times ahead to forecast."
+msgstr "Combien de fois prévoir à l’avance."
+
+msgid "How many times the rows are split: one fewer than the leaves. For a Boosted Tree, the splits of each tree."
+msgstr "Nombre de fois où les lignes sont divisées : une de moins que les feuilles. Pour un arbre boosté, les divisions de chaque arbre."
+
+msgid "How many trees a Bootstrap Forest or a Boosted Tree grows."
+msgstr "Nombre d’arbres qu’une forêt bootstrap ou un arbre boosté fait pousser."
+
+msgid "How much the {measure} drops when a column is shuffled, on the {rows} rows - for any model, the forest and the boosted tree included."
+msgstr "De combien le {measure} diminue lorsqu'une colonne est mélangée, sur les {rows} lignes - pour n'importe quel modèle, la forêt et l'arbre boosté inclus."
+
+msgid "Importance"
+msgstr "Importance"
+
+msgid "Intervention"
+msgstr "Intervention"
+
+msgid "Intervention at"
+msgstr "Intervention à"
+
+msgid "JMP documentation"
+msgstr "Documentation JMP"
+
+msgid "Kernel"
+msgstr "Noyau"
+
+msgid "Lag"
+msgstr "Décalage"
+
+msgid "Lags"
+msgstr "Décalages"
+
+msgid "Leaf"
+msgstr "Feuille"
+
+msgid "Leaf report"
+msgstr "Rapport de feuille"
+
+msgid "Leaf {leaf}"
+msgstr "Feuille {leaf}"
+
+msgid "Learning rate"
+msgstr "Taux d'apprentissage"
+
+msgid "Leaves"
+msgstr "Feuilles"
+
+msgid "Length scale"
+msgstr "Échelle de longueur"
+
+msgid "Method"
+msgstr "Méthode"
+
+msgid "Minimum leaf size"
+msgstr "Taille minimale des feuilles"
+
+msgid "Models tried, best AIC first"
+msgstr "Modèles testés, le meilleur AIC en premier"
+
+msgid "Noise level"
+msgstr "Niveau de bruit"
+
+msgid "One more split: the one that best separates the response."
+msgstr "Un autre découpage : celui qui sépare le mieux la réponse."
+
+msgid "One tree you can read; a Bootstrap Forest (many trees on resampled rows, averaged); or a Boosted Tree (many small trees, each correcting the ones before)."
+msgstr "Un arbre que vous pouvez lire ; une forêt Bootstrap (de nombreux arbres sur des lignes rééchantillonnées, dont la moyenne est calculée) ; ou un arbre boosté (de nombreux petits arbres, chacun corrigeant les précédents)."
+
+msgid "Optional: 1 (or Validation) on the rows kept out of the fit, to judge it."
+msgstr "Facultatif : 1 (ou Validation) sur les lignes exclues de l’ajustement, pour l’évaluer."
+
+msgid "Optional: another series measured at the same times - the cross-correlation says whether it leads or follows Y, and by how much."
+msgstr "Facultatif : une autre série mesurée aux mêmes moments - la corrélation croisée indique si elle précède ou suit Y, et de combien."
+
+msgid "Optional: dates, times or a run number. Without it, the rows' order."
+msgstr "Facultatif : dates, heures ou numéro d’exécution. Sans cela, l’ordre des lignes."
+
+msgid "Parameter estimates"
+msgstr "Estimations des paramètres"
+
+msgid "Partial autocorrelation (PACF)"
+msgstr "Autocorrélation partielle (PACF)"
+
+msgid "Partial dependence on {factor}"
+msgstr "Dépendance partielle à {factor}"
+
+msgid "Partition"
+msgstr "Partition"
+
+msgid "Partition for {response}"
+msgstr "Partition pour {response}"
+
+msgid "Permutation importance"
+msgstr "Importance de la permutation"
+
+msgid "Predicted"
+msgstr "Prédit"
+
+msgid "Predicted is each value forecast one step ahead from the ones before it, as JMP's Predicted; the Residual is the value minus it."
+msgstr "La valeur prédite est chaque valeur prévue une étape en amont des valeurs qui la précèdent, comme la valeur prédite de JMP ; le résidu est la valeur moins cette valeur prédite."
+
+msgid "Predictive and Specialized Modeling"
+msgstr "Modélisation prédictive et spécialisée"
+
+msgid "Predictive modelling"
+msgstr "Modélisation prédictive"
+
+msgid "Prewhitened CCF"
+msgstr "FCC préblanchi"
+
+msgid "Prune"
+msgstr "Élaguer"
+
+msgid "Pulse (one time)"
+msgstr "Impulsion (une fois)"
+
+msgid "ROC curve"
+msgstr "Courbe ROC"
+
+msgid "Random seed"
+msgstr "Graine aléatoire"
+
+msgid "Reports the Durbin-Watson diagnostic for lag-one residual correlation. Values near 2 indicate little lag-one correlation; no generic p-value is reported."
+msgstr "Indique le diagnostic de Durbin-Watson pour la corrélation résiduelle d’ordre 1. Les valeurs proches de 2 indiquent une faible corrélation de décalage d’un pas ; aucune valeur p générique n’est indiquée."
+
+msgid "Residual randomness and independence"
+msgstr "Aléatoire résiduel et indépendance"
+
+msgid "Response {name}"
+msgstr "Réponse {name}"
+
+msgid "Rolling-origin validation"
+msgstr "Validation à origine glissante"
+
+msgid "Rolling-origin validation, one step ahead"
+msgstr "Validation à origine glissante, un pas en avant"
+
+msgid "Row"
+msgstr "Ligne"
+
+msgid "Rows, by leaf"
+msgstr "Lignes, par feuille"
+
+msgid "Season ({n}) and remainder"
+msgstr "Saison ({n}) et reste"
+
+msgid "Season length"
+msgstr "Durée de la saison"
+
+msgid "Seasonal D"
+msgstr "D saisonnier"
+
+msgid "Seasonal P"
+msgstr "P saisonnier"
+
+msgid "Seasonal Q"
+msgstr "Q saisonnier"
+
+msgid "Show residual Durbin-Watson statistic"
+msgstr "Afficher la statistique résiduelle de Durbin-Watson"
+
+msgid "Show residual Ljung-Box tests"
+msgstr "Afficher les tests résiduels de Ljung-Box"
+
+msgid "Show residual runs test"
+msgstr "Afficher le test des séries résiduelles"
+
+msgid "Show residual turning-point test"
+msgstr "Afficher le test des points d’inflexion des résidus"
+
+msgid "Split"
+msgstr "Diviser"
+
+msgid "Split history"
+msgstr "Historique des divisions"
+
+msgid "Split while the validation rows say the tree predicts better."
+msgstr "Diviser lorsque les lignes de validation indiquent que l’arbre prédit mieux."
+
+msgid "Splits"
+msgstr "Divisions"
+
+msgid "Starting guess for how quickly the fit can vary with x. Re-optimized automatically while fitting - a starting point, not a fixed choice."
+msgstr "Estimation initiale de la vitesse à laquelle l’ajustement peut varier en fonction de x. Réoptimisé automatiquement pendant l’ajustement : un point de départ, pas un choix fixe."
+
+msgid "Starting guess for the observation noise variance, added to the kernel. Also re-optimized while fitting."
+msgstr "Estimation initiale de la variance du bruit d’observation, ajoutée au noyau. Également réoptimisée pendant l’ajustement."
+
+msgid "Stationarity tests"
+msgstr "Tests de stationnarité"
+
+msgid "Step (lasting)"
+msgstr "Étape (durée)"
+
+msgid "Summary"
+msgstr "Résumé"
+
+msgid "Tests whether residual autocorrelations through the selected lags are jointly zero."
+msgstr "Teste si les autocorrelations résiduelles à travers les décalages sélectionnés sont conjointement nulles."
+
+msgid "Tests whether the number of local peaks and troughs in the residuals is consistent with a random sequence."
+msgstr "Teste si le nombre de pics et de creux locaux dans les résidus est cohérent avec une séquence aléatoire."
+
+msgid "The column to predict: continuous gives a regression tree, nominal a classification tree."
+msgstr "La colonne à prédire : continue donne un arbre de régression, nominale un arbre de classification."
+
+msgid "The columns the tree may split on."
+msgstr "Les colonnes sur lesquelles l'arbre peut se diviser."
+
+msgid "The fewest rows a leaf may hold."
+msgstr "Le nombre minimum de lignes qu'une feuille peut contenir."
+
+msgid "The measure, one value per time."
+msgstr "La mesure, une valeur par période."
+
+msgid "Time Series"
+msgstr "Séries temporelles"
+
+msgid "Time or order"
+msgstr "Temps ou ordre"
+
+msgid "Training"
+msgstr "Formation"
+
+msgid "Tree"
+msgstr "Arbre"
+
+msgid "Trees"
+msgstr "Arbres"
+
+msgid "Trend"
+msgstr "Tendance"
+
+msgid "True positive rate"
+msgstr "Taux de vrais positifs"
+
+msgid "Undo the last split."
+msgstr "Annuler la dernière division."
+
+msgid "Validation"
+msgstr "Validation"
+
+msgid "Validation share"
+msgstr "Part de validation"
+
+msgid "Wald-Wolfowitz test of whether positive and negative residuals occur in a random order around zero. Ties at zero are omitted."
+msgstr "Test de Wald-Wolfowitz pour déterminer si les résidus positifs et négatifs se produisent dans un ordre aléatoire autour de zéro. Les égalités à zéro sont omises."
+
+msgid "Which rows the validation share draws."
+msgstr "Quelles lignes la part de validation tire."
+
+msgid "With no validation column: this share of rows, at random, judges the tree. 0 for none."
+msgstr "Sans colonne de validation : cette part de lignes, choisies au hasard, évalue l’arbre. 0 pour aucune."
+
+msgid "X"
+msgstr "X"
+
+msgid "X, input"
+msgstr "X, entrée"
+
+msgid "X, input in the model (transfer function)"
+msgstr "X, entrée dans le modèle (fonction de transfert)"
+
+msgid "Y"
+msgstr "Y"
+
+msgid "Y, time series"
+msgstr "Y, série temporelle"
+
+msgid "{input}'s past added nothing to forecasting {measure}"
+msgstr "Le passé de {input} n'a rien ajouté à la prévision de {measure}"
+
+msgid "{input}'s past helps forecast {measure} (Granger)"
+msgstr "Le passé de {input} aide à prévoir {measure} (Granger)"
+
+msgid "{measure} and its forecast"
+msgstr "{measure} et sa prévision"
+
+msgid "{measure} by number of splits"
+msgstr "{measure} par nombre de divisions"
+
+msgid "{measure} by number of trees"
+msgstr "{measure} par nombre d'arbres"
+
+msgid "{measure} comes back to a stable level"
+msgstr "{measure} revient à un niveau stable"
+
+msgid "{measure} wandered with no level to come back to"
+msgstr "{measure} a fluctué sans niveau auquel revenir"
+
+msgid "{response} by leaf"
+msgstr "{response} par feuille"

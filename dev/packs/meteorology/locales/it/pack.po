@@ -1,0 +1,11 @@
+# Italiano translation for the pack meteorology.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "Meteorology"
+msgstr "Meteorologia"
+
+msgid "The Skew-T log-P diagram of an atmospheric sounding: temperature and dew point against pressure."
+msgstr "Il diagramma Skew-T log-P di un sondaggio atmosferico: temperatura e punto di rugiada in funzione della pressione."

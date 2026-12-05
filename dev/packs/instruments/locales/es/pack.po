@@ -1,0 +1,62 @@
+# Español translation for the pack instruments.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "A LabVIEW Write To Measurement File text file: each segment a dataset."
+msgstr "Un archivo de texto de LabVIEW «Escribir en archivo de medidas»: cada segmento es un conjunto de datos."
+
+msgid "A National Instruments .tdms file (LabVIEW, DAQ): each group a dataset, its channels as columns."
+msgstr "Un archivo .tdms de National Instruments (LabVIEW, DAQ): cada grupo es un conjunto de datos, sus canales son columnas."
+
+msgid "A VNA's .sNp file: frequency and each S (or Y, Z) parameter as its file gives it."
+msgstr "Un archivo .sNp de un VNA: la frecuencia y cada parámetro S (o Y, Z) tal y como los proporciona su archivo."
+
+msgid "A circuit simulation's waveforms: one column per trace; each plot a dataset, .step runs numbered."
+msgstr "Formas de onda de una simulación de circuito: una columna por traza; cada gráfico es un conjunto de datos, las ejecuciones .step están numeradas."
+
+msgid "A logic analyser's or a digital simulation's signals: a row per change, every signal's value."
+msgstr "Las señales de un analizador lógico o de una simulación digital: una fila por cambio, el valor de cada señal."
+
+msgid "A spectrum (IR, UV-Vis, Raman, NMR, MS) in JCAMP-DX: x and y with their units; each block a dataset."
+msgstr "Un espectro (IR, UV-Vis, Raman, RMN, MS) en JCAMP-DX: x e y con sus unidades; cada bloque es un conjunto de datos."
+
+msgid "Circuit simulation"
+msgstr "Simulación de circuitos"
+
+msgid "Files of instruments and simulators: Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW .lvm and JCAMP-DX spectra."
+msgstr "Archivos de instrumentos y simuladores: Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW .lvm y espectros JCAMP-DX."
+
+msgid "Instrument files"
+msgstr "Archivos de instrumentos"
+
+msgid "JCAMP-DX spectrum"
+msgstr "Espectro JCAMP-DX"
+
+msgid "Lab instruments"
+msgstr "Instrumentos de laboratorio"
+
+msgid "LabVIEW measurement (.lvm)"
+msgstr "Medición LabVIEW (.lvm)"
+
+msgid "NI TDMS"
+msgstr "NI TDMS"
+
+msgid "Oscilloscopes and logic"
+msgstr "Osciloscopios y lógica"
+
+msgid "RF"
+msgstr "RF"
+
+msgid "SPICE raw (LTspice, ngspice)"
+msgstr "SPICE sin procesar (LTspice, ngspice)"
+
+msgid "Spectroscopy and XRD"
+msgstr "Espectroscopia y XRD"
+
+msgid "Touchstone S-parameters"
+msgstr "Parámetros S de Touchstone"
+
+msgid "VCD (value change dump)"
+msgstr "VCD (volcado de cambio de valor)"

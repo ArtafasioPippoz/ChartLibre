@@ -1,0 +1,23 @@
+# Español translation for the pack assistant_providers.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "Apple Foundation Models"
+msgstr "Modelos base de Apple"
+
+msgid "GitHub Copilot"
+msgstr "GitHub Copilot"
+
+msgid "GitHub Copilot's models through GitHub Models, with a GitHub token - or any OpenAI-compatible chat endpoint."
+msgstr "Los modelos de GitHub Copilot a través de GitHub Models, con un token de GitHub o cualquier punto de conexión de chat compatible con OpenAI."
+
+msgid "More assistant providers"
+msgstr "Más proveedores de asistentes"
+
+msgid "The assistant through GitHub Copilot's models or Apple's on-device Foundation Models."
+msgstr "El asistente a través de los modelos de GitHub Copilot o de los modelos base de Apple integrados en el dispositivo."
+
+msgid "The model built into macOS (Apple Intelligence): no key, and nothing leaves the computer."
+msgstr "El modelo integrado en macOS (Apple Intelligence): sin clave y sin que nada salga del ordenador."

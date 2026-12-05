@@ -1,0 +1,11 @@
+# Italiano translation for the pack complex.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+
+msgid "Complex functions over the complex plane: Domain Colouring shows f(z) as colour, the argument as hue and the modulus as lightness, so zeros, poles and branch cuts can be seen; Complex Path follows a path z(t), or its image f(z(t)), coloured by t; Riemann Surface draws all the values of z^(p/q) or log z as one surface."
+msgstr "Funzioni complesse sul piano complesso: la colorazione del dominio mostra f(z) come colore, l'argomento come tonalità e il modulo come luminosità, in modo da poter visualizzare zeri, poli e tagli di ramificazione; il percorso complesso segue un percorso z(t), o la sua immagine f(z(t)), colorato da t; la superficie di Riemann disegna tutti i valori di z^(p/q) o log z come un'unica superficie."
+
+msgid "Complex numbers"
+msgstr "Numeri complessi"
