@@ -77,6 +77,9 @@ REF_AIRLINE = reference("Box G. E. P., Jenkins G. M., Reinsel G. C. (1976). Time
 REF_MICHELSON = reference("Michelson A. A. (1882). Experimental determination of the velocity of light. "
                           "Astronomical Papers 1, 109-145. (NIST StRD dataset Michelso.)")
 
+#: DemoProject.info's last read of each built demo: path -> ((mtime_ns, size), information).
+_INFO_CACHE: dict[Path, tuple[tuple[int, int], dict[str, str]]] = {}
+
 
 @dataclass(frozen=True, slots=True)
 class DemoProject:
@@ -126,10 +129,25 @@ class DemoProject:
 
     def info(self) -> dict[str, str]:
         """The built file's project information, read without opening it for
-        writing; empty when it is not built or predates the information."""
+        writing; empty when it is not built or predates the information.
+
+        Kept while the file is unchanged: the demo list reads every demo's
+        description at each keystroke of its search."""
         from app.data.sqlite_repo import read_project_info
 
-        return read_project_info(self.source_path)
+        path = self.source_path
+        try:
+            stat = path.stat()
+            stamp = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            stamp = None
+        cached = _INFO_CACHE.get(path)
+        if stamp is not None and cached is not None and cached[0] == stamp:
+            return dict(cached[1])
+        info = read_project_info(path)
+        if stamp is not None:
+            _INFO_CACHE[path] = (stamp, dict(info))
+        return info
 
     @property
     def description(self) -> str:
