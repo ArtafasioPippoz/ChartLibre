@@ -26,6 +26,7 @@ always a starting point to review, never treated as a finished translation.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
@@ -62,6 +63,9 @@ from app.utils.background import BackgroundTask, run_in_background
 from app.utils.config import get_value
 from app.utils.i18n import _
 from app.utils.messages import show_message
+
+#: Seconds between the saves made while a machine translation fills the table.
+_KEEP_EVERY_S = 5.0
 
 #: A catalogue this new is seeded with every known source string and
 #: nothing else - see _default_header.
@@ -315,6 +319,8 @@ class EditLocalizationDialog(SettingsTableDialog):
         #: the worker appends and the GUI thread drains without a lock.
         self._arrived: list[tuple[str, str]] = []
         self._translation_filled = 0
+        #: time.monotonic() of the last save made while the service works (see _keep_filled).
+        self._last_kept = 0.0
         #: "Translate all languages": the (catalogue, language) combo indices still to do (None when not
         #: running), how many there were, what was filled so far and what went wrong, catalogue by catalogue.
         self._all_queue: list[tuple[int, int]] | None = None
@@ -673,7 +679,8 @@ class EditLocalizationDialog(SettingsTableDialog):
             self._progress_timer.stop()
 
     def _show_translation_progress(self) -> None:
-        self._fill_arrived()
+        if self._fill_arrived():
+            self._keep_filled()
         done, total = self._translation_progress
         text = _("Translating {done} of {total}…").format(done=done, total=total)
         if self._all_queue is not None:
@@ -712,6 +719,20 @@ class EditLocalizationDialog(SettingsTableDialog):
         self._translation_filled += filled
         return filled
 
+    def _keep_filled(self) -> None:
+        """Save what the service has filled in so far, every few seconds while it works.
+
+        A long run that ends badly - the services' limits, a lost connection, the application closed or
+        crashed - keeps what had already arrived. Not while a cell is being typed into: a save would close
+        its editor under the fingers; a later tick saves.
+        """
+        if self._table.state() == QAbstractItemView.State.EditingState:
+            return
+        if time.monotonic() - self._last_kept < _KEEP_EVERY_S:
+            return
+        self._last_kept = time.monotonic()
+        self._save_if_changed()
+
     def _on_translation_finished(self, run: machine_translation.TranslationRun) -> None:
         self._translation_task = None
         self._set_translating(False)
@@ -736,6 +757,7 @@ class EditLocalizationDialog(SettingsTableDialog):
             self._save_if_changed()
             self._translate_next_language()
             return
+        self._save_if_changed()  # what arrived is kept at once, however the run ended
         self._say_how_it_went(filled, reasons)
 
     @staticmethod
@@ -770,6 +792,11 @@ class EditLocalizationDialog(SettingsTableDialog):
     def _on_translation_failed(self, error: BaseException) -> None:
         self._translation_task = None
         self._set_translating(False)
+        # What arrived before the failure is put in the table and saved, not dropped.
+        filled = self._fill_arrived()
+        if self._all_queue is not None:
+            self._all_filled += filled
+        self._save_if_changed()
         self._reload_status_only()
         applogger.warning(
             "Automatic translation could not start: %s", error,

@@ -189,3 +189,33 @@ def test_translate_all_does_the_packs_first_and_a_failure_does_not_stop_it(dialo
     # The pack's Italian (3) and ChartLibre's Pear in two languages: done in spite of the failure, said shortly.
     assert shown == [("dev.localization_auto_translate_partial", {"count": 5})]
     assert i18n._parse_po(tmp_path / "packs" / "fruit" / "locales" / "it" / "pack.po")["Fruit"] == "Fruit-it"
+
+
+@pytest.mark.parametrize("ending", ["raises", "returns"])
+def test_what_arrived_is_saved_when_the_service_fails(dialog, tmp_path: Path, monkeypatch, qapp, ending) -> None:
+    import threading
+
+    from app.utils import machine_translation as mt
+    from dev.developer import localization_helper as helper
+
+    def fake(missing, *, language, on_result, **_kw):
+        on_result("Pear", "Birne")  # then the tokens run out
+        if ending == "raises":
+            raise RuntimeError("Too many requests")
+        run = mt.TranslationRun()
+        run.failed = 1
+        return run
+
+    monkeypatch.setattr(mt, "translate_all", fake)
+    monkeypatch.setattr(helper, "show_message", lambda *a, **k: None)
+    combo = dialog._language_combo
+    combo.setCurrentIndex(combo.findData("de"))
+    assert dialog._start_translation(ask=False)
+    for _ in range(300):
+        qapp.processEvents()
+        if dialog._translation_task is None:
+            break
+        threading.Event().wait(0.01)
+    # Saved without a Save or a Close: a crash afterwards loses nothing.
+    assert i18n._parse_po(tmp_path / "de" / "LC_MESSAGES" / "ChartLibre.po")["Pear"] == "Birne"
+    assert not dialog._dirty
