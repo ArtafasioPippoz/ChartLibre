@@ -2,7 +2,7 @@
 
 > **🚧 Work in progress** — ChartLibre is unfinished and under active development. It works, but expect rough edges, and check results that matter. **Collaborators wanted**: testers, bug reports, fixes, translations, packaging, a Linux check — no code needed for much of it. See [Contributing](#contributing).
 
-**A free, open-source desktop application for analysing data and turning it into scientific charts — a free alternative to JMP, Minitab, Origin and Prism for everyday work, without writing code and without a licence fee.**
+**A free, open-source desktop application for analysing data and turning it into scientific charts — a free alternative to JMP, Minitab and Origin for everyday work, without writing code and without a licence fee.**
 
 Statistics and charting software is usually the expensive part of a small lab's or a student's toolchain. ChartLibre covers the everyday ground those packages are bought for — import a dataset, query it, test it, model it, fit it, plot it, export it at publication resolution — as a plain MIT-licensed desktop application you install and use for free, on Windows and macOS.¹
 
@@ -39,7 +39,7 @@ Free, no account, nothing else to install. Then follow the [installation steps](
 
 ## Why it exists
 
-If you need to compare groups, fit a model, find peaks in a spectrum, build a control chart or plot the result, the usual options are a commercial package (JMP, Minitab, SPSS, Origin, SigmaPlot, Prism, Igor Pro, KaleidaGraph), a spreadsheet that was never meant for it, or writing Python by hand every time.
+If you need to compare groups, fit a model, find peaks in a spectrum, build a control chart or plot the result, the usual options are a commercial package (JMP, Minitab, SPSS, Origin, SigmaPlot, Igor Pro, KaleidaGraph), a spreadsheet that was never meant for it, or writing Python by hand every time.
 
 ChartLibre aims at the first of those without the price tag:
 
