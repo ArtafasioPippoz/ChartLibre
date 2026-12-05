@@ -12,14 +12,9 @@ import csv
 import os
 import shlex
 import sys
-from typing import Any
 import xml.etree.ElementTree as ET
-from collections.abc import Buffer, Callable
+from collections.abc import Callable
 from pathlib import Path
-
-from numpy import dtype
-from numpy._typing._array_like import _SupportsArray
-from numpy._typing._nested_sequence import _NestedSequence
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
