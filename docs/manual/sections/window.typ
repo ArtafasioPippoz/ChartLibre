@@ -20,11 +20,12 @@ The window has three parts: the *navigation rail* at the far left, the *page* it
   [*Workspace*], [Collapses the page to give the chart panel the whole window; click another item of the rail — Tables, Analysis… — to bring a page back.],
   [*File*], [Projects, demos, import, save and export (see below).],
   [*Tables*], [The tables and saved queries of the project, with a preview of the selected one (see @data-chapter).],
-  [*New table*], [A blank table, a designed experiment or a table built from others (see @data-chapter).],
   [*Chart properties*], [The settings of the selected figure, axis and series (see @customizing). A click on the chart selects what it landed on: outside the axes the figure, on an axis that axis (on its ticks or label, that coordinate), on a line, points or bar that series; Shift-click adds a series to those edited together.],
   [*Analysis*], [Every analysis and data operation, a frame per category as in JMP's Analyze menu: New chart, Distribution, Fit Y by X, Fit Model, the models, the multivariate methods, the control chart, the curve and signal operations, and the design of experiments (see @data-operations and @analysis-chapter).],
   [*Guided analysis*], [Search, quick answers and suggestions, starting from what you want to find out (see @guided-analysis).],
-  [*Project*], [The project's information, history, database information and log - and, with *Developer mode* on in Settings, the tools for extending ChartLibre (see below).],
+  [*Project*], [The project's information, its history and its pictures (see below).],
+  [*Assistant*], [Questions about the project in a conversation (see @assistant). Under development: off on a new installation.],
+  [*SymPy workpad*], [Formulas, symbolic calculus and analyses as Python calls, next to the data (see @scripting). Off on a new installation; *Settings > Advanced* shows it.],
 )
 
 On Windows and Linux the rail ends with *Settings* and a *Menu* button (Undo, Help, Credits, ...); on macOS these live in the menu bar.
@@ -57,11 +58,10 @@ The window opens by itself when a project is created, and when a project is save
 #defs(
   [*Project information*], [*Project info…*: author, dates, notes and references (see above).],
   [*History*], [*Project history…* lists every operation applied in the project, oldest first: what was run, on which series, with which settings (see @history).],
-  [*Database information*], [The project file's path and size, everything SQLite reports about it (tables and rows, page usage and how much *Optimize DB* would reclaim, journal mode, SQLite version, file dates), and every table with its row count and import link. Exporting, renaming and refreshing a table from its link are in its menu on the Tables page.],
-  [*Optimize DB*], [Checks the project file for problems and offers to fix those it can — axes and series left from a deleted figure, series and import links of a table that is gone, the tables ChartLibre made for a chart since deleted (a table you made or imported is never touched; Undo puts everything back) — then compacts it: it can shrink a project noticeably after large tables were deleted.],
+  [*Pictures*], [The project's pictures, the images that series can use as markers.],
 )
 
-Then the *Log viewer* (see @log). With *Developer mode* on in Settings, the page also holds the tools for extending ChartLibre — *Edit Localization*, *Data Operation Builder*, *Function Creator*, *Renderer Helper* (see @advanced); they are hidden otherwise, being for people who add to the app rather than use it.
+The project file itself is checked and compacted from *Settings > Advanced > Optimize the project's database...*: it offers to fix what it can — axes and series left from a deleted figure, series and import links of a table that is gone, the tables ChartLibre made for a chart since deleted (a table you made or imported is never touched; Undo puts everything back) — then compacts the file, which can shrink a project noticeably after large tables were deleted. The log is in *Settings > Log* (see @log). The tools for extending ChartLibre are in *ChartLibre Developer*, installed apart (see @advanced).
 
 == The chart panel
 

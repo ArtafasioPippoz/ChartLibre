@@ -2,7 +2,7 @@
 
 = Analyses and charts as Python <scripting>
 
-An analysis is a call. In the *SymPy workpad* (Tools), a script or the Python console of your choice, the same analyses the Tables menu offers run from one line, and what they make comes back as an object:
+An analysis is a call. In the *SymPy workpad* (Tools; off on a new installation, switched on in *Settings > Advanced*), a script or the Python console of your choice, the same analyses the Tables menu offers run from one line, and what they make comes back as an object:
 
 ```python
 result = Analysis("Are there differences?", "Birds", roles={"response": ["mass"], "group": ["species"]})

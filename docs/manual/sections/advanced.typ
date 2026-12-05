@@ -4,12 +4,12 @@
 
 ChartLibre discovers chart types and data operations the same way: by scanning a folder for Python classes that directly subclass a known base class, at import time — no registration list to edit and keep in sync. Dropping a well-formed file into the right folder is enough for it to appear in the application.
 
-With *Developer mode* on in Settings, the *Project* page offers a form for each of the sections below, so writing the file by hand is the fallback, not the only way:
+*ChartLibre Developer*, a separate application, offers a form for each of the sections below, so writing the file by hand is the fallback, not the only way. It is not part of ChartLibre and is installed apart: tick *Developer tools* among the components of the Windows installer, or download `ChartLibre-Mac-Developer-Tools.zip` or `ChartLibre-Windows-Developer-Tools.zip` from the release, unzip it and move its `dev` folder into the ChartLibre folder. Then open *ChartLibre Developer* inside `dev`:
 
 / *Renderer Helper*: a short form (name, category, description, link, required/optional roles) that scaffolds a new chart-type file.
 / *Data Operation Builder*: the same, for a new data-operation dialog - the scaffolded file already runs, passing each selected series through unchanged, ready to have the real computation dropped in.
 / *Function Creator*: the same, for a new fit function - the scaffolded `execute(x, p)` already evaluates a real polynomial in the declared parameters.
-/ *Edit Localization*: a table editor for a language's translation catalogue, filterable to untranslated strings only, with a button to create a new language from scratch and an optional machine-translation pass to draft from — with Google, MyMemory, DeepL when a DeepL key is set in Settings, or Argos Translate, which runs on this computer once `ctranslate2` and `sentencepiece` are installed (`pip install ctranslate2 sentencepiece`) and downloads each language's model (85–150 MB) the first time it is used.
+/ *Edit Localization*: a table editor for a language's translation catalogue, filterable to untranslated strings only, with a button to create a new language from scratch and an optional machine-translation pass to draft from — with Google, MyMemory, DeepL when a DeepL key is set in ChartLibre Developer, or Argos Translate, which runs on this computer once `ctranslate2` and `sentencepiece` are installed (`pip install ctranslate2 sentencepiece`) and downloads each language's model (85–150 MB) the first time it is used.
 
 Every scaffolded file from the first three goes under `user/` at the project root (`user/charts/`, `user/data_operations/`, `user/functions/`) rather than into `app/`'s own shipped source - kept separate on purpose, so a packaged build's own files are never touched and a person's own additions are never confused with what shipped.
 

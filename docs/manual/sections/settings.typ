@@ -8,13 +8,18 @@
 
 #defs(
   [*App style*], [The look of the interface. The platform's native style, plus any Qt styles installed on the system (Breeze, Fusion, ...) and *Browse…* for a Qt stylesheet (`.qss`) of your own.],
+  [*Theme*], [*Light*, *Dark*, or *Same as the system*.],
   [*Language*], [*Auto* follows the operating system's language, falling back to English. Each language is listed under its own name: English, *Italiano* and *Français* are complete; *Español* and *Deutsch* are only started and still read mostly English.],
   [*Default export format*], [The format *Save figure* proposes: PNG, JPEG, SVG or PDF.],
+  [*Default chart style*], [The chart style of every figure that has none of its own (see below).],
   [*Selected points*], [How the points of *Selected* rows show on a chart: *Bold, like JMP* (the series' own marker, darker and solid), *Ring*, or *Highlight colour*, and their size as a percentage of the series' marker.],
-  [*Advanced*], [Closed unless something in it was changed: the three settings below.],
+  [*Reports*], [A *How to read this* box under each report's main result, a *What next?* section at the end of every table analysis, and how many of the analyses opened last the navigation bar lists under *Recent* (0 hides the section).],
+  [*Packages*], [The extension packs, each with a check box: a pack adds analyses, chart types or file readers for a field. The first start asks the same question.],
+  [*Advanced*], [Closed unless something in it was changed: the settings below.],
   [*SQL guard*], [*Refuse SQL that would change the database* (on by default, shown in red): `UPDATE`, `DELETE`, `DROP` and the like are refused when a query is saved or typed and when a project is opened. Switch it off only if you know why you need to.],
-  [*Developer mode*], [*Show the tools for extending the app*: *Edit Localization*, *Data Operation Builder*, *Function Creator* and *Renderer Helper* appear on the *Project* page, and the DeepL key below. Off by default; applied at once.],
-  [*DeepL API key*], [Shown in developer mode. Used by *Edit Localization* to translate the interface with DeepL. The key is kept on this computer only. Without one, Edit Localization translates with Google, MyMemory or Argos Translate. Free-plan keys end in `:fx`.],
+  [*Database*], [*Optimize the project's database...* checks the open project's database, offers to fix what is wrong, then compacts it.],
+  [*SymPy workpad*], [*Filter unsafe commands* (on by default) refuses imports, `eval`, `exec`, `open` and names starting with `_` in the workpad. *Show the SymPy workpad in the navigation bar* is off on a new installation: tick it to have the workpad under *Tools*.],
+  [*Log*], [*Clear the log at start* keeps only the current session in the log; *View the log…* opens it.],
 )
 
 The style and the language are applied the next time ChartLibre starts, as the window says: changing them in a running application would leave half the window in the old style or language.
@@ -32,13 +37,17 @@ The *Edit* button beside the style opens the *Matplotlib Style Editor*:
 
 == The log <log>
 
-The *Log viewer* (on the *Project* page) shows what ChartLibre has done and what went wrong: projects opened, imports, operations, rows a chart could not use, errors. It is the first place to look when a chart is emptier than expected, and the thing to attach to a bug report.
+The *Log viewer* (*Settings > Log > View the log…*, or the link in the status bar after an error) shows what ChartLibre has done and what went wrong: projects opened, imports, operations, rows a chart could not use, errors. It is the first place to look when a chart is emptier than expected, and the thing to attach to a bug report.
 
 *Clear log* (in red) empties the log after asking for confirmation.
 
 == The assistant <assistant>
 
 The *Assistant* panel answers questions about the project in a conversation. The model asks for what it needs - a table's columns, a query, an analysis, a chart - and ChartLibre runs each step itself, then hands back the result. The status bar turns blue while it works, and *Stop* ends it. It is optional: everything else works without it.
+
+#note[
+  *The assistant is under development and not tested*, and it is off on a new installation: *Settings > Assistant > Show the Assistant in the navigation bar* turns it on.
+]
 
 *Settings > Assistant* chooses the provider and how far it may go: read only; analyses and charts; or changes to the data, each confirmed first and undoable. A provider that sends data asks your consent before anything is sent. A key is kept in the system's keychain, not in the project or the settings.
 

@@ -67,7 +67,7 @@ from app.styles import style
 style._IS_MACOS = True
 style.IS_MACOS = True
 
-from PySide6.QtCore import QCoreApplication, QTimer
+from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
 import app.main_window.main_window as main_window_module
@@ -149,6 +149,7 @@ def _open_demo(tmp_dir: Path):
     repo = SqliteRepo(db_path=path)
     window = main_window_module.MainWindow(repo=repo, db_path=path)
     window.resize(*WINDOW_SIZE)
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)  # rendered at full size, never on screen
     window.show()
     return window, repo
 

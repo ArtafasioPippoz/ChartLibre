@@ -4,23 +4,33 @@
 
 == Installing ChartLibre
 
-Nothing needs installing first — not even Python. Copy the `ChartLibre` folder anywhere you like (unzip it, if you downloaded it), then start it:
+Nothing else needs installing — not even Python. Download one file from the project's page on GitHub (#link("https://github.com/ArtafasioPippoz/ChartLibre")[github.com/ArtafasioPippoz/ChartLibre]):
 
 #defs(
-  [*macOS*], [Double-click `ChartLibre.app`.],
-  [*Windows*], [Double-click `ChartLibre.exe` (or `ChartLibre.bat`).],
-  [*Linux*], [Open a terminal in the folder and run `./ChartLibre.sh`. The first launch also adds ChartLibre to the applications menu, so later it starts from there.],
+  [*Mac with an Apple chip*], [`ChartLibre-Mac.dmg`: open it, drag the *ChartLibre* folder onto *Applications*, then double-click *Applications → ChartLibre → ChartLibre.app*.],
+  [*Windows 10 and 11*], [`ChartLibre-Windows-Setup.exe`: open it and follow the installer (no administrator password is needed), then start ChartLibre from the Start menu. To remove it: *Settings → Apps → Installed apps → ChartLibre → Uninstall*; your projects are kept.],
+  [*Windows, without installing*], [`ChartLibre-Windows-Portable.zip`: unzip it anywhere, a USB stick too, and double-click `ChartLibre.exe` inside. Deleting the folder removes it.],
 )
+
+#note[
+  *The first time*, the Mac says it could not verify that `ChartLibre.app` is free of malware, because ChartLibre is not registered with Apple: click *Done*, open *System Settings → Privacy & Security*, click *Open Anyway* at the bottom, then *Open*. Windows may show *Windows protected your PC*: click *More info*, then *Run anyway*.
+]
+
+=== Intel Mac, Linux, or the source code
+
+On an Intel Mac or on Linux, download the source folder instead (*Code → Download ZIP* on the project's page) and unzip it anywhere. Then double-click `ChartLibre.app` on a Mac, or run `./ChartLibre.sh` in a terminal on Linux (which also adds ChartLibre to the applications menu).
 
 The first launch asks, then downloads what ChartLibre needs into the folder itself: its own copy of Python and the scientific libraries (Qt, Matplotlib, NumPy, SciPy, ...) — about 400 MB to download, 1.7 GB on disk. It needs an internet connection and takes a few minutes; ChartLibre opens by itself when it is ready. Every later launch starts straight away and needs no internet. Nothing is installed anywhere else, so deleting the folder removes ChartLibre completely.
 
 #note[
-  *The first time*, macOS may say it cannot check the app: open *System Settings → Privacy & Security* and click *Open Anyway* (or right-click the app and choose *Open*). Windows may show *Windows protected your PC*: click *More info*, then *Run anyway*.
-
   *On Linux*, Qt needs a few system libraries that a desktop usually has. If one is missing, the first launch says which and how to install it — typically `sudo apt install libxcb-cursor0`.
 
-  *If ChartLibre stops starting*, delete the hidden `.venv` folder inside the ChartLibre folder (on macOS, Cmd+Shift+. shows hidden files in Finder) and open ChartLibre again: it reinstalls the libraries.
+  *If ChartLibre stops starting*, delete the hidden `.python` folder inside the ChartLibre folder (on macOS, Cmd+Shift+. shows hidden files in Finder) and open ChartLibre again: it downloads Python and the libraries again.
 ]
+
+=== The first start
+
+The very first start asks which extension packs to enable — the packs add analyses, chart types and file readers for a field, such as medicine or meteorology. Untick what you do not need; *Settings > Packages* changes it at any time.
 
 == Opening a project
 
