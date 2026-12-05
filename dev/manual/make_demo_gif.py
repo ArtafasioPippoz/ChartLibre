@@ -1,4 +1,4 @@
-"""Make the README's demo animation: import, plot, fit, export, on the global temperature record.
+"""Make the README's demo animation: import, a few striking charts, two analyses, a fit, export.
 
     python dev/manual/make_demo_gif.py        # writes docs/images/demo.gif
 
@@ -82,9 +82,8 @@ def main() -> int:
     from app.data.sqlite_repo import SqliteRepo
     from app.dialogs.import_data_dialog import ImportDataDialog
 
-    source = scratch / "global_temperature.csv"
-    shutil.copy(ROOT / "dev" / "demo" / "sample data" / "global_temperature.csv", source)
-    path = scratch / "Climate.dhub"
+    samples = ROOT / "dev" / "demo" / "sample data"
+    path = scratch / "Demo.dhub"
     SqliteRepo.create_empty(path)
     repo = SqliteRepo(db_path=path)
     window = shots.main_window_module.MainWindow(repo=repo, db_path=path)
@@ -98,63 +97,107 @@ def main() -> int:
         shots._quieten_status_bar(window)
         frames.append((_frame(window.grab(), caption, over, at), milliseconds))
 
-    def show_figure(figure_id: int) -> None:
+    def show_figure(figure_id: int, table: str) -> None:
         window.refresh()
         window._reload_tabs(select_figure_id=figure_id)
         shots._show_page(window, "tables")
-        window._table_panel.select_table("global_temperature")
+        window._table_panel.select_table(table)
         shots._lay_out_data_page(window)
-        window._main_split.setSizes([560, SIZE[0] - 560])
+        window._main_split.setSizes([480, SIZE[0] - 480])
         shots._settle(app, 20)
         shots._fit_chart(window)
 
+    def import_file(name: str, caption: str = "") -> str:
+        source = scratch / name
+        shutil.copy(samples / name, source)
+        dialog = ImportDataDialog(repo, parent=window)
+        dialog.resize(1040, 640)
+        _hidden(dialog)
+        dialog.load_file(source)
+        shots._settle(app, 20)
+        if caption:
+            shot(caption, 2400, dialog.grab())
+        dialog._on_accept()
+        dialog.close()
+        window.refresh()
+        return Path(name).stem
+
+    def chart(table: str, kind: str, values: str, caption: str, title: str, **roles: str) -> int:
+        figure_id = int(make_chart(repo, table, kind, values, title=title, roles=roles).figure_id)
+        show_figure(figure_id, table)
+        shot(caption, 1900)
+        return figure_id
+
+    def analysis(name: str, table: str, roles: dict, parameters: dict, caption: str, size=(1120, 700),
+                 figure_id: int | None = None):
+        """The analysis' own window with its results, as its first button leaves it; then OK. Returns the dialog's
+        figures (or draws on *figure_id*)."""
+        dialog, _name, _casting = _filled_dialog(repo, name, table, roles, parameters, "",
+                                                 "same_axis" if figure_id else "new_figure", lambda: figure_id)
+        if figure_id is not None:
+            dialog.current_figure_id = figure_id
+            dialog.source_chart_radio.setChecked(True)  # on the chart drawn: the curve goes on its axis
+            dialog.series_selector.set_figure_id(figure_id, select_all_series=True)
+
+        def wait() -> None:
+            shots._settle(app, 3)
+            while dialog.job_running:
+                shots._settle(app, 1)
+            shots._settle(app, 20)
+
+        dialog.resize(*size)
+        _hidden(dialog)
+        if figure_id is not None:
+            dialog.on_fit()
+        else:
+            dialog.preview()  # its Preview button: the report in the window
+        wait()
+        shot(caption, 3800, dialog.grab())
+        dialog.ok()
+        wait()
+        figures = [int(f) for f in dialog.drawn_figure_ids()]
+        dialog.close()
+        _drop_scratch(repo, dialog)
+        return figures
+
     shots._show_page(window, "tables")
     shots._lay_out_data_page(window)
-    shot("ChartLibre - a new, empty project", 1400)
+    shot("ChartLibre - free, open source data analysis", 1500)
 
-    dialog = ImportDataDialog(repo, parent=window)
-    dialog.resize(1040, 640)
-    _hidden(dialog)
-    dialog.load_file(source)
-    shots._settle(app, 20)
-    shot("1. Import a file", 2600, dialog.grab())
-    dialog._on_accept()
-    dialog.close()
-    window.refresh()
-    window._table_panel.select_table("global_temperature")
-    shots._lay_out_data_page(window)
-    shot("The table is in the project", 1800)
+    penguins = import_file("penguins.csv", "1. Import CSV, Excel, JSON... - the types are recognised")
 
-    chart = make_chart(repo, "global_temperature", "Scatter", "anomaly_c", x="year",
-                       title="Global temperature anomaly since 1880")
-    figure_id = int(chart.figure_id)
-    show_figure(figure_id)
-    shot("2. Plot two columns", 2600)
+    # 2. Charts: a few of the 65 types, each made from the table in one step.
+    chart(penguins, "Violin Plot", "body_mass_g", "2. Charts: violins...", "Body mass by species",
+          group="species")
+    chart(penguins, "Ridgeline Plot", "flipper_length_mm", "...ridgelines...", "Flipper length by species",
+          group="species")
+    chart(penguins, "Joint Plot", "bill_depth_mm", "...joint distributions...", "Bill length and depth",
+          x="bill_length_mm", group="species")
+    surface = import_file("sample_3d_surface.xlsx")
+    chart(surface, "Surface Plot (Scattered)", "y", "...3D surfaces - 65 types in all", "A surface",
+          x="x", z="z")
 
-    # The Fit Curve window itself, as its Fit button and then OK work it: its window is in the pictures.
-    fit, _name, _casting = _filled_dialog(repo, "Fit Curve", "global_temperature", {"x": ["year"], "y": ["anomaly_c"]},
-                                          {"confidence_band": True}, "", "same_axis", lambda: figure_id)
-    fit.current_figure_id = figure_id
-    fit.source_chart_radio.setChecked(True)  # on the chart just drawn: the curve goes on its axis
-    fit.series_selector.set_figure_id(figure_id, select_all_series=True)
+    # 3. Analyses: a question answered in words, with its figures.
+    figures = analysis("Are there differences?", penguins, {"response": ["body_mass_g"], "group": ["species"]}, {},
+                       "3. Ask a question: the right test is chosen and answered in words")
+    if figures:
+        show_figure(figures[-1], penguins)
+        shot("...with the figures that show it", 2200)
+    figures = analysis("Principal Components", penguins,
+                       {"response": ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"],
+                        "by": ["species"]}, {}, "Principal components, clustering, regression, DOE, SPC...")
+    if figures:
+        show_figure(figures[-1], penguins)
+        shot("Every analysis draws its own charts", 2200)
 
-    def wait() -> None:
-        shots._settle(app, 3)
-        while fit.job_running:
-            shots._settle(app, 1)
-        shots._settle(app, 20)
-
-    fit.resize(1120, 700)
-    _hidden(fit)
-    fit.on_fit()
-    wait()
-    shot("3. Fit a model", 3200, fit.grab())
-    fit.ok()
-    wait()
-    fit.close()
-    _drop_scratch(repo, fit)
-    show_figure(figure_id)
-    shot("The fitted curve and its confidence band", 3000)
+    # 4. Fit a model on a chart: the curve goes on its axis.
+    temperature = import_file("global_temperature.csv")
+    figure_id = int(make_chart(repo, temperature, "Scatter", "anomaly_c", x="year",
+                               title="Global temperature anomaly since 1880").figure_id)
+    analysis("Fit Curve", temperature, {"x": ["year"], "y": ["anomaly_c"]}, {"confidence_band": True},
+             "4. Fit a model - your own formula, or one of the library", figure_id=figure_id)
+    show_figure(figure_id, temperature)
+    shot("The fitted curve and its confidence band", 2600)
 
     panel = window._tabs.currentWidget()
     menus = [(button, button.menu()) for button in panel.findChildren(QToolButton) if button.menu() is not None]
@@ -164,7 +207,7 @@ def main() -> int:
             shots._settle(app)
             corner = button.mapTo(window, QPoint(0, button.height()))
             corner.setX(min(corner.x(), SIZE[0] - menu.width() - 8))
-            shot("4. Export the picture, the report or the data", 3200, menu.grab(), corner)
+            shot("5. Export the picture, the report or the data", 3000, menu.grab(), corner)
             menu.close()
             break
     else:

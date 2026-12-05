@@ -637,11 +637,15 @@ def make_chart(repo: Any, table: str, chart_type: str, y: Any, x: str = "", titl
     if absent:
         raise AnalysisError(f"{chart_type} also needs: {', '.join(absent)}.")
     use_row = "x" in required and "x" not in shared and drawn != "x"
+    from app.dialogs.create_chart_dialog import NewPlotTabDialog
+
+    # The axis the Create Chart window would make: a 3D one for a surface, none drawn around a table.
+    options = {"grid": True, **(NewPlotTabDialog._default_axis_options(NewPlotTabDialog, chart_type) or {})}
     repo.snapshot_for_undo(list(repo.DESCRIPTOR_TABLES), label=undo_label or f"Chart of '{table}'")
     figure_id = int(repo.create_figure_descriptor(name=title or f"{table}: {', '.join(y)}"))
     axis_id = int(repo.create_axis_descriptor(figure_id=figure_id, axis_index=0, chart_type=chart_type,
                                               title=title, x_label=shared.get("x", ""),
-                                              y_label=y[0] if len(y) == 1 else "", options={"grid": True}))
+                                              y_label=y[0] if len(y) == 1 else "", options=options))
     for index, column in enumerate(y):
         chosen = {**shared, drawn: column}
         select = [f"{_quote(name)} AS {_quote(role)}" for role, name in chosen.items()]
