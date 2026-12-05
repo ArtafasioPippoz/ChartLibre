@@ -126,7 +126,7 @@ class MultiAxisFigureSpec:
     layout: str
     axes: list[AxisSpec]
     queries: tuple[str, ...] = ()
-    #: A mosaic text ("AB;CC") laid out instead of ``layout``, through layout_presets.plan_mosaic.
+    #: A mosaic text ("AB;CC") laid out instead of ``layout``, through _plan_mosaic.
     mosaic: str = ""
     #: Figure options besides the style and layout mode: the panel letters.
     figure_options: dict[str, Any] = field(default_factory=dict)
@@ -3258,6 +3258,31 @@ def _create_figure(repo: SqliteRepo, spec: FigureSpec) -> int:
     return int(figure_id)
 
 
+def _plan_mosaic(text: str, axis_ids: list[int]) -> layout_presets.LayoutPlan:
+    """A mosaic like ``plt.subplot_mosaic``'s, "AB;CC": letter A is the first axis, B the second..., and a
+    letter over several cells spans them (a rectangle). The application lays figures out by preset only
+    now; the demos' own specs are the one place a mosaic is still written."""
+    rows = [row.strip() for row in text.split(";") if row.strip()]
+    columns = len(rows[0])
+    cells: dict[str, list[tuple[int, int]]] = {}
+    for r, row in enumerate(rows):
+        for c, name in enumerate(row):
+            if name != ".":
+                cells.setdefault(name, []).append((r, c))
+    placements = []
+    for name, spots in sorted(cells.items(), key=lambda item: item[1][0]):
+        top, left = min(r for r, _c in spots), min(c for _r, c in spots)
+        row_span = max(r for r, _c in spots) - top + 1
+        col_span = max(c for _r, c in spots) - left + 1
+        placements.append(layout_presets.AxisPlacement(
+            axis_id=int(axis_ids[ord(name.upper()) - ord("A")]),
+            axis_index=top * columns + left,
+            options=layout_presets._cleared(row_span=row_span if row_span > 1 else None,
+                                            col_span=col_span if col_span > 1 else None),
+        ))
+    return layout_presets.LayoutPlan(nrows=len(rows), ncols=columns, axes=tuple(placements))
+
+
 def _create_multi_axis_figure(repo: SqliteRepo, spec: MultiAxisFigureSpec) -> int:
     """Create one figure, all of its axes, and lay them out with a preset.
 
@@ -3296,7 +3321,7 @@ def _create_multi_axis_figure(repo: SqliteRepo, spec: MultiAxisFigureSpec) -> in
             )
 
     plan = (
-        layout_presets.plan_mosaic(spec.mosaic, axis_ids)
+        _plan_mosaic(spec.mosaic, axis_ids)
         if spec.mosaic
         else layout_presets.plan_layout(spec.layout, axis_ids)
     )
