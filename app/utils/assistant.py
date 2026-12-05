@@ -37,7 +37,6 @@ import inspect
 import os
 import re
 import threading
-import time
 
 from PySide6.QtCore import QObject, QTimer, Signal
 

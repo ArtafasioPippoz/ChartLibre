@@ -522,8 +522,6 @@ class SelectionLine(QFrame):
         self.refresh()
 
     def _make_button(self, name: str) -> QToolButton:
-        from PySide6.QtWidgets import QMenu
-
         button = QToolButton(self)
         button.setObjectName(name)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)

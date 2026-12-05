@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QInputDialog,
     QFileDialog,
-    QMenu,
     QMessageBox,
     QPushButton,
     QSizePolicy,

@@ -25,7 +25,6 @@ from app.analysis import random_data as rd
 from app.analysis.random_data import Axis, ColumnSpec
 from app.plugin_api.data_operations.dialog_base import (
     DataOperationDialogBase,
-    ResultSeriesSpec,
 )
 from app.plugin_api.data_operations.parameter_spec import (
     BoolParam,

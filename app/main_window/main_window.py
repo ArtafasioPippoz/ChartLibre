@@ -20,7 +20,7 @@ from collections.abc import Callable, Mapping
 from functools import partial
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, Any, ClassVar, cast
+from typing import Any, ClassVar, cast
 
 import pandas as pd
 from PySide6.QtCore import QEvent, QObject, QPoint, QSize, Qt, QTimer, QUrl
@@ -143,9 +143,6 @@ from app.widgets.nav_bar import NavBarItem, NavButton, NavigationBar, NavPanel
 from app.widgets.recent_projects import ProjectsTabs
 from app.widgets.table_list import TableListPanel
 from app.widgets.table_preview import TablePreviewPanel
-
-if TYPE_CHECKING:
-    from app.data.sqlite_repo import SqliteRepo
 
 # user.json keys for the remembered window layout.
 STATE_KEY: str = "main_window"

@@ -685,34 +685,6 @@ class TableListPanel(QWidget):
                         | PySide6.QtCore.QItemSelectionModel.SelectionFlag.Rows,
                     )
 
-    @staticmethod
-    def _delete_texts(selected_sources: list[tuple[str, str]]) -> tuple[str, str]:
-        """Delete's text and tooltip, named for what is selected."""
-        has_query = any(kind != "table" for _name, kind in selected_sources)
-        has_function = any(kind == "function" for _name, kind in selected_sources)
-        # Named for what is actually selected: "Delete selected tables" over a
-        # saved query is a menu entry that promises the wrong thing.
-        if len(selected_sources) > 1:
-            delete_text = (
-                _("Delete selected items…") if has_query else _("Delete selected tables…")
-            )
-            delete_tip = (
-                _("Delete {count} selected items").format(count=len(selected_sources))
-                if has_query
-                else _("Delete {count} selected tables").format(
-                    count=len(selected_sources)
-                )
-            )
-        else:
-            delete_text = _("Delete…")
-            delete_tip = (
-                _("Delete the selected stored function")
-                if has_function
-                else _("Delete the selected saved query")
-                if has_query
-                else _("Delete the selected table")
-            )
-        return delete_text, delete_tip
 
     def _edit_items(self, parent: QWidget, selected_sources: list[tuple[str, str]], has_query: bool) -> list[MenuItem]:
         """The Edit entry for the selection: the table, the stored function or the saved query."""

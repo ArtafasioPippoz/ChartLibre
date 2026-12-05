@@ -99,7 +99,6 @@ def suggestions(formula: Formula, variable: str, low: float = -10.0, high: float
     var = sympy.Symbol(variable)
     others = [name for name in formula.symbols if name != variable]
     periodic = bool(formula.expression.has(var) and formula.periodic)
-    header = _header(formula, variable, others)
     lo, hi, p = _num(low), _num(high), _num(point)
     out: list[Suggestion] = []
 

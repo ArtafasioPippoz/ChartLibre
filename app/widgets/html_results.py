@@ -432,11 +432,6 @@ class HtmlResultsView(QWidget):
         """Accepted for QLabel compatibility; the viewer sets its own flags."""
         return None
 
-    def request_clear(self) -> None:
-        """Clear locally and notify an owning panel that it may collapse us."""
-        self.clear()
-        self.clear_requested.emit()
-
     def clear(self) -> None:
         """Clear the current HTML and plain-text content."""
         self._plain_text = ""

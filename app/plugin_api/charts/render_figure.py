@@ -1695,8 +1695,6 @@ def _x_labels_overlap(ax: Any, renderer: Any, angle: float = 0.0) -> bool:
     if len(labels) < 2:
         return False
     if angle:
-        import math
-
         centres = sorted(ax.transData.transform((tick, 0))[0] for tick in ax.get_xticks()
                          if ax.get_xlim()[0] <= tick <= ax.get_xlim()[1] or ax.get_xlim()[1] <= tick <= ax.get_xlim()[0])
         gap = min((b - a for a, b in zip(centres, centres[1:])), default=ax.bbox.width)

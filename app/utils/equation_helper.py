@@ -68,7 +68,6 @@ def parse(text: str) -> Equations:
         unknown = _DERIVATIVE.search(next(p for p in pieces if _DERIVATIVE.search(p))).group(1)
         names = set(re.findall(r"\b[A-Za-z]\w*\b", text)) - {unknown}
         independent = "x" if "x" in names or "t" not in names else "t"
-    var = sympy.Symbol(independent)
     function = sympy.Function(unknown) if unknown else None
 
     def read(source: str) -> object:
