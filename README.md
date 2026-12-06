@@ -10,8 +10,6 @@ Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, **sta
 
 ![Importing a file, violin, ridgeline, joint and 3D surface charts, two analyses answered in words, a fitted curve and the export menu](docs/images/demo.gif)
 
-![The ChartLibre main window](docs/manual/screenshots/screenshot_main_window.png)
-
 <table>
   <tr>
     <td><img src="docs/images/gallery_keeling.png" alt="The Keeling curve, CO2 at Mauna Loa since 1958"></td>
