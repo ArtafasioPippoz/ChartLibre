@@ -502,3 +502,32 @@ def test_the_xkcd_sketch_writes_its_text_in_the_bundled_comic_neue() -> None:
         assert font_manager.findfont(font_manager.FontProperties(family=XKCD_FONT)).endswith("ComicNeue-Regular.ttf")
     finally:
         plt.close(figure)
+
+
+def test_a_pair_plots_grid_takes_each_series_effect() -> None:
+    import numpy as np
+
+    from app.charts.pair_plot import PairPlotAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+    from app.plugin_api.charts.render_figure import _apply_series_effects
+
+    rng = np.random.default_rng(4)
+    series = [SeriesData(name=name, df=SeriesFrame({"a": rng.normal(size=30), "b": rng.normal(size=30),
+                                                   "c": rng.normal(size=30)}),
+                         style={"path_effects": "shadow"} if name == "A" else {}) for name in "AB"]
+    for diagonal in ("histogram", "density"):
+        figure, ax = plt.subplots()
+        try:
+            PairPlotAxisRenderer().render_axis(ax, series, {"diagonal": diagonal, "upper": "scatter"})
+            _apply_series_effects(ax, series)
+            cells = ax.child_axes
+            assert len(cells) == 9
+            drawn = [artist for cell in cells for artist in cell.get_children() if artist.get_path_effects()]
+            assert drawn and {artist._chartlibre_series for artist in drawn} == {"A"}
+            plain = [artist for cell in cells for artist in cell.get_children()
+                     if getattr(artist, "_chartlibre_series", None) == "B"]
+            assert plain and not any(artist.get_path_effects() for artist in plain)
+            figure.canvas.draw()
+        finally:
+            plt.close(figure)

@@ -366,6 +366,14 @@ def _tag_untagged_series(ax: Any, before: set[int], series_list: list[Any]) -> N
                     artist._chartlibre_series = name
 
 
+def _tagged_children(ax: Any) -> list[Any]:
+    """What *ax* draws, and what the axes inside it draw (a grid of small plots, as the pair plot's)."""
+    found = list(ax.get_children())
+    for inner in getattr(ax, "child_axes", []):
+        found.extend(_tagged_children(inner))
+    return found
+
+
 def _apply_series_effects(ax: Any, series_list: list[Any]) -> None:
     """Each series' "path_effects" - an outline, a shadow, a glow - on what it drew and on its legend entry
     (dev/plans/path_effects_plan.txt, C2 and F).
@@ -391,7 +399,7 @@ def _apply_series_effects(ax: Any, series_list: list[Any]) -> None:
         return to_matplotlib(text, "line" if isinstance(artist, Line2D) else "patch")
 
     mine: dict[str, list[Any]] = {}
-    for artist in ax.get_children():
+    for artist in _tagged_children(ax):
         name = getattr(artist, "_chartlibre_series", None)
         if name in wanted and not isinstance(artist, Text):
             mine.setdefault(name, []).append(artist)

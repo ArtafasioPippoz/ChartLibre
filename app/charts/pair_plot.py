@@ -24,6 +24,7 @@ from app.utils.logger import applogger
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
     BaseAxisRenderer,
+    SeriesArtistTags,
     SeriesData,
     merge,
 )
@@ -127,8 +128,12 @@ class PairPlotAxisRenderer(BaseAxisRenderer):
         return numeric[: len(PAIR_COLUMN_ROLES)]
 
     def _layers(self, series: list[SeriesData], variables: list[tuple[str, str]]) -> list[tuple[str, Any, np.ndarray]]:
-        """(label, colour, rows x variables) for each colour drawn: per series, per group."""
+        """(label, colour, rows x variables) for each colour drawn: per series, per group.
+
+        self._owners keeps the series each layer belongs to, in the same order (its cells' artists are tagged with it).
+        """
         layers = []
+        self._owners: list[str] = []
         for sd in series:
             if not all(column in sd.df.columns for column, _name in variables):
                 applogger.info("Pair plot: series '%s' lacks some of the variables and was not drawn.", sd.name)
@@ -142,8 +147,10 @@ class PairPlotAxisRenderer(BaseAxisRenderer):
                     mask = np.array([item == value for item in groups.tolist()], dtype=bool)
                     label = f"{sd.name}: {value}" if len(series) > 1 else str(value)
                     layers.append((label, self.series_color({}, len(layers)), matrix[mask]))
+                    self._owners.append(sd.name)
             else:
                 layers.append((sd.name, self.series_color(sd.style or {}, len(layers)), matrix))
+                self._owners.append(sd.name)
         return layers
 
     # ------------------------------------------------------------------
@@ -188,12 +195,15 @@ class PairPlotAxisRenderer(BaseAxisRenderer):
         for row in range(n):
             for column in range(n):
                 cell = ax.inset_axes([column * (size + gap), 1.0 - (row + 1) * size - row * gap, size, size])
+                tags = SeriesArtistTags(cell)  # what each series draws in the grid carries its name (path effects)
                 if row == column:
-                    self._diagonal(cell, layers, column, diagonal, bins, variables[column][1])
+                    self._diagonal(cell, layers, column, diagonal, bins, variables[column][1], tags, self._owners)
                 elif row > column or upper == "scatter":
-                    for (_label, colour, _matrix), points in zip(layers, shown):
+                    for (_label, colour, _matrix), points, owner in zip(layers, shown, self._owners):
+                        tags.next(owner)
                         cell.scatter(points[:, column], points[:, row], s=kwargs.get("s", 6.0),
                                      alpha=kwargs.get("alpha", 0.6), color=colour, linewidths=0)
+                    tags.done()
                     cell.set_ylim(*limits[row])
                 elif upper == "correlation":
                     self._correlations(cell, layers, row, column)
@@ -215,20 +225,24 @@ class PairPlotAxisRenderer(BaseAxisRenderer):
             ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0)
 
     @staticmethod
-    def _diagonal(cell: Any, layers: list, column: int, kind: str, bins: int, name: str) -> None:
+    def _diagonal(cell: Any, layers: list, column: int, kind: str, bins: int, name: str,
+                  tags: SeriesArtistTags, owners: list[str]) -> None:
         values_by_layer = [(colour, matrix[:, column][np.isfinite(matrix[:, column])]) for _l, colour, matrix in layers]
         everything = np.concatenate([values for _c, values in values_by_layer]) if values_by_layer else np.empty(0)
         if kind == "histogram" and everything.size:
             edges = np.histogram_bin_edges(everything, bins=bins)
-            for colour, values in values_by_layer:
+            for (colour, values), owner in zip(values_by_layer, owners):
+                tags.next(owner)
                 cell.hist(values, bins=edges, color=colour, alpha=0.55 if len(layers) > 1 else 0.85)
         elif kind == "density" and everything.size > 1:
             from scipy.stats import gaussian_kde
 
             grid = np.linspace(everything.min(), everything.max(), 200)
-            for colour, values in values_by_layer:
+            for (colour, values), owner in zip(values_by_layer, owners):
                 if values.size > 1 and np.ptp(values) > 0:
+                    tags.next(owner)
                     cell.plot(grid, gaussian_kde(values)(grid), color=colour)
+        tags.done()
         cell.set_yticks([])
         cell.text(0.04, 0.92, name, transform=cell.transAxes, ha="left", va="top", fontsize="small", fontweight="bold")
 

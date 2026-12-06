@@ -91,8 +91,10 @@ wedges) + C3 reference lines + F legend (515abdee). 4. C4 dictionary editor (kin
 Appearance); E needs nothing. 5. G: a series drawing more than path_effect_max_points (50,000) points
 is drawn without its effect, with a log line - downsampling keeps series far below it. H: a style carries
 a text effect as the comment line "# chartlibre.text_effect: ...", edited in the style editor's text group;
-a figure's Text effect starts on "Style's", and "None" takes it away. Left: series effects for renderers that do not tag their artists
-(histogram, box...).
+a figure's Text effect starts on "Style's", and "None" takes it away. 6. (2026-12-06) Series effects reach every chart but the cell ones: a probe of the showcase charts finds the
+histogram, box and hexbin already drawn with theirs (_tag_untagged_series), and the pair plot's grid now tags what each
+series draws in its small plots (SeriesArtistTags), which _apply_series_effects finds through the axes' child_axes.
+Without one, by choice (C): the image, heatmap, 2D histogram, calendar and cell charts, the table. The plan is finished.
 
 Order
 -----
