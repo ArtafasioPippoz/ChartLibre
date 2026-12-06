@@ -43,5 +43,6 @@ under the chart. Besides a column, a function's parameter can vary from a value 
 stored-function series redrawn at each). C as GIF only. D (Animatable = False: Sankey, treemap, table,
 fishbone, dendrogram). E (dev/tests/test_animation.py). Code: app/plugin_api/charts/animation.py,
 widgets/chart_panel/animation_player.py, widgets/chart_properties/animation_properties.py.
-Missing: MP4 (with ffmpeg); artists updated in place - each frame is a full render, so a big scatter plays slowly;
-pausing while live updates redraw.
+Missing: MP4 (with ffmpeg); artists updated in place - each frame is a full render, so a big scatter plays slowly.
+Done 2026-12-06: live updates leave a playing animation alone (ChartToolsMixin._on_live_timer_tick): every frame reads the
+data again, so the timer's redraw would only draw the same frame twice.

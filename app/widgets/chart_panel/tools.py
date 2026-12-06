@@ -1133,8 +1133,14 @@ class ChartToolsMixin(_Host):
         selection is not guarded here: it already survives reload() by
         design (see _discard_box_selection), so a timer tick between
         selecting and right-clicking "Hide selected" does not lose it.
+
+        A playing animation is left alone: it redraws the chart at every frame, reading the data again, so a
+        redraw of the timer's would only draw the same frame twice (dev/plans/animated_charts_plan.txt).
         """
         if self._dragging_annotation is not None or self._selection_start is not None:
+            return
+        player = getattr(self, "animation_player", None)
+        if player is not None and player.playing:
             return
         self.reload()
 

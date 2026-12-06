@@ -187,3 +187,21 @@ def test_the_second_animation_demo_has_seven_playable_figures(tmp_path: Path) ->
             assert settings is not None and len(anim.frames(repo, descriptor, settings)) >= 24
     finally:
         repo.close()
+
+
+def test_the_live_timer_leaves_a_playing_animation_alone() -> None:
+    from types import SimpleNamespace
+
+    from app.widgets.chart_panel.tools import ChartToolsMixin
+
+    reloads: list[int] = []
+    panel = SimpleNamespace(_dragging_annotation=None, _selection_start=None, reload=lambda: reloads.append(1),
+                            animation_player=SimpleNamespace(playing=True))
+    ChartToolsMixin._on_live_timer_tick(panel)
+    assert reloads == []  # playing: each frame reads the data again
+    panel.animation_player.playing = False
+    ChartToolsMixin._on_live_timer_tick(panel)
+    assert reloads == [1]
+    panel.animation_player = None  # a panel with no player redraws as before
+    ChartToolsMixin._on_live_timer_tick(panel)
+    assert reloads == [1, 1]
