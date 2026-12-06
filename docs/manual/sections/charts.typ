@@ -17,7 +17,7 @@ When the window closes, the chart panel shows the new figure, so what you just m
 
 == The chart builder <chart-builder>
 
-The chart builder makes a new chart one role at a time, and the chart changes as you go. It opens from the button with a chart and a magic wand beside *New Chart* over the Tables list, and the new chart opens in a tab of its own at once, empty until the first role. The builder is a small window that stays above the main one, so the chart and the Data page stay in sight and can still be clicked; drag it aside and it opens there next time.
+The chart builder makes a new chart one role at a time, and the chart changes as you go. It opens from the button with a chart and a magic wand beside *New Chart* over the Tables list, and the new chart opens in a tab of its own at once, empty until the first role. The builder is a small toolbox that stays above the main one, with no close button of its own, so the chart and the Data page stay in sight and can still be clicked; drag it aside and it opens there next time.
 
 + *Chart type.* The chart types by family, as in New Chart but without pictures; the search box matches a name or a family.
 + *Roles.* Select columns in the Data page — click a column's header, Cmd/Ctrl-click for more — and press a role's button: the role takes the selected columns and lights up blue. Pressed again, it gives them back. A role given several columns shows how many (*y (3)*) and makes one series per column, the other roles shared by all. Hover a button to read what the chart does with that role and whether it needs it. The line over the buttons says which table and columns the next press will take.
@@ -25,7 +25,7 @@ The chart builder makes a new chart one role at a time, and the chart changes as
 
 Until the chosen chart type has all its required roles, the builder draws a *sketch*: the chart *Help me choose* would offer first for the columns held — a histogram for one measure, a scatter plot for two — and the line under the buttons names the roles still missing ("Sketch: Histogram. Scatter Plot needs y."). A sketch is never kept: *OK* waits until the chosen chart has its roles, and then that chart takes the sketch's place.
 
-*OK* keeps the new chart, and *Undo* takes it all back in one step. *Cancel*, or closing the window, takes the new chart away and closes its tab.
+*OK* keeps the new chart, and *Undo* takes it all back in one step. *Cancel*, or Esc, takes the new chart away and closes its tab.
 
 #note[
   Leave edits of other charts for after the builder: Cancel puts every chart back as it was when the builder opened.

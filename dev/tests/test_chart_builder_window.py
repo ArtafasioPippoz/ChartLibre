@@ -224,6 +224,8 @@ def test_the_window_fits_a_1280_by_720_screen_whatever_the_chart_type(qapp, repo
         window.show()
         qapp.processEvents()
         # The title bar and the menu bar or task bar take some 80 px of the 720.
-        assert window.width() <= 1280 and window.sizeHint().height() <= 640
+        assert window.width() <= 1280 and window.height() <= 620
+        assert all(not a.geometry().intersects(b.geometry()) for a in window._role_buttons.values()
+                   for b in window._role_buttons.values() if a is not b)  # no button over another
     finally:
         window.reject()

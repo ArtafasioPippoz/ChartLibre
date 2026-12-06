@@ -40,7 +40,7 @@ from app.styles.style import load_icon, repolish_widget
 from app.utils.config import get_value, set_value
 from app.utils.i18n import _, tr
 from app.utils.logger import applogger
-from app.widgets.renderer_picker import CATEGORY_ORDER, recent_charts, remember_chart
+from app.widgets.renderer_picker import CATEGORY_ORDER, remember_chart
 
 #: How long the window waits after a change before the chart is written and drawn again.
 REDRAW_DELAY_MS: int = 150
@@ -48,6 +48,10 @@ REDRAW_DELAY_MS: int = 150
 _POSITION_KEY = "chart_builder_position"
 #: The window's width: small, so it hides little of the chart it edits.
 WIDTH: int = 340
+#: The chart type chosen on opening, always: the one almost every new chart turns out to be.
+DEFAULT_CHART: str = "Scatter Plot"
+#: The tallest the window opens: with a title bar and a task bar or menu bar, it fits a 720-pixel screen.
+MAX_HEIGHT: int = 600
 #: The Undo entry's label.
 UNDO_LABEL: str = "Chart builder"
 #: The sides offered, as read.
@@ -56,8 +60,8 @@ SIDE_LABELS: dict[str, str] = {"below": "Below", "above": "Above", "left": "Left
 #: A role holding columns: lit in the accent blue.
 #: Drawn by the style sheet whether lit or not, so the two look alike but for the colour on every platform style.
 _ROLE_STYLE = """
-QPushButton#chartBuilderRole { border: 1px solid palette(mid); border-radius: 6px; padding: 4px 6px;
-    background: palette(button); color: palette(button-text); }
+QPushButton#chartBuilderRole { border: 1px solid palette(mid); border-radius: 6px; padding: 0 6px; margin: 0;
+    min-height: 24px; max-height: 24px; background: palette(button); color: palette(button-text); }
 QPushButton#chartBuilderRole:hover { border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[assigned="true"] { background: #2f6fe0; color: white; border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[required="true"] { font-weight: 600; }
@@ -82,8 +86,9 @@ class ChartBuilderWindow(PanelDialog):
     ) -> None:
         super().__init__(parent, title=_("Chart builder"), icon=load_icon("chart_builder"), size=None)
         self.setModal(False)
-        # Above the main window, as a palette: the chart and the Data page stay in sight and clickable.
-        self.setWindowFlag(Qt.WindowType.Tool, True)
+        # A toolbox above the main window, as a palette: the chart and the Data page stay in sight and clickable.
+        # Only a title to drag it by - no close, minimise or zoom buttons: OK and Cancel are how it ends.
+        self.setWindowFlags(Qt.WindowType.Tool | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint)
         self.setObjectName("chartBuilderWindow")
         self.setStyleSheet(_ROLE_STYLE)
         self.setFixedWidth(WIDTH)
@@ -118,18 +123,23 @@ class ChartBuilderWindow(PanelDialog):
     # Building
     # ------------------------------------------------------------------
     def _build(self) -> None:
-        card = self.add_card(_("Chart type"), "chartBuilderTypes")
+        # The tree takes the height the window has to spare; the other frames are as tall as what they show.
+        card = self.add_card(_("Chart type"), "chartBuilderTypes", stretch=1)
         self._search = QLineEdit(card)
-        self._search.setPlaceholderText(_("Search"))
+        self._search.setObjectName("catalogSearchField")  # the look of the navigation bar's search
+        self._search.setPlaceholderText(_("Search chart types..."))
+        self._search.setToolTip(_("Filter by name or category."))
         self._search.setClearButtonEnabled(True)
+        self._search.addAction(load_icon("search_functions"), QLineEdit.ActionPosition.LeadingPosition)
         self._search.textChanged.connect(self._filter_tree)
         card.layout().addWidget(self._search)
         self._tree = QTreeWidget(card)
         self._tree.setHeaderHidden(True)
         self._tree.setRootIsDecorated(True)
-        self._tree.setFixedHeight(170)
+        self._tree.setMinimumHeight(120)
+        self._tree.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._tree.currentItemChanged.connect(self._on_type_changed)
-        card.layout().addWidget(self._tree)
+        card.layout().addWidget(self._tree, 1)
 
         card = self.add_card(_("Roles"), "chartBuilderRoles")
         self._selection_label = QLabel(card)
@@ -139,7 +149,8 @@ class ChartBuilderWindow(PanelDialog):
         self._roles_host = QWidget(card)
         self._roles_grid = QGridLayout(self._roles_host)
         self._roles_grid.setContentsMargins(0, 0, 0, 0)
-        self._roles_grid.setSpacing(4)
+        self._roles_grid.setHorizontalSpacing(6)
+        self._roles_grid.setVerticalSpacing(6)
         card.layout().addWidget(self._roles_host)
         self._status = QLabel(card)
         self._status.setWordWrap(True)
@@ -184,7 +195,7 @@ class ChartBuilderWindow(PanelDialog):
         present = {str(chart.get("category") or "") for chart in charts}
         order = [c for c in CATEGORY_ORDER if c in present] + sorted(present - set(CATEGORY_ORDER))
         names = [str(chart["value"]) for chart in charts]
-        wanted = (recent_charts(names) or ["Scatter Plot"])[0]
+        wanted = DEFAULT_CHART if DEFAULT_CHART in names else (names[0] if names else "")
         chosen: QTreeWidgetItem | None = None
         self._tree.blockSignals(True)
         for category in order:
@@ -199,7 +210,7 @@ class ChartBuilderWindow(PanelDialog):
                 description = str(chart.get("description") or "")
                 if description:
                     item.setToolTip(0, tr(description))
-                if name == wanted or chosen is None and name == "Scatter Plot":
+                if name == wanted:
                     chosen = item
         self._tree.blockSignals(False)
         if chosen is not None:
@@ -275,6 +286,7 @@ class ChartBuilderWindow(PanelDialog):
             button.setProperty("role_name", name)
             button.setProperty("required", name.lower() in required)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setToolTip(chart_draft.role_tooltip(renderer, name))
             button.clicked.connect(lambda _checked=False, role=name: self.press_role(role))
             self._roles_grid.addWidget(button, index // 3, index % 3)
@@ -519,11 +531,21 @@ class ChartBuilderWindow(PanelDialog):
             applogger.warning("Chart builder: the window's place was not kept: %s", exc)
         super().done(result)
 
+    def _show_choice(self) -> None:
+        """The chosen chart in sight with its family's name above it, not scrolled away."""
+        current = self._tree.currentItem()
+        if current is not None and current.parent() is not None:
+            self._tree.scrollToItem(current.parent(), QTreeWidget.ScrollHint.PositionAtTop)
+            self._tree.scrollToItem(current, QTreeWidget.ScrollHint.EnsureVisible)
+
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)
         if getattr(self, "_placed", False):
             return
         self._placed = True
+        # Every frame as tall as it asks, the tree giving way first: the whole window on a 1280 x 720 screen.
+        self.resize(WIDTH, max(self.minimumSizeHint().height(), min(self.sizeHint().height(), MAX_HEIGHT)))
+        QTimer.singleShot(0, self._show_choice)  # once the tree has its height
         stored = get_value(_POSITION_KEY, None)
         screen = self.screen()
         if isinstance(stored, list) and len(stored) == 2 and screen is not None:
