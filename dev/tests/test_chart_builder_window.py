@@ -145,3 +145,46 @@ def test_opened_from_the_data_page_on_the_selected_columns(qapp, tmp_path) -> No
     finally:
         window.close()
         repo.close()
+
+
+# The sketch (step 5) --------------------------------------------------------------------------------------------
+def _profile(repo):
+    from app.plugin_api.data_operations import table_profile
+
+    def of(table: str):
+        return table_profile.profile(table, repo.table_frame(table).drop(columns=["Hide"], errors="ignore"), {})
+    return of
+
+
+def test_until_the_required_roles_are_there_a_sketch_is_drawn_and_ok_waits(qapp, repo, figure) -> None:
+    figure_id, first = figure
+    window = _window(repo, figure_id, profile_of=_profile(repo))
+    try:
+        window.press_role("x")  # Scatter Plot needs y too: one measure held, its histogram is the sketch
+        assert not window._ok.isEnabled()
+        assert window._status.text().startswith("Sketch: Histogram") and "Scatter Plot needs y" in window._status.text()
+        window._redraw()
+        assert [kind for _id, kind in _axes(repo, figure_id)] == ["Histogram", "Histogram"]
+        window.set_selection("t", ["b"])
+        window.press_role("y")
+        window._redraw()  # the chosen chart replaces the sketch, in its place
+        assert [kind for _id, kind in _axes(repo, figure_id)] == ["Histogram", "Scatter Plot"]
+        assert window._ok.isEnabled() and window._status.text() == ""
+        window.press_role("y")
+        window._redraw()
+        assert [kind for _id, kind in _axes(repo, figure_id)] == ["Histogram", "Histogram"]
+    finally:
+        window.reject()
+    assert _axes(repo, figure_id) == [(first, "Histogram")]  # a sketch is never kept
+
+
+def test_with_no_idea_for_the_columns_nothing_is_drawn_and_the_line_names_the_roles(qapp, repo, figure) -> None:
+    figure_id, first = figure
+    window = _window(repo, figure_id, profile_of=lambda _table: None)
+    try:
+        window.press_role("x")
+        assert window._status.text() == "Scatter Plot needs y."
+        window._redraw()
+        assert _axes(repo, figure_id) == [(first, "Histogram")]
+    finally:
+        window.reject()

@@ -1617,13 +1617,23 @@ class MainWindow(QMainWindow):
             beside = self._axis_widget.current_axis_id()
         window = ChartBuilderWindow(
             self._repo, figure_id=figure_id, beside_axis_id=beside, table=self._table_panel.current,
-            columns=self._preview.selected_columns(), profile_of=None, parent=self)
+            columns=self._preview.selected_columns(), profile_of=self._chart_builder_profile, parent=self)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._preview.columns_selected.connect(window.set_selection)
         window.chart_changed.connect(self._on_chart_builder_changed)
         window.finished.connect(lambda result, f=figure_id: self._on_chart_builder_finished(f, result))
         self._chart_builder = window
         window.show()
+
+    def _chart_builder_profile(self, table: str) -> Any:
+        """What the builder's sketch reads of *table*: its columns as measures, groups and times (guided_plan)."""
+        from app.plugin_api.data_operations import table_profile
+
+        guided = self._guided_table(table)
+        if guided is None:
+            return None
+        frame, declared = guided
+        return table_profile.profile(table, frame, declared)
 
     def _on_chart_builder_changed(self, figure_id: int) -> None:
         """The builder wrote the figure again: its chart drawn again, if it is open."""

@@ -126,6 +126,12 @@ Progress
   again from the snapshot, so OK leaves one Undo step "Chart builder" and Cancel (or closing) none.
   Known limit: a change made elsewhere to the same chart while the window is open is taken back with the
   window's own at its next change or Cancel - the snapshot is the chart as it was when the window first wrote.
+- Step 5 done (the roles-incomplete decision): while the chosen type lacks a required role, the axis is the first
+  chart guided_plan.plan() offers for the columns held (the table profiled as Help me choose profiles it:
+  MainWindow._chart_builder_profile), drawn with guided_plan.chart_sql, and the line under the buttons says
+  "Sketch: Histogram. Scatter Plot needs y."; with no idea for those columns nothing is drawn and the line
+  names the missing roles. OK is off until the roles are there; the chosen chart then takes the sketch's place.
+  A sketch is never kept: Cancel, or taking a role back, removes it.
 
 Step 1, read in the code (2026-12-06)
 ------------------------------------
