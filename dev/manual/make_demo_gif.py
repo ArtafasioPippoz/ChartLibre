@@ -160,16 +160,14 @@ def main() -> int:
         _drop_scratch(repo, dialog)
         return figures
 
-    shots._show_page(window, "tables")
-    shots._lay_out_data_page(window)
-    shot("ChartLibre - free, open source data analysis", 1500)
-
     penguins = import_file("penguins.csv", "1. Import CSV, Excel, JSON... - the types are recognised")
 
     # 2. Charts: a few of the 65 types, each made from the table in one step.
-    chart(penguins, "Violin Plot", "body_mass_g", "2. Charts: violins...", "Body mass by species",
-          group="species")
-    chart(penguins, "Ridgeline Plot", "flipper_length_mm", "...ridgelines...", "Flipper length by species",
+    chart(penguins, "Violin Plot", "body_mass_g", "", "Body mass by species", group="species")
+    # The cover, first in the animation: a finished chart rather than an empty project.
+    frames.pop()
+    frames.insert(0, (_frame(window.grab(), "ChartLibre - free, open source data analysis"), 2200))
+    chart(penguins, "Ridgeline Plot", "flipper_length_mm", "2. Charts: ridgelines...", "Flipper length by species",
           group="species")
     chart(penguins, "Joint Plot", "bill_depth_mm", "...joint distributions...", "Bill length and depth",
           x="bill_length_mm", group="species")
