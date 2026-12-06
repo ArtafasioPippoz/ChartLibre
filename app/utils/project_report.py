@@ -195,6 +195,14 @@ def build_project_report(
         if rows:
             sections.append(_new_page(report_html.section(_("Tables"), report_html.table([_("Table"), _("Rows × columns"), _("Notes")], rows, align=["left", "right", "left"], wrap=True))))
 
+    credits = repo.image_credits() if hasattr(repo, "image_credits") else []
+    if credits:  # the pictures the charts may draw, with where they came from: a licence asks for it
+        sections.append(report_html.section(
+            _("Pictures"),
+            report_html.table([_("Picture"), _("Source"), _("Licence")],
+                              [tuple(html.escape(text) for text in entry) for entry in credits],
+                              align=["left"] * 3, wrap=True)))
+
     if include_history:
         records = repo.operations()
         if records:

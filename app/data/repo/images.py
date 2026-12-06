@@ -96,6 +96,15 @@ class ImagesMixin:
         return [row[0] for row in self._con.execute(f"SELECT name FROM {TABLE} ORDER BY name COLLATE NOCASE")]
 
     @ensure_connection_wrapper
+    def image_credits(self) -> list[tuple[str, str, str]]:
+        """(name, source, licence) of the pictures that say where they came from or under what licence."""
+        if not self.image_names():
+            return []
+        rows = self._con.execute(f"SELECT name, source, license FROM {TABLE} WHERE source != '' OR license != '' "
+                                 "ORDER BY name COLLATE NOCASE")
+        return [(str(name), str(source or ""), str(licence or "")) for name, source, licence in rows]
+
+    @ensure_connection_wrapper
     def get_image(self, name: str) -> StoredImage | None:
         if not self.image_names():
             return None

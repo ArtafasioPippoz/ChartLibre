@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 120,180 lines of code in 307 Python files; `dev/tests` has 39,451 lines in 302 files (measured at this commit).
+**State:** `app/` has 120,197 lines of code in 307 Python files; `dev/tests` has 39,467 lines in 302 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -14,7 +14,7 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 
 1. [Chart properties interface](dev/plans/chart_properties_ui_plan.txt): A to J done. Open: a look on a real Windows and Linux machine.
 2. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render), pausing while live updates redraw.
-3. [Image markers](dev/plans/image_markers_plan.txt): A and B done, with the shipped icon library (Lucide, flags); C done (scatter, line, bubble, bar and pie markers, pictures in titles). Open: the online icon search (Iconify), the export checks (D) and the credits list in a report.
+3. [Image markers](dev/plans/image_markers_plan.txt): A and B done, with the shipped icon library (Lucide, flags); C done (scatter, line, bubble, bar and pie markers, pictures in titles). The report lists the pictures with their licences. Open: the online icon search (Iconify) and the export checks (D).
 4. [Saved models](dev/plans/saved_models_plan.txt): A to F done. Open: the portable JSON form of Fit Model's models (E), the predictions kept in the history, and the manual chapter (G).
 5. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: building a pack from Developer mode, a pack's demo and docs shown by the application, and "Writing a pack" in DEVELOPMENT.md and the manual (step 6).
 6. [Small models, guided](dev/plans/small_models_guided_plan.txt): Ollama fills one form (13 of 20 requests with llama3.2). Open: guided generation (fill()) for Apple's model, which without it produced no analysis or chart in 15 tries.

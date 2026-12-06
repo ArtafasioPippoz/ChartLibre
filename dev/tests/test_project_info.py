@@ -160,3 +160,19 @@ def test_selected_is_kept_like_hide(tmp_path: Path) -> None:
     assert repo.query_df('SELECT SUM("Selected") AS s FROM t')["s"][0] == 0
     assert "Hide" not in repo.get_columns("t")  # its own column, Hide untouched
     repo.close()
+
+
+def test_the_report_lists_the_pictures_with_their_source_and_licence(qapp, tmp_path: Path) -> None:
+    from app.utils.project_report import build_project_report
+
+    png = b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><rect width='1' height='1'/></svg>"
+    repo = SqliteRepo(db_path=tmp_path / "c.dhub")
+    assert repo.image_credits() == []
+    assert "Licence" not in build_project_report(repo, include_tables=False, include_history=False).html
+    repo.add_image("flag-it", png, source="flag-icons <7.6>", license="MIT")
+    repo.add_image("plain", png)  # says nothing: not listed
+    repo.add_image("lucide-sun", png, license="ISC")
+    assert repo.image_credits() == [("flag-it", "flag-icons <7.6>", "MIT"), ("lucide-sun", "", "ISC")]
+    html = build_project_report(repo, include_tables=False, include_history=False).html
+    assert "flag-icons &lt;7.6&gt;" in html and "lucide-sun" in html and "plain" not in html
+    repo.close()
