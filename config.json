@@ -750,7 +750,11 @@
     },
     "chart_builder": {
       "text": "Chart builder",
-      "description": "Add an axis to the chart shown by pressing a role for the selected columns"
+      "description": "Make a new chart by pressing a role for the selected columns"
+    },
+    "chart_builder_add_axis": {
+      "text": "Add axis",
+      "description": "Keep this axis and start another in the same chart"
     },
     "chart_from_columns": {
       "text": "New chart from selected columns",

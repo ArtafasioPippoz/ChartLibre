@@ -684,8 +684,7 @@ class MainWindow(QMainWindow):
             ("delete", _("Delete the selected tables"), lambda _button: self._table_panel._delete_selected()),
             ("chart_from_columns", _("A new chart of this table"),
              lambda _button: self._table_panel._on_new_plot_tab()),
-            ("chart_builder", _("Chart builder: add an axis to the chart shown, pressing a role for the selected "
-                                "columns"),
+            ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
              lambda _button: self.open_chart_builder()),
             ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
              lambda _button: self._table_panel.edit_selected()),
@@ -1601,8 +1600,8 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def open_chart_builder(self) -> None:
-        """The chart builder on the chart shown and the Data page's selection; one at a time - pressed again,
-        the open one comes forward."""
+        """The chart builder on the Data page's selection, drawing in a new chart of its own, shown in its tab;
+        one at a time - pressed again, the open one comes forward."""
         from app.dialogs.chart_builder_window import ChartBuilderWindow
 
         window = getattr(self, "_chart_builder", None)
@@ -1610,20 +1609,23 @@ class MainWindow(QMainWindow):
             window.raise_()
             window.activateWindow()
             return
-        panel = self._current_chart_panel()
-        figure_id = int(panel.figure_id) if panel is not None else None
-        beside = None
-        if figure_id is not None and self._properties_figure_id == figure_id:
-            beside = self._axis_widget.current_axis_id()
         window = ChartBuilderWindow(
-            self._repo, figure_id=figure_id, beside_axis_id=beside, table=self._table_panel.current,
-            columns=self._preview.selected_columns(), profile_of=self._chart_builder_profile, parent=self)
+            self._repo, table=self._table_panel.current, columns=self._preview.selected_columns(),
+            selected_axis=self._chart_builder_selected_axis, profile_of=self._chart_builder_profile, parent=self)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._preview.columns_selected.connect(window.set_selection)
         window.chart_changed.connect(self._on_chart_builder_changed)
-        window.finished.connect(lambda result, f=figure_id: self._on_chart_builder_finished(f, result))
+        window.finished.connect(lambda result, f=window.figure_id: self._on_chart_builder_finished(f, result))
         self._chart_builder = window
+        if window.figure_id is not None:
+            self._reload_tabs(select_figure_id=window.figure_id)  # the new chart's tab, empty until a role
         window.show()
+
+    def _chart_builder_selected_axis(self, figure_id: int) -> int | None:
+        """The axis selected in Chart properties, when they show *figure_id*: the next axis goes beside it."""
+        if self._properties_figure_id != figure_id:
+            return None
+        return self._axis_widget.current_axis_id()
 
     def _chart_builder_profile(self, table: str) -> Any:
         """What the builder's sketch reads of *table*: its columns as measures, groups and times (guided_plan)."""
@@ -1636,16 +1638,19 @@ class MainWindow(QMainWindow):
         return table_profile.profile(table, frame, declared)
 
     def _on_chart_builder_changed(self, figure_id: int) -> None:
-        """The builder wrote the figure again: its chart drawn again, if it is open."""
+        """The builder wrote its figure again: its tab drawn again (opened, if it was closed meanwhile)."""
         index = self._tab_index_of_figure(int(figure_id))
         panel = self._tabs.widget(index) if index >= 0 else None
         if isinstance(panel, ChartPanel):
             panel.reload()
+        else:
+            self._reload_tabs(select_figure_id=int(figure_id))
 
     def _on_chart_builder_finished(self, figure_id: int | None, result: int) -> None:
+        """OK: the new chart stays, its property pages read again; Cancel: its tab goes with the figure."""
         self._chart_builder = None
-        if result and figure_id is not None:
-            self._reload_tabs(select_figure_id=figure_id)  # the property pages learn the new axis too
+        self._reload_tabs(select_figure_id=figure_id if result else None)
+        self._table_panel.reload()
         self._refresh_undo_item()
 
     # ------------------------------------------------------------------

@@ -124,8 +124,7 @@ Progress
   one series per column, the other roles shared. Below / Above / Left of / Right of the axis selected in
   Chart properties (else the last). Every change (150 ms debounce) reverts the window's last write and writes
   again from the snapshot, so OK leaves one Undo step "Chart builder" and Cancel (or closing) none.
-  Known limit: a change made elsewhere to the same chart while the window is open is taken back with the
-  window's own at its next change or Cancel - the snapshot is the chart as it was when the window first wrote.
+  (Superseded by the correction below: the window now draws in a new figure of its own.)
 - Step 5 done (the roles-incomplete decision): while the chosen type lacks a required role, the axis is the first
   chart guided_plan.plan() offers for the columns held (the table profiled as Help me choose profiles it:
   MainWindow._chart_builder_profile), drawn with guided_plan.chart_sql, and the line under the buttons says
@@ -140,6 +139,14 @@ Progress
   docs/manual/sections/charts.typ, the PDF rebuilt. Tried offscreen on macOS only: the floating window on
   Windows and Linux (staying above the main window, following it, closing with it) is still to try.
 - Step 7 (the panel, B): not wanted (2026-12-06).
+- Correction, after the owner's decision on question 3 (a new ChartPanel): steps 2-4 had assumed the window
+  adds an axis to the chart on screen and reverted the snapshot at every change. Now ChartBuilderWindow makes
+  its own figure after LiveEdit.begin() and MainWindow.open_chart_builder opens its tab; each change takes back
+  only the axis being drafted (deleted, the figure's grid put back from the FigureLayout read before it), so
+  edits elsewhere are no longer reverted by a change; an "Add axis" button keeps the axis and starts the next;
+  OK is on with the axes kept and no roles pending, off while a drafted axis lacks its roles; Cancel reverts
+  the snapshot - the figure and all in it. The core (chart_draft, place_beside) did not change. The earlier
+  "known limit" is now Cancel's only: it puts the chart tables back as they were when the window opened.
 
 Step 1, read in the code (2026-12-06)
 ------------------------------------
@@ -160,7 +167,7 @@ Step 1, read in the code (2026-12-06)
 Defaults taken for the open questions (no one to ask in this session; to confirm)
 --------------------------------------------------------------------------------
 2. Position relative to the axis selected in the ChartPanel; with none, the last axis; below by default.
-3. The window adds axes only: with no figure open it says so and the role buttons wait.
+3. Superseded by the owner's decision below (2026-12-06): the builder draws in a NEW chart.
 4. The tree by Category, as New chart's pages.
 
 Open questions
@@ -170,5 +177,10 @@ Open questions
    the last axis, below it?
 3. A new chart as well as a new axis (the window starts a figure when none is open)? The proposal says "Add axis";
    starting a figure would take New chart's place, which stays as it is until this is trusted.
+   DECIDED by the owner (2026-12-06): "the output must be on a new ChartPanel". On opening, the builder makes a
+   new figure and the main window shows it in a chart tab of its own; the first axis (and the sketch) is drawn
+   there. The Undo snapshot is taken before the figure is made: Cancel takes the whole figure away and its tab
+   closes; OK keeps it as one Undo step. "Add axis" keeps the axis drafted and starts the next one in the same
+   new figure, above / below / left / right of its selected axis (else its last), below by default.
 4. The tree: by Category as New chart's pages, or by what the user wants to see (compare, distribution, relation)?
    The first needs nothing new; the second is a table of our own to keep.

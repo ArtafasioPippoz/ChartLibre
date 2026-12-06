@@ -1,13 +1,17 @@
-"""The chart builder: a small floating window that adds an axis to the chart shown, one role at a time.
+"""The chart builder: a small floating window that makes a new chart, one role at a time.
 
-The columns are the ones selected in the Data page; a press of a role's button gives them to the role, a second
-press takes them away. The chart changes at each press. Until the chosen chart type has its required roles the
-axis is a *sketch* - the first chart guided_plan offers for the columns held - with the roles still missing named
-under the buttons; OK waits for them. Cancel always puts the chart back as it was.
+On opening it makes a new figure, which the main window shows in a chart tab of its own; the axes are drawn
+there. The columns are the ones selected in the Data page; a press of a role's button gives them to the role, a
+second press takes them away. The chart changes at each press. Until the chosen chart type has its required roles
+the axis is a *sketch* - the first chart guided_plan offers for the columns held - with the roles still missing
+named under the buttons; OK waits for them. *Add axis* keeps the axis and starts the next one in the same figure,
+above, below, left or right of the figure's selected axis. Cancel always takes the whole figure away.
 
-The writing is app.data.chart_draft's: one Undo snapshot per edit (LiveEdit), each change made from that state
-again. Nothing here knows the main window: it is given the figure, the axis to go beside, a table profiler and the
-selection, and says when the chart changed (``chart_changed``).
+The writing is app.data.chart_draft's: one Undo snapshot taken before the figure is made (LiveEdit), so OK leaves
+one Undo step and Cancel reverts to it. Between changes only the axis being drafted is taken back - deleted, the
+figure's grid put back as it was - so nothing else is touched while the window is open. Nothing here knows the
+main window: it is given a table profiler, the selection and how to read the figure's selected axis, and says
+when the chart changed (``chart_changed``).
 """
 from __future__ import annotations
 
@@ -61,7 +65,7 @@ QPushButton#chartBuilderRole[required="true"] { font-weight: 600; }
 
 
 class ChartBuilderWindow(PanelDialog):
-    """Add an axis to figure *figure_id* from role buttons; *beside_axis_id* is where it goes (None: the last)."""
+    """A new figure made from role buttons; *selected_axis(figure_id)* is the axis the next one goes beside."""
 
     #: The figure was written again: draw it.
     chart_changed = Signal(int)
@@ -70,9 +74,8 @@ class ChartBuilderWindow(PanelDialog):
         self,
         repo: Any,
         *,
-        figure_id: int | None,
-        beside_axis_id: int | None = None,
         table: str | None = None,
+        selected_axis: Callable[[int], int | None] | None = None,
         columns: list[str] | None = None,
         profile_of: Callable[[str], Any] | None = None,
         parent: QWidget | None = None,
@@ -85,8 +88,11 @@ class ChartBuilderWindow(PanelDialog):
         self.setStyleSheet(_ROLE_STYLE)
         self.setFixedWidth(WIDTH)
         self._repo = repo
-        self._figure_id = int(figure_id) if figure_id is not None else None
-        self._beside_axis_id = beside_axis_id
+        self._selected_axis = selected_axis
+        #: The axes kept by Add axis, and the ones being drafted, which the next change takes back.
+        self._kept_axes: list[int] = []
+        self._current_axes: list[int] = []
+        self._layout_before: Any = None
         self._profile_of = profile_of
         self._profiles: dict[str, Any] = {}
         self._table = str(table or "")
@@ -100,6 +106,7 @@ class ChartBuilderWindow(PanelDialog):
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._redraw)
         self._finished = False
+        self._figure_id = self._make_figure(table)
 
         self._build()
         self.set_selection(self._table, self._columns)
@@ -152,8 +159,24 @@ class ChartBuilderWindow(PanelDialog):
         row.addWidget(self._beside_label, 1)
         card.layout().addLayout(row)
 
+        self._add_axis = self.add_action("chart_builder_add_axis", self.add_axis, left=True)
         self._ok = self.add_action("apply", self._on_ok)
         self.add_action("close", self.reject)
+
+    def _make_figure(self, table: str | None) -> int | None:
+        """The new figure the chart is drawn in, after the snapshot that Cancel goes back to; None if refused."""
+        try:
+            self._live.begin()
+            return int(self._repo.create_figure_descriptor(name=str(table or "") or _("Chart"), nrows=1, ncols=1))
+        except Exception as exc:  # the database refused: the window says it has nowhere to draw
+            applogger.warning("Chart builder could not make its figure: %s", exc)
+            self._live.revert()
+            return None
+
+    @property
+    def figure_id(self) -> int | None:
+        """The figure the window draws in."""
+        return self._figure_id
 
     def _fill_tree(self) -> None:
         """The chart types by Category, in New Chart's order; the most recent chart, else Scatter Plot, chosen."""
@@ -320,7 +343,9 @@ class ChartBuilderWindow(PanelDialog):
     def problems(self) -> list[str]:
         """What keeps OK off: the chosen chart type's missing roles, or no figure to add to."""
         if self._figure_id is None:
-            return [_("Open a chart first: the builder adds an axis to the chart shown.")]
+            return [_("The new chart could not be made.")]
+        if not self._roles and self._kept_axes:
+            return []  # the axes kept are the chart; nothing drafted after them
         return chart_draft.problems(chart_draft.ChartDraft(self.chart_type, self._roles_table, self.drafts()))
 
     def _missing(self) -> list[str]:
@@ -356,10 +381,12 @@ class ChartBuilderWindow(PanelDialog):
         """The status line, the place's label and OK, from the roles held."""
         problems = self.problems()
         self._ok.setEnabled(not problems)
+        self._add_axis.setEnabled(bool(self._roles) and not problems)
         if self._figure_id is None:
             self._status.setText(problems[0])
         elif not self._roles:
-            self._status.setText(_("Select columns in the Data page, then press a role."))
+            self._status.setText(_("Select columns in the Data page, then press a role.") if not self._kept_axes
+                                 else _("Press roles for the next axis, or OK."))
         else:
             missing = self._missing()
             if missing:
@@ -374,13 +401,55 @@ class ChartBuilderWindow(PanelDialog):
     def _beside_text(self) -> str:
         if self._figure_id is None:
             return ""
-        axes = self._repo.list_axes_for_figure(self._figure_id) if self._repo is not None else []
+        axes = [axis for axis in self._repo.list_axes_for_figure(self._figure_id)
+                if int(axis[0]) not in self._current_axes]
         if not axes:
             return _("the first cell")
         by_id = {int(axis_id): (index, title) for axis_id, index, title in axes}
-        axis_id = self._beside_axis_id if self._beside_axis_id in by_id else max(by_id, key=lambda a: by_id[a][0])
+        axis_id = self._beside()
+        axis_id = axis_id if axis_id in by_id else max(by_id, key=lambda a: by_id[a][0])
         title = by_id[axis_id][1] or _("axis {number}").format(number=by_id[axis_id][0] + 1)
         return _("the axis “{title}”").format(title=title)
+
+    def _beside(self) -> int | None:
+        """The axis the drafted one goes beside: the figure's selected axis, when one of those kept."""
+        selected = self._selected_axis(self._figure_id) if self._selected_axis and self._figure_id else None
+        return selected if selected in self._kept_axes else None
+
+    def _take_back_current(self) -> bool:
+        """Delete the axes being drafted and put the figure's grid back as it was before them."""
+        if not self._current_axes:
+            return False
+        from app.plugin_api.charts import layout_edit
+
+        for axis_id in self._current_axes:
+            self._repo.delete_axis(axis_id)
+        self._current_axes = []
+        before: layout_edit.FigureLayout = self._layout_before
+        now = {axis_id: options for axis_id, _index, options in
+               layout_edit.FigureLayout.of(self._repo.load_figure_descriptor(self._figure_id)).axes}
+        placements = [(axis_id, index, {**options, **{key: None for key in now.get(axis_id, {}) if key not in options}})
+                      for axis_id, index, options in before.axes if axis_id in now]
+        if placements:
+            self._repo.apply_axis_layout(figure_id=self._figure_id, nrows=before.nrows, ncols=before.ncols,
+                                         placements=placements)
+        else:
+            self._repo.set_figure_grid(self._figure_id, nrows=before.nrows, ncols=before.ncols)
+        return True
+
+    def add_axis(self) -> None:
+        """Keep the axis drafted and start the next one in the same figure: the roles empty again."""
+        if not self._roles or self.problems():
+            return
+        if self._timer.isActive():
+            self._timer.stop()
+            self._redraw()
+        self._kept_axes += self._current_axes
+        self._current_axes = []
+        self._roles.clear()
+        self._roles_table = ""
+        self._paint_roles()
+        self._sync()
 
     def _schedule(self) -> None:
         if not self._finished:
@@ -390,7 +459,9 @@ class ChartBuilderWindow(PanelDialog):
         """The chart as the roles make it: the window's earlier axes taken back, the new ones written."""
         if self._figure_id is None or self._finished:
             return
-        reverted = self._live.revert()
+        from app.plugin_api.charts import layout_edit
+
+        reverted = self._take_back_current()
         written = False
         if self._roles:
             chosen = self.chart_type
@@ -404,10 +475,12 @@ class ChartBuilderWindow(PanelDialog):
             if plan is not None:
                 chart_type, groups, titles = plan
                 try:
-                    self._live.begin()
+                    self._layout_before = layout_edit.FigureLayout.of(
+                        self._repo.load_figure_descriptor(self._figure_id))
                     axis_ids = chart_draft.write_axes(self._repo, self._figure_id, chart_type, groups,
                                                       titles=titles, grow=False)
-                    beside = self._beside_axis_id
+                    self._current_axes = list(axis_ids)
+                    beside = self._beside()
                     for axis_id in axis_ids:
                         chart_draft.place_new_axis(self._repo, self._figure_id, axis_id, beside,
                                                    str(self._side.currentData()))
@@ -416,7 +489,7 @@ class ChartBuilderWindow(PanelDialog):
                     written = True
                 except Exception as exc:  # the database refused: said in the window, the edit taken back
                     applogger.warning("Chart builder could not write the axis: %s", exc)
-                    self._live.revert()
+                    self._take_back_current()
                     self._status.setText(_("Could not draw it: {reason}").format(reason=str(exc)))
         if reverted or written:
             self.chart_changed.emit(self._figure_id)
@@ -439,8 +512,7 @@ class ChartBuilderWindow(PanelDialog):
         self._timer.stop()
         if not self._finished:
             self._finished = True
-            if self._live.revert() and self._figure_id is not None:
-                self.chart_changed.emit(self._figure_id)
+            self._live.revert()  # the new figure, and all drawn in it, gone: the caller hears it from finished
         try:
             set_value(_POSITION_KEY, [int(self.x()), int(self.y())])
         except Exception as exc:  # a settings file that cannot be written does not keep the window open

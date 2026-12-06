@@ -17,18 +17,18 @@ When the window closes, the chart panel shows the new figure, so what you just m
 
 == The chart builder <chart-builder>
 
-The chart builder adds an axis to the chart on screen, one role at a time, and the chart changes as you go. It opens from the button with a chart and a magic wand beside *New Chart* over the Tables list. It is a small window that stays above the main one, so the chart and the Data page stay in sight and can still be clicked; drag it aside and it opens there next time.
+The chart builder makes a new chart one role at a time, and the chart changes as you go. It opens from the button with a chart and a magic wand beside *New Chart* over the Tables list, and the new chart opens in a tab of its own at once, empty until the first role. The builder is a small window that stays above the main one, so the chart and the Data page stay in sight and can still be clicked; drag it aside and it opens there next time.
 
 + *Chart type.* The chart types by family, as in New Chart but without pictures; the search box matches a name or a family.
 + *Roles.* Select columns in the Data page — click a column's header, Cmd/Ctrl-click for more — and press a role's button: the role takes the selected columns and lights up blue. Pressed again, it gives them back. A role given several columns shows how many (*y (3)*) and makes one series per column, the other roles shared by all. Hover a button to read what the chart does with that role and whether it needs it. The line over the buttons says which table and columns the next press will take.
-+ *Position.* *Below*, *Above*, *Left of* or *Right of* the axis selected in Chart properties — the figure's last axis when none is. When the cell there is taken, a row or a column is added.
++ *Add axis.* Keeps the axis as it is and starts another in the same chart: the roles are empty again. *Position* says where the next one goes: *Below*, *Above*, *Left of* or *Right of* the chart's axis selected in Chart properties — its last axis when none is. When the cell there is taken, a row or a column is added.
 
 Until the chosen chart type has all its required roles, the builder draws a *sketch*: the chart *Help me choose* would offer first for the columns held — a histogram for one measure, a scatter plot for two — and the line under the buttons names the roles still missing ("Sketch: Histogram. Scatter Plot needs y."). A sketch is never kept: *OK* waits until the chosen chart has its roles, and then that chart takes the sketch's place.
 
-*OK* keeps the new axis, and *Undo* takes it back in one step. *Cancel*, or closing the window, puts the chart back as it was. With no chart open the builder says so: it adds axes to a chart, while New Chart also makes new ones.
+*OK* keeps the new chart, and *Undo* takes it all back in one step. *Cancel*, or closing the window, takes the new chart away and closes its tab.
 
 #note[
-  Leave other edits of the same chart for after the builder: while it is open, each change it makes starts again from the chart as it was when it first drew, and Cancel goes back there.
+  Leave edits of other charts for after the builder: Cancel puts every chart back as it was when the builder opened.
 ]
 
 == How a chart reads its data
@@ -53,7 +53,7 @@ A *figure* is one page of the chart panel, listed under *Charts* in the rail. It
 
 Most chart types accept any number of series per axis and draw them together (several lines on one Time Series, several samples in one Histogram). A few accept only one — a Pie Chart, a Heatmap, a Surface Plot, a Mosaic Plot — because two of them on the same axis would hide each other; for these the application offers a new axis instead of a second series that would be silently dropped.
 
-*Add series* in Chart properties adds a series to the selected axis. To add an axis to a figure, use the chart builder (@chart-builder), or open *New Chart* with *Use current figure* and *Add new axis*.
+*Add series* in Chart properties adds a series to the selected axis. To add an axis to a figure, open *New Chart* with *Use current figure* and *Add new axis*.
 
 == Customizing a chart <customizing>
 
