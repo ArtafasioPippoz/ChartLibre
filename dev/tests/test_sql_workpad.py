@@ -160,3 +160,63 @@ def test_apply_keeps_indexes_and_views(session):
         con.execute("INSERT INTO T VALUES (2, 'dup')")
     con.rollback()
     assert repo.undo_last() is not None and count(repo) == 2 and {"t_b", "t_a"} <= kinds("index")
+
+
+LONG = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000000000) SELECT COUNT(*) FROM n"
+
+
+def test_a_statement_is_stopped_when_asked(session):
+    pad, _repo, _guard = session
+    asked = []
+    with pytest.raises(RefusedStatement, match="^Stopped.$"):
+        pad.run(LONG, stop=lambda: asked.append(1) is None and len(asked) > 3)
+    assert asked and pad.run("SELECT 1")[1] == [(1,)]
+
+
+def test_stop_in_the_panel(session, qapp):
+    from PySide6.QtCore import QTimer
+
+    from app.widgets.sql_workpad_panel import SqlWorkpadPanel
+
+    _pad, repo, guard = session
+    panel = SqlWorkpadPanel(None, repo=lambda: repo)
+    panel.show()
+    seen = []
+
+    def during():
+        seen.append((panel.running, panel._stop_button.isVisible(), panel._run_button.isVisible(),
+                     panel._command.isEnabled(), panel._apply.isEnabled()))
+        panel.run("SELECT 1")  # a second statement waits for the first
+        panel.stop()
+    QTimer.singleShot(150, during)
+    panel.run(LONG)
+    assert seen == [(True, True, False, False, False)]
+    assert panel._message.text() == "Stopped." and not panel.running
+    assert panel._run_button.isVisible() and not panel._stop_button.isVisible() and panel._command.isEnabled()
+    assert panel._result.rowCount() == 0 and len(panel._history) == 1
+    panel.run("SELECT a FROM T")  # and it runs again
+    assert panel._result.rowCount() == 2
+    guard["on"] = False
+    panel.run("DELETE FROM T WHERE a = 1")
+    assert panel._apply.isEnabled()
+    panel._session.cancel()
+
+
+def test_the_dialog_waits_for_a_statement_to_stop(session, qapp, tmp_path):
+    from PySide6.QtCore import QTimer
+
+    from dev.developer.sql_workpad_dialog import SqlWorkpadDialog
+
+    _pad, repo, _guard = session
+    repo.close()
+    dialog = SqlWorkpadDialog(None, tmp_path / "t.dhub")
+    closed = []
+
+    def during():
+        dialog.reject()  # asked to close mid-statement: it stops the statement, the window stays
+        closed.append(dialog.panel.running)
+    QTimer.singleShot(150, during)
+    dialog.panel.run(LONG)
+    assert closed == [True] and dialog._repo is not None
+    dialog.reject()
+    assert dialog._repo is None

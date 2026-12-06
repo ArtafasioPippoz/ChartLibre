@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.styles.style import field_label
 import csv
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from typing import Any
 from PySide6.QtCore import QStringListModel, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
+    QApplication,
     QCompleter,
     QFileDialog,
     QHBoxLayout,
@@ -41,9 +43,12 @@ class SqlWorkpadPanel(NavPanel):
     def __init__(self, parent: QWidget | None, *, repo: Callable[[], Any]) -> None:
         super().__init__(parent)
         self._session = SqlSession(repo)
+        self._last_pump = 0.0
         self._repo = repo
         self._last_select = ""
         self._shown: tuple[list[str], list[tuple]] = ([], [])  # the result under the statement, values as read
+        self._running = False
+        self._stop_asked = False
         self._cut = ""  # its SELECT, when the table shows only the first rows of it
         self._history: list[str] = []
         self._position = 0
@@ -82,6 +87,12 @@ class SqlWorkpadPanel(NavPanel):
         run.setDefault(True)
         run.clicked.connect(self.run)
         row.addWidget(run)
+        self._run_button = run
+        self._stop_button = QPushButton(_("Stop"), box)
+        self._stop_button.setToolTip(_("Stop the statement that is running"))
+        self._stop_button.clicked.connect(self.stop)
+        self._stop_button.hide()
+        row.addWidget(self._stop_button)  # in Run's place while a statement runs
         column.addLayout(row)
 
         self._result = QTableWidget(self)
@@ -139,12 +150,12 @@ class SqlWorkpadPanel(NavPanel):
     def run(self, source: str | None = None) -> None:
         """Run the statement typed (or *source*) and show its rows."""
         text = (source if isinstance(source, str) else self._command.toPlainText()).strip()
-        if not text:
+        if not text or self._running:
             return
         self._history.append(text)
         self._position = len(self._history)
         try:
-            columns, rows, message = self._session.run(text)
+            columns, rows, message = self._while_running(lambda: self._session.run(text, stop=self._pump))
         except RefusedStatement as error:
             self._show_message(str(error), "#b45309")
         except Exception as error:  # the user's SQL: its error is the answer
@@ -157,6 +168,39 @@ class SqlWorkpadPanel(NavPanel):
             self._cut = text if len(rows) >= MAX_ROWS and check(text) else ""
             self._show_message(message, "")
         self._update_state()
+
+    @property
+    def running(self) -> bool:
+        return self._running
+
+    def stop(self) -> None:
+        """Ask the statement that is running to stop (it does at SQLite's next step)."""
+        self._stop_asked = True
+
+    def _pump(self) -> bool:
+        """While a statement runs: let the window answer now and then, and say whether Stop was pressed."""
+        now = time.monotonic()
+        if now - self._last_pump > 0.05:
+            QApplication.processEvents()
+            self._last_pump = time.monotonic()
+        return self._stop_asked
+
+    def _while_running(self, work: Callable[[], Any]) -> Any:
+        """Do *work* with the panel answering Stop and nothing else: Run and what changes the result wait."""
+        self._running, self._stop_asked, self._last_pump = True, False, 0.0
+        self._run_button.hide()
+        self._stop_button.show()
+        for widget in (self._command, self._apply, self._cancel, self._export_button, self._copy_button,
+                       self._save_query_button):
+            widget.setEnabled(False)
+        try:
+            return work()
+        finally:
+            self._running = False
+            self._stop_button.hide()
+            self._run_button.show()
+            self._command.setEnabled(True)
+            self._update_state()  # the other buttons, as the session now stands
 
     def _show_message(self, text: str, colour: str) -> None:
         self._message.setStyleSheet(f"color:{colour};" if colour else "")
@@ -228,7 +272,9 @@ class SqlWorkpadPanel(NavPanel):
         if target.suffix.lower() != ".csv":
             target = target.with_name(target.name + ".csv")
         try:
-            columns, rows = self._session.run(self._cut, every_row=True)[:2] if self._cut else self._shown
+            columns, rows = (self._while_running(lambda: self._session.run(self._cut, every_row=True,
+                                                                         stop=self._pump))[:2]
+                             if self._cut else self._shown)
             with target.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(columns)

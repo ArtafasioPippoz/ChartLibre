@@ -181,14 +181,25 @@ class SqlSession:
         self._copy = self._copy_path = self._copy_of = None
 
     # ------------------------------------------------------------------ running
-    def run(self, sql: str, *, every_row: bool = False) -> tuple[list[str], list[tuple], str]:
-        """Run one statement: (columns, rows - at most MAX_ROWS unless *every_row* -, a message)."""
+    def run(self, sql: str, *, every_row: bool = False,
+            stop: Callable[[], bool] | None = None) -> tuple[list[str], list[tuple], str]:
+        """Run one statement: (columns, rows - at most MAX_ROWS unless *every_row* -, a message).
+
+        *stop* is asked every few thousand steps of SQLite's, and may do other work meanwhile (the panel lets its
+        window answer): when it says True the statement is stopped, and what it had changed is not kept.
+        """
         reads = check(sql)
         self._project()  # another project opened since: its copy goes
         con = self._copy if self._copy is not None else (self._project() if reads else self._make_copy())
         deadline = time.monotonic() + TIME_LIMIT
         con.set_authorizer(_authorizer(writing=not reads))
-        con.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)
+        stopped: list[bool] = []
+
+        def interrupt() -> int:
+            if stop is not None and stop():
+                stopped.append(True)
+            return 1 if stopped or time.monotonic() > deadline else 0
+        con.set_progress_handler(interrupt, 10_000)
         try:
             cursor = con.execute(sql.strip().rstrip(";"))
             if cursor.description is None:
@@ -201,7 +212,7 @@ class SqlSession:
             return columns, rows, f"{len(rows)} rows" + (f" (the first {MAX_ROWS})" if more else "") + "."
         except sqlite3.DatabaseError as error:
             if "interrupted" in str(error):
-                failure = RefusedStatement(f"Stopped after {TIME_LIMIT:.0f} seconds.")
+                failure = RefusedStatement("Stopped." if stopped else f"Stopped after {TIME_LIMIT:.0f} seconds.")
                 applogger.warning("%s", failure, exc_info=error)
                 raise failure from error
             if "not authorized" in str(error):

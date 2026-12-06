@@ -38,6 +38,8 @@ class SqlWorkpadDialog(QDialog):
             self.open_project(path)
 
     def _choose(self) -> None:
+        if self.panel.running:  # the window answers Stop while a statement runs, and nothing else
+            return
         name, _filter = QFileDialog.getOpenFileName(self, "Open a project", str(Path.home()), "Projects (*.dhub)")
         if name:
             self.open_project(Path(name))
@@ -51,6 +53,9 @@ class SqlWorkpadDialog(QDialog):
         self.path_label.setText(str(path))
 
     def done(self, result: int) -> None:  # noqa: N802 - Qt's name
+        if self.panel.running:  # a statement is running: stopped first, the window closes at the next try
+            self.panel.stop()
+            return
         self.panel.discard()  # its copy, never kept unasked
         if self._repo is not None:
             self._repo.close()
