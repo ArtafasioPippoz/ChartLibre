@@ -221,6 +221,10 @@ def _first_line(message: str, limit: int = 160) -> str:
 
 
 
+#: The chart builder's tile on the Data page (dev/plans/chart_builder_plan.txt): amber, as in the owner's sketch.
+CHART_BUILDER_AMBER: str = "#E8930C"
+
+
 def _bold_plus_icon(colour: str, size: int) -> QIcon:
     """A heavy plus in *colour*: the symbol fonts draw theirs too thin to stand out as the main action."""
     from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
@@ -676,12 +680,11 @@ class MainWindow(QMainWindow):
         self._clipboard_transposed.setToolTip(
             _("For data copied one series per row: the clipboard is read with rows and columns exchanged.")
         )
-        # Six, so the title beside them is whole at the panel's width: Import from clipboard is in the
-        # plus button's menu, Rename in the last one's.
+        # Five, so the title beside them is whole at the panel's width: Import from clipboard is in the
+        # plus button's menu, Rename and Delete in the last one's.
         tables_bar = self._title_buttons([
             ("add", _("New table: blank, from a file, the clipboard, the web or a database"),
              lambda button: self._new_table_menu().exec(button.mapToGlobal(button.rect().bottomLeft()))),
-            ("delete", _("Delete the selected tables"), lambda _button: self._table_panel._delete_selected()),
             ("chart_from_columns", _("A new chart of this table"),
              lambda _button: self._table_panel._on_new_plot_tab()),
             ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
@@ -726,8 +729,11 @@ class MainWindow(QMainWindow):
             if action_id == "add":
                 # The page's main action: the plus in the accent blue, a little larger - marked, not shouting.
                 button.setIcon(_bold_plus_icon("#2f6fe0", 16))
+            elif action_id == "chart_builder":
+                # The chart builder stands out: its glyph white on an amber tile, as the rail's rows are lit.
+                button.setIcon(tile_icon(icon, CHART_BUILDER_AMBER, 22))
             # The chart's sizes: the sheet's pill rule (radius 17, buttons 28) is drawn for them.
-            button.setIconSize(QSize(16, 16))
+            button.setIconSize(QSize(22, 22) if action_id == "chart_builder" else QSize(16, 16))
             button.setFixedSize(QSize(28, 28))
             button.setAutoRaise(True)
             button.setToolTip(tooltip)

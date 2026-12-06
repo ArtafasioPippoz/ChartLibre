@@ -572,7 +572,8 @@ class TableListPanel(QWidget):
         selected_sources = self.selected_sources()
         has_query = any(kind != "table" for _name, kind in selected_sources)
 
-        # New Chart, Edit and Delete are the buttons beside the Tables title: not repeated here.
+        # New Chart, the chart builder and Edit are the buttons beside the Tables title: not repeated here. Delete
+        # is here, last, apart from the rest: a destructive action is not one click away beside the others.
         items: list[MenuItem | None] = []
         if len(selected_sources) == 1:
             items.append(
@@ -652,6 +653,13 @@ class TableListPanel(QWidget):
                     tooltip=_("Reload database tables"),
                     callback=self.reload,
                     icon="reload",
+                ),
+                None,
+                MenuItem(
+                    text=_("Delete…"),
+                    tooltip=_("Delete the selected tables, saved queries and stored functions, after confirmation"),
+                    callback=self._delete_selected,
+                    icon="delete",
                 ),
             ]
         )
