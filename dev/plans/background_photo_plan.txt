@@ -1,0 +1,23 @@
+Axis and Figure background with a photo (asked 2026-12-06)
+==========================================================
+
+What it is
+----------
+A picture behind a chart: behind the whole figure (a photo, a logo, a scanned page) or behind one axis' plot area (a
+map under a scatter, a floor plan under measurements, a photo of the specimen under its profile). The data is drawn
+on top, so the axis' own limits stay the data's.
+
+To do (a first sketch, to be settled before any code)
+- Figure properties and Axis properties each get a "Background picture" group: a file chooser, how it fits (fit,
+  fill, stretch, as its own size), a position when it does not fill, an opacity, and None.
+- For an axis the picture can be placed in data coordinates (the corners at x0,y0 and x1,y1), so a map or a plan
+  lines up with the data; without them it fills the plot area.
+- The picture is kept in the project (the way the image markers keep theirs, dev/plans/image_markers_plan.txt) so the
+  file can move; the descriptor's options hold its name and the settings, never the bytes.
+- Drawn in render_figure: a figure's under every axis (figure.figimage or an axes of its own at the lowest zorder),
+  an axis' with imshow at zorder below the data and the grid's choice kept; the export (PNG, SVG, PDF) holds it, the
+  vector formats embedding it once.
+- Large pictures are reduced to the figure's pixels when drawn, so a 40-megapixel photo does not slow every redraw.
+
+Open questions: whether the opacity and the fit are per picture or per axis; whether a style (mpl) can carry a
+default; what happens to a transparent export (the picture stays).

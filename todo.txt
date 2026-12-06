@@ -22,3 +22,5 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 8. [Importer plugins](dev/plans/importer_plugins_plan.txt): the plugin family is done and described in DEVELOPMENT.md. Open: the Importer Builder and trying a file in it, the list of installed importers, recognising a .csv or .txt by its first lines, the manual and an example.
 9. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
 10. [ID09 and ID11](dev/plans/id09_id11_plan.txt): ID09 (errors in plain words, a first run that teaches) is not built; ID11's open readers and tools are in 7 and 8. Nothing is built before the owner's go.
+11. [Axis and Figure background with a photo](dev/plans/background_photo_plan.txt): a picture behind the whole figure or behind an axis. Not built; a sketch to settle first.
+12. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.

@@ -1,0 +1,24 @@
+Axis from selection (asked 2026-12-06)
+======================================
+
+What it is
+----------
+"Asse da selezione": a new axis that draws a part of the points of the main axis - a zoom that is a chart of its own,
+beside the first. The part is a rectangle: min < x < max and min < y < max, written into the series' SQL queries as a
+WHERE, so the new axis is an ordinary one, saved with the project, and its series can be changed like any other.
+
+To do (a first sketch)
+- The rectangle comes from a command on the axis ("Axis from selection...") that takes the limits the axis shows now,
+  or a rectangle dragged on the chart, and shows the four numbers to edit before the axis is made.
+- Each series of the main axis is copied to the new axis with its query wrapped:
+      SELECT * FROM (<the series' query>) WHERE <x> > :min_x AND <x> < :max_x AND <y> > :min_y AND <y> < :max_y
+  with the numbers written in (the query stays plain SQL a person can read and change), x and y being the columns of
+  the series' x and y roles. A series without both roles (a pie, a histogram) is copied whole.
+- The new axis has the same chart type and style, its own limits fitted to the selection, and a title that says it
+  ("<title> - selection"); the figure gets one more axis in the layout (axis_layout_map_plan.txt) - a place beside the
+  first, or an inset on it.
+- One Undo step makes the axis and its series; a series whose query cannot be wrapped (more than one statement) is
+  left out with a message.
+
+Open questions: where the new axis goes by default (beside, below, an inset); whether a bound is kept as an open one
+(min only); whether a log or a date axis writes its numbers as such.
