@@ -160,11 +160,18 @@ def test_each_service_gets_its_own_language_code() -> None:
     check_all(_each_service_gets_its_own_language_code, _CASES_EACH_SERVICE_GETS_ITS_OWN_LANGUAGE_CODE)
 
 
-def test_the_dialog_fills_only_empty_cells(qapp, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_dialog_fills_only_empty_cells(qapp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import shutil
+
     from PySide6.QtCore import Qt
 
     import dev.developer.localization_helper as dialog_module
+    from app.utils import i18n
 
+    # The dialog saves each translation as it arrives: on a copy of the catalogues, never the real ones.
+    shutil.copytree(i18n.LOCALES_DIR, tmp_path / "locales")
+    monkeypatch.setattr(i18n, "LOCALES_DIR", tmp_path / "locales")
+    monkeypatch.setattr(dialog_module, "PACKS_DIR", tmp_path / "packs")
     monkeypatch.setattr(mt, "available", lambda: True)
     monkeypatch.setattr(mt, "_make_translator", lambda provider, language: Echo())
     monkeypatch.setattr(dialog_module, "ask_before_auto_translate", lambda parent: True)
