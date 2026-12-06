@@ -238,7 +238,7 @@ def source_translator_calls(root: Path | None = None) -> set[str]:
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)
-                and node.func.id in ("_", "tr")
+                and node.func.id in ("_", "tr", "N_")
                 and node.args
                 and isinstance(node.args[0], ast.Constant)
                 and isinstance(node.args[0].value, str)
@@ -637,3 +637,12 @@ def tr(message: str) -> str:
 #: throwaways to ``_unused`` in any module that imports this.
 _ = tr
 
+
+
+def N_(message: str) -> str:
+    """Mark *message* for the catalogue and return it untranslated: gettext's ``gettext_noop``.
+
+    For strings kept in a table at import time, before a language is chosen, and passed
+    through :data:`_` where they are shown. :func:`source_translator_calls` collects them.
+    """
+    return message

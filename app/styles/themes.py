@@ -202,21 +202,27 @@ def _native_mac_controls(app: QApplication, qss: str, dark: bool) -> str:
 
 
 #: The buttons Cocoa has no colour for - the accent's, the red of one that deletes - keep the sheet's colours on
-#: a Cocoa push button's shape: as round, words of the same weight, and the same 20-point face with nothing above
-#: or below it - what a layout counts of a Cocoa button (its widget is taller, the face inside). Counted as a
-#: 32-point box, a coloured one sat a point or two off a Cocoa one beside it in a row taller than both
-#: (Localization's New language... and Remove...). The Fluent sheet's took their shape from its plain-button
-#: rule, gone on macOS.
+#: a Cocoa push button's shape: as round, words of the same weight, and the same 24-point face (a 20-point one
+#: looked small beside Cocoa's in every dialog). A layout counts a Cocoa button by a rect 4 points below its
+#: widget's top and 8 above its bottom, its face starting at that rect's top; it counts a coloured one the same
+#: way in a plain row, so there the coloured one is the face alone and lines up (Localization's New language...
+#: and Remove...). A dialog's button box counts the coloured one by its whole widget: there 4 points above the
+#: face put it on the Cocoa one's line. The Fluent sheet's took their shape from its plain-button rule, gone on
+#: macOS.
 _MAC_COLOURED_BUTTONS = """
 QPushButton[primary="true"], QPushButton[accent="true"], QPushButton[destructive="true"],
 QDialogButtonBox QPushButton[primary="true"], QMessageBox QPushButton[primary="true"],
 QPushButton#primaryDialogButton {
   border-radius: 6px;
   padding: 2px 14px;
-  min-height: 14px;
-  max-height: 14px;
+  min-height: 18px;
+  max-height: 18px;
   margin: 0px 6px;
   font-weight: normal;
+}
+QDialogButtonBox QPushButton[primary="true"], QDialogButtonBox QPushButton[accent="true"],
+QDialogButtonBox QPushButton[destructive="true"], QDialogButtonBox QPushButton#primaryDialogButton {
+  margin: 4px 6px 0px 6px;
 }
 /* Up, Down and Delete share a narrow panel's row: the red one keeps its whole word. */
 QFrame#seriesSelectorCard QPushButton[destructive="true"] {

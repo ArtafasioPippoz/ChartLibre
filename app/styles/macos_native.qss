@@ -1323,3 +1323,8 @@ QPushButton#guidedQuestionCard:pressed {
 QLabel#guidedQuestionsHeading {
   font-weight: 600;
 }
+
+/* Help me choose... carries the Guided analysis glyph: the one push button here that shows an icon. */
+QPushButton#guidedHelpButton {
+  icon-size: 16px 16px;
+}

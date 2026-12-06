@@ -24,30 +24,30 @@ from app import SVG
 
 from app.analysis import catalog
 from app.analysis.catalog import CatalogEntry
-from app.styles.icons import icon_from_svg_source
+from app.styles.icons import colored_icon, icon_from_svg_source, load_icon
 from app.utils.logger import applogger
 from app.plugin_api.data_operations import table_profile
 from app.plugin_api.data_operations.table_profile import TableProfile
-from app.utils.i18n import _
+from app.utils.i18n import N_, _
 from app.widgets.catalog_search import entry_icon
 from app.widgets.nav_bar import NavPanel
 
 #: The common charts, by the chart type and what each shows - the bars, the scatter, the distribution...
 COMMON_CHARTS: tuple[tuple[str, str, str], ...] = (
-    ("Bar Chart", "Bars", "A value per category"),
-    ("Scatter Plot", "Scatter", "One measure against another"),
-    ("Histogram", "Distribution", "How the values spread"),
-    ("Box Plot", "Box plot", "Groups compared"),
-    ("Time Series", "Line over time", "How a measure moves through time"),
-    ("Pie Chart", "Pie", "Shares of a whole"),
+    ("Bar Chart", N_("Bars"), N_("A value per category")),
+    ("Scatter Plot", N_("Scatter"), N_("One measure against another")),
+    ("Histogram", N_("Distribution"), N_("How the values spread")),
+    ("Box Plot", N_("Box plot"), N_("Groups compared")),
+    ("Time Series", N_("Line over time"), N_("How a measure moves through time")),
+    ("Pie Chart", N_("Pie"), N_("Shares of a whole")),
 )
 
 
 #: What each question's answer is, in a line, by its catalogue key.
 QUESTION_HINTS: dict[str, str] = {
-    "analysis:What has the most impact?": "The columns ranked by how much they matter",
-    "analysis:Are there differences?": "Compares the groups and says whether the gap is real",
-    "series:Has it changed over time?": "Shows the trend and says whether it is real",
+    "analysis:What has the most impact?": N_("The columns ranked by how much they matter"),
+    "analysis:Are there differences?": N_("Compares the groups and says whether the gap is real"),
+    "series:Has it changed over time?": N_("Shows the trend and says whether it is real"),
 }
 
 #: Gap between the cards, and between a heading and its cards: one rhythm for the whole frame.
@@ -73,6 +73,16 @@ def question_html(template: str, values: dict[str, str], accent: str) -> str:
     return "".join(parts).format(**{key: html.escape(value) for key, value in values.items()})
 
 
+def entry_picture(entry: CatalogEntry) -> QIcon:
+    """The entry's icon drawn at a card's picture size: its own SVG rasterised there, not a list's small one
+    scaled up (blurred)."""
+    if entry.kind in (catalog.ANALYSIS, catalog.SERIES) and isinstance(entry.payload, dict):
+        source = str(entry.payload.get("icon") or "")
+        if source:
+            return icon_from_svg_source(source, size=PICTURE_SIZE)
+    return entry_icon(entry)
+
+
 class QuestionCard(QPushButton):
     """A question as a card: a small picture of its answer, the question, and a line on what it gives.
 
@@ -92,7 +102,8 @@ class QuestionCard(QPushButton):
         row.setContentsMargins(10, 8, 10, 8)
         row.setSpacing(10)
         picture = QLabel(self)
-        picture.setPixmap(icon.pixmap(QSize(PICTURE_SIZE, PICTURE_SIZE)))
+        # At the screen's pixel density: a pixmap of the bare size was blown up, and blurred, on Retina.
+        picture.setPixmap(icon.pixmap(QSize(PICTURE_SIZE, PICTURE_SIZE), self.devicePixelRatioF()))
         picture.setFixedSize(PICTURE_SIZE, PICTURE_SIZE)
         row.addWidget(picture, 0, Qt.AlignmentFlag.AlignVCenter)
         words = QVBoxLayout()
@@ -173,7 +184,7 @@ class GuidedAnalysisPanel(NavPanel):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(CARD_SPACING)
         for index, entry in enumerate(quick):
-            card = QuestionCard(entry_icon(entry), html.escape(_(entry.name)), "", box)
+            card = QuestionCard(entry_picture(entry), html.escape(_(entry.name)), "", box)
             card.setToolTip(_(entry.description))
             card.clicked.connect(lambda _checked=False, e=entry: self.entry_requested.emit(e))
             grid.addWidget(card, index // 2, index % 2)
@@ -196,7 +207,7 @@ class GuidedAnalysisPanel(NavPanel):
             if entry is None:  # a chart type removed (they are plugins)
                 continue
             drawing = SVG.COMMON_CHARTS.get(chart)
-            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_icon(entry)
+            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry)
             card = QuestionCard(icon, html.escape(_(label)), _(hint), charts)
             card.setAccessibleName(_(label))
             card.setToolTip(_(entry.description))
@@ -208,7 +219,11 @@ class GuidedAnalysisPanel(NavPanel):
         choose_layout = QVBoxLayout(choose)
         choose_layout.setContentsMargins(0, 0, 0, 0)
         self.help_button = QPushButton(_("Help me choose…"), choose)
+        self.help_button.setObjectName("guidedHelpButton")
         self.help_button.setProperty("primary", True)
+        text = self.palette().color(QPalette.ColorRole.HighlightedText)
+        self.help_button.setIcon(colored_icon(load_icon("nav_guided"), text, 16))
+        self.help_button.setIconSize(QSize(16, 16))
         self.help_button.setToolTip(_("Pick the columns: see the charts and the questions they allow. "
                                       "Or start from what you want to find out."))
         self.help_button.clicked.connect(lambda _checked=False: self.wizard_requested.emit(self._table))
@@ -286,7 +301,7 @@ class GuidedAnalysisPanel(NavPanel):
             if entry is None:
                 continue
             drawing = SVG.QUESTIONS.get(question.key)
-            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_icon(entry)
+            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry)
             hint = QUESTION_HINTS.get(question.key, "")
             card = QuestionCard(icon, question_html(question.template, question.values, accent),
                                 _(hint) if hint else "", self._questions)
