@@ -16,6 +16,8 @@ from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
+from matplotlib import rcParams
+from matplotlib.markers import MarkerStyle
 
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
@@ -143,6 +145,10 @@ class StripAxisRenderer(BaseAxisRenderer):
             diameter_v = diameter_px * span * 1.1 / max(along_px, 1.0)
             diameter_g = diameter_px * (len(groups) + 0.0) / max(across_px, 1.0)
             colour = self.series_color(style, index)
+            # The white edge that parts touching dots: a marker with no fill (x, a tick, none) has no edge.
+            marker = kwargs.get("marker")
+            edge_style = {"edgecolors": "white"} if MarkerStyle(
+                rcParams["scatter.marker"] if marker is None else marker).is_filled() else {}
             first = True
             for group_index, group in enumerate(groups):
                 values = data.loc[(data["group"] == group) & (data["series"] == index), "value"].to_numpy(float)
@@ -157,7 +163,7 @@ class StripAxisRenderer(BaseAxisRenderer):
                 colours = colour if (dodge > 1 or len(valid) > 1 or not by_x) else f"C{group_index % 10}"
                 xy = (values, positions) if horizontal else (positions, values)
                 artist = ax.scatter(*xy, color=colours, label=sd.name if first else "_nolegend_",
-                                    edgecolors="white", linewidths=0.4, zorder=3, **kwargs)
+                                    linewidths=0.4, zorder=3, **edge_style, **kwargs)
                 if first:
                     handles.append(artist)
                     first = False

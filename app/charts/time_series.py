@@ -616,12 +616,15 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             kwargs.pop("vmin", None)
             kwargs.pop("vmax", None)
             kwargs["facecolors"] = colors
-            kwargs["edgecolors"] = colors
         else:
             kwargs["c"] = to_numbers(color_values).to_numpy(dtype=float)
         marker = kwargs.get("marker")
-        if edge_colour is not None and MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
-            kwargs["edgecolors"] = edge_colour
+        # Only a filled marker has an edge of its own: an x or a tick is drawn in its face colour.
+        if MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
+            if edge_colour is not None:
+                kwargs["edgecolors"] = edge_colour
+            elif color_is_discrete:
+                kwargs["edgecolors"] = kwargs["facecolors"]
 
         try:
             collection = ax.scatter(
