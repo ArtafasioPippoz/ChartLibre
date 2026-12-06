@@ -384,3 +384,30 @@ def test_find_analysis_knows_fit_y_by_x_and_an_empty_analysis_with_groups_compar
 
     assert find_analysis("Fit Y by X")[0] == "Are there differences?"
     assert find_analysis("one-way ANOVA")[0] == "Are there differences?"
+
+
+def test_a_section_with_every_row_hidden_has_no_heading(qapp, tmp_path: Path, monkeypatch) -> None:
+    """The Assistant and the SymPy workpad both off: no "Tools" heading over nothing."""
+    from PySide6.QtWidgets import QLabel
+
+    from app.data.sqlite_repo import SqliteRepo
+    from app.main_window.main_window import MainWindow
+    from app.utils.i18n import _
+
+    monkeypatch.setattr(settings, "in_navigation", lambda: False)
+    repo = SqliteRepo(db_path=tmp_path / "w.dhub")
+    window = MainWindow(repo, tmp_path / "w.dhub")
+    try:
+        rail = window._left_panel
+
+        def headings() -> list[str]:
+            return [label.text() for label in rail.findChildren(QLabel, "navSectionTitle") if not label.isHidden()
+                    and label.parent() is not None]
+
+        rail.set_item_hidden("workpad", True)
+        assert _("Tools") not in headings() and _("Project") in headings()
+        rail.set_item_hidden("workpad", False)
+        assert _("Tools") in headings()
+    finally:
+        window.close()
+        repo.close()

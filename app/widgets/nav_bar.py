@@ -688,6 +688,8 @@ class NavigationBar(QWidget):
             self._section_layout.addWidget(top)
             top.setVisible(not self._compact)
         for section_title, items in self._sections.items():
+            if not any(key not in self._hidden_keys for key in items):
+                continue  # every row hidden (the workpad and the Assistant switched off): no empty heading
             if section_title:
                 label = QLabel(_(section_title), self._section_widget)
                 label.setObjectName("navSectionTitle")

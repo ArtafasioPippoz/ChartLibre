@@ -1084,6 +1084,8 @@ class MainWindow(QMainWindow):
             ),
         }
         # Three sections (ID47): the project and its data, what is made of them, the expert tools.
+        # Their titles are keys, translated where the bar shows them: named here so the catalogue lists them.
+        _section_titles = (_("Project"), _("Charts and analysis"), _("Tools"), _("Settings"), _("Recent"))
         sections: dict[str, dict[str, NavBarItem]] = {
             "Project": {
                 **workspace_row,
