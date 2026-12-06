@@ -172,8 +172,20 @@ def main() -> int:
     chart(penguins, "Joint Plot", "bill_depth_mm", "...joint distributions...", "Bill length and depth",
           x="bill_length_mm", group="species")
     surface = import_file("sample_3d_surface.xlsx")
-    chart(surface, "Surface Plot (Scattered)", "y", "...3D surfaces - 65 types in all", "A surface",
+    chart(surface, "Surface Plot (Scattered)", "y", "...3D surfaces...", "A surface",
           x="x", z="z")
+    # Complex numbers (their pack): the plane z = x + iy as a table, the function drawn by the chart.
+    import numpy as np
+    import pandas as pd
+
+    grid = np.linspace(-2.0, 2.0, 21)
+    gx, gy = np.meshgrid(grid, grid)
+    repo.import_dataframe(pd.DataFrame({"re_z": gx.ravel(), "im_z": gy.ravel()}), table_name="complex_plane")
+    window.refresh()
+    chart("complex_plane", "Domain Colouring", "im_z", "...complex functions: zeros and poles...",
+          "f(z) = (z - 1)(z + i)² / (z³ + 2)", x="re_z")
+    chart("complex_plane", "Riemann Surface", "im_z", "...Riemann surfaces - 65 types in all",
+          "The Riemann surface of z^(1/2)", x="re_z")
 
     # 3. Analyses: a question answered in words, with its figures.
     figures = analysis("Are there differences?", penguins, {"response": ["body_mass_g"], "group": ["species"]}, {},
@@ -187,6 +199,18 @@ def main() -> int:
     if figures:
         show_figure(figures[-1], penguins)
         shot("Every analysis draws its own charts", 2200)
+
+    figures = analysis("Clustering", penguins, {"x": ["bill_length_mm"], "y": ["bill_depth_mm"]}, {"clusters": 3},
+                       "Clustering: k-means, Ward, mixtures, DBSCAN...")
+    if figures:
+        show_figure(figures[-1], penguins)
+        shot("...each cluster on its own chart", 2200)
+    passengers = import_file("air_passengers.csv")
+    figures = analysis("Time Series", passengers, {"response": ["passengers_thousands"], "time": ["date"]}, {},
+                       "Time series: trend, season and a forecast")
+    if figures:
+        show_figure(figures[-1], passengers)
+        shot("...with its prediction interval", 2200)
 
     # 4. Fit a model on a chart: the curve goes on its axis.
     temperature = import_file("global_temperature.csv")
