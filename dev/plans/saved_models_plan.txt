@@ -7,7 +7,8 @@ base64, its fingerprint checked on import) and Import; an imported pickled model
 before its first run. API: Model(name).export(path), .rename(new); models.import_model(repo, path).
 Series Regression done too: RegressionModel (pickled) reads the x column of the series' query (source_names).
 Still to do: the portable JSON form of Fit Model's models (E; they stay pickled); predictions recorded in the history (design
-point 4); the manual chapter (G, with ID49). The API gives result.fitted, not result.model: AnalysisResult.model
+point 4). G (2026-12-06): the manual's "Keeping a model and predicting with it", in the Analysis chapter
+(docs/manual/sections/analysis.typ), PDF rebuilt; ID49, which the plan names with it, was not looked at. The API gives result.fitted, not result.model: AnalysisResult.model
 already names the analysis' model variant. Decided: forms as proposed, Partition first, predictions in a new table.
 ============================================================
 

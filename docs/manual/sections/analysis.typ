@@ -81,3 +81,31 @@ Where a data operation works on the series of a chart, an *analysis* works on th
 #note[
   The demo *Quick answers – three questions asked of real data* has each quick answer already asked, its answer in the chart's notes; *Relate*, *Classify* and *Describe and compare* go from a goal through the charts and the analyses *Help me choose* offers, on the penguins and on a table of salaries.
 ]
+
+== Keeping a model and predicting with it <saved-models>
+
+A model fitted in an analysis can outlive it. *Save as model...*, in the window of *Partition*, *Fit Model* (the least-squares fit), *Partial Least Squares*, *Discriminant*, *Fit Y by X* and the *Regression* of a chart's series, keeps what was fitted under a name you give, in the project (it asks before replacing one of the same name). The model keeps what it needs to score rows it has never seen: its response, its columns, how they are encoded and the levels it was fitted with.
+
+*Predict with a saved model*, on the *Analysis* page and in the menu of the *Tables* list, applies one to a table:
+
+/ *Model*: one of the project's models; under it, the columns it reads.
+/ *Table*: the table to score. Its columns are matched to the model's by name, and a column that is missing is said before anything is written.
+/ *New table*: where the predictions go. It holds the table's own columns and the model's: *Prediction*, and *Prob(level)* for a category; the least-squares fit of *Fit Model* adds its 95% prediction interval.
+
+A row the model cannot read — a category level it never saw, a missing number — keeps an empty prediction, and the rows are counted under the button, not hidden. Applying a model never changes it, and the new table is one step of Undo.
+
+The same window keeps the project's models in order: *Rename...*, *Delete*, *Export...* to a `.clmodel` file and *Import...* from one, to move a model to another project.
+
+#note[
+  A model made of an estimator that scikit-learn saves as a pickle (the forests and boosted trees of *Partition*, the least-squares fit of *Fit Model*) is code in a file, and a pickle runs code when it is opened. ChartLibre runs one only on a computer that trusts it: a model saved here, or one you accept when it asks before the first prediction of an imported file. A file you did not make is worth the same care as any program.
+]
+
+In Python, the same steps are calls (see _Analyses and charts as Python_):
+
+```python
+result = Analysis("Partition", "Birds", roles={"response": ["mass"], "factor": ["length", "wing"]})
+result.save_model("birds_mass")            # kept in the project
+Model("birds_mass").describe()             # kind, response, columns, the fit's numbers, the table it came from
+Model("birds_mass").predict("NewBirds")    # a DataFrame; into="Scored" also writes it as a table
+Model("birds_mass").export("birds.clmodel")
+```
