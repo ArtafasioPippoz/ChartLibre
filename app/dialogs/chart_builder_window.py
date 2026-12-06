@@ -195,6 +195,9 @@ class ChartBuilderWindow(PanelDialog):
         self._beside_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         row.addWidget(self._beside_label, 1)
         card.layout().addLayout(row)
+        # Where the next axis goes only means something once there is an axis kept to put it beside.
+        self._position = card.parentWidget()
+        self._position.setVisible(False)
 
         self._add_axis = self.add_action("chart_builder_add_axis", self.add_axis, left=True)
         self._ok = self.add_action("apply", self._on_ok)
@@ -533,6 +536,7 @@ class ChartBuilderWindow(PanelDialog):
             else:
                 self._status.setText(problems[0] if problems else "")
         self._beside_label.setText(self._beside_text())
+        self._position.setVisible(bool(self._kept_axes))
 
     def _beside_text(self) -> str:
         if self._figure_id is None:

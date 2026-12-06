@@ -78,12 +78,14 @@ def test_it_draws_in_a_new_figure_and_ok_keeps_it_as_one_undo_step(qapp, repo, f
 def test_add_axis_keeps_the_axis_and_places_the_next_beside_it(qapp, repo, figure) -> None:
     window = _window(repo)
     new = window.figure_id
+    assert window._position.isHidden()  # one axis: nothing to put the next one beside
     window.press_role("x")
     window.set_selection("t", ["b"])
     window.press_role("y")
     window._redraw()
     window.add_axis()
     assert window.roles() == {} and window._ok.isEnabled() and not window._add_axis.isEnabled()
+    assert not window._position.isHidden()
     window._side.setCurrentIndex(window._side.findData("right"))
     assert window.select_chart_type("Histogram")
     window.press_role("value")
