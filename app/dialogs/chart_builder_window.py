@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
@@ -28,7 +28,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QPushButton,
     QSizePolicy,
-    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -39,7 +38,7 @@ from app.data import chart_draft
 from app.data.chart_draft import LiveEdit, SeriesDraft
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.scanners.axis_renderer_scanner import renderers
-from app.styles.style import colored_icon, load_icon, repolish_widget
+from app.styles.style import create_action_button, load_icon, repolish_widget, stdSizeAndlayout
 from app.utils.config import get_value, set_value
 from app.utils.i18n import _, tr
 from app.utils.logger import applogger
@@ -156,26 +155,23 @@ class ChartBuilderWindow(PanelDialog):
         self._selection_label = QLabel(card)
         self._selection_label.setWordWrap(True)
         self._selection_label.setProperty("role", "muted")
-        card.layout().addWidget(self._selection_label)
-        # The series, as New Chart lists them: the role buttons below show and change the one selected.
-        series_row = QHBoxLayout()
-        series_row.setContentsMargins(0, 0, 0, 0)
+        # The series, as New Chart lists them: its Add series and Delete buttons over the list, the line
+        # saying what the next press takes beside them; the role buttons below show the series selected.
+        series_header = QHBoxLayout()
+        stdSizeAndlayout(series_header)
+        series_header.addWidget(self._selection_label, 1)
+        self._add_series = create_action_button(card, "add_series", lambda _checked=False: self.add_series(),
+                                                series_header)
+        self._add_series.setToolTip(_("Add series: another series on this axis, its x kept; press its other roles"))
+        self._remove_series = create_action_button(card, "delete", lambda _checked=False: self.remove_series(),
+                                                   series_header)
+        self._remove_series.setToolTip(_("Remove the selected series"))
+        card.layout().addLayout(series_header)
         self._series_list = QListWidget(card)
         self._series_list.setObjectName("chartBuilderSeries")
         self._series_list.setFixedHeight(SERIES_LIST_HEIGHT)
         self._series_list.currentRowChanged.connect(self._on_series_chosen)
-        series_row.addWidget(self._series_list, 1)
-        series_buttons = QVBoxLayout()
-        series_buttons.setContentsMargins(0, 0, 0, 0)
-        series_buttons.setSpacing(4)
-        self._add_series = self._series_button("add_series", _("Add series: another series on this axis, its x "
-                                                               "kept; press its other roles"), self.add_series)
-        self._remove_series = self._series_button("delete", _("Remove the selected series"), self.remove_series)
-        series_buttons.addWidget(self._add_series)
-        series_buttons.addWidget(self._remove_series)
-        series_buttons.addStretch(1)
-        series_row.addLayout(series_buttons)
-        card.layout().addLayout(series_row)
+        card.layout().addWidget(self._series_list)
         self._roles_host = QWidget(card)
         self._roles_grid = QGridLayout(self._roles_host)
         self._roles_grid.setContentsMargins(0, 0, 0, 0)
@@ -203,18 +199,6 @@ class ChartBuilderWindow(PanelDialog):
         self._add_axis = self.add_action("chart_builder_add_axis", self.add_axis, left=True)
         self._ok = self.add_action("apply", self._on_ok)
         self.add_action("close", self.reject)
-
-    def _series_button(self, action_id: str, tooltip: str, call: Callable[[], None]) -> QToolButton:
-        button = QToolButton(self)
-        icon = load_icon(action_id)
-        button.setIcon(colored_icon(icon, "#dc2626", 16) if action_id == "delete" else icon)
-        button.setIconSize(QSize(16, 16))
-        button.setFixedSize(QSize(26, 26))
-        button.setAutoRaise(True)
-        button.setToolTip(tooltip)
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        button.clicked.connect(lambda _checked=False: call())
-        return button
 
     def _make_figure(self, table: str | None) -> int | None:
         """The new figure the chart is drawn in, after the snapshot that Cancel goes back to; None if refused."""
