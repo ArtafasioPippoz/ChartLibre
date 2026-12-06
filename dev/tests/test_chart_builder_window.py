@@ -229,3 +229,46 @@ def test_the_window_fits_a_1280_by_720_screen_whatever_the_chart_type(qapp, repo
                    for b in window._role_buttons.values() if a is not b)  # no button over another
     finally:
         window.reject()
+
+
+# Several series (Add series, the list, Remove) ------------------------------------------------------------------
+def test_add_series_keeps_x_and_draws_each_series_on_the_axis(qapp, repo, figure) -> None:
+    window = _window(repo)
+    try:
+        new = window.figure_id
+        assert not window._add_series.isEnabled()  # nothing to add to yet
+        window.press_role("x")
+        window.set_selection("t", ["b"])
+        window.press_role("y")
+        assert window._add_series.isEnabled()
+        window.add_series()
+        assert window.series() == [{"x": ["a"], "y": ["b"]}, {"x": ["a"]}]
+        assert window._series_list.count() == 2 and window._series_list.currentRow() == 1
+        assert not window._ok.isEnabled() and window._status.text() == "Series 2: Scatter Plot needs y."
+        window._redraw()  # the complete series drawn meanwhile, no sketch
+        assert _kinds(repo, new) == ["Scatter Plot"]
+        window.set_selection("t", ["c"])
+        window.press_role("y")
+        window._redraw()
+        axes = repo.load_figure_descriptor(new).axes
+        assert len(axes) == 1 and [s.name for s in axes[0].series] == ["a / b", "a / c"]
+        assert window._ok.isEnabled()
+        window._series_list.setCurrentRow(0)  # the buttons show the first series again
+        assert window.roles() == {"x": ["a"], "y": ["b"]}
+        window.remove_series()
+        assert window.series() == [{"x": ["a"], "y": ["c"]}] and window._series_list.count() == 1
+        window._redraw()
+        assert [s.name for s in repo.load_figure_descriptor(new).axes[0].series] == ["a / c"]
+    finally:
+        window.reject()
+
+
+def test_a_chart_of_one_series_per_axis_offers_no_add_series(qapp, repo, figure) -> None:
+    window = _window(repo)
+    try:
+        assert window.select_chart_type("Pie Chart")
+        for role in [r for r, b in window._role_buttons.items() if b.property("required")]:
+            window.press_role(role)
+        assert window._ok.isEnabled() and not window._add_series.isEnabled()
+    finally:
+        window.reject()

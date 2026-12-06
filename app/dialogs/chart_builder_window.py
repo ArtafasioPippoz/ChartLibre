@@ -18,17 +18,20 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
     QPushButton,
     QSizePolicy,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -36,7 +39,7 @@ from app.data import chart_draft
 from app.data.chart_draft import LiveEdit, SeriesDraft
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.scanners.axis_renderer_scanner import renderers
-from app.styles.style import load_icon, repolish_widget
+from app.styles.style import colored_icon, load_icon, repolish_widget
 from app.utils.config import get_value, set_value
 from app.utils.i18n import _, tr
 from app.utils.logger import applogger
@@ -55,6 +58,8 @@ MAX_HEIGHT: int = 600
 #: A role button's height, and the gap between two: the same on every platform style.
 ROLE_HEIGHT: int = 26
 ROLE_SPACING: int = 8
+#: The series list's height: two rows and a half, a third one there to scroll to.
+SERIES_LIST_HEIGHT: int = 52
 #: The Undo entry's label.
 UNDO_LABEL: str = "Chart builder"
 #: The sides offered, as read.
@@ -105,8 +110,10 @@ class ChartBuilderWindow(PanelDialog):
         self._profiles: dict[str, Any] = {}
         self._table = str(table or "")
         self._columns = [str(c) for c in columns or []]
-        #: role -> the columns given to it, all of one table: ``_roles_table``.
-        self._roles: dict[str, list[str]] = {}
+        #: Each series' roles: role -> the columns given to it, all of one table, ``_roles_table``. The role
+        #: buttons show and change the current one.
+        self._series: list[dict[str, list[str]]] = [{}]
+        self._current = 0
         self._roles_table = ""
         self._role_buttons: dict[str, QPushButton] = {}
         self._live = LiveEdit(repo, UNDO_LABEL)
@@ -120,6 +127,7 @@ class ChartBuilderWindow(PanelDialog):
         self.set_selection(self._table, self._columns)
         self._fill_tree()
         self._rebuild_roles()
+        self._fill_series_list()
         self._sync()
 
     # ------------------------------------------------------------------
@@ -139,7 +147,7 @@ class ChartBuilderWindow(PanelDialog):
         self._tree = QTreeWidget(card)
         self._tree.setHeaderHidden(True)
         self._tree.setRootIsDecorated(True)
-        self._tree.setMinimumHeight(120)
+        self._tree.setMinimumHeight(96)
         self._tree.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._tree.currentItemChanged.connect(self._on_type_changed)
         card.layout().addWidget(self._tree, 1)
@@ -149,6 +157,25 @@ class ChartBuilderWindow(PanelDialog):
         self._selection_label.setWordWrap(True)
         self._selection_label.setProperty("role", "muted")
         card.layout().addWidget(self._selection_label)
+        # The series, as New Chart lists them: the role buttons below show and change the one selected.
+        series_row = QHBoxLayout()
+        series_row.setContentsMargins(0, 0, 0, 0)
+        self._series_list = QListWidget(card)
+        self._series_list.setObjectName("chartBuilderSeries")
+        self._series_list.setFixedHeight(SERIES_LIST_HEIGHT)
+        self._series_list.currentRowChanged.connect(self._on_series_chosen)
+        series_row.addWidget(self._series_list, 1)
+        series_buttons = QVBoxLayout()
+        series_buttons.setContentsMargins(0, 0, 0, 0)
+        series_buttons.setSpacing(4)
+        self._add_series = self._series_button("add_series", _("Add series: another series on this axis, its x "
+                                                               "kept; press its other roles"), self.add_series)
+        self._remove_series = self._series_button("delete", _("Remove the selected series"), self.remove_series)
+        series_buttons.addWidget(self._add_series)
+        series_buttons.addWidget(self._remove_series)
+        series_buttons.addStretch(1)
+        series_row.addLayout(series_buttons)
+        card.layout().addLayout(series_row)
         self._roles_host = QWidget(card)
         self._roles_grid = QGridLayout(self._roles_host)
         self._roles_grid.setContentsMargins(0, 0, 0, 0)
@@ -176,6 +203,18 @@ class ChartBuilderWindow(PanelDialog):
         self._add_axis = self.add_action("chart_builder_add_axis", self.add_axis, left=True)
         self._ok = self.add_action("apply", self._on_ok)
         self.add_action("close", self.reject)
+
+    def _series_button(self, action_id: str, tooltip: str, call: Callable[[], None]) -> QToolButton:
+        button = QToolButton(self)
+        icon = load_icon(action_id)
+        button.setIcon(colored_icon(icon, "#dc2626", 16) if action_id == "delete" else icon)
+        button.setIconSize(QSize(16, 16))
+        button.setFixedSize(QSize(26, 26))
+        button.setAutoRaise(True)
+        button.setToolTip(tooltip)
+        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.clicked.connect(lambda _checked=False: call())
+        return button
 
     def _make_figure(self, table: str | None) -> int | None:
         """The new figure the chart is drawn in, after the snapshot that Cancel goes back to; None if refused."""
@@ -269,6 +308,74 @@ class ChartBuilderWindow(PanelDialog):
         return chart_draft.renderer_class(self.chart_type)
 
     # ------------------------------------------------------------------
+    # The series
+    # ------------------------------------------------------------------
+    @property
+    def _roles(self) -> dict[str, list[str]]:
+        """The current series' roles."""
+        return self._series[self._current]
+
+    def _held(self) -> bool:
+        """Whether any series holds a role."""
+        return any(self._series)
+
+    def series(self) -> list[dict[str, list[str]]]:
+        """Each series' roles and their columns."""
+        return [{role: list(columns) for role, columns in roles.items()} for roles in self._series]
+
+    def _series_label(self, index: int) -> str:
+        roles = self._series[index]
+        columns = list(dict.fromkeys(column for held in roles.values() for column in held))
+        text = " / ".join(columns) if columns else _("no roles yet")
+        return _("Series {number}: {columns}").format(number=index + 1, columns=text)
+
+    def _fill_series_list(self) -> None:
+        self._series_list.blockSignals(True)
+        self._series_list.clear()
+        for index in range(len(self._series)):
+            self._series_list.addItem(self._series_label(index))
+        self._series_list.setCurrentRow(self._current)
+        self._series_list.blockSignals(False)
+
+    def _on_series_chosen(self, row: int) -> None:
+        if 0 <= row < len(self._series) and row != self._current:
+            self._current = row
+            self._paint_roles()
+            self._sync()
+
+    def _can_add_series(self) -> bool:
+        """The current series has its roles, and the chart type draws more than one series on an axis."""
+        if not self._roles or chart_draft.missing_roles(self._renderer(), self._series_drafts(self._roles)[0]):
+            return False
+        return chart_draft.max_series(self._renderer()) != 1
+
+    def add_series(self) -> None:
+        """A new series after the others, the current one's x kept (most charts share it); its roles then pressed."""
+        if not self._can_add_series():
+            return
+        shared = {role: list(columns) for role, columns in self._roles.items() if role.lower() == "x"}
+        self._series.append(shared)
+        self._current = len(self._series) - 1
+        self._after_series_change()
+
+    def remove_series(self) -> None:
+        """The current series gone; the last one left is only emptied."""
+        if len(self._series) > 1:
+            del self._series[self._current]
+            self._current = min(self._current, len(self._series) - 1)
+        else:
+            self._series[0].clear()
+        if not self._held():
+            self._roles_table = ""
+        self._after_series_change()
+        self._schedule()
+
+    def _after_series_change(self) -> None:
+        self._fill_series_list()
+        self._paint_roles()
+        self._sync()
+
+    # ------------------------------------------------------------------
     # The roles
     # ------------------------------------------------------------------
     def _rebuild_roles(self) -> None:
@@ -276,8 +383,9 @@ class ChartBuilderWindow(PanelDialog):
         renderer = self._renderer()
         names = chart_draft.role_names(renderer, "all")
         required = {name.lower() for name in chart_draft.role_names(renderer, "required")}
-        held = {role.lower(): columns for role, columns in self._roles.items()}
-        self._roles = {name: held[name.lower()] for name in names if name.lower() in held}
+        for index, roles in enumerate(self._series):
+            held = {role.lower(): columns for role, columns in roles.items()}
+            self._series[index] = {name: held[name.lower()] for name in names if name.lower() in held}
         while self._roles_grid.count():
             widget = self._roles_grid.takeAt(0).widget()
             if widget is not None:
@@ -318,13 +426,13 @@ class ChartBuilderWindow(PanelDialog):
             return
         else:
             if self._roles_table and self._roles_table != self._table:
-                self._roles.clear()  # the roles read one table: another one's columns start again
+                # The series read one table: another one's columns start them all again.
+                self._series, self._current = [{}], 0
             self._roles_table = self._table
             self._roles[role] = list(self._columns)
-        if not self._roles:
+        if not self._held():
             self._roles_table = ""
-        self._paint_roles()
-        self._sync()
+        self._after_series_change()
         self._schedule()
 
     def roles(self) -> dict[str, list[str]]:
@@ -347,15 +455,19 @@ class ChartBuilderWindow(PanelDialog):
     # What is drawn
     # ------------------------------------------------------------------
     def drafts(self) -> list[SeriesDraft]:
-        """The series the roles make: one per column of the role holding most, the other roles shared."""
-        if not self._roles:
-            return []
+        """The series the roles make, in the list's order; those of a series with no role yet left out."""
+        return [draft for roles in self._series if roles for draft in self._series_drafts(roles)]
+
+    def _series_drafts(self, held: dict[str, list[str]]) -> list[SeriesDraft]:
+        """One series' drafts: one per column of the role holding most, the other roles shared."""
+        if not held:
+            return [SeriesDraft("", "", {})]
         source = self._repo.get_data_source(self._roles_table) if self._roles_table else None
-        count = max(len(columns) for columns in self._roles.values())
-        many = next((role for role, columns in self._roles.items() if len(columns) == count), "")
+        count = max(len(columns) for columns in held.values())
+        many = next((role for role, columns in held.items() if len(columns) == count), "")
         drafts = []
         for index in range(count):
-            roles = {role: columns[min(index, len(columns) - 1)] for role, columns in self._roles.items()}
+            roles = {role: columns[min(index, len(columns) - 1)] for role, columns in held.items()}
             name = roles[many] if count > 1 else " / ".join(dict.fromkeys(roles.values()))
             drafts.append(SeriesDraft(name=name, sql=chart_draft.series_sql(source, roles), roles=dict(roles)))
         return drafts
@@ -364,14 +476,28 @@ class ChartBuilderWindow(PanelDialog):
         """What keeps OK off: the chosen chart type's missing roles, or no figure to add to."""
         if self._figure_id is None:
             return [_("The new chart could not be made.")]
-        if not self._roles and self._kept_axes:
+        if not self._held() and self._kept_axes:
             return []  # the axes kept are the chart; nothing drafted after them
-        return chart_draft.problems(chart_draft.ChartDraft(self.chart_type, self._roles_table, self.drafts()))
+        empty = [_("Series {number}: no roles yet").format(number=n + 1)
+                 for n, roles in enumerate(self._series) if not roles and self._held()]
+        return empty + chart_draft.problems(chart_draft.ChartDraft(self.chart_type, self._roles_table, self.drafts()))
 
-    def _missing(self) -> list[str]:
+    def _complete_drafts(self) -> list[SeriesDraft]:
+        """The drafts of the series that have all their required roles."""
         renderer = self._renderer()
-        drafts = self.drafts()
-        return chart_draft.missing_roles(renderer, drafts[0] if drafts else SeriesDraft("", "", {}))
+        return [draft for roles in self._series
+                if roles and not chart_draft.missing_roles(renderer, self._series_drafts(roles)[0])
+                for draft in self._series_drafts(roles)]
+
+    def _missing(self) -> tuple[int, list[str]]:
+        """The first series held that lacks a required role, and those roles; (-1, []) when none does."""
+        renderer = self._renderer()
+        for index, roles in enumerate(self._series):
+            if roles:
+                missing = chart_draft.missing_roles(renderer, self._series_drafts(roles)[0])
+                if missing:
+                    return index, missing
+        return -1, []
 
     def _sketch(self) -> tuple[str, list[SeriesDraft], str] | None:
         """(chart type, its series, its title) of the first chart guided_plan offers for the columns held."""
@@ -388,7 +514,7 @@ class ChartBuilderWindow(PanelDialog):
         profile = self._profiles[self._roles_table]
         if profile is None:
             return None
-        columns = list(dict.fromkeys(column for columns in self._roles.values() for column in columns))
+        columns = list(dict.fromkeys(column for roles in self._series for held in roles.values() for column in held))
         ideas = guided_plan.plan(profile, columns).charts
         if not ideas:
             return None
@@ -401,17 +527,23 @@ class ChartBuilderWindow(PanelDialog):
         """The status line, the place's label and OK, from the roles held."""
         problems = self.problems()
         self._ok.setEnabled(not problems)
-        self._add_axis.setEnabled(bool(self._roles) and not problems)
+        self._add_axis.setEnabled(self._held() and not problems)
+        self._add_series.setEnabled(self._can_add_series())
+        self._remove_series.setEnabled(len(self._series) > 1 or bool(self._roles))
+        for index in range(min(self._series_list.count(), len(self._series))):
+            self._series_list.item(index).setText(self._series_label(index))
         if self._figure_id is None:
             self._status.setText(problems[0])
-        elif not self._roles:
+        elif not self._held():
             self._status.setText(_("Select columns in the Data page, then press a role.") if not self._kept_axes
                                  else _("Press roles for the next axis, or OK."))
         else:
-            missing = self._missing()
+            where, missing = self._missing()
             if missing:
-                sketch = self._sketch()
+                sketch = None if self._complete_drafts() else self._sketch()
                 needs = _("{chart} needs {roles}").format(chart=tr(self.chart_type), roles=", ".join(missing))
+                if len(self._series) > 1:
+                    needs = _("Series {number}: {needs}").format(number=where + 1, needs=needs)
                 self._status.setText(_("Sketch: {sketch}. {needs}.").format(sketch=tr(sketch[0]), needs=needs)
                                      if sketch else needs + ".")
             else:
@@ -459,17 +591,16 @@ class ChartBuilderWindow(PanelDialog):
 
     def add_axis(self) -> None:
         """Keep the axis drafted and start the next one in the same figure: the roles empty again."""
-        if not self._roles or self.problems():
+        if not self._held() or self.problems():
             return
         if self._timer.isActive():
             self._timer.stop()
             self._redraw()
         self._kept_axes += self._current_axes
         self._current_axes = []
-        self._roles.clear()
+        self._series, self._current = [{}], 0
         self._roles_table = ""
-        self._paint_roles()
-        self._sync()
+        self._after_series_change()
 
     def _schedule(self) -> None:
         if not self._finished:
@@ -483,10 +614,12 @@ class ChartBuilderWindow(PanelDialog):
 
         reverted = self._take_back_current()
         written = False
-        if self._roles:
+        if self._held():
             chosen = self.chart_type
-            if not self._missing():
-                drafts = self.drafts()
+            # The series that have their roles are the chart; one still being pressed joins it when it has them.
+            # Only with none complete is a sketch drawn instead.
+            drafts = self._complete_drafts()
+            if drafts:
                 groups = chart_draft.axis_groups(self._renderer(), drafts)
                 plan = (chosen, groups, None)
             else:
