@@ -748,6 +748,10 @@
       "SegoeFluent": "EDE1",
       "ThemeIcon": "document-export"
     },
+    "chart_new": {
+      "text": "New Chart",
+      "description": "A new chart of this table"
+    },
     "table_new": {
       "text": "New table",
       "description": "A new table: blank, from a file, the clipboard, the web or a database"

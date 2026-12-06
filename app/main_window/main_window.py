@@ -681,7 +681,7 @@ class MainWindow(QMainWindow):
         tables_bar = self._title_buttons([
             ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
              lambda _button: self.open_chart_builder()),
-            ("chart_from_columns", _("A new chart of this table"),
+            ("chart_new", _("A new chart of this table"),
              lambda _button: self._table_panel._on_new_plot_tab()),
             None,
             ("table_new", _("New table: blank, from a file, the clipboard, the web or a database"),
