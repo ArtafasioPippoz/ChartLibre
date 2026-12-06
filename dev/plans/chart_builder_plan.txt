@@ -103,6 +103,14 @@ Steps (a commit each, with tests; strings in English)
 6. Try on macOS, Windows and Linux; the 1280 x 720 rule; the manual.
 7. Only if wanted: the panel (B) on the same core.
 
+Progress
+--------
+- Step 1 done: see "Step 1, read in the code".
+- Step 2 done: app/data/chart_draft.py - SeriesDraft, ChartDraft (type, table, series, figure, beside which axis
+  and on which side), problems(), series_sql(), write_axes(), write_series() and LiveEdit (snapshot_for_undo,
+  then undo_entry to revert, or keep as one Undo step). NewPlotTabDialog delegates to it; nothing changed for
+  the user. Tests: dev/tests/test_chart_draft.py.
+
 Step 1, read in the code (2026-12-06)
 ------------------------------------
 - One panel at a time. The navigation bar's panels are pages of one QStackedWidget (app/widgets/nav_bar.py,

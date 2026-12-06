@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 120,641 lines of code in 308 Python files; `dev/tests` has 39,664 lines in 302 files (measured at this commit).
+**State:** `app/` has 120,791 lines of code in 309 Python files; `dev/tests` has 39,726 lines in 303 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -24,4 +24,4 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 10. [ID09 and ID11](dev/plans/id09_id11_plan.txt): ID09 (errors in plain words, a first run that teaches) is not built; ID11's open readers and tools are in 7 and 8. Nothing is built before the owner's go.
 11. [Axis and Figure background with a photo](dev/plans/background_photo_plan.txt): a picture behind the whole figure or behind an axis. Not built; a sketch to settle first.
 12. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.
-13. [Chart builder](dev/plans/chart_builder_plan.txt): add an axis by choosing its roles in a floating window opened by a chart-and-wand button on the Data page (role buttons, the Tables page's selection, position, OK or Cancel), the chart changing as you go; or a "Charts" panel. Being built in the worktree branch claude/chart-builder-6ff0d2 (window A; open questions 2-4 on the plan's defaults): step 1 done (one panel at a time - the window it is).
+13. [Chart builder](dev/plans/chart_builder_plan.txt): add an axis by choosing its roles in a floating window opened by a chart-and-wand button on the Data page (role buttons, the Tables page's selection, position, OK or Cancel), the chart changing as you go; or a "Charts" panel. Being built in the worktree branch claude/chart-builder-6ff0d2 (window A; open questions 2-4 on the plan's defaults): step 1 done (one panel at a time - the window it is); step 2 done (the core, app/data/chart_draft.py).

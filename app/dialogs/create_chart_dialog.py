@@ -14,7 +14,7 @@ from __future__ import annotations
 from app import SVG
 from app.styles.style import field_label
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, cast
 
 from PySide6.QtCore import Qt
@@ -37,7 +37,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.data.data_source import DataSource, quote_identifier
+from app.data import chart_draft
+from app.data.chart_draft import SeriesDraft
+from app.data.data_source import DataSource
 from app.data.repo._common import ensure_read_only_select
 from app.data.sqlite_repo import SqliteRepo
 from app.dialogs.two_panels_dialog_base import Column, ColumnsDialog
@@ -64,17 +66,6 @@ from app.utils.i18n import _, tr
 from app.utils.messages import show_message
 from app.widgets.function_editor import FunctionEditor
 from app.widgets.renderer_picker import RendererPicker, preview_path, remember_chart
-
-
-@dataclass(slots=True)
-class SeriesDraft:
-    """In-memory series configuration edited in the dialog."""
-    name: str
-    sql: str
-    roles: dict[str, str | None] = field(default_factory=dict)
-    user_named: bool = False
-    #: A column to split the series by: one series per value it takes.
-    group_by: str | None = None
 
 
 @dataclass(slots=True)
@@ -676,20 +667,7 @@ class NewPlotTabDialog(ColumnsDialog):
         their own code, and a second list in the dialog would be a second
         place to forget a new one.
         """
-        limit = getattr(self._current_renderer_class(), "MaxSeries", None)
-        if limit is None:
-            return None
-        try:
-            limit = int(limit)
-        except (TypeError, ValueError):
-            applogger.warning(
-                "Renderer %r declares an unusable MaxSeries=%r; treating it as "
-                "unlimited.",
-                self._current_renderer_name(),
-                limit,
-            )
-            return None
-        return limit if limit > 0 else None
+        return chart_draft.max_series(self._current_renderer_class())
 
     def _ordered_drafts(self) -> list[SeriesDraft]:
         """Return the drafts in the order they are shown in the list.
@@ -707,10 +685,7 @@ class NewPlotTabDialog(ColumnsDialog):
 
     def _axis_groups(self, drafts: list[SeriesDraft]) -> list[list[SeriesDraft]]:
         """Split *drafts* into the groups that each share one axes."""
-        limit = self._max_series_per_axis()
-        if limit is None or not drafts:
-            return [list(drafts)] if drafts else []
-        return [drafts[start : start + limit] for start in range(0, len(drafts), limit)]
+        return chart_draft.axis_groups(self._current_renderer_class(), drafts)
 
     def _sync_series_mode(self) -> None:
         """Say what will happen to the series list, and re-sync the target."""
@@ -984,48 +959,19 @@ class NewPlotTabDialog(ColumnsDialog):
         if source is None:
             return ""
 
-        select_parts: list[str] = []
-        for alias, combo in self._role_combos.items():
-            column = combo.currentData()
-            if isinstance(column, str) and column:
-                select_parts.append(
-                    f"{quote_identifier(column)} AS {quote_identifier(alias)}"
-                )
-
-        projection = ", ".join(select_parts) if select_parts else "*"
-        return f"SELECT {projection} FROM {source.from_clause()}"
+        return chart_draft.series_sql(source, {alias: combo.currentData() for alias, combo in self._role_combos.items()})
 
     def _renderer_role_names(self, kind: str) -> list[str]:
         """Return renderer role names from the renderer class."""
-        renderer_class = self._current_renderer_class()
-        if renderer_class is None:
-            return []
-
-        if kind == "required":
-            return list(renderer_class.RequiredRoles)
-        if kind == "optional":
-            return list(renderer_class.OptionalRoles)
-        return []
+        return chart_draft.role_names(self._current_renderer_class(), kind)
 
     def _all_renderer_role_names(self) -> list[str]:
         """Return all renderer roles, required first and then optional."""
-        roles: list[str] = []
-        for kind in ("required", "optional"):
-            for role in self._renderer_role_names(kind):
-                if role not in roles:
-                    roles.append(role)
-        return roles
+        return chart_draft.role_names(self._current_renderer_class(), "all")
 
     def _role_value(self, draft: SeriesDraft, role: str) -> str | None:
         """Return a draft role value, matching role names case-insensitively."""
-        if role in draft.roles:
-            return draft.roles.get(role)
-
-        role_lower = role.lower()
-        for key, value in draft.roles.items():
-            if key.lower() == role_lower:
-                return value
-        return None
+        return chart_draft.role_value(draft, role)
 
     def _role_is_required(self, role: str) -> bool:
         """Return True when the role belongs to renderer.required."""
@@ -1230,66 +1176,29 @@ class NewPlotTabDialog(ColumnsDialog):
             show_message(self, "chart.renderer_not_found", series=draft.name)
             return False
 
-        for role in self._renderer_role_names("required"):
-            if not self._role_value(draft, role):
-                show_message(self, "chart.role_missing", series=draft.name, role=role)
-                return False
+        for role in chart_draft.missing_roles(renderer_class, draft)[:1]:
+            show_message(self, "chart.role_missing", series=draft.name, role=role)
+            return False
         return True
 
     def _series_roles(self, draft: SeriesDraft) -> dict[str, str]:
         """Return only assigned renderer roles for descriptor persistence."""
-        return {
-            role: value
-            for role, value in draft.roles.items()
-            if isinstance(value, str) and value
-        }
+        return chart_draft.series_roles(draft)
 
-    #: Chart types with no meaningful x/y scale of their own - a table has
-    #: nothing to tick or draw a frame around. The renderer's own
-    #: ax.axis("off") call is undone again by _apply_axis_runtime_options's
-    #: unconditional set_axis_on() afterwards, so the descriptor has to ask
-    #: for it explicitly through the one option that survives that: without
-    #: this, a newly created Table axis showed a bare 0-1 frame around it.
-    CHART_TYPES_WITHOUT_AXIS_CHROME: frozenset[str] = frozenset({"Table"})
-
-    #: Chart types that need a 3D Matplotlib axes rather than the ordinary
-    #: 2D one every other renderer draws on. render_figure.py's
-    #: _subplot_kwargs_for_axis already reads a generic "projection" option
-    #: for every axis, so this is the only place that had to name which
-    #: renderers want it.
-    CHART_TYPES_NEEDING_3D_AXES: frozenset[str] = frozenset(
-        {
-            "Surface Plot",
-            "Surface Plot (Scattered)",
-            "Scatter Plot (3D)",
-            "3D Line Plot",
-            "3D Bar Chart",
-        }
-    )
+    #: The chart types written without a frame, and in 3D: kept here by name for the callers that read them.
+    CHART_TYPES_WITHOUT_AXIS_CHROME: frozenset[str] = chart_draft.CHART_TYPES_WITHOUT_AXIS_CHROME
+    CHART_TYPES_NEEDING_3D_AXES: frozenset[str] = chart_draft.CHART_TYPES_NEEDING_3D_AXES
 
     def _default_axis_options(self, chart_type: str) -> dict[str, Any] | None:
-        if chart_type in self.CHART_TYPES_WITHOUT_AXIS_CHROME:
-            return {"hide_axis": True}
-        if chart_type in self.CHART_TYPES_NEEDING_3D_AXES:
-            return {"projection": "3d"}
-        return None
+        return chart_draft.default_axis_options(chart_type)
 
     def _axis_title_from_series(self, drafts: list[SeriesDraft]) -> str:
         """Infer a readable axis title from selected series names."""
-        names = [draft.name.strip() for draft in drafts if draft.name.strip()]
-        if not names:
-            return ""
-        if len(names) == 1:
-            return names[0]
-        return ", ".join(names[:3]) + ("..." if len(names) > 3 else "")
+        return chart_draft.axis_title_from_series(drafts)
 
     def _axis_label_for_role(self, drafts: list[SeriesDraft], role_name: str) -> str:
         """Infer an axis label from the first mapped role value."""
-        for draft in drafts:
-            value = self._role_value(draft, role_name)
-            if value:
-                return value
-        return ""
+        return chart_draft.axis_label_for_role(drafts, role_name)
 
     def _on_accept(self) -> None:
         """Validate and persist the figure/axis/series descriptors."""
@@ -1367,19 +1276,7 @@ class NewPlotTabDialog(ColumnsDialog):
         else:
             axis_ids = self._create_axes_for_groups(figure_id, chart_type, groups, titles=titles)
 
-        created = 0
-        for axis_id, group in zip(axis_ids, groups):
-            for draft in group:
-                series_index = self._repo.next_series_index(axis_id)
-                self._repo.create_series_descriptor(
-                    axis_id=axis_id,
-                    series_index=series_index,
-                    name=draft.name,
-                    sql_query=draft.sql,
-                    roles=self._series_roles(draft),
-                    style={"label": draft.name},
-                )
-                created += 1
+        created = chart_draft.write_series(self._repo, axis_ids, groups)
 
         self._result = NewPlotTabResult(
             figure_id=int(figure_id),
@@ -1511,32 +1408,5 @@ class NewPlotTabDialog(ColumnsDialog):
         The grid is grown once for the whole set rather than per axis, so a
         figure gaining four surfaces is one capacity change and not four.
         """
-        first_index = int(self._repo.next_axis_index(figure_id))
-        self._repo.ensure_figure_grid_capacity(
-            figure_id=figure_id,
-            needed_axes=first_index + len(groups),
-        )
-
-        # A single axis keeps the name the person typed.  Several cannot: one
-        # field names one axis, so each takes the title of the series on it.
-        typed_name = (self._edit_axis_name.text() or "").strip()
-        axis_ids: list[int] = []
-        for offset, group in enumerate(groups):
-            title = titles[offset] if titles else self._axis_title_from_series(group)
-            if len(groups) == 1 and typed_name and not titles:
-                title = typed_name
-            axis_ids.append(
-                int(
-                    self._repo.create_axis_descriptor(
-                        figure_id=figure_id,
-                        axis_index=first_index + offset,
-                        chart_type=chart_type,
-                        title=title,
-                        x_label=self._axis_label_for_role(group, "x"),
-                        y_label=self._axis_label_for_role(group, "y"),
-                        z_label=self._axis_label_for_role(group, "z"),
-                        options=self._default_axis_options(chart_type),
-                    )
-                )
-            )
-        return axis_ids
+        return chart_draft.write_axes(self._repo, figure_id, chart_type, groups, titles=titles,
+                                      typed_name=(self._edit_axis_name.text() or "").strip())
