@@ -122,3 +122,18 @@ def test_alone_in_an_empty_figure_the_axis_takes_the_first_cell(repo) -> None:
     chart_draft.place_new_axis(repo, figure_id, new, None, "below")
     figure = le.FigureLayout.of(repo.load_figure_descriptor(figure_id))
     assert (figure.nrows, figure.ncols) == (1, 1) and _cells(figure) == {new: (0, 0, 1, 1)}
+
+
+def test_a_roles_tooltip_says_whether_it_is_required_and_what_it_does() -> None:
+    histogram = chart_draft.renderer_class("Histogram")
+    assert chart_draft.role_tooltip(histogram, "value") == "value: required. The values counted into the bins."
+    assert chart_draft.role_tooltip(histogram, "color").startswith("color: optional. The colour")
+    scatter = chart_draft.renderer_class("Scatter Plot")
+    assert chart_draft.role_tooltip(scatter, "x") == "x: required. The horizontal position of each point."
+
+    class Plugin:  # a plugin's renderer: its own words, matched without regard to case
+        RequiredRoles = ["Signal"]
+        OptionalRoles = ["odd"]
+        RoleHelp = {"signal": "The trace drawn."}
+    assert chart_draft.role_tooltip(Plugin, "Signal") == "Signal: required. The trace drawn."
+    assert chart_draft.role_tooltip(Plugin, "odd") == "odd: optional"

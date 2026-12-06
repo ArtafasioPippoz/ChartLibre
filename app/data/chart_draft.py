@@ -111,10 +111,48 @@ def missing_roles(renderer: type[BaseAxisRenderer] | None, draft: SeriesDraft) -
     return [role for role in role_names(renderer, "required") if not role_value(draft, role)]
 
 
+#: What a role's name means in most charts: the hover text of a role the renderer does not describe (RoleHelp).
+COMMON_ROLE_HELP: dict[str, str] = {
+    "x": "The horizontal position of each point.",
+    "y": "The vertical position of each point.",
+    "z": "The height, or the third coordinate, of each point.",
+    "value": "The values the chart summarises.",
+    "color": "The colour of each mark, from this column's values.",
+    "size": "The size of each mark, from this column's values.",
+    "group": "One part of the chart per value of this column.",
+    "category": "One part of the chart per value of this column.",
+    "label": "The text written by each mark.",
+    "text": "The text written by each mark.",
+    "weight": "How much each row counts, instead of 1.",
+    "xerr": "The horizontal error bar of each point, both sides.",
+    "yerr": "The vertical error bar of each point, both sides.",
+    "xerror": "The horizontal error bar of each point, both sides.",
+    "yerror": "The vertical error bar of each point, both sides.",
+    "xerr_low": "The horizontal error bar's left part.",
+    "xerr_high": "The horizontal error bar's right part.",
+    "yerr_low": "The vertical error bar's lower part.",
+    "yerr_high": "The vertical error bar's upper part.",
+    "rotation": "The angle each mark is turned by, in degrees.",
+    "picture": "An image drawn at each point, from a file name or a link.",
+    "start": "Where each bar or segment starts.",
+    "end": "Where each bar or segment ends.",
+    "duration": "How long each bar or segment lasts.",
+    "u": "The horizontal part of each arrow.",
+    "v": "The vertical part of each arrow.",
+    "time": "The time of each row.",
+    "date": "The date of each row.",
+}
+
+
 def role_tooltip(renderer: type[BaseAxisRenderer] | None, role: str) -> str:
-    """What a role's button says on hover: whether the chart needs it, and how it is used."""
+    """What a role's button says on hover: whether the chart needs it, and what it does with the column - in the
+    renderer's own words (RoleHelp, plugins' included), else in the words its name has in most charts."""
     required = role.lower() in {name.lower() for name in role_names(renderer, "required")}
-    return _("{role}: required").format(role=role) if required else _("{role}: optional").format(role=role)
+    head = (_("{role}: required") if required else _("{role}: optional")).format(role=role)
+    own = getattr(renderer, "RoleHelp", None) or {}
+    help_text = own.get(role) or next((text for name, text in own.items() if name.lower() == role.lower()), "") \
+        or COMMON_ROLE_HELP.get(role.lower(), "")
+    return f"{head}. {_(help_text)}" if help_text else head
 
 
 def series_roles(draft: SeriesDraft) -> dict[str, str]:

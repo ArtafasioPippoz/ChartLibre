@@ -271,6 +271,10 @@ class BaseAxisRenderer:
     Animatable: bool = True
     RequiredRoles: ClassVar[list[str]] = []
     OptionalRoles: ClassVar[list[str]] = []
+    #: What the chart does with a role's column, one sentence each, in English (translated where shown): the
+    #: chart builder's role buttons say it on hover. A role left out is described by the meaning its name has
+    #: in most charts (app.data.chart_draft.COMMON_ROLE_HELP), or not at all.
+    RoleHelp: ClassVar[dict[str, str]] = {}
     #: What of a series' own style the chart draws, among "line" (its line style) and "marker" (its marker's shape):
     #: where a built-in chart does not, Series properties says so.
     SeriesStyles: ClassVar[tuple[str, ...]] = ()

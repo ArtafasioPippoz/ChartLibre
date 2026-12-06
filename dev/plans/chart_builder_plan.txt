@@ -132,6 +132,14 @@ Progress
   "Sketch: Histogram. Scatter Plot needs y."; with no idea for those columns nothing is drawn and the line
   names the missing roles. OK is off until the roles are there; the chosen chart then takes the sketch's place.
   A sketch is never kept: Cancel, or taking a role back, removes it.
+- Step 6 done (plan steps 5 and 6): the role buttons' tooltips say "x: required. The horizontal position of each
+  point." - from the renderer's own RoleHelp (a new, optional class attribute of BaseAxisRenderer, so plugins
+  can describe their roles; Histogram and Bar Chart have it), else from chart_draft.COMMON_ROLE_HELP by the
+  role's name, else only required/optional. The window is 340 px wide and at most 576 px tall (Scatter Plot's
+  twelve roles), tested under 640 for the type with most roles. Manual: "The chart builder" in
+  docs/manual/sections/charts.typ, the PDF rebuilt. Tried offscreen on macOS only: the floating window on
+  Windows and Linux (staying above the main window, following it, closing with it) is still to try.
+- Step 7 (the panel, B): not wanted (2026-12-06).
 
 Step 1, read in the code (2026-12-06)
 ------------------------------------

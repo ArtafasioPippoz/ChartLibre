@@ -97,6 +97,11 @@ class HistogramAxisRenderer(BaseAxisRenderer):
 
     RequiredRoles: ClassVar[list[str]] = ["value"]
     OptionalRoles: ClassVar[list[str]] = ["dataset", "weight", "color"]
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "value": "The values counted into the bins.",
+        "dataset": "One histogram per value of this column, side by side or stacked.",
+        "weight": "How much each row counts in its bin, instead of 1.",
+    }
 
     Name: str = "Histogram"
     WhenToUse: str = "Use it to see the shape of the distribution of one numeric variable."

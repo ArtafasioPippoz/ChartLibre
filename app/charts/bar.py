@@ -59,6 +59,11 @@ class BarAxisRenderer(BaseAxisRenderer):
 
     RequiredRoles: ClassVar[list[str]] = ["Y"]
     OptionalRoles: ClassVar[list[str]] = ["X", "color", "YError", "XError", "Bottom", "Left"]
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "Y": "The height of each bar.",
+        "X": "Where each bar stands, or its label.",
+        "Bottom": "Where each bar starts, to stack it on another.",
+    }
 
     #: Forwarded verbatim to ``bar``/``barh``.  Everything here is a keyword
     #: Matplotlib accepts, which is why there is nothing to remove before the

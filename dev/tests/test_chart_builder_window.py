@@ -188,3 +188,20 @@ def test_with_no_idea_for_the_columns_nothing_is_drawn_and_the_line_names_the_ro
         assert _axes(repo, figure_id) == [(first, "Histogram")]
     finally:
         window.reject()
+
+
+def test_the_window_fits_a_1280_by_720_screen_whatever_the_chart_type(qapp, repo, figure) -> None:
+    from app.data import chart_draft
+    from app.scanners.axis_renderer_scanner import renderers
+
+    most = max((str(r["value"]) for r in renderers),
+               key=lambda name: len(chart_draft.role_names(chart_draft.renderer_class(name), "all")))
+    window = _window(repo, figure[0])
+    try:
+        assert window.select_chart_type(most)
+        window.show()
+        qapp.processEvents()
+        # The title bar and the menu bar or task bar take some 80 px of the 720.
+        assert window.width() <= 1280 and window.sizeHint().height() <= 640
+    finally:
+        window.reject()
