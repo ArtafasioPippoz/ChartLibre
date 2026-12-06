@@ -103,6 +103,28 @@ Steps (a commit each, with tests; strings in English)
 6. Try on macOS, Windows and Linux; the 1280 x 720 rule; the manual.
 7. Only if wanted: the panel (B) on the same core.
 
+Step 1, read in the code (2026-12-06)
+------------------------------------
+- One panel at a time. The navigation bar's panels are pages of one QStackedWidget (app/widgets/nav_bar.py,
+  NavigationBar.panel_stack): the Tables page and a "Charts" panel can never be on screen together. B would
+  need its own column list - the copy of the selection the evaluation warns about. A stays the choice.
+- The Data page (MainWindow._create_data_page) is two frames: "Tables" (TableListPanel) above, "Data"
+  (TablePreviewPanel, the selected table's rows) below. The buttons beside the Tables title are add, Delete,
+  chart_from_columns (New Chart), Edit and More - five, "so the title beside them is whole at the panel's width".
+- The table: TableListPanel.tableSelected(str) on every change, and TableListPanel.current at any time.
+- The columns: the Data frame's selected cells, in view order - TablePreviewPanel._selected_block() and
+  _column_names(); nothing announces a change of them (chart_requested(table, columns) is sent only by the
+  chart button). The window needs a signal: TablePreviewPanel gets columns_selected(table, columns), sent
+  from its view's selectionChanged (connected again at each new model), and a public selected_columns().
+- A press of a role button takes the columns selected at that moment; the window's line "Table: Columns"
+  follows columns_selected so what a press would take is always in sight.
+
+Defaults taken for the open questions (no one to ask in this session; to confirm)
+--------------------------------------------------------------------------------
+2. Position relative to the axis selected in the ChartPanel; with none, the last axis; below by default.
+3. The window adds axes only: with no figure open it says so and the role buttons wait.
+4. The tree by Category, as New chart's pages.
+
 Open questions
 --------------
 1. (Answered: draw what the roles allow, with a sketch; see above.)
