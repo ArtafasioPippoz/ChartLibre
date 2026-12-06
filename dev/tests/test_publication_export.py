@@ -137,13 +137,14 @@ def test_the_chart_menus_no_longer_carry_templates_or_add_annotation(qapp, showc
 # ----------------------------------------------------------------------
 def test_the_report_has_every_figure_and_no_sql(showcase, tmp_path: Path) -> None:
     repo, ids = showcase
-    report = build_project_report(repo, dpi=60, include_history=False)
+    report = build_project_report(repo, include_history=False)
     assert not report.failures
     assert len(report.images) == len(repo.load_figures_from_db()) >= len(ids)
     assert "SELECT" not in report.html
     written = write_report_html(report, tmp_path / "report")
     page = written.read_text(encoding="utf-8")
-    assert written.suffix == ".html" and page.count('src="data:image/png;base64,') == len(report.images)
+    # Vector by default: sharp at any zoom.
+    assert written.suffix == ".html" and page.count('src="data:image/svg+xml;base64,') == len(report.images)
     assert "src=\"figure-" not in page
 
 
@@ -163,6 +164,38 @@ def test_the_report_dialog_writes_a_pdf(qapp, showcase, tmp_path: Path, monkeypa
     document.load(str(dialog.written))
     # A contents page, then a page per figure (at least), then the tables.
     assert document.pageCount() >= len(repo.load_figures_from_db()) + 2
+
+
+def test_report_pictures_are_sharp_by_default(qapp, showcase) -> None:
+    """A PNG picture of a report is drawn at 300 dpi unless asked otherwise, and the
+    dialog starts on SVG and 300 dpi; entries saved with the old soft defaults
+    (PNG, 150 dpi) are raised once, then the user's own choice stands."""
+    from PySide6.QtGui import QImage
+
+    from app.dialogs.project_report_dialog import _SHARP_MARK, _STATE_KEY, ProjectReportDialog
+    from app.utils.dialog_state import save_dialog_state, stored_dialog_state
+    from app.utils.project_report import REPORT_DPI, REPORT_FIGURE_SIZE_IN, render_figure_bytes
+
+    repo, ids = showcase
+    image = QImage.fromData(render_figure_bytes(repo, ids["Kaplan-Meier"]))
+    assert REPORT_DPI >= 200 and image.width() == round(REPORT_FIGURE_SIZE_IN[0] * REPORT_DPI)
+
+    dialog = ProjectReportDialog(repo)
+    assert dialog._image_combo.currentData() == "svg" and dialog._dpi_spin.value() == REPORT_DPI
+    dialog._image_combo.setCurrentIndex(dialog._image_combo.findData("png"))
+    dialog._dpi_spin.setValue(150)
+    save_dialog_state(dialog, _STATE_KEY)  # as the dialog stored it before
+    dialog.close()
+    old = ProjectReportDialog(repo)
+    assert old._image_combo.currentData() == "svg" and old._dpi_spin.value() == REPORT_DPI
+    old._image_combo.setCurrentIndex(old._image_combo.findData("png"))
+    old._dpi_spin.setValue(150)
+    save_dialog_state(old, _STATE_KEY, {_SHARP_MARK: True})  # as it stores it now
+    old.close()
+    assert stored_dialog_state(_STATE_KEY)[_SHARP_MARK]
+    chosen = ProjectReportDialog(repo)
+    assert chosen._image_combo.currentData() == "png" and chosen._dpi_spin.value() == 150
+    chosen.close()
 
 
 def test_no_wait_cursor_anywhere() -> None:
@@ -250,7 +283,7 @@ def test_a_charts_own_report_has_that_chart_alone(qapp, showcase, tmp_path: Path
     from app.widgets.chart_panel import ChartPanel
 
     repo, ids = showcase
-    report = build_project_report(repo, dpi=60, figure_ids=[ids["Kaplan-Meier"]])
+    report = build_project_report(repo, image_format="png", dpi=60, figure_ids=[ids["Kaplan-Meier"]])
     assert list(report.images) == [f"figure-{ids['Kaplan-Meier']}.png"]
     assert report.title == "Kaplan-Meier showcase" and "Operation history" not in report.html
 
@@ -267,7 +300,7 @@ def test_a_charts_own_report_has_that_chart_alone(qapp, showcase, tmp_path: Path
     dialogs[0]._format_combo.setCurrentIndex(0)  # HTML; the dialog remembers the last format
     dialogs[0]._export()
     page = (tmp_path / "km.html").read_text(encoding="utf-8")
-    assert page.count("data:image/png;base64,") == 1
+    assert page.count("data:image/svg+xml;base64,") == 1  # the dialog's pictures are vector by default
     panel.close()
 
 

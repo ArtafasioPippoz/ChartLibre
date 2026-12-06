@@ -35,6 +35,12 @@ if TYPE_CHECKING:
 
 #: The size each figure is drawn at, in inches: a page's text width.
 REPORT_FIGURE_SIZE_IN: tuple[float, float] = (6.5, 4.0)
+#: The resolution of a figure drawn as PNG - the PDF's pictures, or an HTML
+#: page asked for PNG: sharp on paper and on a high-density screen. SVG,
+#: the HTML's default, has none: it stays vector.
+REPORT_DPI: int = 300
+#: Below this a report's pictures look soft when printed or zoomed.
+REPORT_MIN_SHARP_DPI: int = 200
 
 
 @dataclass(slots=True)
@@ -58,7 +64,7 @@ class ProjectReport:
 
 
 def render_figure_bytes(
-    repo: SqliteRepo, figure_id: int, *, image_format: str = "png", dpi: int = 150,
+    repo: SqliteRepo, figure_id: int, *, image_format: str = "png", dpi: int = REPORT_DPI,
     size_in: tuple[float, float] = REPORT_FIGURE_SIZE_IN,
 ) -> bytes:
     """Draw figure *figure_id* off screen and return it as PNG or SVG bytes."""
@@ -100,16 +106,16 @@ def build_project_report(
     repo: SqliteRepo,
     *,
     title: str = "",
-    image_format: str = "png",
-    dpi: int = 150,
+    image_format: str = "svg",
+    dpi: int = REPORT_DPI,
     include_tables: bool = True,
     include_history: bool = True,
     figure_ids: Sequence[int] | None = None,
 ) -> ProjectReport:
     """Build the report of the project open in *repo*.
 
-    *image_format* "png" or "svg" (SVG keeps the figures vector in the HTML;
-    a PDF needs PNG). *figure_ids* limits the report to those figures - one,
+    *image_format* "svg" or "png" (SVG, the default, keeps the figures
+    vector in the HTML; a PDF needs PNG, drawn at *dpi*). *figure_ids* limits the report to those figures - one,
     for a chart's own "Export report", which is then titled after it and
     has no list of figures. A figure that fails to draw is named in the
     report and in ``failures`` rather than stopping it.

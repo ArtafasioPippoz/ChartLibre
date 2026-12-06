@@ -25,9 +25,11 @@ from app.data.sqlite_repo import DatabaseError, SqliteRepo
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.utils.logger import applogger
 from app.styles.style import TitledCard, load_icon, stdSizeAndlayout
-from app.utils.dialog_state import restore_dialog_state, save_dialog_state
+from app.utils.dialog_state import restore_dialog_state, save_dialog_state, stored_dialog_state
 from app.utils.i18n import _
 from app.utils.project_report import (
+    REPORT_DPI,
+    REPORT_MIN_SHARP_DPI,
     ProjectReport,
     build_project_report,
     figure_file_stem,
@@ -35,6 +37,10 @@ from app.utils.project_report import (
 )
 
 _STATE_KEY = "project_report_dialog"
+#: Stored beside the dialog's entries once they were saved with the sharp
+#: defaults (SVG, 300 dpi): entries saved before - PNG at 150 dpi - are
+#: raised to them once, then the user's own choice stands.
+_SHARP_MARK = "sharp_pictures"
 
 #: Points per millimetre, for the PDF page margins.
 _MARGIN_MM = 15.0
@@ -94,16 +100,17 @@ class ProjectReportDialog(PanelDialog):
         form.addRow(_("Format"), self._format_combo)
 
         self._image_combo = QComboBox(report.card)
-        self._image_combo.addItem(_("PNG"), "png")
         self._image_combo.addItem(_("SVG - sharp at any zoom"), "svg")
+        self._image_combo.addItem(_("PNG"), "png")
         self._image_combo.setToolTip(_("The PDF always uses PNG."))
         form.addRow(_("Pictures"), self._image_combo)
 
         self._dpi_spin = QSpinBox(report.card)
         self._dpi_spin.setRange(72, 600)
         self._dpi_spin.setSingleStep(25)
-        self._dpi_spin.setValue(150)
+        self._dpi_spin.setValue(REPORT_DPI)
         self._dpi_spin.setSuffix(" dpi")
+        self._dpi_spin.setToolTip(_("The resolution of PNG pictures - always those of the PDF."))
         form.addRow(_("Resolution"), self._dpi_spin)
 
         self._status = QLabel(
@@ -134,6 +141,11 @@ class ProjectReportDialog(PanelDialog):
         self.add_action("close", self.reject)
 
         restore_dialog_state(self, _STATE_KEY)
+        if stored_dialog_state(_STATE_KEY) and not stored_dialog_state(_STATE_KEY).get(_SHARP_MARK):
+            # Saved with the old soft defaults: vector pictures, and PNG no softer than 200 dpi.
+            self._image_combo.setCurrentIndex(self._image_combo.findData("svg"))
+            if self._dpi_spin.value() < REPORT_MIN_SHARP_DPI:
+                self._dpi_spin.setValue(REPORT_DPI)
         self._format_combo.currentIndexChanged.connect(self._refresh)
         self._refresh()
 
@@ -171,5 +183,5 @@ class ProjectReportDialog(PanelDialog):
         for name, reason in report.failures:
             applogger.warning("Report: figure %r could not be drawn - %s", name, reason)
         applogger.info("Project report written: %s (%d figures)", self.written, len(report.images))
-        save_dialog_state(self, _STATE_KEY)
+        save_dialog_state(self, _STATE_KEY, {_SHARP_MARK: True})
         self.accept()
