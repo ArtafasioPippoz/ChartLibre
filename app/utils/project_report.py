@@ -35,9 +35,9 @@ if TYPE_CHECKING:
 
 #: The size each figure is drawn at, in inches: a page's text width.
 REPORT_FIGURE_SIZE_IN: tuple[float, float] = (6.5, 4.0)
-#: The resolution of a figure drawn as PNG - the PDF's pictures, or an HTML
-#: page asked for PNG: sharp on paper and on a high-density screen. SVG,
-#: the HTML's default, has none: it stays vector.
+#: The resolution of a figure drawn as PNG - an HTML page asked for PNG, or
+#: the PDF's fallback for an SVG it cannot read: sharp on paper and on a
+#: high-density screen. SVG, the default of both, has none: it stays vector.
 REPORT_DPI: int = 300
 #: Below this a report's pictures look soft when printed or zoomed.
 REPORT_MIN_SHARP_DPI: int = 200
@@ -115,7 +115,8 @@ def build_project_report(
     """Build the report of the project open in *repo*.
 
     *image_format* "svg" or "png" (SVG, the default, keeps the figures
-    vector in the HTML; a PDF needs PNG, drawn at *dpi*). *figure_ids* limits the report to those figures - one,
+    vector, in the HTML and in the PDF; PNG is drawn at *dpi*).
+    *figure_ids* limits the report to those figures - one,
     for a chart's own "Export report", which is then titled after it and
     has no list of figures. A figure that fails to draw is named in the
     report and in ``failures`` rather than stopping it.

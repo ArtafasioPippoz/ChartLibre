@@ -166,6 +166,75 @@ def test_the_report_dialog_writes_a_pdf(qapp, showcase, tmp_path: Path, monkeypa
     assert document.pageCount() >= len(repo.load_figures_from_db()) + 2
 
 
+def _pdf_images(path: Path) -> int:
+    """How many image objects a PDF holds: Qt writes object dictionaries uncompressed."""
+    import re
+
+    return len(re.findall(rb"/Subtype\s*/Image", path.read_bytes()))
+
+
+def test_the_pdfs_figures_are_vector(qapp, showcase, tmp_path: Path) -> None:
+    """The PDF's figures are painted from their SVG: paths, no picture - where the
+    same report with PNG holds one; the page is drawn, not left blank."""
+    from PySide6.QtCore import QSize
+    from PySide6.QtPdf import QPdfDocument
+
+    from app.dialogs.project_report_dialog import write_report_pdf
+
+    repo, ids = showcase
+    figure = [ids["Skew-T Log-P"]]
+    vector = write_report_pdf(build_project_report(repo, figure_ids=figure), tmp_path / "vector.pdf")
+    raster = write_report_pdf(build_project_report(repo, image_format="png", dpi=60, figure_ids=figure),
+                              tmp_path / "raster.pdf")
+    assert _pdf_images(vector) == 0 and _pdf_images(raster) == 1
+    document = QPdfDocument()
+    document.load(str(vector))
+    page = document.render(0, QSize(595, 842))
+    dark = sum(1 for x in range(0, 595, 3) for y in range(150, 500, 3) if page.pixelColor(x, y).lightness() < 128)
+    assert dark > 100
+
+
+def test_an_svg_qt_cannot_draw_goes_in_the_pdf_as_png(qapp, tmp_path: Path) -> None:
+    from PySide6.QtCore import QBuffer, QByteArray
+    from PySide6.QtGui import QColor, QImage
+
+    from app.dialogs.project_report_dialog import write_report_pdf
+    from app.utils.project_report import ProjectReport
+
+    image = QImage(40, 30, QImage.Format.Format_RGB32)
+    image.fill(QColor("red"))
+    data = QByteArray()
+    buffer = QBuffer(data)
+    image.save(buffer, "PNG")
+    asked: list[str] = []
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><filter id="f"/><rect width="40" height="30"/></svg>'
+    report = ProjectReport(title="t", html='<p><img src="figure-7.svg" width="620"></p>', images={"figure-7.svg": svg})
+    written = write_report_pdf(report, tmp_path / "fallback.pdf", png_fallback=lambda name: asked.append(name) or bytes(data))
+    assert asked == ["figure-7.svg"] and _pdf_images(written) == 1
+
+
+def test_svg_runs_carry_matplotlibs_clips() -> None:
+    """QtSvg ignores clip-path: the figure is cut into runs, each with its clip for the painter;
+    empty glyphs and their uses go, every <defs> stays."""
+    from app.utils.report_svg import split_runs
+
+    svg = b"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">
+ <g id="figure_1">
+  <path d="M 0 0 L 100 0" />
+  <g id="line2d_1"><path d="M 0 50 L 100 50" clip-path="url(#c)"/></g>
+  <g id="line2d_2"><path d="M 0 60 L 100 60" clip-path="url(#c)"/><path clip-path="url(#c)"/></g>
+  <g id="text_1"><defs><path id="G-41" d="M 0 0 L 1 1"/><path id="G-3"/></defs>
+   <use xlink:href="#G-41"/><use xlink:href="#G-3"/></g>
+ </g>
+ <defs><clipPath id="c"><rect x="40" y="0" width="60" height="100"/></clipPath></defs>
+</svg>"""
+    runs = split_runs(svg)
+    assert [run.clip.rect if run.clip else None for run in runs] == [None, (40.0, 0.0, 60.0, 100.0), None]
+    assert runs[1].svg.count(b"M 0 50") == 1 and b"M 0 60" in runs[1].svg and b"clip-path" not in runs[1].svg
+    assert b"M 0 50" not in runs[0].svg and b"M 0 50" not in runs[2].svg
+    assert all(b'id="G-41"' in run.svg for run in runs) and not any(b"G-3" in run.svg for run in runs)
+
+
 def test_report_pictures_are_sharp_by_default(qapp, showcase) -> None:
     """A PNG picture of a report is drawn at 300 dpi unless asked otherwise, and the
     dialog starts on SVG and 300 dpi; entries saved with the old soft defaults
