@@ -1,0 +1,114 @@
+Chart builder: add an axis by choosing its roles, the chart changing as you go (asked 2026-12-06)
+==================================================================================================
+
+The proposal
+------------
+A. A floating window, the "chart builder":
+   - Add an axis: the chart type chosen as in New chart but without the preview pictures, or as a tree.
+   - Where it goes: above, below, right or left of an axis.
+   - It shows the table and the columns selected in the Tables page.
+   - One button per role the chart type reads (X, Y, Z, Colour, Size, Group...). A button stays lit blue once it
+     has the selected columns; pressed again it takes them away.
+   - Roles incomplete: as JMP does - the chart draws what the roles allow.
+   - OK confirms, Cancel undoes, as in the analyses. The ChartPanel changes while it is open.
+   - It opens from a button on the Data page, beside New Chart, Edit and Delete: a chart with a magic wand on it
+     (added 2026-12-06). The table and columns selected there are what the window starts from.
+B. The alternative: a new navigation panel, "Charts", which takes New chart again in a vertical layout.
+
+What is there already (read in the code)
+----------------------------------------
+- New chart (app/dialogs/create_chart_dialog.py, NewPlotTabDialog, 1,542 lines) is already not modal (setModal(False))
+  and already a chart type, a table, the roles as one combo each, a series list and the SQL; its pictures come from
+  RendererPicker, which already has two pages (the categories, then one category's charts) and a search.
+- Every renderer declares Category, RequiredRoles and OptionalRoles (plugin_api/charts/base.py): the tree and the
+  role buttons need nothing new from the charts, plugins included.
+- Writing a chart: create_axis_descriptor and create_series_descriptor, then a reload of the ChartPanel; the
+  layout: set_figure_grid, ensure_figure_grid_capacity and apply_axis_layout (the axis layout map's work), which is
+  all that "above, below, right, left" needs.
+- Cancel that takes back a live edit: snapshot_for_undo, then undo_entry(id) - what the table editor's Cancel does
+  and what OK keeps as one Undo step. The analyses' Preview uses a database savepoint instead, and the code warns
+  that an axis created inside one destroyed data (fit_dialog/dialog.py): not the way here.
+- Roles incomplete, in the analyses today: ColumnRolesWidget.problems() lists them ("Y: choose at least 1
+  column(s)") and OK waits.
+- The Tables list has New Chart, Edit and Delete as buttons beside its title (table_list.py); the icons "new_plot"
+  and "chart_from_columns" exist, a wand does not: the chart-and-wand icon is a new one, drawn as the others are
+  (app/styles/icons.py) for the light and the dark theme.
+- The Tables page is a page of the navigation bar. Whether it can stay on screen beside another panel is to be
+  checked at step 1 - it decides B (below).
+
+Evaluation
+----------
+A, the floating window
+  + It is the selection that drives it: pick columns in the Tables page, press a role. No list of columns of its
+    own to keep, and no second place that holds the same choice. This is the proposal's real gain.
+  + The ChartPanel and the Tables page stay in view and clickable; New chart is a precedent (not modal).
+  + A role is a button, so the roles a chart type asks for are all in sight, required ones marked; the combos of
+    New chart hide them behind a click each.
+  - A window over the chart can hide what it edits: it must be small (about 320 x 420, fits 1280 x 720), remember
+    its place and be dragged aside.
+  - One more floating window to behave on macOS, Windows and Linux (stay above the main window, follow it, close
+    with it): to try on each.
+  - A button has one meaning only if one column is selected per press. A role that takes several columns (Y with
+    three series) needs "the selection, as many as are selected", shown as a count on the button.
+B, a "Charts" panel
+  + It is the pattern of the SQL workpad, the Assistant and the guided panel: no floating window, nothing covers the
+    chart, the size and place come with the window.
+  - If the Tables page cannot stay beside it, the columns cannot be picked in the Tables page while it is open: the
+    panel must carry its own column list with a search (as an analysis window does), and that is a second copy of
+    the Tables page's selection. The proposal's coupling is then lost.
+  - OK / Cancel do not suit a panel that stays: "Apply" and "Revert", or every change at once with Undo.
+Both
+  - The role logic, validation and the writing of a chart live today inside NewPlotTabDialog. Both shapes need them
+    out of it: a "builder core" (the draft: chart type, table, roles per series, position; problems(); apply() live
+    and revert()) that New chart, the window and the panel share. That is the larger part of the work and the part
+    that lasts.
+  - A role button that says "Colour" must say what the chart does with it: tooltips from the renderer's own
+    descriptions of its roles.
+
+Recommendation
+--------------
+Build A, on a core that knows nothing of windows, so that B costs one more view and not a second implementation. A
+follows the proposal's own logic (select in Tables, press a role, see the chart). B is kept for the case that the
+floating window misbehaves on a platform, or that the navigation bar can show the Tables page beside it - then B is
+simply A docked, and the choice is a setting, not a rewrite.
+
+Roles incomplete (decided 2026-12-06: as JMP's Graph Builder, the chart draws what the roles allow)
+------------------------------------------------------------------------------------------------
+- With the roles given so far the chart is drawn as it can be, and it changes at each button: Y alone is the values
+  in order, X alone a histogram, X and Y a scatter. The chart type chosen in the window is the aim; until its
+  required roles are all there, the ChartPanel shows a provisional chart, marked "Sketch" under the buttons with
+  the roles still missing ("Scatter Plot needs X").
+- What a sketch is: the first idea guided_plan.plan() gives for the columns held (it already chooses charts from
+  the columns' kinds for Help me choose); nothing of our own to keep per chart type. A role set it has no idea for
+  draws nothing and the line says which roles are missing.
+- A sketch is never kept: OK is off until the chosen type has its required roles; Cancel always works. When the
+  required roles are there the chosen chart replaces the sketch, in the same axis.
+- A sketch is a real axis in the live edit (one snapshot, taken when the window opens), so its changes are one Undo
+  step with the rest if OK is pressed, or none if Cancel is.
+
+Steps (a commit each, with tests; strings in English)
+-----------------------------------------------------
+1. Read-only checks: can the Tables page and a second panel be on screen together; how the Tables selection is
+   announced (signal, table and column names). Result into this plan.
+2. The builder core out of NewPlotTabDialog: ChartDraft (what the dialog calls SeriesDraft, plus position),
+   problems(), the writing of the axis and series, revert by snapshot; New chart uses it, nothing changes for the
+   user. Tests: the existing New chart tests, plus a draft written and reverted.
+3. Position: above, below, left, right of an axis, written with apply_axis_layout (a row or column added when
+   there is none free); tests on a figure of one, two and four axes, and Undo.
+4. The window and its button: the chart-and-wand icon and the button beside New Chart (tooltip "Chart builder", the
+   selected table and columns passed to it); chart type (tree by Category, search, no pictures), the table and columns from the Tables page, the
+   role buttons (lit blue, pressed again they take the roles away, count for several columns), the missing roles,
+   OK and Cancel. The ChartPanel redraws at each change (debounced), the axis' series are one Undo step.
+5. The role buttons' tooltips from the renderers; plugins' roles included.
+6. Try on macOS, Windows and Linux; the 1280 x 720 rule; the manual.
+7. Only if wanted: the panel (B) on the same core.
+
+Open questions
+--------------
+1. (Answered: draw what the roles allow, with a sketch; see above.)
+2. Position is relative to which axis: the one selected in the ChartPanel (or the Axis page); with none selected,
+   the last axis, below it?
+3. A new chart as well as a new axis (the window starts a figure when none is open)? The proposal says "Add axis";
+   starting a figure would take New chart's place, which stays as it is until this is trusted.
+4. The tree: by Category as New chart's pages, or by what the user wants to see (compare, distribution, relation)?
+   The first needs nothing new; the second is a table of our own to keep.
