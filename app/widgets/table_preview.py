@@ -263,11 +263,14 @@ class TablePreviewPanel(QWidget):
     selected_rows_changed = Signal(list)
     #: Show only Selected switched for the table shown: every chart of it draws again.
     selected_only_changed = Signal(list)
+    #: The table shown and the columns that hold a selected cell, at every change of either (the chart builder).
+    columns_selected = Signal(str, list)
 
     def __init__(self, parent: QWidget, repo:SqliteRepo) -> None:
         super().__init__(parent)
         self._repo = repo
         self._table: str|None = None
+        self._watched_selection: QObject | None = None
 
         self.view = QTableView(self)
         # Finder's list view: alternating rows carry the eye across a wide
@@ -319,6 +322,7 @@ class TablePreviewPanel(QWidget):
         self._repo = None
         self._table = None
         self.view.setModel(None)
+        self._watch_selection()
 
     def _open_column_info(self, column: str) -> None:
         """Column Info: the column's name, types and description; the preview reloads after."""
@@ -343,6 +347,7 @@ class TablePreviewPanel(QWidget):
         self._repo = None
         self._table = None
         self.view.setModel(model)
+        self._watch_selection()
         self.view.resizeColumnsToContents()
 
     def _reload_model(self) -> None:
@@ -355,6 +360,7 @@ class TablePreviewPanel(QWidget):
         """
         if self._repo is None or not self._table:
             self.view.setModel(None)
+            self._watch_selection()
             return
 
         try:
@@ -364,14 +370,17 @@ class TablePreviewPanel(QWidget):
                     source, limit=QUERY_PREVIEW_ROW_LIMIT, offset=0
                 )
                 self.view.setModel(DataFrameTableModel(frame, parent=self.view))
+                self._watch_selection()
                 self.view.resizeColumnsToContents()
                 return
 
             self.view.setModel(LazyTableModel(self._repo, self._table, parent=self.view))
+            self._watch_selection()
             self.view.resizeColumnsToContents()
         except Exception as exc:
             applogger.exception("Preview model init failed for source=%s: %s", self._table, exc)
             self.view.setModel(None)
+            self._watch_selection()
 
     def _model(self) -> LazyTableModel | None:
         model = self.view.model()
@@ -597,6 +606,23 @@ class TablePreviewPanel(QWidget):
         rows = sorted({index.row() for index in indexes})
         columns = sorted({index.column() for index in indexes})
         return rows, columns
+
+    def selected_columns(self) -> list[str]:
+        """The columns that hold a selected cell (the current cell's, with none selected), in view order."""
+        if not self._table or self.view.model() is None:
+            return []
+        return self._column_names(self._selected_block()[1])
+
+    def _watch_selection(self) -> None:
+        """Follow the selection of the model just set - each model has its own - and announce the columns."""
+        selection = self.view.selectionModel()
+        if selection is not None and selection is not self._watched_selection:
+            selection.selectionChanged.connect(self._announce_columns)
+            self._watched_selection = selection
+        self._announce_columns()
+
+    def _announce_columns(self, *_args: object) -> None:
+        self.columns_selected.emit(str(self._table or ""), self.selected_columns())
 
     def _column_names(self, positions: list[int]) -> list[str]:
         model = self.view.model()

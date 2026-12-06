@@ -115,6 +115,17 @@ Progress
   cell longer - and chart_draft.place_new_axis, which writes it with apply_axis_layout (beside the last axis
   when none is named; alone, in the first cell). write_axes(grow=False) leaves the grid to it. Undo: the live
   edit's snapshot. Tests on one, two and four axes, a span, and in a project with revert.
+- Step 4 done: app/dialogs/chart_builder_window.py (ChartBuilderWindow: a Tool window, not modal, 340 px wide,
+  its place kept in the settings) opened by the chart-and-wand button (action "chart_builder", drawn in
+  app/SVG.py, its spark amber, inked by theme like the others) beside New Chart on the Tables title.
+  Chart types as a tree by Category with a search; the table and columns from the Data page
+  (TablePreviewPanel.columns_selected, followed while the window is open); one button per role, lit blue
+  with columns, a count when several, pressed again to take them back; a role holding several columns makes
+  one series per column, the other roles shared. Below / Above / Left of / Right of the axis selected in
+  Chart properties (else the last). Every change (150 ms debounce) reverts the window's last write and writes
+  again from the snapshot, so OK leaves one Undo step "Chart builder" and Cancel (or closing) none.
+  Known limit: a change made elsewhere to the same chart while the window is open is taken back with the
+  window's own at its next change or Cancel - the snapshot is the chart as it was when the window first wrote.
 
 Step 1, read in the code (2026-12-06)
 ------------------------------------

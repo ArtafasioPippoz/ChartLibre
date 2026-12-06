@@ -55,6 +55,8 @@ CAPTION: dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 ACTIONS: dict[str, str] = {
+    #: The chart builder: two bars on their axes, a magic wand over them, its spark in amber.
+    "chart_builder": '<path d="M3 3v18h18"/><path d="M7 17v-5M11 17v-8"/><path d="M12.5 19.5l7-7"/><g stroke="#F59E0B"><path d="M18 3v5M15.5 5.5h5M21.5 10.5v.01M14.5 9.5v.01"/></g>',
     "table_edit": '<path d="M11 17H4.5A1.5 1.5 0 0 1 3 15.5v-11A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5V10M3 7.7h14M3 12.3h9M7.7 3v14M12.3 3v8"/><path d="M19.2 11.3l2.5 2.5-7.2 7.2H12v-2.5zM17.5 13l2.5 2.5"/>',
     "table_group_aggregate": '<path d="M17.5 4.5h-11l6 7.5-6 7.5h11"/>',
     "table_add_row": '<rect x="3" y="3.5" width="18" height="5" rx="1"/><rect x="3" y="10.5" width="10" height="5" rx="1"/><path d="M18.5 14v8M14.5 18h8"/>',

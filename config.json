@@ -748,6 +748,10 @@
       "SegoeFluent": "EDE1",
       "ThemeIcon": "document-export"
     },
+    "chart_builder": {
+      "text": "Chart builder",
+      "description": "Add an axis to the chart shown by pressing a role for the selected columns"
+    },
     "chart_from_columns": {
       "text": "New chart from selected columns",
       "description": "Open New plot with the selected columns as x, y and z",

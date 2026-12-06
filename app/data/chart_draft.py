@@ -111,6 +111,12 @@ def missing_roles(renderer: type[BaseAxisRenderer] | None, draft: SeriesDraft) -
     return [role for role in role_names(renderer, "required") if not role_value(draft, role)]
 
 
+def role_tooltip(renderer: type[BaseAxisRenderer] | None, role: str) -> str:
+    """What a role's button says on hover: whether the chart needs it, and how it is used."""
+    required = role.lower() in {name.lower() for name in role_names(renderer, "required")}
+    return _("{role}: required").format(role=role) if required else _("{role}: optional").format(role=role)
+
+
 def series_roles(draft: SeriesDraft) -> dict[str, str]:
     """Only the assigned roles, as the series descriptor stores them."""
     return {role: value for role, value in draft.roles.items() if isinstance(value, str) and value}

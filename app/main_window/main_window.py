@@ -676,7 +676,7 @@ class MainWindow(QMainWindow):
         self._clipboard_transposed.setToolTip(
             _("For data copied one series per row: the clipboard is read with rows and columns exchanged.")
         )
-        # Five, so the title beside them is whole at the panel's width: Import from clipboard is in the
+        # Six, so the title beside them is whole at the panel's width: Import from clipboard is in the
         # plus button's menu, Rename in the last one's.
         tables_bar = self._title_buttons([
             ("add", _("New table: blank, from a file, the clipboard, the web or a database"),
@@ -684,6 +684,9 @@ class MainWindow(QMainWindow):
             ("delete", _("Delete the selected tables"), lambda _button: self._table_panel._delete_selected()),
             ("chart_from_columns", _("A new chart of this table"),
              lambda _button: self._table_panel._on_new_plot_tab()),
+            ("chart_builder", _("Chart builder: add an axis to the chart shown, pressing a role for the selected "
+                                "columns"),
+             lambda _button: self.open_chart_builder()),
             ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
              lambda _button: self._table_panel.edit_selected()),
             ("table_more", _("More"), lambda button: self._table_panel.show_menu_at(
@@ -1592,6 +1595,48 @@ class MainWindow(QMainWindow):
             # the figure the new axis went into.
             result = dialog.chart_result
             self._reload_tabs(select_figure_id=result.figure_id if result is not None else None)
+
+    # ------------------------------------------------------------------
+    # Chart builder (dev/plans/chart_builder_plan.txt)
+    # ------------------------------------------------------------------
+
+    def open_chart_builder(self) -> None:
+        """The chart builder on the chart shown and the Data page's selection; one at a time - pressed again,
+        the open one comes forward."""
+        from app.dialogs.chart_builder_window import ChartBuilderWindow
+
+        window = getattr(self, "_chart_builder", None)
+        if window is not None and window.isVisible():
+            window.raise_()
+            window.activateWindow()
+            return
+        panel = self._current_chart_panel()
+        figure_id = int(panel.figure_id) if panel is not None else None
+        beside = None
+        if figure_id is not None and self._properties_figure_id == figure_id:
+            beside = self._axis_widget.current_axis_id()
+        window = ChartBuilderWindow(
+            self._repo, figure_id=figure_id, beside_axis_id=beside, table=self._table_panel.current,
+            columns=self._preview.selected_columns(), profile_of=None, parent=self)
+        window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._preview.columns_selected.connect(window.set_selection)
+        window.chart_changed.connect(self._on_chart_builder_changed)
+        window.finished.connect(lambda result, f=figure_id: self._on_chart_builder_finished(f, result))
+        self._chart_builder = window
+        window.show()
+
+    def _on_chart_builder_changed(self, figure_id: int) -> None:
+        """The builder wrote the figure again: its chart drawn again, if it is open."""
+        index = self._tab_index_of_figure(int(figure_id))
+        panel = self._tabs.widget(index) if index >= 0 else None
+        if isinstance(panel, ChartPanel):
+            panel.reload()
+
+    def _on_chart_builder_finished(self, figure_id: int | None, result: int) -> None:
+        self._chart_builder = None
+        if result and figure_id is not None:
+            self._reload_tabs(select_figure_id=figure_id)  # the property pages learn the new axis too
+        self._refresh_undo_item()
 
     # ------------------------------------------------------------------
     # Search (the field in the rail, Cmd/Ctrl+K)
