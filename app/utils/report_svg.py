@@ -27,6 +27,15 @@ ET.register_namespace("xlink", _XLINK)
 #: Elements QtSvg cannot draw as matplotlib means them.
 UNSUPPORTED = ("filter",)
 
+#: A figure with more drawing elements than this - path vertices and markers,
+#: as :func:`drawing_size` counts them - makes a heavy vector PDF, slow to
+#: write and to open: the report suggests PNG for it. A scatter of 100,000
+#: points is well over; the busiest figure of the renderer showcase is about
+#: 17,000.
+HEAVY_FIGURE_ELEMENTS = 50_000
+
+_VERTEX = re.compile(rb"(?<![A-Za-z])[MLQC] (?=[-+]?[\d.])")
+
 
 @dataclass(frozen=True, slots=True)
 class Clip:
@@ -53,6 +62,12 @@ def _local(tag: str) -> str:
 def _clip_id(element: ET.Element) -> str | None:
     match = re.fullmatch(r"\s*url\(#([^)]+)\)\s*", element.get("clip-path", ""))
     return match.group(1) if match else None
+
+
+def drawing_size(svg: bytes) -> int:
+    """About how many elements *svg* draws: path vertices (the M, L, Q and C
+    matplotlib writes) and markers (``<use>``)."""
+    return svg.count(b"<use") + len(_VERTEX.findall(svg))
 
 
 def unsupported(svg: bytes) -> bool:

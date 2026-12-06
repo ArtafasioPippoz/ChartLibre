@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QMarginsF, QRectF, QSizeF, Qt, QUrl
@@ -58,7 +58,8 @@ from app.utils.project_report import (
     render_figure_bytes,
     write_report_html,
 )
-from app.utils.report_svg import split_runs
+from app.utils.messages import choose
+from app.utils.report_svg import HEAVY_FIGURE_ELEMENTS, drawing_size, split_runs
 from app.utils.report_svg import unsupported as svg_unsupported
 
 _STATE_KEY = "project_report_dialog"
@@ -214,11 +215,13 @@ def _vector_figures(document: QTextDocument, renderers: dict[str, _VectorFigure]
 
 def write_report_pdf(
     report: ProjectReport, path: Path | str, *, png_fallback: Callable[[str], bytes | None] | None = None,
+    raster: Collection[str] = (),
 ) -> Path:
     """Lay *report* out on A4 pages and write it as a PDF.
 
-    SVG pictures go in vector; one whose SVG cannot be read or drawn is drawn from
-    ``png_fallback(name)``, a PNG of the same figure, when given.
+    SVG pictures go in vector; one whose SVG cannot be read or drawn, or
+    named in *raster*, is drawn from ``png_fallback(name)``, a PNG of the
+    same figure, when given.
     """
     target = Path(path)
     if target.suffix.lower() != ".pdf":
@@ -236,6 +239,8 @@ def write_report_pdf(
     for name, data in report.images.items():
         if name.endswith(".svg"):
             try:
+                if name in raster:
+                    raise ValueError("PNG asked for it")
                 if svg_unsupported(data):
                     raise ValueError("it uses SVG filters (Gouraud shading)")
                 figures[name] = _VectorFigure(data)
@@ -287,7 +292,7 @@ class ProjectReportDialog(PanelDialog):
         self._image_combo = QComboBox(report.card)
         self._image_combo.addItem(_("SVG - sharp at any zoom"), "svg")
         self._image_combo.addItem(_("PNG"), "png")
-        self._image_combo.setToolTip(_("The PDF's figures are always vector."))
+        self._image_combo.setToolTip(_("SVG keeps the figures vector, sharp at any zoom; PNG draws them at the resolution below - lighter for figures with very many points."))
         form.addRow(_("Pictures"), self._image_combo)
 
         self._dpi_spin = QSpinBox(report.card)
@@ -332,10 +337,20 @@ class ProjectReportDialog(PanelDialog):
             if self._dpi_spin.value() < REPORT_MIN_SHARP_DPI:
                 self._dpi_spin.setValue(REPORT_DPI)
         self._format_combo.currentIndexChanged.connect(self._refresh)
+        self._image_combo.currentIndexChanged.connect(self._refresh)
         self._refresh()
 
     def _refresh(self, *_args: object) -> None:
-        self._image_combo.setEnabled(self._format_combo.currentData() == "html")
+        self._dpi_spin.setEnabled(self._image_combo.currentData() == "png")
+
+    def _heavy_figures(self, report: ProjectReport) -> list[str]:
+        """The report's SVG pictures with very many points, which would make a heavy vector PDF."""
+        return [name for name, data in report.images.items()
+                if name.endswith(".svg") and drawing_size(data) > HEAVY_FIGURE_ELEMENTS]
+
+    def _figure_title(self, picture: str) -> str:
+        match = re.fullmatch(r"figure-(\d+)\.\w+", picture)
+        return (self._repo.get_figure_title(int(match.group(1))) if match else None) or picture
 
     def _png_of(self, picture: str) -> bytes | None:
         """The PNG of the figure a report picture (``figure-<id>.svg``) shows, at the dialog's resolution."""
@@ -361,14 +376,25 @@ class ProjectReportDialog(PanelDialog):
         try:
             report = build_project_report(
                 self._repo,
-                image_format=str(self._image_combo.currentData() or "svg") if kind == "html" else "svg",
+                image_format=str(self._image_combo.currentData() or "svg"),
                 dpi=self._dpi_spin.value(),
                 include_tables=self._figure_id is None and self._tables_check.isChecked(),
                 include_history=self._figure_id is None and self._history_check.isChecked(),
                 figure_ids=None if self._figure_id is None else [self._figure_id],
             )
+            raster: list[str] = []
+            heavy = self._heavy_figures(report) if kind == "pdf" else []
+            if heavy:
+                answer = choose(self, "report.heavy_vector_figures",
+                                [_("Use PNG for these figures"), _("Keep them vector")],
+                                figures="\n".join(f"- {self._figure_title(name)}" for name in heavy),
+                                limit=f"{HEAVY_FIGURE_ELEMENTS:,}")
+                if answer is None:
+                    self._status.setText(_("Export cancelled."))
+                    return
+                raster = heavy if answer == 0 else []
             self.written = (write_report_html(report, path) if kind == "html"
-                            else write_report_pdf(report, path, png_fallback=self._png_of))
+                            else write_report_pdf(report, path, png_fallback=self._png_of, raster=raster))
         except (OSError, ValueError, DatabaseError) as exc:
             applogger.exception("Project report failed")
             self._status.setText(_("Could not write the report: {reason}").format(reason=exc))

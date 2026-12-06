@@ -213,6 +213,49 @@ def test_an_svg_qt_cannot_draw_goes_in_the_pdf_as_png(qapp, tmp_path: Path) -> N
     assert asked == ["figure-7.svg"] and _pdf_images(written) == 1
 
 
+def test_the_pdf_can_have_png_figures(qapp, showcase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.dialogs.project_report_dialog import ProjectReportDialog
+
+    repo, ids = showcase
+    dialog = ProjectReportDialog(repo, figure_id=ids["Kaplan-Meier"])
+    dialog._format_combo.setCurrentIndex(dialog._format_combo.findData("pdf"))
+    assert dialog._image_combo.isEnabled() and not dialog._dpi_spin.isEnabled()  # vector: no resolution
+    dialog._image_combo.setCurrentIndex(dialog._image_combo.findData("png"))
+    assert dialog._dpi_spin.isEnabled()
+    dialog._dpi_spin.setValue(72)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *_a, **_k: (str(tmp_path / "png.pdf"), "")))
+    dialog._export()
+    assert _pdf_images(tmp_path / "png.pdf") == 1
+
+
+@pytest.mark.parametrize(("answer", "images"), [(0, 1), (1, 0), (None, None)])
+def test_a_figure_with_very_many_points_asks_for_png(
+    qapp, showcase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: int | None, images: int | None,
+) -> None:
+    """Over HEAVY_FIGURE_ELEMENTS a vector figure would make a heavy PDF: the dialog
+    names it and offers PNG for it - or keeps it vector, or cancels."""
+    import app.dialogs.project_report_dialog as module
+
+    repo, ids = showcase
+    monkeypatch.setattr(module, "HEAVY_FIGURE_ELEMENTS", 100)  # the Kaplan-Meier showcase draws hundreds
+    asked: list[dict] = []
+    monkeypatch.setattr(module, "choose", lambda _parent, message_id, choices, **fields: asked.append(
+        {"id": message_id, **fields}) or answer)
+    dialog = module.ProjectReportDialog(repo, figure_id=ids["Kaplan-Meier"])
+    dialog._format_combo.setCurrentIndex(dialog._format_combo.findData("pdf"))
+    dialog._image_combo.setCurrentIndex(dialog._image_combo.findData("svg"))
+    dialog._dpi_spin.setValue(72)
+    target = tmp_path / "heavy.pdf"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *_a, **_k: (str(target), "")))
+    dialog._export()
+    assert asked and asked[0]["id"] == "report.heavy_vector_figures"
+    assert repo.get_figure_title(ids["Kaplan-Meier"]) in asked[0]["figures"] and asked[0]["limit"] == "100"
+    if images is None:
+        assert not target.exists() and dialog.written is None
+    else:
+        assert _pdf_images(target) == images
+
+
 def test_svg_runs_carry_matplotlibs_clips() -> None:
     """QtSvg ignores clip-path: the figure is cut into runs, each with its clip for the painter;
     empty glyphs and their uses go, every <defs> stays."""
