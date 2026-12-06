@@ -52,6 +52,9 @@ WIDTH: int = 340
 DEFAULT_CHART: str = "Scatter Plot"
 #: The tallest the window opens: with a title bar and a task bar or menu bar, it fits a 720-pixel screen.
 MAX_HEIGHT: int = 600
+#: A role button's height, and the gap between two: the same on every platform style.
+ROLE_HEIGHT: int = 26
+ROLE_SPACING: int = 8
 #: The Undo entry's label.
 UNDO_LABEL: str = "Chart builder"
 #: The sides offered, as read.
@@ -61,7 +64,7 @@ SIDE_LABELS: dict[str, str] = {"below": "Below", "above": "Above", "left": "Left
 #: Drawn by the style sheet whether lit or not, so the two look alike but for the colour on every platform style.
 _ROLE_STYLE = """
 QPushButton#chartBuilderRole { border: 1px solid palette(mid); border-radius: 6px; padding: 0 6px; margin: 0;
-    min-height: 24px; max-height: 24px; background: palette(button); color: palette(button-text); }
+    background: palette(button); color: palette(button-text); }
 QPushButton#chartBuilderRole:hover { border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[assigned="true"] { background: #2f6fe0; color: white; border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[required="true"] { font-weight: 600; }
@@ -149,8 +152,8 @@ class ChartBuilderWindow(PanelDialog):
         self._roles_host = QWidget(card)
         self._roles_grid = QGridLayout(self._roles_host)
         self._roles_grid.setContentsMargins(0, 0, 0, 0)
-        self._roles_grid.setHorizontalSpacing(6)
-        self._roles_grid.setVerticalSpacing(6)
+        self._roles_grid.setHorizontalSpacing(ROLE_SPACING)
+        self._roles_grid.setVerticalSpacing(ROLE_SPACING)
         card.layout().addWidget(self._roles_host)
         self._status = QLabel(card)
         self._status.setWordWrap(True)
@@ -278,6 +281,7 @@ class ChartBuilderWindow(PanelDialog):
         while self._roles_grid.count():
             widget = self._roles_grid.takeAt(0).widget()
             if widget is not None:
+                widget.hide()  # gone at once: deleteLater waits for the event loop, and it showed under the new ones
                 widget.deleteLater()
         self._role_buttons = {}
         for index, name in enumerate(names):
@@ -287,10 +291,14 @@ class ChartBuilderWindow(PanelDialog):
             button.setProperty("required", name.lower() in required)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            button.setFixedHeight(ROLE_HEIGHT)
             button.setToolTip(chart_draft.role_tooltip(renderer, name))
             button.clicked.connect(lambda _checked=False, role=name: self.press_role(role))
             self._roles_grid.addWidget(button, index // 3, index % 3)
             self._role_buttons[name] = button
+        # The rows' height held whatever the window is given: squeezed, a native style drew them over each other.
+        rows = (len(names) + 2) // 3
+        self._roles_host.setFixedHeight(rows * ROLE_HEIGHT + max(0, rows - 1) * ROLE_SPACING)
         self._paint_roles()
 
     def _paint_roles(self) -> None:

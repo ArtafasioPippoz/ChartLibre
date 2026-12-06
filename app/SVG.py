@@ -55,9 +55,11 @@ CAPTION: dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 ACTIONS: dict[str, str] = {
-    #: The chart builder: two bars, a magic wand beside them, its spark in amber - few strokes, read on a small tile.
-    "chart_builder": '<path d="M3 21h11"/><path d="M5.5 21v-6M10 21v-10"/><path d="M13 21l8-8"/><g stroke="#F59E0B"><path d="M17.5 2.5v6M14.5 5.5h6"/></g>',
-    "table_edit": '<path d="M11 17H4.5A1.5 1.5 0 0 1 3 15.5v-11A1.5 1.5 0 0 1 4.5 3h11A1.5 1.5 0 0 1 17 4.5V10M3 7.7h14M3 12.3h9M7.7 3v14M12.3 3v8"/><path d="M19.2 11.3l2.5 2.5-7.2 7.2H12v-2.5zM17.5 13l2.5 2.5"/>',
+    #: The chart builder: New Chart's line on its axes, and a magic wand over it in amber, its spark beside.
+    "chart_builder": '<path d="M3 3v18h18"/><path d="M6.5 16l3.5-4.5 3 2.5 2.5-3.5"/><g stroke="#E8930C"><path d="M15.5 13l6-6"/><path d="M18.5 1.5v4M16.5 3.5h4M21.5 10.5v.01"/></g>',
+    #: A new table: a grid, a blue plus at its corner.
+    "table_new": '<path d="M10.5 16.5H4A1.5 1.5 0 0 1 2.5 15V4A1.5 1.5 0 0 1 4 2.5h11A1.5 1.5 0 0 1 16.5 4v6.5"/><path d="M2.5 7h14M2.5 11.8h8M7.3 2.5v14M11.8 2.5v8"/><g stroke="#2f6fe0" stroke-width="2.2"><path d="M18.5 13v9M14 17.5h9"/></g>',
+    "table_edit": '<path d="M12 18.5H4A1.5 1.5 0 0 1 2.5 17V4A1.5 1.5 0 0 1 4 2.5h13A1.5 1.5 0 0 1 18.5 4v6"/><path d="M2.5 7.8h16M2.5 13.2h10M7.8 2.5v16M13.2 2.5v8.5"/><g stroke="#E8930C"><path d="M19.5 11l3 3-7.5 7.5h-3v-3z"/><path d="M17.5 13l3 3"/></g>',
     "table_group_aggregate": '<path d="M17.5 4.5h-11l6 7.5-6 7.5h11"/>',
     "table_add_row": '<rect x="3" y="3.5" width="18" height="5" rx="1"/><rect x="3" y="10.5" width="10" height="5" rx="1"/><path d="M18.5 14v8M14.5 18h8"/>',
     "table_insert_row": '<path d="M12 2v6M9 5.5l3 3 3-3"/><rect x="3" y="11" width="18" height="4.5" rx="1"/><rect x="3" y="17.5" width="18" height="4.5" rx="1"/>',
