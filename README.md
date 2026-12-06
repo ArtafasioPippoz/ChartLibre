@@ -1,6 +1,6 @@
 # ChartLibre
 
-> **🚧 Work in progress** — ChartLibre is unfinished and under active development. It works, but expect rough edges, and check results that matter. **Collaborators wanted**: testers, bug reports, fixes, translations, packaging, a Linux check — no code needed for much of it. See [Contributing](#contributing).
+> **🚧 Work in progress** — ChartLibre is unfinished and under active development. It works, but expect rough edges, and check results that matter. The code is written by Claude, Anthropic's AI, directed and tested by the author ([how it was made](#how-it-was-made)). **Collaborators wanted**: testers, bug reports, fixes, translations, packaging, a Linux check — no code needed for much of it. See [Contributing](#contributing).
 
 **A free, open-source desktop application for analysing data and turning it into scientific charts — a free alternative to JMP, Minitab and Origin for everyday work, without writing code and without a licence fee.**
 
@@ -55,6 +55,7 @@ ChartLibre aims at the first of those without the price tag:
 >
 > **Collaborators wanted.** Testers, bug reports, fixes, translations, a Linux check, packaging: see [Contributing](#contributing).
 
+<a id="how-it-was-made"></a>
 > **How it was made.** ChartLibre was written mostly by [Claude](https://www.anthropic.com/claude), Anthropic's AI model, working in conversation with the author, who designed it, set its direction and tested it. The *Credits* window in the application says the same.
 
 ---
