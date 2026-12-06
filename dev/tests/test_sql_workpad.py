@@ -87,3 +87,50 @@ def test_panel_copy_and_save_query(session, qapp, monkeypatch):
     panel.save_as_query()
     assert any(q.name == "Qa" for q in repo.list_queries())
     panel._session.cancel()
+
+
+def test_export_writes_the_result_as_read(session, qapp, monkeypatch, tmp_path):
+    from PySide6.QtWidgets import QFileDialog
+
+    from app.widgets.sql_workpad_panel import SqlWorkpadPanel
+
+    _pad, repo, _guard = session
+    target = tmp_path / "out"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    panel = SqlWorkpadPanel(None, repo=lambda: repo)
+    assert not panel._export_button.isEnabled()
+    panel.run("SELECT a, b, NULL AS n FROM T UNION ALL SELECT 3, 'è, \"q\"', 1.5")
+    assert panel._export_button.isEnabled()
+    panel.export_csv()
+    written = (tmp_path / "out.csv").read_bytes().decode("utf-8")
+    assert written == 'a,b,n\r\n1,x;y,\r\n2,z,\r\n3,"è, ""q""",1.5\r\n'
+    panel._session.cancel()
+
+
+def test_export_holds_the_rows_the_table_leaves_out(session, qapp, monkeypatch, tmp_path):
+    from PySide6.QtWidgets import QFileDialog
+
+    from app.widgets import sql_workpad_panel
+
+    _pad, repo, guard = session
+    monkeypatch.setattr(sql_engine, "MAX_ROWS", 1)
+    monkeypatch.setattr(sql_workpad_panel, "MAX_ROWS", 1)
+    target = tmp_path / "all.csv"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    panel = sql_workpad_panel.SqlWorkpadPanel(None, repo=lambda: repo)
+    panel.run("SELECT a FROM T ORDER BY a")
+    assert panel._result.rowCount() == 1
+    panel.export_csv()
+    assert target.read_text().split() == ["a", "1", "2"]
+    guard["on"] = False
+    panel.run("DELETE FROM T RETURNING a")  # writes: its rows are never fetched by running it again
+    panel.export_csv()
+    assert len(target.read_text().split()) == 2 and not panel._cut
+    panel.run("SELECT 7 UNION ALL SELECT 8")
+    panel.cancel()  # the copy it ran on is gone: only what is shown is left to write
+    panel.export_csv()
+    assert target.read_text().split() == ["7", "7"]
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path), ""))
+    panel.export_csv()  # a folder's name with .csv added is a file beside it
+    assert (tmp_path.parent / (tmp_path.name + ".csv")).exists()
+    panel._session.cancel()

@@ -165,8 +165,8 @@ class SqlSession:
         self._copy = self._copy_path = self._copy_of = None
 
     # ------------------------------------------------------------------ running
-    def run(self, sql: str) -> tuple[list[str], list[tuple], str]:
-        """Run one statement: (columns, rows - at most MAX_ROWS -, a message)."""
+    def run(self, sql: str, *, every_row: bool = False) -> tuple[list[str], list[tuple], str]:
+        """Run one statement: (columns, rows - at most MAX_ROWS unless *every_row* -, a message)."""
         reads = check(sql)
         self._project()  # another project opened since: its copy goes
         con = self._copy if self._copy is not None else (self._project() if reads else self._make_copy())
@@ -179,9 +179,9 @@ class SqlSession:
                 count = cursor.rowcount
                 return [], [], (f"{count} rows changed." if count >= 0 else "Done.") + " (on the copy)"
             columns = [item[0] for item in cursor.description]
-            rows = cursor.fetchmany(MAX_ROWS + 1)
-            more = len(rows) > MAX_ROWS
-            rows = [tuple(row) for row in rows[:MAX_ROWS]]
+            rows = cursor.fetchall() if every_row else cursor.fetchmany(MAX_ROWS + 1)
+            more = not every_row and len(rows) > MAX_ROWS
+            rows = [tuple(row) for row in (rows[:MAX_ROWS] if more else rows)]
             return columns, rows, f"{len(rows)} rows" + (f" (the first {MAX_ROWS})" if more else "") + "."
         except sqlite3.DatabaseError as error:
             if "interrupted" in str(error):

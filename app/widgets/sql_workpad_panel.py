@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from app.styles.style import field_label
+import csv
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QStringListModel, Qt, Signal
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QCompleter,
+    QFileDialog,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -23,8 +26,9 @@ from PySide6.QtWidgets import (
 )
 
 from app.widgets.table_preview import style_data_table
-from app.data.sql_workpad import RefusedStatement, SqlSession
+from app.data.sql_workpad import MAX_ROWS, RefusedStatement, SqlSession, check
 from app.utils.i18n import _
+from app.utils.logger import applogger
 from app.widgets.nav_bar import NavPanel
 
 
@@ -39,6 +43,8 @@ class SqlWorkpadPanel(NavPanel):
         self._session = SqlSession(repo)
         self._repo = repo
         self._last_select = ""
+        self._shown: tuple[list[str], list[tuple]] = ([], [])  # the result under the statement, values as read
+        self._cut = ""  # its SELECT, when the table shows only the first rows of it
         self._history: list[str] = []
         self._position = 0
 
@@ -93,6 +99,10 @@ class SqlWorkpadPanel(NavPanel):
         self._copy_button.setToolTip(_("Copy the rows as tab-separated text, for a spreadsheet"))
         self._copy_button.clicked.connect(self.copy_rows)
         buttons.addWidget(self._copy_button)
+        self._export_button = QPushButton(_("Export…"), result_box)
+        self._export_button.setToolTip(_("Save the result as a CSV file"))
+        self._export_button.clicked.connect(self.export_csv)
+        buttons.addWidget(self._export_button)
         self._save_query_button = QPushButton(_("Save as query…"), result_box)
         self._save_query_button.setToolTip(_("Keep this SELECT as a saved query of the project"))
         self._save_query_button.clicked.connect(self.save_as_query)
@@ -111,6 +121,7 @@ class SqlWorkpadPanel(NavPanel):
         # A query is saved on the project, so only one that reads the project itself (not the copy).
         self._save_query_button.setEnabled(bool(self._last_select) and not on_copy)
         self._copy_button.setEnabled(self._result.rowCount() > 0)
+        self._export_button.setEnabled(bool(self._shown[0]))
         self._apply.setEnabled(on_copy)
         self._cancel.setEnabled(on_copy)
         self._status.setText(
@@ -141,6 +152,9 @@ class SqlWorkpadPanel(NavPanel):
         else:
             self._show_rows(columns, rows)
             self._last_select = text if columns else ""
+            self._shown = (columns, rows)
+            # Only what reads is ever run a second time (a DELETE ... RETURNING also has rows).
+            self._cut = text if len(rows) >= MAX_ROWS and check(text) else ""
             self._show_message(message, "")
         self._update_state()
 
@@ -203,6 +217,28 @@ class SqlWorkpadPanel(NavPanel):
                                    for c in range(table.columnCount())))
         QGuiApplication.clipboard().setText("\n".join(lines))
 
+    def export_csv(self) -> None:
+        """The result as a CSV file: the whole of a SELECT, also past the rows the table shows."""
+        if not self._shown[0]:
+            return
+        path, _filter = QFileDialog.getSaveFileName(self, _("Export rows"), "result.csv", "CSV (*.csv)")
+        if not path:
+            return
+        target = Path(path)
+        if target.suffix.lower() != ".csv":
+            target = target.with_name(target.name + ".csv")
+        try:
+            columns, rows = self._session.run(self._cut, every_row=True)[:2] if self._cut else self._shown
+            with target.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.writer(file)
+                writer.writerow(columns)
+                writer.writerows(rows)
+        except Exception as error:
+            applogger.warning("The result was not exported.", exc_info=error)
+            self._show_message(f"{type(error).__name__}: {error}", "#dc2626")
+            return
+        self._show_message(_("Exported {count} rows to {name}.").format(count=len(rows), name=target.name), "")
+
     def save_as_query(self) -> None:
         """The last SELECT run, kept as a saved query (Q in the Tables list)."""
         repo = self._repo()
@@ -227,6 +263,7 @@ class SqlWorkpadPanel(NavPanel):
             self._show_message(f"{type(error).__name__}: {error}", "#dc2626")
             return
         if applied:
+            self._cut = ""  # the copy it read is gone: what is shown is what can be exported
             self._show_message(_("Applied. Undo takes the whole of it back."), "")
             self.project_changed.emit([])
         self._update_state()
@@ -234,10 +271,12 @@ class SqlWorkpadPanel(NavPanel):
     def cancel(self) -> None:
         """Throw the copy away."""
         self._session.cancel()
+        self._cut = ""
         self._show_message(_("The copy was thrown away; the project is as it was."), "")
         self._update_state()
 
     def discard(self) -> None:
         """The project is closing: the copy goes, unasked."""
         self._session.cancel()
+        self._cut = ""
         self._update_state()

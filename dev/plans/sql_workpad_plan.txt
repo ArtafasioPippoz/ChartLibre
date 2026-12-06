@@ -41,4 +41,7 @@ Risks
 - Apply while charts are open: they reload from the replaced database; a chart whose table was dropped says so,
   as when a table is deleted today.
 
-Done: A, B, C (completion, history, Save as query, Copy), D. Missing: CSV export of a result, a Stop button (the 15 s limit stops it), views and indexes kept by Apply.
+Done: A, B, C (completion, history, Save as query, Copy), D. The panel is now in ChartLibre Developer
+(dev/developer/sql_workpad_dialog.py). CSV export of a result (2026-12-06): Export… writes the rows read; a SELECT
+shown in part (over 10,000 rows) is run again and written whole. Missing: a Stop button (the 15 s limit stops it),
+views and indexes kept by Apply.
