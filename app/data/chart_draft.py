@@ -205,14 +205,16 @@ def axis_label_for_role(drafts: Sequence[SeriesDraft], role: str) -> str:
 
 
 def write_axes(repo: Any, figure_id: int, chart_type: str, groups: Sequence[Sequence[SeriesDraft]], *,
-               titles: Sequence[str] | None = None, typed_name: str = "") -> list[int]:
+               titles: Sequence[str] | None = None, typed_name: str = "", grow: bool = True) -> list[int]:
     """One new axis per group, at the end of the figure; their ids, in order.
 
-    The grid is grown once for the whole set rather than per axis. A single axis keeps *typed_name*; several
-    cannot - one field names one axis - so each takes the title of its series.
+    The grid is grown once for the whole set rather than per axis - unless not *grow*: the caller then places the
+    axes itself (``place_new_axis``), and a row added here would stay behind empty. A single axis keeps
+    *typed_name*; several cannot - one field names one axis - so each takes the title of its series.
     """
     first_index = int(repo.next_axis_index(figure_id))
-    repo.ensure_figure_grid_capacity(figure_id=figure_id, needed_axes=first_index + len(groups))
+    if grow:
+        repo.ensure_figure_grid_capacity(figure_id=figure_id, needed_axes=first_index + len(groups))
     axis_ids: list[int] = []
     for offset, group in enumerate(groups):
         title = titles[offset] if titles else axis_title_from_series(group)
@@ -246,6 +248,26 @@ def write_series(repo: Any, axis_ids: Sequence[int], groups: Sequence[Sequence[S
             )
             written += 1
     return written
+
+
+def place_new_axis(repo: Any, figure_id: int, axis_id: int, beside_id: int | None, side: str) -> None:
+    """Put the new axis *axis_id* on *side* of the axis *beside_id* - the figure's last when None or not one of
+    its axes - with a row or a column added when there is no free cell there; alone, in the first cell."""
+    from app.plugin_api.charts import layout_edit
+
+    descriptor = repo.load_figure_descriptor(int(figure_id))
+    if descriptor is None:
+        return
+    figure = layout_edit.FigureLayout.of(descriptor)
+    others = [axis for axis in figure.axes if axis[0] != int(axis_id)]
+    if not others:
+        repo.apply_axis_layout(figure_id=int(figure_id), nrows=1, ncols=1, placements=[(int(axis_id), 0, {})])
+        return
+    if beside_id is None or int(beside_id) not in {axis[0] for axis in others}:
+        beside_id = max(others, key=lambda axis: axis[1])[0]
+    plan = layout_edit.place_beside(figure, int(axis_id), int(beside_id), side)
+    repo.apply_axis_layout(figure_id=int(figure_id), nrows=plan.nrows, ncols=plan.ncols,
+                           placements=[(p.axis_id, p.axis_index, p.options) for p in plan.axes])
 
 
 class LiveEdit:

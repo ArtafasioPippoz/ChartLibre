@@ -428,3 +428,45 @@ def share(figure: FigureLayout, axis_id: int, key: str, on: bool) -> LayoutPlan:
     return LayoutPlan(current.nrows, current.ncols, tuple(
         replace(p, options={**p.options, key: changes[p.axis_id]}) if p.axis_id in changes else p
         for p in current.axes))
+
+
+def place_beside(figure: FigureLayout, axis_id: int, beside_id: int, side: str) -> LayoutPlan:
+    """Put the axis *axis_id* on one *side* ("above", "below", "left", "right") of the axis *beside_id*.
+
+    *axis_id* is a new axis: where it is now does not count. The cell on that side is taken when it is free;
+    when it is taken, or outside the grid, a row (above, below) or a column (left, right) is added there, the
+    axes past it moved one along and an axis spanning across it one cell longer. A twin stands for its target.
+    """
+    if side not in ("above", "below", "left", "right"):
+        raise ValueError(f"No side named {side!r}.")
+    others = FigureLayout(figure.nrows, figure.ncols, tuple(axis for axis in figure.axes if axis[0] != axis_id))
+    grid = read_grid(others)
+    beside = grid.block(grid.twins.get(beside_id, beside_id))
+    row, col = {"below": (beside.row + beside.row_span, beside.col), "above": (beside.row - 1, beside.col),
+                "right": (beside.row, beside.col + beside.col_span), "left": (beside.row, beside.col - 1)}[side]
+    if 0 <= row < grid.nrows and 0 <= col < grid.ncols and grid.at(row, col) is None:
+        return _plan(figure, grid, grid.nrows, grid.ncols, [*grid.blocks, Block(axis_id, row, col)])
+    blocks: list[Block] = []
+    if side in ("above", "below"):
+        if grid.nrows >= MAX_GRID:
+            raise ValueError(f"A grid has at most {MAX_GRID} rows.")
+        at = beside.row if side == "above" else row
+        for block in grid.blocks:
+            if block.row >= at:
+                block = replace(block, row=block.row + 1)
+            elif block.row + block.row_span > at:
+                block = replace(block, row_span=block.row_span + 1)
+            blocks.append(block)
+        blocks.append(Block(axis_id, at, beside.col))
+        return _plan(figure, grid, grid.nrows + 1, grid.ncols, blocks)
+    if grid.ncols >= MAX_GRID:
+        raise ValueError(f"A grid has at most {MAX_GRID} columns.")
+    at = beside.col if side == "left" else col
+    for block in grid.blocks:
+        if block.col >= at:
+            block = replace(block, col=block.col + 1)
+        elif block.col + block.col_span > at:
+            block = replace(block, col_span=block.col_span + 1)
+        blocks.append(block)
+    blocks.append(Block(axis_id, beside.row, at))
+    return _plan(figure, grid, grid.nrows, grid.ncols + 1, blocks)
