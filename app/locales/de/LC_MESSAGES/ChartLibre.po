@@ -325,6 +325,9 @@ msgstr "Die Spalten einer Tabelle, jeweils in der Rolle, in der die Operation si
 msgid "A term is significant when its p-value is at most this; the Stepwise personality adds or keeps only such terms."
 msgstr "Ein Begriff ist bedeutsam, wenn sein p-Wert höchstens dieser ist; die schrittweise Persönlichkeit fügt nur solche Begriffe hinzu oder behält sie bei."
 
+msgid "A value per category"
+msgstr "Ein Wert pro Kategorie"
+
 msgid "A vector field sampled on a grid: its divergence (where it spreads out or gathers) and its curl (where and how fast it turns), in 2D or 3D."
 msgstr "Ein Vektorfeld, das auf einem Gitter abgetastet wird: seine Divergenz (wo es sich ausbreitet oder sammelt) und seine Locke (wo und wie schnell es sich dreht), in 2D oder 3D."
 
@@ -486,6 +489,9 @@ msgstr "Fügen Sie einer Reihe zufälliges Rauschen, Ausreißer oder fehlende We
 
 msgid "Add rectangle"
 msgstr "Rechteck hinzufügen"
+
+msgid "Add series: another series on this axis, its x kept; press its other roles"
+msgstr "Reihe hinzufügen: Eine weitere Reihe auf dieser Achse, deren x-Wert beibehalten wird; klicken Sie auf ihre anderen Rollen"
 
 msgid "Add source"
 msgstr "Quelle hinzufügen"
@@ -892,6 +898,9 @@ msgstr "Bandstop"
 msgid "Bar picture"
 msgstr "Balkenbild"
 
+msgid "Bars"
+msgstr "Balken"
+
 msgid "Base"
 msgstr "Basis"
 
@@ -1099,6 +1108,12 @@ msgstr "Geänderte Parameter"
 msgid "Chart"
 msgstr "Diagramm"
 
+msgid "Chart builder"
+msgstr "Diagramm-Generator"
+
+msgid "Chart builder: a new chart, made by pressing a role for the selected columns"
+msgstr "Diagramm-Generator: Ein neues Diagramm, das durch Drücken einer Rolle für die ausgewählten Spalten erstellt wird"
+
 msgid "Chart name"
 msgstr "Diagrammname"
 
@@ -1122,6 +1137,9 @@ msgstr "ChartLibre-Version"
 
 msgid "Charts"
 msgstr "Diagramme"
+
+msgid "Charts and analysis"
+msgstr "Diagramme und Analysen"
 
 msgid "Chebyshev I"
 msgstr "Tschebyschew I"
@@ -1393,6 +1411,9 @@ msgstr "Common Odds Ratio (Mantel-Haenszel)"
 msgid "Communalities"
 msgstr "Kommunen"
 
+msgid "Compares the groups and says whether the gap is real"
+msgstr "Vergleicht die Gruppen und gibt an, ob die Diskrepanz real ist"
+
 msgid "Component"
 msgstr "Komponente"
 
@@ -1557,6 +1578,9 @@ msgstr "Das Protokoll konnte nicht gelöscht werden: {reason}"
 
 msgid "Could not do that"
 msgstr "Konnte das nicht tun"
+
+msgid "Could not draw it: {reason}"
+msgstr "Konnte nicht gezeichnet werden: {reason}"
 
 msgid "Could not generate the Latin hypercube."
 msgstr "Der lateinische Hyperwürfel konnte nicht generiert werden."
@@ -1777,29 +1801,14 @@ msgstr "Zeilen löschen"
 msgid "Delete selected"
 msgstr "Ausgewählte löschen"
 
-msgid "Delete selected items…"
-msgstr "Ausgewählte Elemente löschen..."
-
-msgid "Delete selected tables…"
-msgstr "Ausgewählte Tabellen löschen…"
-
 msgid "Delete series"
 msgstr "Serie löschen"
 
 msgid "Delete the extra axes"
 msgstr "Die zusätzlichen Achsen löschen"
 
-msgid "Delete the selected saved query"
-msgstr "Ausgewählte gespeicherte Abfrage löschen"
-
-msgid "Delete the selected stored function"
-msgstr "Die ausgewählte gespeicherte Funktion löschen"
-
-msgid "Delete the selected table"
-msgstr "Ausgewählte Tabelle löschen"
-
-msgid "Delete the selected tables"
-msgstr "Ausgewählte Tabellen löschen"
+msgid "Delete the selected tables, saved queries and stored functions, after confirmation"
+msgstr "Löschen Sie die ausgewählten Tabellen, gespeicherten Abfragen und gespeicherten Funktionen nach der Bestätigung"
 
 msgid "Delete the tables written by operations that no chart or saved query uses"
 msgstr "Löschen Sie die Tabellen, die von Operationen geschrieben wurden, die kein Diagramm oder keine gespeicherte Abfrage verwendet"
@@ -1812,12 +1821,6 @@ msgstr "Nicht verwendete generierte Tabellen löschen..."
 
 msgid "Delete {count} row(s)? This can be undone."
 msgstr "{count} Zeile(n) löschen? Dies kann rückgängig gemacht werden."
-
-msgid "Delete {count} selected items"
-msgstr "{count} ausgewählte Elemente löschen"
-
-msgid "Delete {count} selected tables"
-msgstr "{count} ausgewählte Tabellen löschen"
 
 msgid "Delete…"
 msgstr "Löschen…"
@@ -2338,6 +2341,9 @@ msgstr "Als HTML exportieren"
 msgid "Export as PDF"
 msgstr "Als PDF exportieren"
 
+msgid "Export cancelled."
+msgstr "Export abgebrochen."
+
 msgid "Export function"
 msgstr "Exportfunktion"
 
@@ -2367,6 +2373,9 @@ msgstr "Ansicht als CSV oder Excel exportieren …"
 
 msgid "Export..."
 msgstr "Exportieren..."
+
+msgid "Exported {count} rows to {name}."
+msgstr "{count} Zeilen nach {name} exportiert."
 
 msgid "Export…"
 msgstr "Exportieren…"
@@ -2490,6 +2499,9 @@ msgstr "Gefüllte Kontur"
 
 msgid "Filter by"
 msgstr "Filtern nach"
+
+msgid "Filter by name or category."
+msgstr "Nach Name oder Kategorie filtern."
 
 msgid "Filter by name or category. Sections with no match are hidden."
 msgstr "Filtern Sie nach Name oder Kategorie. Abschnitte ohne Übereinstimmung werden ausgeblendet."
@@ -2794,6 +2806,9 @@ msgstr "Gruppieren Sie ähnliche Zeilen - k-Mittel, hierarchisch (Ward), normale
 msgid "Groups"
 msgstr "Gruppen"
 
+msgid "Groups compared"
+msgstr "Verglichene Gruppen"
+
 msgid "Grow the tree"
 msgstr "Wachsen Sie den Baum"
 
@@ -2944,6 +2959,9 @@ msgstr "Gastgeber"
 msgid "How a large residual is weighted. Least squares trusts every point; the robust losses cap what one bad point can do to the fit. Only the least-squares algorithms use it."
 msgstr "Wie ein großer Rest gewichtet wird. Least Squares vertraut jedem Punkt; die robusten Verluste begrenzen, was ein schlechter Punkt für die Passform tun kann. Nur die Least-Squares-Algorithmen verwenden es."
 
+msgid "How a measure moves through time"
+msgstr "Wie sich eine Kennzahl im Zeitverlauf entwickelt"
+
 msgid "How continuous columns move together: the correlation matrix, each pair's correlation with its confidence interval and p-value, and the scatterplot matrix."
 msgstr "Wie sich kontinuierliche Spalten zusammen bewegen: die Korrelationsmatrix, die Korrelation jedes Paares mit seinem Konfidenzintervall und seinem p-Wert sowie die Streudiagrammmatrix."
 
@@ -3093,6 +3111,9 @@ msgstr "So werden die Werte in der Tabelle angezeigt: Die Werte selbst ändern s
 
 msgid "How the values are stored. Changing it converts them; a value that cannot be read in the new type is left empty."
 msgstr "Wie die Werte gespeichert werden. Wenn Sie sie ändern, werden sie umgewandelt. Ein Wert, der im neuen Typ nicht gelesen werden kann, wird leer gelassen."
+
+msgid "How the values spread"
+msgstr "Wie sich die Werte verteilen"
 
 msgid "How to read this"
 msgstr "Wie man das liest"
@@ -3307,6 +3328,9 @@ msgstr "Halten Sie die Grenzen der gesamten Daten, so dass die Achsen nicht von 
 msgid "Keep the offset"
 msgstr "Offset beibehalten"
 
+msgid "Keep them vector"
+msgstr "Als Vektor beibehalten"
+
 msgid "Keep this SELECT as a saved query of the project"
 msgstr "Behalten Sie diese SELECT als gespeicherte Abfrage des Projekts"
 
@@ -3516,6 +3540,9 @@ msgstr "Linie"
 
 msgid "Line of the border. Default is a solid line."
 msgstr "Linie des Rahmens. Standardmäßig ist eine durchgezogene Linie eingestellt."
+
+msgid "Line over time"
+msgstr "Linie im Zeitverlauf"
 
 msgid "Line style"
 msgstr "Linienstil"
@@ -4102,6 +4129,9 @@ msgstr "Keine Achsen gefunden"
 msgid "No chart is ticked in the Charts tab: tick one, or choose not to draw a chart."
 msgstr "In der Registerkarte Diagramme ist kein Diagramm markiert: Kreuzen Sie eines an oder wählen Sie, kein Diagramm zu zeichnen."
 
+msgid "No chart type named {name}"
+msgstr "Kein Diagrammtyp mit dem Namen {name}"
+
 msgid "No correlation matrix available."
 msgstr "Keine Korrelationsmatrix vorhanden."
 
@@ -4167,6 +4197,9 @@ msgstr "Keine gespeicherten Markierungen"
 
 msgid "No saved query"
 msgstr "Keine gespeicherte Abfrage"
+
+msgid "No series yet"
+msgstr "Noch keine Reihe vorhanden"
 
 msgid "No settings recorded."
 msgstr "Keine Einstellungen aufgezeichnet."
@@ -4335,6 +4368,9 @@ msgstr "Eine Achse pro Wert dieser Spalte - eine pro Art, pro Charge, pro Stando
 
 msgid "One character (for example ★ ♣ A), drawn with the font shipped with the app so it looks the same everywhere;\nor matplotlib's mathtext, for example $\\clubsuit$;\nor (sides, style, angle) - style 0 a polygon, 1 a star, 2 an asterisk - for example (5, 1, 0)"
 msgstr "Ein Zeichen (z. B. ★ ♣ A), gezeichnet mit der Schrift, die mit der App ausgeliefert wird, so dass es überall gleich aussieht;\noder matplotlibs Mathetext, zum Beispiel $\\clubsuit$;\noder (Seiten, Stil, Winkel) - Stil 0 ein Polygon, 1 ein Stern, 2 ein Sternchen - zum Beispiel (5, 1, 0)"
+
+msgid "One measure against another"
+msgstr "Eine Kennzahl im Vergleich zu einer anderen"
 
 msgid "One more split: the one that best separates the response."
 msgstr "Noch eine Trennung: diejenige, die die Antwort am besten trennt."
@@ -4660,6 +4696,9 @@ msgstr "Bilder (*.svg *.png *.jpg *.jpeg)"
 msgid "Pictures kept in the project, for markers drawn as pictures. SVG stays sharp at any size; a single-colour icon takes the series' colour."
 msgstr "Bilder, die im Projekt aufbewahrt werden, für Markierungen, die als Bilder gezeichnet sind. SVG bleibt bei jeder Größe scharf; ein einfarbiges Symbol nimmt die Farbe der Serie an."
 
+msgid "Pie"
+msgstr "Kreisdiagramm"
+
 msgid "Play"
 msgstr "Spiel"
 
@@ -4749,6 +4788,9 @@ msgstr "Prädiktive und spezialisierte Modellierung"
 
 msgid "Press Preview to see where the points move."
 msgstr "Drücken Sie auf Vorschau, um zu sehen, wohin sich die Punkte bewegen."
+
+msgid "Press roles for the next axis, or OK."
+msgstr "Drücken Sie auf Rollen für die nächste Achse oder auf OK."
 
 msgid "Preview"
 msgstr "Vorschau"
@@ -5037,6 +5079,9 @@ msgstr "Entferne das Bild \"{name}\"? Serien, die es zeichnen, gehen zurück zum
 
 msgid "Remove the selected effects."
 msgstr "Entfernen Sie die ausgewählten Effekte."
+
+msgid "Remove the selected series"
+msgstr "Die ausgewählte Reihe entfernen"
 
 msgid "Remove this measure"
 msgstr "Diese Maßnahme entfernen"
@@ -5353,6 +5398,9 @@ msgstr "SS Rest"
 msgid "SVG - sharp at any zoom"
 msgstr "SVG - scharf bei jedem Zoom"
 
+msgid "SVG keeps the figures vector, sharp at any zoom; PNG draws them at the resolution below - lighter for figures with very many points."
+msgstr "SVG behält den Vektor der Figuren bei, der bei jeder Vergrößerung scharf ist; PNG zeichnet sie in der unten angegebenen Auflösung – leichter bei Figuren mit sehr vielen Punkten."
+
 msgid "SVG path data, as in the \"d\" of an SVG file"
 msgstr "SVG-Pfaddaten, wie im „d“ einer SVG-Datei"
 
@@ -5464,6 +5512,9 @@ msgstr "Diagramm als Bild im Bild- oder Vektorformat speichern"
 msgid "Save the commands that worked as a Python file"
 msgstr "Speichern Sie die Befehle, die als Python-Datei funktioniert haben"
 
+msgid "Save the result as a CSV file"
+msgstr "Das Ergebnis als CSV-Datei speichern"
+
 msgid "Save the rows currently on screen as a CSV or Excel file"
 msgstr "Speichern Sie die aktuell auf dem Bildschirm angezeigten Zeilen als CSV- oder Excel-Datei"
 
@@ -5532,6 +5583,9 @@ msgstr "Skalen"
 
 msgid "Scaling"
 msgstr "Skalierung"
+
+msgid "Scatter"
+msgstr "Streudiagramm"
 
 msgid "Scatter Plot"
 msgstr "Streudiagramm"
@@ -5620,6 +5674,9 @@ msgstr "Wählen Sie zuerst eine Spalte aus."
 msgid "Select an axis to edit kwargs."
 msgstr "Wählen Sie eine Achse aus, um kwargs zu bearbeiten."
 
+msgid "Select columns in the Data page, then press a role."
+msgstr "Wählen Sie Spalten auf der Seite „Daten“ aus und klicken Sie dann auf eine Rolle."
+
 msgid "Select database"
 msgstr "Datenbank auswählen"
 
@@ -5649,6 +5706,9 @@ msgstr "Gespeicherte Funktion auswählen..."
 
 msgid "Select the column to insert before first."
 msgstr "Wählen Sie die Spalte aus, die vor dem ersten eingefügt werden soll."
+
+msgid "Select the columns in the Data page first, then press a role."
+msgstr "Wählen Sie zuerst die Spalten auf der Seite „Daten“ aus und klicken Sie dann auf eine Rolle."
 
 msgid "Select the row to insert above first."
 msgstr "Wählen Sie die Zeile aus, die zuerst oben eingefügt werden soll."
@@ -5682,6 +5742,15 @@ msgstr "Serienname"
 
 msgid "Series properties"
 msgstr "Serieneigenschaften"
+
+msgid "Series {number}: no roles yet"
+msgstr "Reihe {number}: Noch keine Rollen vorhanden"
+
+msgid "Series {number}: {columns}"
+msgstr "Reihe {number}: {columns}"
+
+msgid "Series {number}: {needs}"
+msgstr "Reihe {number}: {needs}"
 
 msgid "Session"
 msgstr "Sitzung"
@@ -5733,6 +5802,9 @@ msgstr "Gemeinsame Lücke H"
 
 msgid "Shared gap V"
 msgstr "Gemeinsame Lücke V"
+
+msgid "Shares of a whole"
+msgstr "Anteile an einem Ganzen"
 
 msgid "Sharp"
 msgstr "Scharf"
@@ -5815,6 +5887,9 @@ msgstr "Zeigen Sie die Tabellen, die durch Anpassungen, Glättung, Ausreißer un
 msgid "Showing the first {count} rows."
 msgstr "Zeigt die ersten {count} Zeilen an."
 
+msgid "Shows the trend and says whether it is real"
+msgstr "Zeigt den Trend an und gibt an, ob er echt ist"
+
 msgid "Sides"
 msgstr "Seiten"
 
@@ -5859,6 +5934,9 @@ msgstr "Größe"
 
 msgid "Size on disk"
 msgstr "Größe auf dem Datenträger"
+
+msgid "Sketch: {sketch}. {needs}."
+msgstr "Skizze: {sketch}. {needs}."
 
 msgid "Skewness"
 msgstr "Schiefe"
@@ -6031,6 +6109,9 @@ msgstr "Schrittweite, die von ganzzahligen/festen Schrittweiten verwendet wird."
 msgid "Stop"
 msgstr "Stopp"
 
+msgid "Stop the statement that is running"
+msgstr "Die laufende Anweisung anhalten"
+
 msgid "Stopped. Nothing was changed."
 msgstr "Angehalten. Es wurde nichts geändert."
 
@@ -6172,9 +6253,6 @@ msgstr "Das ist {share}% von dem, was gemessen wurde: Die Peaks werden vom Rest 
 msgid "The A/B/C zones the run rules are phrased in: \"two of three beyond two sigma\" is a statement about a line worth seeing."
 msgstr "Die A/B/C-Zonen, in denen die Laufregeln formuliert sind: „two of three beyond two sigma“ ist eine Aussage über eine sehenswerte Linie."
 
-msgid "The PDF always uses PNG."
-msgstr "Das PDF verwendet immer PNG."
-
 msgid "The amount of noise cannot be negative."
 msgstr "Der Rauschwert darf nicht negativ sein."
 
@@ -6264,6 +6342,9 @@ msgstr "Die Spalten werden als eigenes Diagramm gezeichnet, auf dem der Vorgang 
 
 msgid "The columns must have different names"
 msgstr "Die Spalten müssen unterschiedliche Namen haben"
+
+msgid "The columns ranked by how much they matter"
+msgstr "Die Spalten, geordnet nach ihrer Bedeutung"
 
 msgid "The columns that might drive it."
 msgstr "Die Spalten, die ihn antreiben könnten."
@@ -6484,6 +6565,9 @@ msgstr "Der Name beginnt nicht mit _: Er wird trotzdem als generierte Tabelle ge
 msgid "The name of the tables (and functions) the operation writes, starting with _ as every generated one does; each result adds its series' name to it. Empty: named automatically."
 msgstr "Der Name der Tabellen (und Funktionen), die der Vorgang schreibt, beginnend mit _ wie jeder generierte; jedes Ergebnis fügt den Namen seiner Serie hinzu. Leer: automatisch benannt."
 
+msgid "The new chart could not be made."
+msgstr "Das neue Diagramm konnte nicht erstellt werden."
+
 msgid "The newest value's weight: 0.05-0.25 for small shifts (smaller, smaller shifts); 1 is an individuals chart. Limits at the sigma above (2.7-3 with 0.1-0.2)."
 msgstr "Das Gewicht des neuesten Werts: 0,05-0,25 für kleine Schichten (kleinere, kleinere Schichten); 1 ist ein Personendiagramm. Grenzwerte beim Sigma oben (2,7-3 mit 0,1-0,2)."
 
@@ -6558,6 +6642,9 @@ msgstr "Die erste Zahl des Projekts, die jedes Mal neu gezeichnet wird, wenn das
 
 msgid "The project's information, history, database and log"
 msgstr "Die Informationen, der Verlauf, die Datenbank und das Protokoll des Projekts"
+
+msgid "The resolution of PNG pictures."
+msgstr "Die Auflösung von PNG-Bildern."
 
 msgid "The response's distribution; its canonical link (log for Gamma)."
 msgstr "Die Verteilung der Antwort; ihr kanonischer Link (Protokoll für Gamma)."
@@ -6814,6 +6901,9 @@ msgstr "Zu wenige Werte für ein Raster mit 5 pro Zelle erwartet"
 msgid "Too few values: the grid would expect under 5 pairs per cell"
 msgstr "Zu wenige Werte: Das Raster würde weniger als 5 Paare pro Zelle erwarten"
 
+msgid "Tools"
+msgstr "Werkzeuge"
+
 msgid "Top"
 msgstr "Oben"
 
@@ -7011,6 +7101,9 @@ msgstr "Vereinbarungsobergrenze"
 
 msgid "Upper spec (USL)"
 msgstr "Obere Spezifikation (USL)"
+
+msgid "Use PNG for these figures"
+msgstr "Verwenden Sie PNG für diese Abbildungen"
 
 msgid "Use a query"
 msgstr "Eine Abfrage verwenden"
@@ -7624,6 +7717,9 @@ msgstr "n"
 msgid "negligible effect"
 msgstr "vernachlässigbare Wirkung"
 
+msgid "no roles yet"
+msgstr "Noch keine Rollen vorhanden"
+
 msgid "none"
 msgstr "keine"
 
@@ -7705,6 +7801,9 @@ msgstr "die Achse"
 msgid "the axis '{name}'"
 msgstr "die Achse '{name}'"
 
+msgid "the axis “{title}”"
+msgstr "die Achse „{title}“"
+
 msgid "the difference did not change with the level"
 msgstr "Der Unterschied änderte sich nicht mit dem Level"
 
@@ -7713,6 +7812,9 @@ msgstr "die Differenz wächst mit dem Niveau (eine proportionale Verzerrung)"
 
 msgid "the figure"
 msgstr "die Zahl"
+
+msgid "the first cell"
+msgstr "die erste Zelle"
 
 msgid "the groups account for {percent}% of the variation"
 msgstr "die Gruppen machen {percent}% der Variation aus"
@@ -7797,6 +7899,9 @@ msgstr "{chart} zeichnet eine Serie pro Achse: Die {count} darunter erhalten jew
 
 msgid "{chart} draws up to {limit} series per axis: the {count} below will be split across {axes} axes."
 msgstr "{chart} zeichnet bis zu {limit} Serien pro Achse: Die {count} unten werden auf {axes} Achsen aufgeteilt."
+
+msgid "{chart} needs {roles}"
+msgstr "{chart} benötigt {roles}"
 
 msgid "{count} cell(s) changed."
 msgstr "{count} Zelle(n) geändert."
@@ -8065,6 +8170,12 @@ msgstr "{role} benötigt nur {kinds} Spalten: {columns}."
 msgid "{role}: choose at least {count} column(s)."
 msgstr "{role}: Wählen Sie mindestens {count} Spalte(n)."
 
+msgid "{role}: optional"
+msgstr "{role}: optional"
+
+msgid "{role}: required"
+msgstr "{role}: erforderlich"
+
 msgid "{rows} row(s) written to {table}."
 msgstr "{rows} Zeile(n) in {table} geschrieben."
 
@@ -8092,11 +8203,23 @@ msgstr "{series} — {count} Punkte, Mittelwert x: {x}, Mittelwert y: {y}"
 msgid "{series} — {percent:.1f}% of the total"
 msgstr "{series} — {percent:.1f}% der Gesamtsumme"
 
+msgid "{series}: no query"
+msgstr "{series}: Keine Abfrage"
+
+msgid "{series}: {chart} needs {roles}"
+msgstr "{series}: {chart} benötigt {roles}"
+
 msgid "{stored} is shown {shown}"
 msgstr "{stored} wird gezeigt {shown}"
 
 msgid "{tables} table(s), {rows} row(s) total"
 msgstr "{tables} Tabelle(n), {rows} Zeile(n) insgesamt"
+
+msgid "{table}: select columns in the Data page."
+msgstr "{table}: Wählen Sie Spalten auf der Seite „Daten“ aus."
+
+msgid "{table}: {columns}"
+msgstr "{table}: {columns}"
 
 msgid "{test}, {p}: a normal distribution would rarely give values this far from its shape, so {column} is called not normal (below {alpha}, the usual line). Prefer the tests on ranks and medians to t and ANOVA, and look at the histogram for why: a long tail, two peaks."
 msgstr "{test}, {p}: Eine Normalverteilung würde selten Werte geben, die so weit von ihrer Form entfernt sind, also wird {column} nicht normal genannt (unten {alpha}, die übliche Linie)."
@@ -8139,6 +8262,33 @@ msgstr "▲ Nummer · ● Kategorie · ◐ bestellte Kategorie · ◷ Datum"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ In Entwicklung – nicht getestet"
+
+msgid "Delete selected items…"
+msgstr "Ausgewählte Elemente löschen..."
+
+msgid "Delete selected tables…"
+msgstr "Ausgewählte Tabellen löschen…"
+
+msgid "Delete the selected saved query"
+msgstr "Ausgewählte gespeicherte Abfrage löschen"
+
+msgid "Delete the selected stored function"
+msgstr "Die ausgewählte gespeicherte Funktion löschen"
+
+msgid "Delete the selected table"
+msgstr "Ausgewählte Tabelle löschen"
+
+msgid "Delete the selected tables"
+msgstr "Ausgewählte Tabellen löschen"
+
+msgid "Delete {count} selected items"
+msgstr "{count} ausgewählte Elemente löschen"
+
+msgid "Delete {count} selected tables"
+msgstr "{count} ausgewählte Tabellen löschen"
+
+msgid "The PDF always uses PNG."
+msgstr "Das PDF verwendet immer PNG."
 
 msgid "AAB;CCB"
 msgstr "AAB;CCB"
@@ -9144,9 +9294,6 @@ msgstr "Symlog-Schwelle"
 
 msgid "Tick length"
 msgstr "Häkchenlänge"
-
-msgid "Tools"
-msgstr "Werkzeuge"
 
 msgid "Use one common Z range for all 3D axes in this figure. The selected axis provides the Z limits; 2D axes are ignored."
 msgstr "Verwenden Sie einen gemeinsamen Z-Bereich für alle 3D-Achsen in dieser Abbildung. Die gewählte Achse liefert die Z-Grenzen; 2D-Achsen werden ignoriert."
