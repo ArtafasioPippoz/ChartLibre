@@ -60,10 +60,11 @@ _CHART_BASE = '<path d="M3 3v18h18"/><path d="M6 17.5l3-4 3 2.5 3-3.5"/>'
 #: A table: its grid, the bottom right corner left free.
 _TABLE_BASE = ('<path d="M11.5 18.5H4A1.5 1.5 0 0 1 2.5 17V4A1.5 1.5 0 0 1 4 2.5h13A1.5 1.5 0 0 1 18.5 4v7.5"/>'
                '<path d="M2.5 7.8h16M2.5 13.2h9M7.8 2.5v16M13.2 2.5v9"/>')
-#: A big blue plus: a new one. An amber wand with its spark: the builder. An amber pencil: edit.
+#: A big blue plus: a new one. An amber wand, a full star at its tip, a sparkle by it: the builder. An amber
+#: pencil: edit.
 _PLUS_TOP = '<g stroke="#2f6fe0" stroke-width="2.8"><path d="M18.5 1.5v9M14 6h9"/></g>'
 _PLUS_BOTTOM = '<g stroke="#2f6fe0" stroke-width="2.8"><path d="M18 13v9.5M13.25 17.75h9.5"/></g>'
-_WAND = '<g stroke="#E8930C" stroke-width="3"><path d="M16.5 9l6-6"/></g><g stroke="#E8930C" stroke-width="1.6"><path d="M13 1v3.6M11.2 2.8h3.6M21.5 11.5v.01"/></g>'
+_WAND = '<g stroke="#E8930C" stroke-width="2.6"><path d="M13 12.5l4-4"/></g><path d="M19.20 0.40L20.32 3.26L23.38 3.44L21.01 5.39L21.79 8.36L19.20 6.70L16.61 8.36L17.39 5.39L15.02 3.44L18.08 3.26z" fill="#E8930C" stroke="#E8930C" stroke-width="1" stroke-linejoin="round"/><g stroke="#E8930C" stroke-width="1.5"><path d="M12.5 1.5v3M11 3h3M23 10.5v.01"/></g>'
 _PENCIL = '<g stroke="#E8930C" stroke-width="1.8"><path d="M19.5 11.5l3 3-7.5 7.5h-3v-3z"/><path d="M17.5 13.5l3 3"/></g>'
 
 ACTIONS: dict[str, str] = {
