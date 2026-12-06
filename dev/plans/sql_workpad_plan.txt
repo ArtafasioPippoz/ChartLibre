@@ -43,5 +43,6 @@ Risks
 
 Done: A, B, C (completion, history, Save as query, Copy), D. The panel is now in ChartLibre Developer
 (dev/developer/sql_workpad_dialog.py). CSV export of a result (2026-12-06): Export… writes the rows read; a SELECT
-shown in part (over 10,000 rows) is run again and written whole. Missing: a Stop button (the 15 s limit stops it),
-views and indexes kept by Apply.
+shown in part (over 10,000 rows) is run again and written whole. Apply keeps indexes and views (2026-12-06): the
+copy's indexes are made again after each table, the project's views become the copy's (Undo restores the tables and
+their indexes; a view it leaves as Apply made it). Missing: a Stop button (the 15 s limit stops it).

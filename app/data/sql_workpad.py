@@ -144,6 +144,12 @@ class SqlSession:
                 cursor = self._copy.execute(f"SELECT * FROM {quoted}")
                 width = len(cursor.description)
                 project.executemany(f"INSERT INTO main.{quoted} VALUES ({', '.join('?' * width)})", cursor)
+                # DROP TABLE took the table's indexes with it: the copy's come back (the keys came with the table).
+                for (index,) in self._copy.execute(
+                        "SELECT sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL AND tbl_name=? "
+                        "ORDER BY rowid", (table,)):
+                    project.execute(index)
+            self._copy_views(project)
             project.commit()
         except Exception:
             project.rollback()
@@ -152,6 +158,16 @@ class SqlSession:
             repo.invalidate_series_cache()
         self.cancel()
         return True
+
+    def _copy_views(self, project: sqlite3.Connection) -> None:
+        """The project's views become the copy's, created in the order they were (a view may read another)."""
+        assert self._copy is not None
+        for (name,) in project.execute("SELECT name FROM sqlite_master WHERE type='view'").fetchall():
+            if not _own_table(name):
+                project.execute('DROP VIEW main."' + str(name).replace('"', '""') + '"')
+        for name, sql in self._copy.execute("SELECT name, sql FROM sqlite_master WHERE type='view' ORDER BY rowid"):
+            if not _own_table(name):
+                project.execute(sql)
 
     def cancel(self) -> None:
         """Throw the copy away; the project was never touched."""
