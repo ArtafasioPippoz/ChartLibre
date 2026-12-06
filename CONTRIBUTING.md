@@ -1,6 +1,6 @@
 # Contributing to ChartLibre
 
-**ChartLibre is looking for collaborators.** Thank you for looking. ChartLibre is a work in progress (version 0.3.2): it
+**ChartLibre is looking for collaborators.** Thank you for looking. ChartLibre is a work in progress (version 0.4.0): it
 has had little testing by real people on real data, so **you do not need to
 write code to help**. Most of what it needs right now is someone who uses it
 and tells us what happens.

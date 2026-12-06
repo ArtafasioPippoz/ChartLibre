@@ -6,15 +6,14 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.3.1
+## New since 0.3.2
 
-- **First start**: asks which extension packs to enable; *Preferences > Packages* changes it later.
-- **A quieter first window**: the SymPy workpad and the Assistant (under development, not tested) are off on a new installation, and switched on in Preferences.
-- **Fit Curve**: run again, and the copied Python code, make the same fit — the model and its setup are recorded; least squares on every row, repeated x no longer averaged; scripts fit before OK.
-- **Run again** keeps a series' filter or limit.
-- **Developer tools installed apart**: a component of the Windows installer, or the `ChartLibre-*-Developer-Tools.zip` below.
-- **The manual** brought up to date: installation, settings, the window, with new screenshots.
-- On macOS the window can be dragged by the empty top of the panels; faster demo search and combo boxes, and fixes.
+- **Chart builder**: a new chart made one role at a time - select columns in the Data page and press a role's button; the chart is drawn as you go, with a sketch until the roles are complete. Several series per axis, Add axis to put the next one below, above or beside, OK as one Undo step. Opened by the chart-and-wand button over the Tables list.
+- **Tables title buttons** in groups: Chart builder and New Chart, New table and Edit, then More, which now holds Delete.
+- **Reports**: sharp figures - SVG in the HTML; in the PDF a choice of vector or PNG figures, with a warning for figures with very many points.
+- **SQL workpad**: a Stop button, a CSV export of the result, the project's indexes and views kept by Apply.
+- **Saved models**: a manual chapter on keeping a model and predicting with it.
+- Path effects in pair plots, picture markers listed with their licence in the project report, animations left playing by live updates, and fixes.
 
 ## Download
 
