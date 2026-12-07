@@ -75,12 +75,55 @@ USER_DATA_OPERATIONS_DIR = USER_CONTENT_DIR / "data_operations"
 USER_FUNCTIONS_DIR = USER_CONTENT_DIR / "functions"
 
 
+#: The ChartLibre folder: the one that holds app/, user.json and, packaged, .python.
+APP_ROOT: Path = _repo_root().parent
+
+
+def is_portable(root: Path | None = None, system: str = sys.platform) -> bool:
+    """The Windows portable version (unzipped anywhere - a USB stick too): packaged, without an uninstaller.
+
+    It keeps everything in its own folder - settings, cache, new projects - and remembers the projects in
+    that folder relative to it, so it works the same when the stick gets another drive letter.
+    """
+    root = root or APP_ROOT
+    packaged = (root / ".python").is_dir() and not (root / "requirements.txt").exists()
+    return system == "win32" and packaged and not any(root.glob("unins*.exe"))
+
+
+def projects_dir() -> Path:
+    """Where a new project goes by default: the home folder, or the portable version's own projects/."""
+    if is_portable():
+        folder = APP_ROOT / "projects"
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+    return Path.home()
+
+
+def _stored_path(path: Path | str) -> str:
+    """*path* as user.json keeps it: relative to the folder for a project inside the portable version."""
+    if is_portable():
+        try:
+            return str(Path(path).resolve().relative_to(APP_ROOT.resolve()))
+        except (ValueError, OSError):
+            pass
+    return str(path)
+
+
+def _loaded_path(raw: Any) -> Path:
+    """A path read from user.json: a relative one is inside the ChartLibre folder (the portable version)."""
+    path = Path(str(raw)).expanduser()
+    return path if path.is_absolute() else APP_ROOT / path
+
+
 def user_cache_dir() -> Path:
     """The application's folder in the user's cache: what it holds can always be made again.
 
     ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows, $XDG_CACHE_HOME (or ~/.cache) elsewhere - a
-    folder the system may empty, and never the repository.
+    folder the system may empty, and never the repository. The portable version keeps it in its own
+    folder, .cache, so it leaves nothing on the computer it runs on.
     """
+    if is_portable():
+        return APP_ROOT / ".cache"
     if sys.platform == "darwin":
         base = Path.home() / "Library" / "Caches"
     elif sys.platform == "win32":
@@ -394,7 +437,7 @@ def get_last_database() -> Path | None:
     raw = get_value("last_database")
     if not raw:
         return None
-    path = Path(str(raw)).expanduser()
+    path = _loaded_path(raw)
     return path if path.exists() else None
 
 
@@ -405,7 +448,7 @@ def set_last_database(db_path: Path) -> None:
     the current one is by definition a place it belongs at the top of the
     recent list, and two functions to call would eventually be one.
     """
-    set_value("last_database", str(db_path))
+    set_value("last_database", _stored_path(db_path))
     remember_recent_database(db_path)
 
 
@@ -424,7 +467,7 @@ def get_recent_databases() -> list[Path]:
     found: list[Path] = []
     for entry in raw:
         try:
-            path = Path(str(entry)).expanduser()
+            path = _loaded_path(entry)
         except (TypeError, ValueError):
             continue
         if path in seen or not path.exists():
@@ -440,7 +483,7 @@ def remember_recent_database(db_path: Path) -> None:
     remaining = [entry for entry in get_recent_databases() if entry != path]
     set_value(
         CONFIG_RECENT_DATABASES,
-        [str(path), *(str(entry) for entry in remaining)][:MAX_RECENT_DATABASES],
+        [_stored_path(path), *(_stored_path(entry) for entry in remaining)][:MAX_RECENT_DATABASES],
     )
 
 
@@ -451,23 +494,26 @@ UNTITLED_PROJECTS_KEY = "untitled_projects"
 
 def remember_untitled_database(db_path: Path) -> None:
     """Note *db_path* as a project the application made untitled (app.utils.startup)."""
-    known = [str(entry) for entry in get_value(UNTITLED_PROJECTS_KEY, []) or [] if str(entry) != str(db_path)]
-    set_value(UNTITLED_PROJECTS_KEY, [*known, str(db_path)])
+    known = [str(entry) for entry in get_value(UNTITLED_PROJECTS_KEY, []) or []
+             if _loaded_path(entry) != Path(db_path)]
+    set_value(UNTITLED_PROJECTS_KEY, [*known, _stored_path(db_path)])
 
 
 def is_untitled_database(db_path: Path | None) -> bool:
     """True when *db_path* is a project the application made untitled and nobody has named yet."""
-    return db_path is not None and str(db_path) in [str(entry) for entry in get_value(UNTITLED_PROJECTS_KEY, []) or []]
+    return db_path is not None and Path(db_path) in [_loaded_path(entry)
+                                                     for entry in get_value(UNTITLED_PROJECTS_KEY, []) or []]
 
 
 def forget_database(db_path: Path) -> None:
     """Drop *db_path* from the untitled projects, the recent list and the one to reopen: it is gone."""
-    path = str(db_path)
+    path = Path(db_path)
     set_value(UNTITLED_PROJECTS_KEY, [str(entry) for entry in get_value(UNTITLED_PROJECTS_KEY, []) or []
-                                      if str(entry) != path])
+                                      if _loaded_path(entry) != path])
     set_value(CONFIG_RECENT_DATABASES, [str(entry) for entry in get_value(CONFIG_RECENT_DATABASES, []) or []
-                                        if str(entry) != path])
-    if str(get_value("last_database") or "") == path:
+                                        if _loaded_path(entry) != path])
+    last = get_value("last_database")
+    if last and _loaded_path(last) == path:
         set_value("last_database", "")
 
 

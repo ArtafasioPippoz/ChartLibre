@@ -118,8 +118,11 @@ def _default_database(parent: QWidget | None) -> Path | None:
 
 
 def _new_database_path(folder: Path | None = None) -> Path:
-    """The first free "Untitled" name in *folder* (the home directory): Untitled.dhub, Untitled 2.dhub..."""
-    folder = folder or Path.home()
+    """The first free "Untitled" name in *folder* (the home directory, or the portable version's projects/):
+    Untitled.dhub, Untitled 2.dhub..."""
+    from app.utils.config import projects_dir
+
+    folder = folder or projects_dir()
     stem = _("Untitled")
     candidate = folder / f"{stem}.dhub"
     number = 2
@@ -129,12 +132,18 @@ def _new_database_path(folder: Path | None = None) -> Path:
     return candidate
 
 
+def _projects_dir() -> Path:
+    from app.utils.config import projects_dir
+
+    return projects_dir()
+
+
 def _ask_for_a_database(parent: QWidget | None) -> Path | None:
     """Return a database chosen in the open dialog, or None if cancelled."""
     file_path, _unused = QFileDialog.getOpenFileName(
         parent,
         _("Open database"),
-        str(Path.home()),
+        str(_projects_dir()),
         DATABASE_FILTER,
     )
     if not file_path:
