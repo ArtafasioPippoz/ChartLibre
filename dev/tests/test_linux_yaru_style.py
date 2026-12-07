@@ -44,7 +44,7 @@ def test_macos_keeps_its_blue(qapp: QApplication) -> None:
 def test_the_linux_style_is_offered_everywhere_and_once_on_linux(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
     offered = dict(themes.available_app_styles())
-    assert offered["linux"] == "Linux" and offered["macos_native"] == "macOS native"
+    assert offered["linux"] == "Linux" and offered["macos_native"] == "macOS"
     monkeypatch.setattr(platform, "system", lambda: "Linux")
     offered = dict(themes.available_app_styles())
     assert offered["linux"] == "Linux" and "macos_native" not in offered

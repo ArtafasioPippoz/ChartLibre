@@ -71,8 +71,8 @@ CONFIG_APP_STYLE: str = "app_style"
 #: Labels for the themes; a sheet without one is shown by its file name.
 APP_STYLE_LABELS: dict[str, str] = {
     APP_STYLE_AUTOMATIC: "Automatic",
-    "fluent_win11": "Fluent (Windows 11)",
-    "macos_native": "macOS native",
+    "fluent_win11": "Windows 11",
+    "macos_native": "macOS",
     "linux": "Linux",
 }
 for _key in APP_STYLE_QSS:
