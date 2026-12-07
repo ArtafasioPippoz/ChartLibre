@@ -168,8 +168,34 @@ def _partition(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
     return found
 
 
+def _fit_y_by_x(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    """Fit Y by X as its window computes it: every number of its tables, as "table: measure" (a two-column table),
+    "test: statistic" and "test: p" (a tests table) or "estimate: term" and "std error: term"."""
+    from app.analysis.fit_y_by_x import fit_y_by_x
+
+    y, x = case["roles"]["y"], case["roles"]["x"]
+    continuous = {"Bivariate": (True, True), "Contingency": (False, False), "Logistic": (False, True)}
+    y_continuous, x_continuous = continuous[case["analysis"]]
+    result = fit_y_by_x(frame, y, x, y_continuous=y_continuous, x_continuous=x_continuous)
+    found: dict[str, float] = {}
+    for title, table in result.tables.items():
+        columns = list(table.columns)
+        if columns[:2] == ["Measure", "Value"]:
+            for _, row in table.iterrows():
+                found[f"{title}: {row['Measure']}"] = float(row["Value"])
+        elif "test" in columns and "statistic" in columns:
+            for _, row in table.iterrows():
+                found[f"{row['test']}: statistic"], found[f"{row['test']}: p"] = float(row["statistic"]), float(row["pvalue"])
+        elif "Term" in columns and "Estimate" in columns:
+            for _, row in table.iterrows():
+                found[f"estimate: {row['Term']}"] = float(row["Estimate"])
+                found[f"std error: {row['Term']}"] = float(row["Std Error"])
+    return found
+
+
 CHARTLIBRE = {"Distribution": _distribution, "Oneway": _oneway, "Fit Model": _fit_model, "Nonlinear": _nonlinear,
-              "Hierarchical Cluster": _hierarchical, "Partition": _partition}
+              "Hierarchical Cluster": _hierarchical, "Partition": _partition, "Bivariate": _fit_y_by_x,
+              "Contingency": _fit_y_by_x, "Logistic": _fit_y_by_x}
 
 
 def chartlibre_values(case: dict[str, Any]) -> dict[str, float]:
@@ -291,6 +317,45 @@ def _python_partition(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, fl
     return {name: found[key] for name, key in _named(case).items()}
 
 
+def _python_bivariate(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    import statsmodels.api as sm
+
+    y, x = case["roles"]["y"], case["roles"]["x"]
+    fit = sm.OLS(frame[y].to_numpy(float), sm.add_constant(frame[x].to_numpy(float))).fit()
+    found = {"RSquare": float(fit.rsquared), "RSquare Adj": float(fit.rsquared_adj),
+             "Root Mean Square Error": float(np.sqrt(fit.mse_resid)), "Observations": float(fit.nobs)}
+    for i, term in enumerate(("Intercept", x)):
+        found[f"Estimate {term}"], found[f"Std Error {term}"] = float(fit.params[i]), float(fit.bse[i])
+    return found
+
+
+def _python_contingency(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from scipy.stats import chi2, chi2_contingency
+
+    table = pd.crosstab(frame[case["roles"]["x"]], frame[case["roles"]["y"]]).to_numpy(float)
+    pearson = chi2_contingency(table, correction=False)
+    expected = pearson.expected_freq
+    observed = table > 0
+    g = float(2 * np.sum(table[observed] * np.log(table[observed] / expected[observed])))
+    return {"Pearson ChiSquare": float(pearson.statistic), "Pearson Prob>ChiSq": float(pearson.pvalue),
+            "Likelihood Ratio ChiSquare": g, "Likelihood Ratio Prob>ChiSq": float(chi2.sf(g, pearson.dof))}
+
+
+def _python_logistic(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    import statsmodels.api as sm
+
+    y, x = case["roles"]["y"], case["roles"]["x"]
+    first = sorted(frame[y].astype(str).unique())[0]  # JMP models the log odds of the first level
+    outcome = (frame[y].astype(str) == first).to_numpy(float)
+    fit = sm.Logit(outcome, sm.add_constant(frame[x].to_numpy(float))).fit(disp=0, method="newton", tol=1e-14,
+                                                                            maxiter=200)
+    found = {"-LogLikelihood Full": float(-fit.llf), "-LogLikelihood Reduced": float(-fit.llnull),
+             "ChiSquare": float(fit.llr), "Prob>ChiSq": float(fit.llr_pvalue)}
+    for i, term in enumerate(("Intercept", x)):
+        found[f"Estimate {term}"], found[f"Std Error {term}"] = float(fit.params[i]), float(fit.bse[i])
+    return found
+
+
 def _named(case: dict[str, Any]) -> dict[str, str]:
     """The case's names of its numbers, by ChartLibre's keys - for the references that compute the same keys."""
     return {number["name"]: number["chartlibre"] for number in case["numbers"]}
@@ -298,7 +363,8 @@ def _named(case: dict[str, Any]) -> dict[str, str]:
 
 PYTHON_REFERENCE = {"Distribution": _python_distribution, "Oneway": _python_oneway, "Fit Model": _python_fit_model,
                     "Nonlinear": _python_nonlinear, "Hierarchical Cluster": _python_hierarchical,
-                    "Partition": _python_partition}
+                    "Partition": _python_partition, "Bivariate": _python_bivariate,
+                    "Contingency": _python_contingency, "Logistic": _python_logistic}
 
 
 def reference_values(case: dict[str, Any], program: str = PYTHON) -> dict[str, float]:

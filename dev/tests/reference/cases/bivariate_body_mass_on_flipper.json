@@ -1,0 +1,84 @@
+{
+  "analysis": "Bivariate",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "about": "Fit Y by X, both continuous: the least-squares line of body mass on flipper length.",
+  "roles": {
+    "y": "body_mass_g",
+    "x": "flipper_length_mm"
+  },
+  "numbers": [
+    {
+      "name": "RSquare",
+      "chartlibre": "Summary of fit: RSquare",
+      "jmp": {
+        "outline": "Summary of Fit",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "RSquare Adj",
+      "chartlibre": "Summary of fit: RSquare Adj",
+      "jmp": {
+        "outline": "Summary of Fit",
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Root Mean Square Error",
+      "chartlibre": "Summary of fit: Root Mean Square Error",
+      "jmp": {
+        "outline": "Summary of Fit",
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Observations",
+      "chartlibre": "Summary of fit: Observations",
+      "jmp": {
+        "outline": "Summary of Fit",
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "Estimate Intercept",
+      "chartlibre": "estimate: Intercept",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Estimate",
+        "row": 1
+      }
+    },
+    {
+      "name": "Estimate flipper_length_mm",
+      "chartlibre": "estimate: flipper_length_mm",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Estimate",
+        "row": 2
+      }
+    },
+    {
+      "name": "Std Error Intercept",
+      "chartlibre": "std error: Intercept",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Std Error",
+        "row": 1
+      }
+    },
+    {
+      "name": "Std Error flipper_length_mm",
+      "chartlibre": "std error: flipper_length_mm",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Std Error",
+        "row": 2
+      }
+    }
+  ]
+}

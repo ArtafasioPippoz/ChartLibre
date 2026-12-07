@@ -1,0 +1,15 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "RSquare": 0.762092157340404,
+    "RSquare Adj": 0.761373402528744,
+    "Root Mean Square Error": 393.343260566998,
+    "Observations": 333.0,
+    "Estimate Intercept": -5872.09268284289,
+    "Estimate flipper_length_mm": 50.1532659422415,
+    "Std Error Intercept": 310.285155351342,
+    "Std Error flipper_length_mm": 1.54023098382459
+  }
+}

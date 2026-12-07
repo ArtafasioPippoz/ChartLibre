@@ -1,0 +1,48 @@
+{
+  "analysis": "Contingency",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "about": "Fit Y by X, both nominal: species by island, with empty cells (Gentoo live only on Biscoe).",
+  "roles": {
+    "y": "species",
+    "x": "island"
+  },
+  "numbers": [
+    {
+      "name": "Pearson ChiSquare",
+      "chartlibre": "Pearson chi-squared: statistic",
+      "jmp": {
+        "outline": "Tests",
+        "column": "ChiSquare",
+        "row": 2
+      }
+    },
+    {
+      "name": "Pearson Prob>ChiSq",
+      "chartlibre": "Pearson chi-squared: p",
+      "jmp": {
+        "outline": "Tests",
+        "column": "Prob>ChiSq",
+        "row": 2
+      }
+    },
+    {
+      "name": "Likelihood Ratio ChiSquare",
+      "chartlibre": "Likelihood-ratio G: statistic",
+      "jmp": {
+        "outline": "Tests",
+        "column": "ChiSquare",
+        "row": 1
+      }
+    },
+    {
+      "name": "Likelihood Ratio Prob>ChiSq",
+      "chartlibre": "Likelihood-ratio G: p",
+      "jmp": {
+        "outline": "Tests",
+        "column": "Prob>ChiSq",
+        "row": 1
+      }
+    }
+  ]
+}

@@ -68,6 +68,10 @@ def _launch(case: dict[str, Any]) -> str:
         effects = ", ".join(_column(name) for name in roles["factors"])
         return (f"obj = dt << Fit Model( Y( {_column(roles['y'])} ), Effects( {effects} ),\n"
                 '\t\tPersonality( "Standard Least Squares" ), Emphasis( "Effect Leverage" ), Run );')
+    if case["analysis"] == "Bivariate":
+        return f"obj = dt << Bivariate( Y( {_column(roles['y'])} ), X( {_column(roles['x'])} ), Fit Line );"
+    if case["analysis"] in ("Contingency", "Logistic"):
+        return f"obj = dt << {case['analysis']}( Y( {_column(roles['y'])} ), X( {_column(roles['x'])} ) );"
     if case["analysis"] == "Nonlinear":
         model = case["model"]
         start = ", ".join(f"{name} = {float(value)!r}" for name, value in model["start"].items())

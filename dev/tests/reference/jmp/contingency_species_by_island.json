@@ -1,0 +1,11 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "Pearson ChiSquare": 284.590012688092,
+    "Pearson Prob>ChiSq": 2.28189154098738e-60,
+    "Likelihood Ratio ChiSquare": 342.465186063901,
+    "Likelihood Ratio Prob>ChiSq": 7.42583105469561e-73
+  }
+}

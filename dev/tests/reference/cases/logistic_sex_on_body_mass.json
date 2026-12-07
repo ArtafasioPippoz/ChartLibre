@@ -1,0 +1,81 @@
+{
+  "analysis": "Logistic",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "about": "Fit Y by X, nominal on continuous: sex on body mass. ChartLibre and the Python reference give the log odds of the first level (female/male); JMP gives those of male/female (its report says so), so its estimates are read with their sign changed. JMP stops its iterations sooner: its numbers agree to 8-10 digits, while ChartLibre and the Python reference, iterated to the end, agree to 14-15.",
+  "roles": {
+    "y": "sex",
+    "x": "body_mass_g"
+  },
+  "numbers": [
+    {
+      "name": "-LogLikelihood Full",
+      "chartlibre": "Whole model test: -LogLikelihood (full)",
+      "jmp": {
+        "outline": "Whole Model Test",
+        "column": "-LogLikelihood",
+        "row": 2
+      }
+    },
+    {
+      "name": "-LogLikelihood Reduced",
+      "chartlibre": "Whole model test: -LogLikelihood (reduced)",
+      "jmp": {
+        "outline": "Whole Model Test",
+        "column": "-LogLikelihood",
+        "row": 3
+      }
+    },
+    {
+      "name": "ChiSquare",
+      "chartlibre": "Whole model test: ChiSquare (LR)",
+      "jmp": {
+        "outline": "Whole Model Test",
+        "column": "ChiSquare",
+        "row": 1
+      }
+    },
+    {
+      "name": "Prob>ChiSq",
+      "chartlibre": "Whole model test: Prob>ChiSq",
+      "jmp": {
+        "outline": "Whole Model Test",
+        "column": "Prob>ChiSq",
+        "row": 1
+      }
+    },
+    {
+      "name": "Estimate Intercept",
+      "chartlibre": "estimate: Intercept",
+      "jmp": {
+        "jsl": "-((rep[Outline Box( \"Parameter Estimates\" )][Number Col Box( \"Estimate\" )] << Get)[1])"
+      }
+    },
+    {
+      "name": "Estimate body_mass_g",
+      "chartlibre": "estimate: body_mass_g",
+      "jmp": {
+        "jsl": "-((rep[Outline Box( \"Parameter Estimates\" )][Number Col Box( \"Estimate\" )] << Get)[2])"
+      }
+    },
+    {
+      "name": "Std Error Intercept",
+      "chartlibre": "std error: Intercept",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Std Error",
+        "row": 1
+      }
+    },
+    {
+      "name": "Std Error body_mass_g",
+      "chartlibre": "std error: body_mass_g",
+      "jmp": {
+        "outline": "Parameter Estimates",
+        "column": "Std Error",
+        "row": 2
+      }
+    }
+  ],
+  "min_digits": 7
+}

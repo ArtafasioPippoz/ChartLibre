@@ -73,6 +73,12 @@ Steps (a commit each)
    splits, leaves named by their mean: identical). A number no table shows is a JSL expression ({"jsl": ...})
    computed after the case's "jmp_prepare" lines (the saved clusters, the saved prediction formula). K-means is
    left out: its random starts differ between programs (E).
+   Then Fit Y by X's other three: Bivariate (the line of body mass on flipper length: 13.5-15 digits), Contingency
+   (species by island, empty cells and all, Pearson and likelihood-ratio: 13.4-15) and Logistic (sex on body mass).
+   JMP's logistic estimates are the log odds of male/female, its report says, ChartLibre's those of female/male:
+   the case reads JMP's with their sign changed. JMP stops its iterations sooner, so its logistic numbers agree to
+   7.8-10 digits (min_digits 7), while ChartLibre and the Python reference agree to 13.5-15. Question for the owner:
+   should ChartLibre give the log odds the way JMP does?
    The comparison is a table: each number in ChartLibre, the Python reference and JMP side by side with the digits
    each agrees to, in the log and as dev/test_results/comparison.html, which "Open result" shows.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.
