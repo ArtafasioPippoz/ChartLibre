@@ -1,0 +1,13 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "F Ratio": 341.894894948146,
+    "Prob > F": 3.74450512630009e-81,
+    "Welch F Ratio": 316.501683821173,
+    "Welch Prob > F": 7.44116605606824e-61,
+    "Brown-Forsythe F Ratio": 5.13489908983269,
+    "Brown-Forsythe Prob > F": 0.0063670535459092
+  }
+}

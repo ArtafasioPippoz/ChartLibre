@@ -52,13 +52,15 @@ Steps (a commit each)
    (n+1)p-th value; the case says so. ChartLibre Developer runs the report: Check > "Results against other
    programs", beside the NIST report.
 2. The JSL writer for those three; the owner runs them in JMP; the reader, the cases filled, the test offline.
-   Written 2026-12-07, not yet run in JMP: dev/tools/jmp_compare.py writes dev/test_results/jmp_compare (each case's
-   rows as CSV and run_all.jsl, which finds them beside itself, so the folder can go to another computer). The
-   script launches Distribution (with Skewness and Kurtosis), Oneway (Means/Anova, Unequal Variances) and Fit Model
-   (Standard Least Squares) and writes every Table Box of each report to jmp_results/<case>.txt; "read" finds each
-   number by its "jmp" path and keeps it in dev/tests/reference/jmp/<case>.json. dev/tests/test_jmp_compare.py
-   reads made-up results in JMP 17's layout. ChartLibre Developer: Check > "Write JSL for JMP" and "Read JMP's
-   results". Left: the owner's run; then the paths or the JSL corrected where JMP 17 differs, and the JSON kept.
+   Done 2026-12-07, run in the owner's JMP Pro 17.0.0 (Italian). dev/tools/jmp_compare.py "run" writes
+   dev/test_results/jmp_compare (each case's rows as CSV and run_all.jsl, which opens them from the folder ChartLibre
+   wrote them in, or from its own folder when copied elsewhere), opens the script in JMP (found by Spotlight, on any
+   disk; //! on its first line makes JMP run it as it opens it), waits for jmp_results/done.txt, reads the results
+   and prints the comparison. The script runs each case in a Try and writes every Table Box of each report; the
+   reader finds each number by its "jmp" path, with JMP's Italian titles and labels translated (TRANSLATIONS), and
+   keeps JMP's values in dev/tests/reference/jmp, so dev/tests/test_jmp_compare.py checks them without JMP.
+   ChartLibre Developer: Check > "Compare with JMP". Result: every number agrees to 11.5-15 digits; the 75%
+   quartile differs as the case says (JMP 4787.5, ChartLibre 4775).
 3. More cases, platform by platform (D); the differences of E written into the cases.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.
 5. Optional: R and SPSS writers (F); a menu item for users who want to check a result of theirs in JMP.

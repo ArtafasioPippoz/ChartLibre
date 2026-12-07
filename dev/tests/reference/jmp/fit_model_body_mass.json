@@ -1,0 +1,23 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "RSquare": 0.787033282948374,
+    "RSquare Adj": 0.785091337200183,
+    "Root Mean Square Error": 373.283892402933,
+    "Observations": 333.0,
+    "Estimate Intercept": -3986.79618028848,
+    "Estimate species[Adelie]": -26.3827076684365,
+    "Estimate species[Chinstrap]": -231.758187508009,
+    "Estimate flipper_length_mm": 40.6061652906399,
+    "Std Error Intercept": 619.530420715351,
+    "Std Error species[Adelie]": 43.8098404929082,
+    "Std Error species[Chinstrap]": 37.500784636308,
+    "Std Error flipper_length_mm": 3.07955284435966,
+    "F Ratio species": 19.2650533346868,
+    "Prob > F species": 1.22472834444e-08,
+    "F Ratio flipper_length_mm": 173.863586650461,
+    "Prob > F flipper_length_mm": 3.64211401364365e-32
+  }
+}

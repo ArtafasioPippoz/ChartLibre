@@ -96,3 +96,54 @@ def test_a_number_not_in_the_results_is_listed(tmp_path, monkeypatch) -> None:
     assert "distribution_body_mass: not run" in missing
     assert any(line.startswith("oneway_body_mass_by_species: Welch F Ratio") for line in missing)
     assert not any("oneway_body_mass_by_species: F Ratio " in line for line in missing)
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_run_opens_the_script_waits_for_jmp_and_prints_the_comparison(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(cr, "REFERENCE_DIR", tmp_path / "reference")
+    monkeypatch.setattr(jc, "JMP_DIR", tmp_path / "reference" / "jmp")
+    folder = tmp_path / "run"
+    (folder / jc.RESULTS).mkdir(parents=True)
+    (folder / jc.RESULTS / jc.DONE).write_text("an old run")  # removed before JMP is asked
+
+    def jmp(script):  # what run_all.jsl does in JMP, all at once
+        assert script.read_text(encoding="utf-8").startswith("//!\n")
+        assert not (folder / jc.RESULTS / jc.DONE).exists()
+        for path in cr.case_paths():
+            case = cr.load_case(path)
+            (folder / jc.RESULTS / f"{case['name']}.txt").write_text(_jmp_like(case), encoding="utf-8")
+        (folder / jc.RESULTS / "fit_model_body_mass.txt").write_text("ERROR\tColumn not found")
+        (folder / jc.RESULTS / jc.DONE).write_text("3 cases")
+        return "Opened in JMP."
+
+    monkeypatch.setattr(jc, "open_in_jmp", jmp)
+    assert jc.run(folder) == 0
+    out = capsys.readouterr().out
+    assert "Opened in JMP." in out and "JMP has finished." in out
+    assert "fit_model_body_mass failed in JMP: Column not found" in out
+    assert "ChartLibre against jmp" in out and "oneway_body_mass_by_species" in out
+
+
+def test_waiting_gives_up_after_the_timeout(tmp_path) -> None:
+    assert jc.wait_for_jmp(tmp_path, timeout=0.05, every=0.01) is False
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_chartlibre_agrees_with_the_values_jmp_gave() -> None:
+    """JMP 17's own numbers, kept from the owner's run: ChartLibre agrees to 11 digits or more, but where the
+    case says why it differs."""
+    for path in cr.case_paths():
+        case = cr.load_case(path)
+        for row in cr.compare(case, "jmp"):
+            assert row["other"] is not None, f"{case['name']}: {row['name']} has no JMP value"
+            assert row["difference"] or row["digits"] >= 11, row
+
+
+def test_an_italian_jmp_is_read_in_english() -> None:
+    version, tables = jc.parse_results("﻿JMP\t17.0.0\n" + _dump([
+        ("Statistiche di riepilogo", [("", ["Media", "Asimmetria"]), ("", ["4207.05", "0.47"])]),
+        ("Stime dei parametri", [("Termine", ["Intercetta"]), ("Stima", ["-3986.7"])]),
+    ]).split("\n", 1)[1])
+    assert version == "17.0.0"
+    assert jc.find(tables, "Summary Statistics/Skewness") == 0.47
+    assert jc.find(tables, "Parameter Estimates/Intercept/Estimate") == -3986.7

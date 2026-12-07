@@ -1,5 +1,6 @@
 """The comparison cases run in JMP 17: a folder with the tables and a JSL script, then JMP's numbers read back.
 
+    python3 dev/tools/jmp_compare.py run [folder]     # all of it: write, open in JMP, wait, read, compare
     python3 dev/tools/jmp_compare.py write [folder]   # the cases' tables as CSV and run_all.jsl
     python3 dev/tools/jmp_compare.py read [folder]    # JMP's results into dev/tests/reference/jmp/<case>.json
 
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,6 +32,8 @@ from dev.tools import compare_results as cr
 DEFAULT_FOLDER = PROJECT_DIR / "dev" / "test_results" / "jmp_compare"
 RESULTS = "jmp_results"
 SCRIPT = "run_all.jsl"
+#: Written by the script once every case has run.
+DONE = "done.txt"
 JMP_DIR = cr.REFERENCE_DIR / "jmp"
 
 
@@ -119,14 +123,18 @@ def _jsl_folder(folder: Path) -> str:
 
 
 def case_script(case: dict[str, Any]) -> str:
-    lines = [f"// {case['name']}: {case['analysis']}",
-             f'dt = Open( here || "{case["name"]}.csv" );',
-             *_modelling_types(case, cr.case_table(case)),
-             _launch(case),
-             f'dumpReport( Report( obj ), here || "{RESULTS}/{case["name"]}.txt" );',
-             "obj << Close Window;",
-             "Close( dt, No Save );"]
-    return "\n".join(lines)
+    out = f'here || "{RESULTS}/{case["name"]}.txt"'
+    body = [f'dt = Open( here || "{case["name"]}.csv" );',
+            *_modelling_types(case, cr.case_table(case)),
+            _launch(case),
+            f"dumpReport( Report( obj ), {out} );",
+            "obj << Close Window;",
+            "Close( dt, No Save );"]
+    # A case that fails writes why, and the others still run.
+    return "\n".join([f"// {case['name']}: {case['analysis']}", "Try(",
+                      *("\t" + line.replace("\n", "\n\t") for line in body),
+                      f'\t, Save Text File( {out}, "ERROR\\!t" || Char( exception_msg ) )',
+                      ");"])
 
 
 def write(folder: Path = DEFAULT_FOLDER) -> Path:
@@ -135,10 +143,11 @@ def write(folder: Path = DEFAULT_FOLDER) -> Path:
     (folder / RESULTS).mkdir(parents=True, exist_ok=True)
     cases = [cr.load_case(path) for path in cr.case_paths()]
     first = cases[0]["name"]
-    header = ["// ChartLibre's comparison cases, for JMP 17. Run it with Edit > Run Script;",
-             "// it reads the CSV files beside it and writes jmp_results/<case>.txt.",
-             "Names Default To Here( 1 );",
-             "// The folder ChartLibre wrote the cases in; else (the folder copied to another computer) the",
+    header = ["//!",
+              "// ChartLibre's comparison cases, for JMP 17. The //! above makes JMP run it as it opens it (else:",
+              "// Edit > Run Script); it reads the CSV files beside it and writes jmp_results/<case>.txt.",
+              "Names Default To Here( 1 );",
+              "// The folder ChartLibre wrote the cases in; else (the folder copied to another computer) the",
              "// folder of this script, opened from its file.",
              f'here = "{_jsl_folder(folder)}";',
              f'If( !File Exists( here || "{first}.csv" ), here = Get Default Directory() );',
@@ -150,10 +159,93 @@ def write(folder: Path = DEFAULT_FOLDER) -> Path:
     for case in cases:
         cr.case_table(case).to_csv(folder / f"{case['name']}.csv", index=False)
         parts.append(case_script(case))
-    parts.append(f'Show( "ChartLibre cases done: {len(cases)}" );')
+    parts.append(f'Save Text File( here || "{RESULTS}/{DONE}", "{len(cases)} cases" );\n'
+                 f'Show( "ChartLibre cases done: {len(cases)}" );')
     script = folder / SCRIPT
     script.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
     return script
+
+
+# ----------------------------------------------------------------------
+# Running it in JMP
+# ----------------------------------------------------------------------
+def find_jmp() -> Path | None:
+    """JMP's application on this Mac (17 preferred, Pro or not, on any disk Spotlight indexes); None elsewhere."""
+    if sys.platform != "darwin":
+        return None
+    import subprocess
+
+    found: list[Path] = []
+    try:
+        query = "kMDItemCFBundleIdentifier == 'com.sas.jmp*'"
+        found += [Path(line) for line in subprocess.run(["mdfind", query], capture_output=True, text=True,
+                                                        timeout=20).stdout.splitlines() if line.endswith(".app")]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for folder in (Path("/Applications"), Path.home() / "Applications"):
+        found += sorted(folder.glob("JMP*.app")) + sorted(folder.glob("*/JMP*.app"))
+    found = [path for path in dict.fromkeys(found) if path.exists()]
+    return next((path for path in found if " 17" in path.name), found[0] if found else None)
+
+
+def open_in_jmp(script: Path) -> str:
+    """Open *script* in JMP (it runs itself: //!); what was done, in words."""
+    import subprocess
+
+    if sys.platform == "darwin":
+        jmp = find_jmp()
+        if jmp is not None:
+            subprocess.run(["open", "-a", str(jmp), str(script)], check=False)
+            return f"Opened in {jmp.name}."
+    elif sys.platform == "win32":
+        try:
+            os.startfile(script)  # type: ignore[attr-defined]  # .jsl opens in JMP where JMP is installed
+            return "Opened with the program .jsl files open in."
+        except OSError:
+            pass
+    return "JMP was not found: open run_all.jsl in JMP yourself."
+
+
+def wait_for_jmp(folder: Path, timeout: float = 3600.0, every: float = 1.0) -> bool:
+    """True once the script has written done.txt; False after *timeout* seconds."""
+    import time
+
+    done = Path(folder) / RESULTS / DONE
+    started = last = time.monotonic()
+    while not done.exists():
+        now = time.monotonic()
+        if now - started > timeout:
+            return False
+        if now - last >= 30:
+            print(f"  still waiting ({int(now - started)} s)...", flush=True)
+            last = now
+        time.sleep(every)
+    return True
+
+
+def run(folder: Path = DEFAULT_FOLDER) -> int:
+    """Write the folder, have JMP run it (or wait for the user to), read the results and print the comparison."""
+    folder = Path(folder)
+    script = write(folder)
+    for old in (folder / RESULTS).glob("*.txt"):
+        old.unlink()
+    print(f"Written {script}.", flush=True)
+    print(open_in_jmp(script), flush=True)
+    print("Waiting for JMP to finish (Stop to give up)...", flush=True)
+    if not wait_for_jmp(folder):
+        print("JMP did not finish within an hour.")
+        return 1
+    print("JMP has finished.\n", flush=True)
+    for case in (folder / RESULTS).glob("*.txt"):
+        text = case.read_text(encoding="utf-8", errors="replace")
+        if text.startswith("ERROR\t"):
+            print(f"{case.stem} failed in JMP: {text[6:].strip()}")
+    not_found = read(folder)
+    print("Not found in JMP's results:\n  " + "\n  ".join(not_found) if not_found
+          else "Every number found in JMP's results.")
+    print()
+    print(cr.report("jmp"))
+    return 0
 
 
 # ----------------------------------------------------------------------
@@ -170,20 +262,45 @@ def _number(text: str) -> float | None:
         return None
 
 
+#: The report's words in an Italian JMP 17, in English: titles, column headings and row labels are written in
+#: JMP's own language, and the cases name them in English. Another language is added the same way.
+TRANSLATIONS: dict[str, str] = {
+    # titles
+    "Quantili": "Quantiles", "Statistiche di riepilogo": "Summary Statistics", "Riepilogo della stima": "Summary of Fit",
+    "Analisi della varianza": "Analysis of Variance", "Stime dei parametri": "Parameter Estimates",
+    "Test degli effetti": "Effect Tests", "Verifica che le varianze siano uguali": "Tests that the Variances are Equal",
+    "Test di Welch": "Welch's Test",
+    # headings
+    "Rapporto F": "F Ratio", "Stima": "Estimate", "Errore std": "Std Error", "Termine": "Term", "Origine": "Source",
+    # row labels
+    "massimo": "maximum", "mediana": "median", "minimo": "minimum", "Media": "Mean", "Dev std": "Std Dev",
+    "Errore std della media": "Std Err Mean", "Media superiore al 95%": "Upper 95% Mean",
+    "Media inferiore al 95%": "Lower 95% Mean", "Asimmetria": "Skewness", "Curtosi": "Kurtosis",
+    "R-quadro": "RSquare", "R-quadro corretto": "RSquare Adj", "Scarto quadratico medio": "Root Mean Square Error",
+    "Media della risposta": "Mean of Response", "Osservazioni (o somme pesate)": "Observations (or Sum Wgts)",
+    "Intercetta": "Intercept",
+}
+_ENGLISH = {" ".join(key.split()).casefold(): value for key, value in TRANSLATIONS.items()}
+
+
+def _english(text: str) -> str:
+    return _ENGLISH.get(" ".join(text.split()).casefold(), text)
+
+
 def parse_results(text: str) -> tuple[str, list[dict[str, Any]]]:
     """JMP's version, and its tables: {"title", "columns": [{"heading", "values": [str]}]} in report order."""
     version = ""
     found: dict[int, dict[str, Any]] = {}
-    for line in text.splitlines():
+    for line in text.lstrip("\ufeff").splitlines():
         cells = line.split("\t")
         if cells[0] == "JMP" and len(cells) == 2:
             version = cells[1]
             continue
         if len(cells) != 6 or not cells[0].isdigit():
             continue
-        table = found.setdefault(int(cells[0]), {"title": cells[1], "columns": {}})
-        column = table["columns"].setdefault(int(cells[2]), {"heading": cells[3], "values": []})
-        column["values"].append(cells[5])
+        table = found.setdefault(int(cells[0]), {"title": _english(cells[1]), "columns": {}})
+        column = table["columns"].setdefault(int(cells[2]), {"heading": _english(cells[3]), "values": []})
+        column["values"].append(_english(cells[5]))
     tables = [found[key] for key in sorted(found)]
     for table in tables:
         table["columns"] = [table["columns"][key] for key in sorted(table["columns"])]
@@ -260,6 +377,8 @@ def read(folder: Path = DEFAULT_FOLDER) -> list[str]:
 if __name__ == "__main__":
     action = sys.argv[1] if len(sys.argv) > 1 else "write"
     target = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_FOLDER
+    if action == "run":
+        sys.exit(run(target))
     if action == "write":
         written = write(target)
         print(f"Written {written} and the cases' tables beside it.\n"
