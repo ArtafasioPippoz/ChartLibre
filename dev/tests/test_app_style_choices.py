@@ -14,7 +14,7 @@ from app.utils.config import MPLSTYLES_DIR
 def test_only_automatic_and_the_shipped_sheets_are_offered() -> None:
     keys = [key for key, _label in available_app_styles()]
     assert keys[0] == APP_STYLE_AUTOMATIC
-    assert set(keys[1:]) == set(APP_STYLE_QSS)
+    assert set(keys[1:]) <= set(APP_STYLE_QSS) and "linux" in keys
     assert not any(key.startswith(("qt:", "file:")) for key in keys)
     assert "ubuntu_native" not in keys  # Linux wears the macOS sheet in Ubuntu's colours, no sheet of its own
 

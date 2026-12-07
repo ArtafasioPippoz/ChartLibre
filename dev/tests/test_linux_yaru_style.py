@@ -40,8 +40,23 @@ def test_macos_keeps_its_blue(qapp: QApplication) -> None:
 
 
 
-def test_on_linux_the_style_is_called_linux(monkeypatch: pytest.MonkeyPatch) -> None:
+
+def test_the_linux_style_is_offered_everywhere_and_once_on_linux(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
-    assert dict(themes.available_app_styles())["macos_native"] == "macOS native"
+    offered = dict(themes.available_app_styles())
+    assert offered["linux"] == "Linux" and offered["macos_native"] == "macOS native"
     monkeypatch.setattr(platform, "system", lambda: "Linux")
-    assert dict(themes.available_app_styles())["macos_native"] == "Linux"
+    offered = dict(themes.available_app_styles())
+    assert offered["linux"] == "Linux" and "macos_native" not in offered
+
+
+def test_the_linux_style_on_a_mac_keeps_gnome_controls(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    themes.apply_platform_style(qapp, "linux", "light")
+    try:
+        assert qapp.palette().color(QPalette.ColorRole.Highlight).name() == "#e95420"
+        assert "spin_plus" in qapp.styleSheet() or "QAbstractSpinBox::up-arrow" in qapp.styleSheet()
+        assert "QCheckBox::indicator" in qapp.styleSheet()  # not left to Cocoa
+    finally:
+        monkeypatch.undo()
+        themes.apply_platform_style(qapp)

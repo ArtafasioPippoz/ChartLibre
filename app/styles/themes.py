@@ -54,6 +54,8 @@ APP_STYLE_AUTOMATIC: str = "automatic"
 APP_STYLE_QSS: dict[str, tuple[str, str]] = {
     "fluent_win11": ("fluent_win11.qss", "light"),
     "macos_native": ("macos_native.qss", "light"),
+    # The macOS sheet with GNOME's controls in Ubuntu's colours (_yaru_sheet): Linux's own, and to be tried anywhere.
+    "linux": ("macos_native.qss", "light"),
 }
 
 # Any other sheet dropped into app/styles/ is a theme too, on the light
@@ -71,6 +73,7 @@ APP_STYLE_LABELS: dict[str, str] = {
     APP_STYLE_AUTOMATIC: "Automatic",
     "fluent_win11": "Fluent (Windows 11)",
     "macos_native": "macOS native",
+    "linux": "Linux",
 }
 for _key in APP_STYLE_QSS:
     APP_STYLE_LABELS.setdefault(_key, _key.replace("_", " ").title())
@@ -79,9 +82,9 @@ for _key in APP_STYLE_QSS:
 def available_app_styles() -> list[tuple[str, str]]:
     """Return every selectable style as (stored key, label to show):
     Automatic, then each stylesheet shipped in app/styles."""
+    # On Linux the macOS sheet is the Linux style whatever it is called: one entry there, not two of the same look.
     linux = _is_linux_desktop(platform.system().lower())
-    # On Linux the macOS sheet wears GNOME's controls in Ubuntu's colours (_yaru_sheet): there it is the Linux style.
-    return [(key, "Linux" if linux and key == "macos_native" else label) for key, label in APP_STYLE_LABELS.items()]
+    return [(key, label) for key, label in APP_STYLE_LABELS.items() if not (linux and key == "macos_native")]
 
 
 def _automatic_qss_name() -> str | None:
@@ -508,7 +511,7 @@ def apply_platform_style(
     else:
         qss_name, _palette = APP_STYLE_QSS[style_key]
     palette_key = "dark" if _wants_dark(app, resolve_app_appearance(appearance)) else "light"
-    yaru = _is_linux_desktop(system) and str(qss_name).startswith("macos_native")
+    yaru = style_key == "linux" or (_is_linux_desktop(system) and str(qss_name).startswith("macos_native"))
     if yaru:
         palette_key = f"yaru_{palette_key}"
 
@@ -541,8 +544,10 @@ def apply_platform_style(
     # the system's own symbols rather than shipped as artwork.
     _icons._ACTIVE_THEME_IS_DARK = palette.dark  # before the images: their ink is the theme's
     themed = _substitute_qss_symbols(themed)
-    if system == "darwin":
+    if system == "darwin" and not yaru:
         themed = _native_mac_controls(app, themed, palette.dark)
+    elif system == "darwin":  # the Linux style on a Mac: GNOME's controls, in the theme's light or dark
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark if palette.dark else Qt.ColorScheme.Light)
     _icons._ACTIVE_THEME_IS_DARK = palette.dark
     app.setPalette(palette.qpalette())
 
