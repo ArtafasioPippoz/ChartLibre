@@ -249,12 +249,14 @@ def axis_label_for_role(drafts: Sequence[SeriesDraft], role: str) -> str:
 
 
 def write_axes(repo: Any, figure_id: int, chart_type: str, groups: Sequence[Sequence[SeriesDraft]], *,
-               titles: Sequence[str] | None = None, typed_name: str = "", grow: bool = True) -> list[int]:
+               titles: Sequence[str] | None = None, typed_name: str = "", grow: bool = True,
+               grid: bool = False) -> list[int]:
     """One new axis per group, at the end of the figure; their ids, in order.
 
     The grid is grown once for the whole set rather than per axis - unless not *grow*: the caller then places the
     axes itself (``place_new_axis``), and a row added here would stay behind empty. A single axis keeps
-    *typed_name*; several cannot - one field names one axis - so each takes the title of its series.
+    *typed_name*; several cannot - one field names one axis - so each takes the title of its series. *grid*: the
+    axes start with their grid on, as a chart made in one step (analysis_api.make_chart) does.
     """
     first_index = int(repo.next_axis_index(figure_id))
     if grow:
@@ -272,7 +274,8 @@ def write_axes(repo: Any, figure_id: int, chart_type: str, groups: Sequence[Sequ
             x_label=axis_label_for_role(group, "x"),
             y_label=axis_label_for_role(group, "y"),
             z_label=axis_label_for_role(group, "z"),
-            options=default_axis_options(chart_type),
+            options=({"grid": True, **(default_axis_options(chart_type) or {})} if grid
+                     else default_axis_options(chart_type)),
         )))
     return axis_ids
 

@@ -15,7 +15,7 @@ when the chart changed (``chart_changed``).
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from PySide6.QtCore import QPoint, Qt, QTimer, Signal
@@ -73,6 +73,25 @@ QPushButton#chartBuilderRole:hover { border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[assigned="true"] { background: #2f6fe0; color: white; border-color: #2f6fe0; }
 QPushButton#chartBuilderRole[required="true"] { font-weight: 600; }
 """
+
+
+#: The roles that hold what a chart measures, first found first; and those it is drawn against.
+MEASURED_ROLES = ("y", "value", "z", "size", "x")
+BY_ROLES = ("x", "group", "category", "color")
+
+
+def _measured(roles: dict[str, str]) -> str:
+    """A series' name: the column it measures (y, a violin's value...), the first role's when none of those."""
+    return next((roles[role] for role in MEASURED_ROLES if roles.get(role)), next(iter(roles.values()), ""))
+
+
+def _axis_title(group: Sequence[SeriesDraft]) -> str:
+    """"body_mass_g by species": what the axis' series measure, and what they are drawn against."""
+    measured = list(dict.fromkeys(draft.name for draft in group if draft.name))
+    by = next((draft.roles[role] for draft in group for role in BY_ROLES
+               if draft.roles.get(role) and draft.roles[role] not in measured), "")
+    what = ", ".join(measured[:3]) + ("..." if len(measured) > 3 else "")
+    return _("{measured} by {by}").format(measured=what, by=by) if what and by else what
 
 
 class ChartBuilderWindow(PanelDialog):
@@ -455,7 +474,7 @@ class ChartBuilderWindow(PanelDialog):
         drafts = []
         for index in range(count):
             roles = {role: columns[min(index, len(columns) - 1)] for role, columns in held.items()}
-            name = roles[many] if count > 1 else " / ".join(dict.fromkeys(roles.values()))
+            name = roles[many] if count > 1 else _measured(roles)
             drafts.append(SeriesDraft(name=name, sql=chart_draft.series_sql(source, roles), roles=dict(roles)))
         return drafts
 
@@ -619,7 +638,8 @@ class ChartBuilderWindow(PanelDialog):
                     self._layout_before = layout_edit.FigureLayout.of(
                         self._repo.load_figure_descriptor(self._figure_id))
                     axis_ids = chart_draft.write_axes(self._repo, self._figure_id, chart_type, groups,
-                                                      titles=titles, grow=False)
+                                                      titles=titles or [_axis_title(group) for group in groups],
+                                                      grow=False, grid=True)
                     self._current_axes = list(axis_ids)
                     beside = self._beside()
                     for axis_id in axis_ids:

@@ -253,14 +253,15 @@ def test_add_series_keeps_x_and_draws_each_series_on_the_axis(qapp, repo, figure
         window.press_role("y")
         window._redraw()
         axes = repo.load_figure_descriptor(new).axes
-        assert len(axes) == 1 and [s.name for s in axes[0].series] == ["a / b", "a / c"]
+        assert len(axes) == 1 and [s.name for s in axes[0].series] == ["b", "c"]  # what each measures
+        assert axes[0].title == "b, c by a" and axes[0].options.get("grid") is True
         assert window._ok.isEnabled()
         window._series_list.setCurrentRow(0)  # the buttons show the first series again
         assert window.roles() == {"x": ["a"], "y": ["b"]}
         window.remove_series()
         assert window.series() == [{"x": ["a"], "y": ["c"]}] and window._series_list.count() == 1
         window._redraw()
-        assert [s.name for s in repo.load_figure_descriptor(new).axes[0].series] == ["a / c"]
+        assert [s.name for s in repo.load_figure_descriptor(new).axes[0].series] == ["c"]
     finally:
         window.reject()
 
