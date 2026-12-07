@@ -140,6 +140,20 @@
       "SegoeFluent": "E946",
       "ThemeIcon": "help-about"
     },
+    "check_updates": {
+      "text": "Check for Updates…",
+      "description": "Look on GitHub for a newer version of ChartLibre and install it",
+      "SFSymbol": "arrow.down.circle",
+      "SegoeFluent": "E896",
+      "ThemeIcon": "system-software-update"
+    },
+    "install_update": {
+      "text": "Update",
+      "description": "Download the new version and install it, keeping your settings",
+      "SFSymbol": "arrow.down.circle",
+      "SegoeFluent": "E896",
+      "ThemeIcon": "system-software-update"
+    },
     "delete": {
       "text": "Delete",
       "description": "Delete the selection",

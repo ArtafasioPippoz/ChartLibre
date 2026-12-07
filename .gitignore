@@ -87,3 +87,5 @@ dev/appsize.csv
 # The environment, out of iCloud: .venv links to .venv.nosync (a .nosync folder is never synced).
 .venv
 .venv.nosync/
+# Where Help > Check for Updates downloads and backs up (app/utils/updates.py).
+.update/

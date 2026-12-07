@@ -7,7 +7,8 @@ named on the command line runs whole either way. A line is a file, or ``file::te
 
 SLOW_TESTS = frozenset(
     {
-        "test_demo_projects.py",  # 79 s: every demo project is built and opened
+        "test_demo_projects.py",
+        "test_updates.py::test_the_mac_package_is_copied_out_of_its_disk_image",  # 34 s: hdiutil makes a .dmg  # 79 s: every demo project is built and opened
         "test_left_panel_insets.py",  # 16 s: the whole window, per style
         "test_symbolic_calculus.py::test_the_formulas",  # 8 s
         "test_reading_guide.py::test_a_report_explains_its_own_numbers_unless_switched_off"

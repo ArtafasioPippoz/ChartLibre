@@ -127,6 +127,13 @@ def run_app() -> int:
 
         window = MainWindow(repo=repo, db_path=db_path)
         window.show()
+        from app.utils import updates
+
+        if updates.check_at_start() and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+            # Settings > Advanced: a few seconds after start, off the GUI thread; silent unless newer.
+            from PySide6.QtCore import QTimer
+
+            QTimer.singleShot(5_000, window.check_updates_in_background)
 
         return app.exec()
 

@@ -1984,6 +1984,29 @@ class MainWindow(QMainWindow):
         """Show who made this and what it is made of."""
         CreditsDialog(parent=self).exec()
 
+    def _on_check_updates(self) -> None:
+        """Help > Check for Updates: the latest version on GitHub, and Update."""
+        from app.dialogs.update_dialog import UpdateDialog
+
+        UpdateDialog(parent=self).exec()
+
+    def check_updates_in_background(self) -> None:
+        """At start (Settings > Advanced): ask GitHub quietly; the dialog opens only for a newer version."""
+        from app.utils import updates
+        from app.utils.background import BackgroundTask
+
+        task = BackgroundTask(lambda _stop: updates.fetch_latest())
+        task.finished.connect(self._update_found)
+        task.failed.connect(lambda error: applogger.info("Update check at start: %s", error))
+        task.start()
+
+    def _update_found(self, release) -> None:
+        from app.dialogs.update_dialog import UpdateDialog
+        from app.utils import updates
+
+        if updates.is_newer(release) and self.isVisible():
+            UpdateDialog(parent=self, release=release).exec()
+
     def _on_user_manual(self) -> None:
         """Open the user manual PDF in the system's default viewer."""
         if not USER_MANUAL_PATH.is_file():
@@ -2156,6 +2179,8 @@ class MainWindow(QMainWindow):
     _MACOS_MENU_ROLES: ClassVar[dict[str, QAction.MenuRole]] = {
         "settings": QAction.MenuRole.PreferencesRole,
         "credits": QAction.MenuRole.AboutRole,
+        # Into the application menu, under About, where a Mac app keeps it.
+        "check_updates": QAction.MenuRole.ApplicationSpecificRole,
     }
 
     def _app_menu_items(self) -> list[tuple[str, list[MenuItem | None]]]:
@@ -2221,6 +2246,7 @@ class MainWindow(QMainWindow):
                     ),
                     action_menu_item("user_manual", self._on_user_manual),
                     None,
+                    action_menu_item("check_updates", self._on_check_updates),
                     action_menu_item("credits", self._on_credits),
                 ],
             ),

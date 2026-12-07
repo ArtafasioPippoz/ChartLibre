@@ -374,6 +374,17 @@ class SettingsDialog(PanelDialog):
         self._workpad_in_navigation = QCheckBox(tr("Show the SymPy workpad in the navigation bar"), card)
         self._workpad_in_navigation.setChecked(workpad_in_navigation())
         form.addRow("", self._workpad_in_navigation)
+        # Updates (app.utils.updates): looked for at each start unless switched off; Help has the same button.
+        from app.utils import updates
+
+        self._check_updates_check = QCheckBox(tr("Check for a newer version at start"), card)
+        self._check_updates_check.setToolTip(tr("Each time ChartLibre starts it asks GitHub, in the background, "
+                                                "whether there is a newer version, and says so only if there is."))
+        self._check_updates_check.setChecked(updates.check_at_start())
+        check_now = QPushButton(tr("Check for Updates…"), card)
+        check_now.clicked.connect(self._check_updates_now)
+        form.addRow(tr("Updates"), self._check_updates_check)
+        form.addRow("", check_now)
 
         # The application log: read here (it was a page of the Project panel), emptied at start if wanted.
         form = self._section(tr("Log"), forms)
@@ -396,6 +407,12 @@ class SettingsDialog(PanelDialog):
         _align_labels(forms)
 
         self.add_action("save", self._save)
+
+    def _check_updates_now(self) -> None:
+        """Settings > Advanced: the same check as Help > Check for Updates."""
+        from app.dialogs.update_dialog import UpdateDialog
+
+        UpdateDialog(parent=self).exec()
 
     #: Each section's page, as macOS's System Settings draws one: (English title) -> (icon, tile colour, sentence).
     SECTIONS: dict[str, tuple[str, str, str]] = {
@@ -748,6 +765,9 @@ class SettingsDialog(PanelDialog):
         from app.utils.config import WORKPAD_NAVIGATION_KEY
 
         set_value(WORKPAD_NAVIGATION_KEY, bool(self._workpad_in_navigation.isChecked()))
+        from app.utils import updates
+
+        updates.set_check_at_start(self._check_updates_check.isChecked())
         from app.plugin_api import reading_guide
         from app.plugin_api.data_operations import next_steps
 
