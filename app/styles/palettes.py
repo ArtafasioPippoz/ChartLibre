@@ -170,7 +170,52 @@ DARK = Palette(
     mid="#98989d",
 )
 
-PALETTES: dict[str, Palette] = {palette.key: palette for palette in (LIGHT, DARK)}
+#: Linux: the macOS sheet in Ubuntu's colours - Yaru's orange accent and its neutral greys, light and dark.
+YARU_LIGHT = Palette(
+    key="yaru_light",
+    label="Light",
+    dark=False,
+    window="#fafafa",
+    base="#ffffff",
+    alternate_base="#f6f6f6",
+    text="#3d3d3d",
+    bright_text="#ffffff",
+    button="#ffffff",
+    button_text="#3d3d3d",
+    highlight="#e95420",
+    highlight_text="#ffffff",
+    disabled_text="#a0a0a0",
+    tooltip_base="#ffffff",
+    tooltip_text="#3d3d3d",
+    accent_rgb="233, 84, 32",
+    shadow_rgb="0, 0, 0",
+    glow_rgb="255, 255, 255",
+    mid="#808080",
+)
+
+YARU_DARK = Palette(
+    key="yaru_dark",
+    label="Dark",
+    dark=True,
+    window="#2c2c2c",
+    base="#1e1e1e",
+    alternate_base="#333333",
+    text="#f7f7f7",
+    bright_text="#ffffff",
+    button="#383838",
+    button_text="#f7f7f7",
+    highlight="#e95420",
+    highlight_text="#ffffff",
+    disabled_text="#7a7a7a",
+    tooltip_base="#383838",
+    tooltip_text="#f7f7f7",
+    accent_rgb="233, 84, 32",
+    shadow_rgb="255, 255, 255",
+    glow_rgb="0, 0, 0",
+    mid="#a8a8a8",
+)
+
+PALETTES: dict[str, Palette] = {palette.key: palette for palette in (LIGHT, DARK, YARU_LIGHT, YARU_DARK)}
 
 
 def themed_qss(qss: str, key: str | None) -> tuple[str, Palette]:

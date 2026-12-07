@@ -14,7 +14,7 @@ from app.styles import style
 from app.widgets.catalog_search import CatalogSearch
 
 
-@pytest.fixture(scope="module", params=["fluent_win11", "macos_native", "ubuntu_native"])
+@pytest.fixture(scope="module", params=["fluent_win11", "macos_native"])
 def theme(qapp: QApplication, request: pytest.FixtureRequest):
     # Once per theme for the file: applying a sheet repolishes every widget made so far.
     style.apply_platform_style(qapp, request.param)

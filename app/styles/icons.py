@@ -986,6 +986,27 @@ def _paint_checkbox_tick(pixmap: QPixmap) -> None:
 QSS_DRAWN: dict[str, Callable[[QPixmap], None]] = {"checkbox_tick": _paint_checkbox_tick}
 
 
+def _paint_chevrons(pixmap: QPixmap, name: str) -> None:
+    """A combo's or a spin box's chevrons, in the theme's ink: for a desktop with neither SF Symbols, the Fluent
+    font nor an icon theme that has them (a bare Linux box), where the sheet's badge was left empty."""
+    painter = QPainter(pixmap)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(_symbol_tint()))
+        pen.setWidthF(4.5)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        if name in ("combo_chevrons", "chevron_up"):
+            top = 8.0 if name == "combo_chevrons" else 17.0
+            painter.drawPolyline([QPointF(14, top + 10), QPointF(24, top), QPointF(34, top + 10)])
+        if name in ("combo_chevrons", "chevron_down"):
+            top = 30.0 if name == "combo_chevrons" else 21.0
+            painter.drawPolyline([QPointF(14, top), QPointF(24, top + 10), QPointF(34, top)])
+    finally:
+        painter.end()
+
+
 def _qss_symbol_file(name: str) -> str | None:
     """Render one QSS_SYMBOLS entry to a PNG and return its path, or None."""
     painter_for = QSS_DRAWN.get(name)
@@ -1012,7 +1033,10 @@ def _qss_symbol_file(name: str) -> str | None:
     if icon.isNull():
         icon = symbol_icon("", theme)
     if icon.isNull():
-        return None
+        pixmap = QPixmap(48, 48)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        _paint_chevrons(pixmap, name)
+        icon = QIcon(pixmap)
     target = Path(tempfile.gettempdir()) / "chartlibre-qss" / f"{name}.png"
     try:
         target.parent.mkdir(parents=True, exist_ok=True)

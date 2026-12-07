@@ -87,9 +87,127 @@ def _automatic_qss_name() -> str | None:
     system = platform.system().lower()
     if system.startswith("win"):
         return "fluent_win11.qss"
-    if system == "darwin":
-        return "macos_native.qss"
-    return None
+    # Linux too: the macOS sheet, in Ubuntu's colours (_yaru_sheet).
+    return "macos_native.qss"
+
+
+def _is_linux_desktop(system: str) -> bool:
+    """Neither macOS nor Windows: Linux and the other free desktops, which wear Ubuntu's colours."""
+    return system != "darwin" and not system.startswith("win")
+
+
+#: The macOS sheet's red, AppKit's systemRed and its hover and pressed shades -> Yaru's red and its shades.
+_YARU_REDS = {"#FF3B30": "#C7162B", "#E0342A": "#B31427", "#C52E25": "#9E1222"}
+
+#: What Cocoa draws under the macOS sheet and Fusion draws here: a plain push button, as a Yaru button - a
+#: rounded grey face, darker under the pointer and pressed; a check box or an option button filled with the orange
+#: when on; thin scroll bars with no arrows. Combos, fields, spin boxes and tabs are the sheet's, as on macOS.
+_YARU_CONTROLS = """
+QPushButton {
+  background: rgba(@SHADOW_RGB@, 0.07);
+  color: palette(button-text);
+  border: 1px solid rgba(@SHADOW_RGB@, 0.10);
+  border-radius: 6px;
+  padding: 4px 14px;
+  min-height: 18px;
+}
+QPushButton:hover {
+  background: rgba(@SHADOW_RGB@, 0.11);
+}
+QPushButton:pressed {
+  background: rgba(@SHADOW_RGB@, 0.16);
+}
+QPushButton:disabled {
+  color: palette(mid);
+}
+QPushButton:default {
+  border: 1px solid palette(highlight);
+}
+QPushButton:flat {
+  background: transparent;
+  border: none;
+}
+QCheckBox::indicator, QRadioButton::indicator {
+  width: 14px;
+  height: 14px;
+  background: palette(base);
+  border: 1px solid rgba(@SHADOW_RGB@, 0.35);
+}
+QCheckBox::indicator {
+  border-radius: 4px;
+}
+QRadioButton::indicator {
+  border-radius: 8px;
+}
+QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate {
+  background: palette(highlight);
+  border-color: palette(highlight);
+  image: url(@ICON:checkbox_tick@);
+}
+QRadioButton::indicator:checked {
+  background: palette(base);
+  border: 5px solid palette(highlight);
+  width: 6px;
+  height: 6px;
+}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
+  background: rgba(@SHADOW_RGB@, 0.06);
+  border-color: rgba(@SHADOW_RGB@, 0.15);
+}
+QScrollBar:vertical {
+  background: transparent;
+  width: 10px;
+  margin: 0px;
+}
+QScrollBar:horizontal {
+  background: transparent;
+  height: 10px;
+  margin: 0px;
+}
+QScrollBar::handle {
+  background: rgba(@SHADOW_RGB@, 0.28);
+  border-radius: 3px;
+  margin: 2px;
+}
+QScrollBar::handle:vertical {
+  min-height: 24px;
+}
+QScrollBar::handle:horizontal {
+  min-width: 24px;
+}
+QScrollBar::handle:hover {
+  background: rgba(@SHADOW_RGB@, 0.45);
+}
+QScrollBar::add-line, QScrollBar::sub-line {
+  width: 0px;
+  height: 0px;
+}
+QScrollBar::add-page, QScrollBar::sub-page {
+  background: transparent;
+}
+"""
+
+
+def _yaru_sheet(app: QApplication, qss: str) -> str:
+    """The macOS sheet as Linux wears it: Yaru's reds, plain buttons of its own, sizes in the desktop's points.
+
+    The sheet's sizes are written against macOS's 13-point text; a Linux desktop's text is smaller in points (11
+    in Ubuntu) and every one of them scales with it, so a caption stays smaller than the text around it.
+    """
+    for mac, yaru in _YARU_REDS.items():
+        qss = qss.replace(mac, yaru)
+    base = app.font().pointSizeF()
+    if base > 0:
+        qss = re.sub(
+            r"font-size:\s*(\d+(?:\.\d+)?)pt",
+            lambda m: f"font-size: {round(float(m.group(1)) * base / 13.0, 1):g}pt",
+            qss,
+        )
+    # Right after the sheet's own plain-button rule, not at its end: a later rule of the same weight wins, and the
+    # coloured, icon-only and guided buttons further down have to keep beating the plain one, hover included.
+    plain = re.search(r"^QPushButton \{[^}]*\}\n", qss, flags=re.MULTILINE)
+    at = plain.end() if plain else len(qss)
+    return qss[:at] + _YARU_CONTROLS + qss[at:]
 
 
 def resolve_app_style(preference: str | None = None) -> str:
@@ -253,12 +371,17 @@ def apply_platform_style(
     else:
         qss_name, _palette = APP_STYLE_QSS[style_key]
     palette_key = "dark" if _wants_dark(app, resolve_app_appearance(appearance)) else "light"
+    yaru = _is_linux_desktop(system) and str(qss_name).startswith("macos_native")
+    if yaru:
+        palette_key = f"yaru_{palette_key}"
 
     qss, path = _load_qss(qss_name) if qss_name else ("", None)
+    if yaru and qss:
+        qss = _yaru_sheet(app, qss)
     # Labels follow the sheet, not the machine: the Windows 11 look on a Mac writes "Title", not "Title:".
     from app.styles.widgets import set_label_colon
 
-    set_label_colon(str(qss_name).startswith("macos") if qss_name else None)
+    set_label_colon(str(qss_name).startswith("macos") and not yaru if qss_name else None)
 
     # No app.setStyle() override here, deliberately: macos_native.qss's own
     # header explains why most standard controls (QMenu, QScrollBar,
@@ -293,7 +416,7 @@ def apply_platform_style(
         return PlatformStyle(system, None)
 
     app.setStyleSheet(themed)
-    if str(qss_name).startswith("macos_native"):
+    if str(qss_name).startswith("macos_native") and not yaru:
         _frameless_combo_popups()
     return PlatformStyle(system, path)
 

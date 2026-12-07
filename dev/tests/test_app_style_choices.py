@@ -16,13 +16,13 @@ def test_only_automatic_and_the_shipped_sheets_are_offered() -> None:
     assert keys[0] == APP_STYLE_AUTOMATIC
     assert set(keys[1:]) == set(APP_STYLE_QSS)
     assert not any(key.startswith(("qt:", "file:")) for key in keys)
-    assert "ubuntu_native" in keys  # a sheet dropped into app/styles/ is a theme
+    assert "ubuntu_native" not in keys  # Linux wears the macOS sheet in Ubuntu's colours, no sheet of its own
 
 
 def test_a_stored_qt_style_or_file_reads_as_automatic() -> None:
     assert resolve_app_style("qt:Fusion") == APP_STYLE_AUTOMATIC
     assert resolve_app_style("file:/somewhere/mine.qss") == APP_STYLE_AUTOMATIC
-    assert resolve_app_style("ubuntu_native") == "ubuntu_native"
+    assert resolve_app_style("ubuntu_native") == APP_STYLE_AUTOMATIC  # the old Ubuntu sheet: Linux's own now
 
 
 def test_the_default_chart_style_is_grouped_by_folder() -> None:
