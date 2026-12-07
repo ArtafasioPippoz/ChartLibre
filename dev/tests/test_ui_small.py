@@ -249,6 +249,9 @@ EXTRA_THEME_ICON_NAMES: frozenset[str] = frozenset(
         # The user manual: freedesktop's own name for "open the help
         # document", which is exactly what this action does.
         "help-contents",
+        # Check for Updates: the freedesktop name of the software updater, which Breeze, Adwaita and Papirus
+        # ship, though Qt's ThemeIcon enum leaves it out.
+        "system-software-update",
         # The chart's Pan tool: no standard name means "move the view";
         # Breeze and Papirus ship this one, and where a theme has none the
         # button keeps Matplotlib's own move icon (ChartNavigation).

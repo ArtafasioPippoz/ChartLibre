@@ -6,14 +6,14 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.3.2
+## New since 0.4.0
 
-- **Chart builder**: a new chart made one role at a time - select columns in the Data page and press a role's button; the chart is drawn as you go, with a sketch until the roles are complete. Several series per axis, Add axis to put the next one below, above or beside, OK as one Undo step. Opened by the chart-and-wand button over the Tables list.
-- **Tables title buttons** in groups: Chart builder and New Chart, New table and Edit, then More, which now holds Delete.
-- **Reports**: sharp figures - SVG in the HTML; in the PDF a choice of vector or PNG figures, with a warning for figures with very many points.
-- **SQL workpad**: a Stop button, a CSV export of the result, the project's indexes and views kept by Apply.
-- **Saved models**: a manual chapter on keeping a model and predicting with it.
-- Path effects in pair plots, picture markers listed with their licence in the project report, animations left playing by live updates, and fixes.
+- **Check for Updates** (Help menu): finds a newer ChartLibre on GitHub and installs it, keeping your settings.
+- **Windows portable on a USB stick**: the portable version keeps everything in its own folder - settings, cache, new projects in `projects` - and finds its projects again when the stick gets another drive letter.
+- **Fit Y by X, logistic**: the log odds of the second level against the first, as JMP gives them; saved models predict the same.
+- **Chart builder**: its charts look like the ones drawn in one step - grid on, each series named by its column, the axis titled.
+- **Linux**: a "Linux" style in Settings, with Ubuntu's own controls.
+- Fixes: a surface not drawn while its z column was still being read; markers with no fill (x, a tick) without a stray edge colour.
 
 ## Download
 

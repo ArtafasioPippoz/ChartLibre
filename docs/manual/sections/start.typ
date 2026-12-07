@@ -9,7 +9,7 @@ Nothing else needs installing — not even Python. Download one file from the pr
 #defs(
   [*Mac with an Apple chip*], [`ChartLibre-Mac.dmg`: open it, drag the *ChartLibre* folder onto *Applications*, then double-click *Applications → ChartLibre → ChartLibre.app*.],
   [*Windows 10 and 11*], [`ChartLibre-Windows-Setup.exe`: open it and follow the installer (no administrator password is needed), then start ChartLibre from the Start menu. To remove it: *Settings → Apps → Installed apps → ChartLibre → Uninstall*; your projects are kept.],
-  [*Windows, without installing*], [`ChartLibre-Windows-Portable.zip`: unzip it anywhere, a USB stick too, and double-click `ChartLibre.exe` inside. Deleting the folder removes it.],
+  [*Windows, without installing*], [`ChartLibre-Windows-Portable.zip`: unzip it anywhere, a USB stick too, and double-click `ChartLibre.exe` inside. It keeps everything in that folder - settings, cache, and new projects in `projects` - so it leaves nothing on the computer, and on a USB stick it finds its projects again on any computer, whatever letter the stick gets. Deleting the folder removes it.],
 )
 
 #note[
