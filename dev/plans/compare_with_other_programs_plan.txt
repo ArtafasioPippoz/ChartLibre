@@ -49,7 +49,8 @@ Steps (a commit each)
    by species: Oneway, on species and flipper length: Fit Model), dev/tests/test_compare_results.py. ChartLibre's
    computing code (statistics.describe, group_tests, linear_model.fit_models) is compared, not the windows. Every
    number agrees to 15 digits but the 75% quartile: ChartLibre's quantiles are numpy's linear ones, JMP's the
-   (n+1)p-th value; the case says so.
+   (n+1)p-th value; the case says so. ChartLibre Developer runs the report: Check > "Results against other
+   programs", beside the NIST report.
 2. The JSL writer for those three; the owner runs them in JMP; the reader, the cases filled, the test offline.
 3. More cases, platform by platform (D); the differences of E written into the cases.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.

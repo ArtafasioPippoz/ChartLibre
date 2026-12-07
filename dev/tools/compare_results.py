@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import sys
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,7 @@ if str(PROJECT_DIR) not in sys.path:
 
 import numpy as np
 import pandas as pd
+import statsmodels.tools.sm_exceptions  # noqa: F401 - its "always" filters, set before ours can override them
 
 from dev.tests._nist_strd import lre
 
@@ -192,8 +194,10 @@ def reference_values(case: dict[str, Any], program: str = PYTHON) -> dict[str, f
 # ----------------------------------------------------------------------
 def compare(case: dict[str, Any], program: str = PYTHON) -> list[dict[str, Any]]:
     """One row per number: both values, the correct digits, and the reason the case gives for a difference."""
-    ours = chartlibre_values(case)
-    theirs = reference_values(case, program)
+    with warnings.catch_warnings():  # statsmodels' notes on the diagnostics ChartLibre also computes
+        warnings.simplefilter("ignore")
+        ours = chartlibre_values(case)
+        theirs = reference_values(case, program)
     rows = []
     for name in number_names(case):
         other = theirs.get(name)
@@ -217,7 +221,4 @@ def report(program: str = PYTHON) -> str:
 
 
 if __name__ == "__main__":
-    import warnings
-
-    warnings.simplefilter("ignore")
     print(report(sys.argv[1] if len(sys.argv) > 1 else PYTHON))

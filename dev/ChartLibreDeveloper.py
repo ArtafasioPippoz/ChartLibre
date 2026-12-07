@@ -3,7 +3,7 @@
     python.nosync/bin/python3 dev/ChartLibreDeveloper.py
 
 Laid out as Preferences: a sidebar of sections - Write code (the creators, the workpads, the Qt style),
-Localization (the catalogue and the translators' keys), Check (tests, NIST, size, chart previews) and Ship (bundle, libraries, manuals) - each page
+Localization (the catalogue and the translators' keys), Check (tests, NIST, other programs, size, chart previews) and Ship (bundle, libraries, manuals) - each page
 a heading with its icon and sentence over its buttons. The long ones run one at a time in the log below, with Stop. In English only: it is for people working on the code.
 """
 from __future__ import annotations
@@ -69,7 +69,7 @@ BUILD_WORK = Path.home() / "Library" / "Caches" / "ChartLibre-build"
 SECTIONS: tuple[tuple[str, str, str, str], ...] = (
     ("Write code", "function_creator", "#3b82f6", "Helpers that write code for you, the workpads and the Qt style."),
     ("Localization", "edit_localization", "#8b5cf6", "Edit the translation catalogue and set the keys of the online translators."),
-    ("Check", "run", "#22a06b", "Run the tests, the NIST report, the size and the chart previews."),
+    ("Check", "run", "#22a06b", "Run the tests, the NIST report, the comparison with other programs, the size and the chart previews."),
     ("Ship", "export_rows", "#e8860c", "Build the package, update the libraries, compile the manuals."),
 )
 
@@ -277,6 +277,11 @@ class DeveloperWindow(QMainWindow):
             NavButton("column_stats", lambda: self._script("NIST report", ["dev/tools/nist_report.py"]),
                       text="NIST report",
                       tooltip="The correct digits ChartLibre gets on NIST's reference datasets.", described=True),
+            NavButton("column_stats", lambda: self._script("Results against other programs",
+                                                           ["dev/tools/compare_results.py"]),
+                      text="Results against other programs",
+                      tooltip="The correct digits of ChartLibre's numbers against scipy and statsmodels, case by "
+                              "case (dev/tests/reference/cases).", described=True),
             NavButton("database_info", self._project_size, text="Project size",
                       tooltip="Lines of code and files now, and at each commit (dev/appsize.csv).", described=True),
             NavButton("reload", lambda: self._script("Chart previews", ["dev/tools/make_chart_previews.py"],
