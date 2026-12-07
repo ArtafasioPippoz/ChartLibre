@@ -1135,6 +1135,15 @@ msgstr "Progetto ChartLibre (*.dhub);;Tutti i file (*.*)"
 msgid "ChartLibre version"
 msgstr "Versione di ChartLibre"
 
+msgid "ChartLibre {new} is available. You have {current}."
+msgstr "ChartLibre {new} è disponibile. Hai {current}."
+
+msgid "ChartLibre {version} is ready. ChartLibre now closes to install it."
+msgstr "ChartLibre {version} è pronto. ChartLibre ora si chiude per installarla."
+
+msgid "ChartLibre {version} is the latest version."
+msgstr "ChartLibre {version} è la versione più recente."
+
 msgid "Charts"
 msgstr "Grafici"
 
@@ -1146,6 +1155,15 @@ msgstr "Chebyshev I"
 
 msgid "Chebyshev II"
 msgstr "Chebyshev II"
+
+msgid "Check for Updates"
+msgstr "Verifica disponibilità aggiornamenti"
+
+msgid "Check for Updates…"
+msgstr "Verifica disponibilità aggiornamenti…"
+
+msgid "Check for a newer version at start"
+msgstr "Verifica la presenza di una versione più recente all'avvio"
 
 msgid "Check one or more series. One-sample tests are calculated for each checked series. Paired and independent tests are calculated for every pair, and the group comparison for all of them, when two or more series are checked."
 msgstr "Seleziona una o più serie. I test a un campione sono calcolati per ogni serie selezionata. I test appaiati e quelli per campioni indipendenti sono calcolati per ogni coppia, e il confronto tra gruppi per tutte insieme, quando sono selezionate due o più serie."
@@ -1981,6 +1999,9 @@ msgstr "Doppio clic su una colonna per toglierla da questo ruolo."
 msgid "Double-click an effect to remove it."
 msgstr "Doppio clic su un effetto per toglierlo."
 
+msgid "Downloading ChartLibre {version}…"
+msgstr "Download di ChartLibre {version} in corso…"
+
 msgid "Drag a rectangle over the chart to select points, for hiding or splitting into a new series."
 msgstr "Trascina un rettangolo sul grafico per selezionare punti, da nascondere o dividere in una nuova serie."
 
@@ -2100,6 +2121,9 @@ msgstr "Ogni riga attraversa le caratteristiche come un grafico parallelo, color
 
 msgid "Each row's origin: Both, Left only or Right only."
 msgstr "L'origine di ogni riga: Both, Left only o Right only."
+
+msgid "Each time ChartLibre starts it asks GitHub, in the background, whether there is a newer version, and says so only if there is."
+msgstr "Ogni volta che ChartLibre viene avviato, chiede a GitHub, in background, se esiste una versione più recente e lo comunica solo in caso affermativo."
 
 msgid "Edge"
 msgstr "Bordo"
@@ -3628,6 +3652,9 @@ msgstr "Lognormale"
 msgid "Look"
 msgstr "Aspetto"
 
+msgid "Looking for a newer version on GitHub…"
+msgstr "Ricerca di una versione più recente su GitHub in corso…"
+
 msgid "Loop"
 msgstr "Loop"
 
@@ -4182,6 +4209,9 @@ msgstr "Nessuna proprietà trovata"
 
 msgid "No recent projects"
 msgstr "Nessun progetto recente"
+
+msgid "No release notes."
+msgstr "Nessuna nota sulla versione."
 
 msgid "No renderer roles declared."
 msgstr "Nessun ruolo del renderer dichiarato."
@@ -5349,6 +5379,9 @@ msgstr "Esegui questa analisi"
 
 msgid "Run {count} operation(s) again? Each writes its tables and figure anew."
 msgstr "Eseguire di nuovo {count} operazione/i? Ognuna scrive nuovamente le proprie tabelle e figure."
+
+msgid "Running git pull…"
+msgstr "Esecuzione di git pull in corso…"
 
 msgid "Runs"
 msgstr "Prove"
@@ -6736,6 +6769,9 @@ msgstr "Impossibile applicare il modello; vedi il log."
 msgid "The triangular distribution needs left <= mode <= right, with left below right"
 msgstr "La distribuzione triangolare ha bisogno di sinistra <= mode <= destra, con sinistra sotto destra"
 
+msgid "The update did not succeed: {error}"
+msgstr "L'aggiornamento non è riuscito: {error}"
+
 msgid "The upper and lower limits. Without them the chart is a run chart - the points, but nothing to judge them against."
 msgstr "I limiti superiore e inferiore. Senza di essi la carta è un semplice grafico dei valori: i punti, ma nulla con cui confrontarli."
 
@@ -6816,6 +6852,9 @@ msgstr "Questo formato non può essere letto."
 
 msgid "This function takes no parameters."
 msgstr "Questa funzione non ha parametri."
+
+msgid "This is a copy of the repository: Update runs git pull."
+msgstr "Questa è una copia del repository: l'aggiornamento esegue git pull."
 
 msgid "This layout has {expected} random column(s); {given} were given"
 msgstr "Questo layout ha {expected} colonna casuale(i); {given} sono stati dati"
@@ -7081,8 +7120,20 @@ msgstr "Su ↻"
 msgid "Update current table from its link"
 msgstr "Aggiorna la tabella corrente dal suo collegamento"
 
+msgid "Update downloads the new installer and runs it once ChartLibre has closed; open ChartLibre again when it has finished."
+msgstr "L'aggiornamento scarica il nuovo programma di installazione e lo esegue una volta chiuso ChartLibre; riaprire ChartLibre al termine dell'operazione."
+
+msgid "Update downloads the new version, checks it, and installs it once ChartLibre has closed; ChartLibre then opens again."
+msgstr "L'aggiornamento scarica la nuova versione, la verifica e la installa una volta chiuso ChartLibre; ChartLibre si apre quindi di nuovo."
+
 msgid "Update link"
 msgstr "Aggiorna collegamento"
+
+msgid "Updated. The new version is used the next time ChartLibre starts."
+msgstr "Aggiornato. La nuova versione verrà utilizzata al successivo avvio di ChartLibre."
+
+msgid "Updates"
+msgstr "Aggiornamenti"
 
 msgid "Upper"
 msgstr "Massimo"
@@ -7521,6 +7572,9 @@ msgstr "Tu"
 
 msgid "Your name, or your group's"
 msgstr "Il tuo nome, o quello del tuo gruppo"
+
+msgid "Your settings, your own charts, functions, styles and templates, and your packs are kept. Projects are files of their own and are not touched."
+msgstr "Le tue impostazioni, i tuoi grafici, le tue funzioni, i tuoi stili e modelli e i tuoi pacchetti vengono conservati. I progetti sono file a sé stanti e non vengono toccati."
 
 msgid "Z"
 msgstr "Z"

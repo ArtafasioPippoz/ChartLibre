@@ -88,6 +88,10 @@ Every analysis the Tables menu offers is also a Python call — `Analysis("Are t
 
 The first five families follow [Matplotlib's own plot types](https://matplotlib.org/stable/plot_types/). New chart opens on your recent charts and the families, and each chart type shows an example and when to use it.
 
+**Chart builder** — select columns in the table and press a role (x, y, color…): the chart draws itself as you go, with several series per axis and more axes beside it, all one Undo.
+
+![The Chart builder floating over the main window: columns selected, roles pressed, a scatter plot coloured by species and a violin plot beside it](docs/images/chart_builder.gif)
+
 Multiple axes per figure, multi-axis layout presets (shared scale, main + secondary, overlapping), annotations and reference lines, and an interactive canvas for measuring, annotating and selecting points.
 
 ### Start from a question — Guided analysis
