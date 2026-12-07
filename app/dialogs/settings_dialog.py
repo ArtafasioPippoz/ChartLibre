@@ -59,6 +59,7 @@ from app.styles.style import (
     CONFIG_APP_STYLE,
     CardFrame,
     tile_icon,
+    monochrome_icons,
     available_app_styles,
     configure_combo_width,
     load_icon,
@@ -414,15 +415,25 @@ class SettingsDialog(PanelDialog):
             self._sidebar.setObjectName("settingsSidebar")
             self._sidebar.setIconSize(QSize(24, 24))
             self._sidebar.setFixedWidth(200)
-            self._sidebar.setSpacing(2)
             self._sidebar.setFrameShape(QListWidget.Shape.NoFrame)
-            # System Settings' sidebar: a light grey column, the chosen row a rounded accent.
-            self._sidebar.setStyleSheet(
-                "QListWidget#settingsSidebar { background: rgba(127, 127, 127, 0.08); border-radius: 10px;"
-                " padding: 6px; }"
-                "QListWidget#settingsSidebar::item { padding: 4px 6px; border-radius: 7px; }"
-                "QListWidget#settingsSidebar::item:selected { background: palette(highlight);"
-                " color: palette(highlighted-text); }")
+            if monochrome_icons():
+                # Ubuntu's sidebars (Files, Settings): a grey column, the chosen row the accent edge to edge.
+                self._sidebar.setSpacing(0)
+                self._sidebar.setStyleSheet(
+                    "QListWidget#settingsSidebar { background: rgba(127, 127, 127, 0.08); border-radius: 0px;"
+                    " padding: 0px; outline: 0; show-decoration-selected: 1; }"
+                    "QListWidget#settingsSidebar::item { padding: 6px 10px; border-radius: 0px; }"
+                    "QListWidget#settingsSidebar::item:selected { background: palette(highlight);"
+                    " color: palette(highlighted-text); }")
+            else:
+                # System Settings' sidebar: a light grey column, the chosen row a rounded accent.
+                self._sidebar.setSpacing(2)
+                self._sidebar.setStyleSheet(
+                    "QListWidget#settingsSidebar { background: rgba(127, 127, 127, 0.08); border-radius: 10px;"
+                    " padding: 6px; }"
+                    "QListWidget#settingsSidebar::item { padding: 4px 6px; border-radius: 7px; }"
+                    "QListWidget#settingsSidebar::item:selected { background: palette(highlight);"
+                    " color: palette(highlighted-text); }")
             self._stack = QStackedWidget(self)
             self._sidebar.currentRowChanged.connect(self._stack.setCurrentIndex)
             row = QHBoxLayout()

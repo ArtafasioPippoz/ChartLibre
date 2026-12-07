@@ -104,79 +104,108 @@ def _is_linux_desktop(system: str) -> bool:
 #: The macOS sheet's red, AppKit's systemRed and its hover and pressed shades -> Yaru's red and its shades.
 _YARU_REDS = {"#FF3B30": "#C7162B", "#E0342A": "#B31427", "#C52E25": "#9E1222"}
 
-#: GNOME's own controls (Libadwaita's, in Yaru's colours) where the macOS sheet leaves them to Cocoa or draws
-#: them as macOS does. Two parts, because a later rule of the same weight wins: the plain push button goes right
-#: after the sheet's own plain-button rule, so the coloured, icon-only and guided buttons further down keep beating
-#: it, hover included; the rest goes at the end, over the sheet's macOS fields, pop-up buttons and tabs.
-_GNOME_BUTTONS = """
+#: Ubuntu's own controls (Yaru's, as GTK draws them) where the macOS sheet leaves them to Cocoa or draws them as
+#: macOS does: a light face with a thin warm edge and small corners; fields white with the same edge, the accent's
+#: when typing; minus and plus in cells of their own; a filled triangle on a pop-up; tabs square, the chosen one
+#: underlined in the accent; sidebars with the chosen row the accent from edge to edge; the button that does the
+#: job green. Two parts, because a later rule of the same weight wins: the plain push button goes right after the
+#: sheet's own plain-button rule, so the coloured, icon-only and guided buttons further down keep beating it,
+#: hover included; the rest goes at the end, over the sheet's macOS fields, pop-up buttons, tabs and sidebars.
+_UBUNTU_BUTTONS = """
 QPushButton {
-  background: rgba(@SHADOW_RGB@, 0.08);
+  background: palette(button);
   color: palette(button-text);
-  border: none;
-  border-radius: 6px;
-  padding: 5px 14px;
-  min-height: 16px;
-  font-weight: bold;
+  border: 1px solid @EDGE@;
+  border-radius: 4px;
+  padding: 4px 12px;
+  min-height: 18px;
+  font-weight: normal;
 }
 QPushButton:hover {
-  background: rgba(@SHADOW_RGB@, 0.13);
+  background: @FACE_HOVER@;
 }
 QPushButton:pressed, QPushButton:checked {
-  background: rgba(@SHADOW_RGB@, 0.22);
+  background: @FACE_PRESSED@;
 }
 QPushButton:disabled {
-  background: rgba(@SHADOW_RGB@, 0.04);
   color: palette(mid);
+  border-color: rgba(@SHADOW_RGB@, 0.10);
 }
 QPushButton:flat {
   background: transparent;
+  border-color: transparent;
 }
 QPushButton:flat:hover {
-  background: rgba(@SHADOW_RGB@, 0.08);
+  background: rgba(@SHADOW_RGB@, 0.06);
 }
 """
 
-_GNOME_CONTROLS = """
+_UBUNTU_CONTROLS = """
+QPushButton[primary="true"], QPushButton[accent="true"], QPushButton#primaryDialogButton {
+  background: @SUGGESTED@;
+  color: #ffffff;
+  border: 1px solid @SUGGESTED_PRESSED@;
+  border-radius: 4px;
+  font-weight: normal;
+}
+QPushButton[primary="true"]:hover, QPushButton[accent="true"]:hover, QPushButton#primaryDialogButton:hover {
+  background: @SUGGESTED_HOVER@;
+}
+QPushButton[primary="true"]:pressed, QPushButton[accent="true"]:pressed,
+QPushButton#primaryDialogButton:pressed {
+  background: @SUGGESTED_PRESSED@;
+}
+QPushButton[primary="true"]:disabled, QPushButton[accent="true"]:disabled,
+QPushButton#primaryDialogButton:disabled {
+  background: rgba(@SHADOW_RGB@, 0.08);
+  color: palette(mid);
+  border-color: rgba(@SHADOW_RGB@, 0.10);
+}
+QPushButton[destructive="true"] {
+  border-radius: 4px;
+  font-weight: normal;
+}
 QLineEdit, QAbstractSpinBox, QComboBox:editable {
-  background: rgba(@SHADOW_RGB@, 0.07);
+  background: palette(base);
   color: palette(text);
-  border: 2px solid transparent;
-  border-radius: 6px;
-  padding: 2px 6px;
-  min-height: 22px;
+  border: 1px solid @EDGE@;
+  border-radius: 4px;
+  padding: 3px 6px;
+  min-height: 20px;
 }
 QLineEdit:focus, QAbstractSpinBox:focus, QComboBox:editable:focus {
-  border: 2px solid rgba(@ACCENT_RGB@, 0.6);
+  border: 1px solid palette(highlight);
 }
 QLineEdit:disabled, QAbstractSpinBox:disabled {
-  background: rgba(@SHADOW_RGB@, 0.04);
+  background: palette(window);
+  color: palette(mid);
 }
 QAbstractSpinBox {
-  padding-right: 60px;
+  padding-right: 66px;
 }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
   background: transparent;
   border: none;
-  border-radius: 6px;
-  width: 26px;
+  border-left: 1px solid @EDGE@;
+  border-radius: 0px;
+  width: 32px;
   height: 22px;
   subcontrol-origin: border;
+  subcontrol-position: center right;
   top: 0px;
   bottom: 0px;
 }
 QAbstractSpinBox::up-button {
-  subcontrol-position: center right;
-  right: 2px;
+  right: 1px;
 }
 QAbstractSpinBox::down-button {
-  subcontrol-position: center right;
-  right: 30px;
+  right: 34px;
 }
 QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {
-  background: rgba(@SHADOW_RGB@, 0.10);
+  background: rgba(@SHADOW_RGB@, 0.06);
 }
 QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed {
-  background: rgba(@SHADOW_RGB@, 0.18);
+  background: rgba(@SHADOW_RGB@, 0.14);
 }
 QAbstractSpinBox::up-arrow, QAbstractSpinBox::down-arrow {
   width: 10px;
@@ -191,22 +220,22 @@ QAbstractSpinBox::down-arrow {
   image: url(@ICON:spin_minus@);
 }
 QComboBox {
-  background: rgba(@SHADOW_RGB@, 0.08);
+  background: palette(button);
   color: palette(button-text);
-  border: none;
-  border-radius: 6px;
-  padding: 5px 30px 5px 10px;
-  min-height: 16px;
+  border: 1px solid @EDGE@;
+  border-radius: 4px;
+  padding: 3px 28px 3px 8px;
+  min-height: 20px;
 }
 QComboBox:hover {
-  background: rgba(@SHADOW_RGB@, 0.13);
+  background: @FACE_HOVER@;
 }
 QComboBox:on {
-  background: rgba(@SHADOW_RGB@, 0.22);
+  background: @FACE_PRESSED@;
 }
 QComboBox:disabled {
-  background: rgba(@SHADOW_RGB@, 0.04);
   color: palette(mid);
+  border-color: rgba(@SHADOW_RGB@, 0.10);
 }
 QComboBox::drop-down {
   background: transparent;
@@ -217,46 +246,47 @@ QComboBox::drop-down {
   right: 2px;
 }
 QComboBox::down-arrow {
-  width: 10px;
-  height: 10px;
-  image: url(@ICON:chevron_down@);
+  width: 9px;
+  height: 9px;
+  image: url(@ICON:combo_triangle@);
 }
 QComboBox QAbstractItemView::item:hover, QComboBox QAbstractItemView::item:selected {
-  background: rgba(@SHADOW_RGB@, 0.08);
-  color: palette(text);
+  background: palette(highlight);
+  color: palette(highlighted-text);
 }
 QWidget#inspectorSectionBody QLineEdit,
 QWidget#inspectorSectionBody QSpinBox,
 QWidget#inspectorSectionBody QDoubleSpinBox,
+QWidget#inspectorSectionBody QComboBox,
 QWidget#inspectorSectionBody QPlainTextEdit {
-  border: 2px solid transparent;
-  padding: 1px 6px;
+  border: 1px solid @EDGE@;
+  border-radius: 4px;
+  padding: 2px 6px;
 }
 QWidget#inspectorSectionBody QSpinBox,
 QWidget#inspectorSectionBody QDoubleSpinBox {
-  padding-right: 60px;
+  padding-right: 66px;
 }
 QWidget#inspectorSectionBody QComboBox {
-  border: none;
-  padding: 4px 30px 4px 10px;
+  padding: 2px 28px 2px 8px;
 }
 QWidget#inspectorSectionBody QLineEdit:focus,
 QWidget#inspectorSectionBody QSpinBox:focus,
 QWidget#inspectorSectionBody QDoubleSpinBox:focus,
 QWidget#inspectorSectionBody QPlainTextEdit:focus {
-  border: 2px solid rgba(@ACCENT_RGB@, 0.6);
+  border: 1px solid palette(highlight);
 }
 QWidget#inspectorSectionBody QComboBox:focus {
-  border: none;
+  border: 1px solid @EDGE@;
 }
 QCheckBox::indicator, QRadioButton::indicator {
-  width: 12px;
-  height: 12px;
-  background: transparent;
-  border: 2px solid @EDGE@;
+  width: 14px;
+  height: 14px;
+  background: @FACE@;
+  border: 1px solid @EDGE@;
 }
 QCheckBox::indicator {
-  border-radius: 4px;
+  border-radius: 3px;
 }
 QRadioButton::indicator {
   border-radius: 8px;
@@ -270,31 +300,61 @@ QCheckBox::indicator:checked, QCheckBox::indicator:indeterminate {
   image: url(@ICON:checkbox_tick@);
 }
 QRadioButton::indicator:checked {
-  background: palette(highlight);
-  border-color: palette(highlight);
-  image: url(@ICON:radio_dot@);
+  background: qradialgradient(cx: 0.5, cy: 0.5, radius: 0.5, fx: 0.5, fy: 0.5,
+    stop: 0 rgb(@ACCENT_RGB@), stop: 0.42 rgb(@ACCENT_RGB@), stop: 0.5 @FACE@, stop: 1 @FACE@);
 }
 QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {
-  border-color: rgba(@SHADOW_RGB@, 0.08);
+  background: palette(window);
+  border-color: rgba(@SHADOW_RGB@, 0.12);
+}
+QCheckBox::indicator:checked:disabled {
+  background: rgba(@SHADOW_RGB@, 0.25);
+}
+QTabWidget::pane {
+  border: none;
+  border-top: 1px solid @EDGE@;
+  top: -1px;
 }
 QTabBar {
-  background: rgba(@SHADOW_RGB@, 0.07);
-  border-radius: 9px;
-  padding: 3px;
+  background: transparent;
+  border: none;
+  border-radius: 0px;
+  padding: 0px;
 }
 QTabBar::tab {
-  color: palette(text);
-  border-radius: 6px;
-  padding: 4px 14px;
+  background: transparent;
+  color: palette(mid);
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0px;
+  padding: 5px 14px 3px 14px;
   margin: 0px;
-  font-weight: bold;
+  font-weight: normal;
 }
 QTabBar::tab:hover:!selected {
-  background: rgba(@SHADOW_RGB@, 0.06);
+  color: palette(text);
+  border-bottom: 3px solid rgba(@SHADOW_RGB@, 0.12);
 }
 QTabBar::tab:selected, QTabBar::tab:selected:hover {
-  background: @RAISED@;
+  background: transparent;
+  color: palette(text);
   border: none;
+  border-bottom: 3px solid palette(highlight);
+}
+QToolButton#navigationItem {
+  border-radius: 0px;
+}
+QToolButton#navigationItem:checked, QToolButton#navigationItem:checked:hover {
+  background: palette(highlight);
+  color: palette(highlighted-text);
+  font-weight: normal;
+}
+QListWidget#chartList::item, QListWidget#dataOperationsList::item {
+  border-radius: 0px;
+}
+QListWidget#chartList::item:selected, QListWidget#dataOperationsList::item:selected {
+  background: palette(highlight);
+  color: palette(highlighted-text);
 }
 QScrollBar:vertical {
   background: transparent;
@@ -331,7 +391,7 @@ QScrollBar::add-page, QScrollBar::sub-page {
 
 
 def _yaru_sheet(app: QApplication, qss: str) -> str:
-    """The macOS sheet as Linux wears it: Yaru's reds, GNOME's controls, sizes in the desktop's points.
+    """The macOS sheet as Linux wears it: Yaru's reds, Ubuntu's controls, sizes in the desktop's points.
 
     The sheet's sizes are written against macOS's 13-point text; a Linux desktop's text is smaller in points (11
     in Ubuntu) and every one of them scales with it, so a caption stays smaller than the text around it.
@@ -347,7 +407,7 @@ def _yaru_sheet(app: QApplication, qss: str) -> str:
         )
     plain = re.search(r"^QPushButton \{[^}]*\}\n", qss, flags=re.MULTILINE)
     at = plain.end() if plain else len(qss)
-    return qss[:at] + _GNOME_BUTTONS + qss[at:] + _GNOME_CONTROLS
+    return qss[:at] + _UBUNTU_BUTTONS + qss[at:] + _UBUNTU_CONTROLS
 
 
 def resolve_app_style(preference: str | None = None) -> str:
@@ -543,6 +603,7 @@ def apply_platform_style(
     # Images a sheet needs (a combo's chevrons): url(@ICON:name@), drawn from
     # the system's own symbols rather than shipped as artwork.
     _icons._ACTIVE_THEME_IS_DARK = palette.dark  # before the images: their ink is the theme's
+    _icons._MONOCHROME_ICONS = yaru  # the Linux style's sidebars: one ink, not coloured tiles
     themed = _substitute_qss_symbols(themed)
     if system == "darwin" and not yaru:
         themed = _native_mac_controls(app, themed, palette.dark)

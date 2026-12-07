@@ -1,4 +1,4 @@
-"""Linux: the macOS sheet in Ubuntu's colours with GNOME's controls, and no sheet of its own to keep."""
+"""Linux: the macOS sheet in Ubuntu's colours with Ubuntu's controls, and no sheet of its own to keep."""
 from __future__ import annotations
 
 import platform
@@ -30,12 +30,19 @@ def test_linux_wears_the_macos_sheet_in_yaru_colours(on_linux: QApplication, app
     assert sheet.index("QPushButton:hover") < sheet.index('QPushButton[destructive="true"] {')
     assert widgets.field_label("Name:") == "Name"  # GNOME writes no colon
     assert "@" not in sheet.replace("@media", "")  # every token and image of GNOME's controls resolved
-    assert "font-weight: bold" in sheet  # GNOME's buttons: bold words, no border
+    assert "#26a33e" in sheet  # the button that does the job: Ubuntu's green
+    assert "border-bottom: 3px solid palette(highlight)" in sheet  # square tabs, the chosen one underlined
+    from app.styles import icons
+
+    assert icons.monochrome_icons()  # sidebars: one ink, no coloured tiles
 
 
 def test_macos_keeps_its_blue(qapp: QApplication) -> None:
     themes.apply_platform_style(qapp, "macos_native", "light")
     assert qapp.palette().color(QPalette.ColorRole.Highlight).name() == "#2f6fe4"
+    from app.styles import icons
+
+    assert not icons.monochrome_icons()  # the Mac's sidebars keep their coloured tiles
     themes.apply_platform_style(qapp)
 
 
@@ -50,7 +57,7 @@ def test_the_linux_style_is_offered_everywhere_and_once_on_linux(monkeypatch: py
     assert offered["linux"] == "Linux" and "macos_native" not in offered
 
 
-def test_the_linux_style_on_a_mac_keeps_gnome_controls(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_linux_style_on_a_mac_keeps_ubuntu_controls(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
     themes.apply_platform_style(qapp, "linux", "light")
     try:

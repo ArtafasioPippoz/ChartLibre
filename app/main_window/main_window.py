@@ -98,6 +98,7 @@ from app.styles.style import (
     relax_minimum_width,
     stdSizeAndlayout,
     theme_is_dark,
+    monochrome_icons,
 )
 from app.utils import column_summary
 from app.utils.coercion import column_of, to_numbers
@@ -1040,8 +1041,9 @@ class MainWindow(QMainWindow):
         colours = cls._RAIL_COLOURS.get(action_id)
         if colours is None:
             return icon
-        if IS_MACOS:
-            # A white glyph on a lit square of the row's colour, as System Settings' sidebar.
+        if IS_MACOS or monochrome_icons():
+            # A white glyph on a lit square of the row's colour, as System Settings' sidebar; one ink under the
+            # Linux style (tile_icon decides).
             return tile_icon(icon, colours[0], 20)
         return colored_icon(icon, colours[1] if theme_is_dark() else colours[0], 20)
 

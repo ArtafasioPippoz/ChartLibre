@@ -750,6 +750,16 @@ def _symbol_tint() -> str:
     return SYMBOL_INK_LIGHT if _ACTIVE_THEME_IS_DARK else SYMBOL_INK_DARK
 
 
+#: Whether the style applied is the Linux one, whose sidebars show symbolic icons in one ink rather than coloured
+#: tiles (Ubuntu's Files, Settings). Set by apply_platform_style.
+_MONOCHROME_ICONS: bool = False
+
+
+def monochrome_icons() -> bool:
+    """Whether sidebars draw their icons in one ink, white on the chosen row (the Linux style)."""
+    return _MONOCHROME_ICONS
+
+
 def theme_is_dark() -> bool:
     """Whether the theme this application applied is a dark one (see :func:`_symbol_tint` for why not the palette)."""
     return _ACTIVE_THEME_IS_DARK
@@ -983,18 +993,6 @@ def _paint_checkbox_tick(pixmap: QPixmap) -> None:
         painter.end()
 
 
-def _paint_radio_dot(pixmap: QPixmap) -> None:
-    """An option button's white dot, on the highlight colour of a chosen one (GNOME's)."""
-    painter = QPainter(pixmap)
-    try:
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#ffffff"))
-        painter.drawEllipse(QPointF(24, 24), 11, 11)
-    finally:
-        painter.end()
-
-
 def _paint_spin_sign(pixmap: QPixmap, plus: bool) -> None:
     """A spin box's minus or plus, in the theme's ink: GNOME's steppers, side by side."""
     painter = QPainter(pixmap)
@@ -1011,9 +1009,21 @@ def _paint_spin_sign(pixmap: QPixmap, plus: bool) -> None:
         painter.end()
 
 
+def _paint_combo_triangle(pixmap: QPixmap) -> None:
+    """A pop-up's filled triangle, pointing down, in the theme's ink: GTK's pan-down, as Ubuntu draws it."""
+    painter = QPainter(pixmap)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(_symbol_tint()))
+        painter.drawPolygon([QPointF(8, 16), QPointF(40, 16), QPointF(24, 34)])
+    finally:
+        painter.end()
+
+
 QSS_DRAWN: dict[str, Callable[[QPixmap], None]] = {
     "checkbox_tick": _paint_checkbox_tick,
-    "radio_dot": _paint_radio_dot,
+    "combo_triangle": _paint_combo_triangle,
     "spin_plus": lambda pixmap: _paint_spin_sign(pixmap, True),
     "spin_minus": lambda pixmap: _paint_spin_sign(pixmap, False),
 }
@@ -1105,6 +1115,26 @@ def colored_icon(icon: QIcon, color: QColor | str, size: int = 20) -> QIcon:
         return icon
     name = color.name() if isinstance(color, QColor) else str(color)
     return QIcon(_tinted_pixmap(source, size, name, ratio=ratio))
+
+
+def mono_icon(icon: QIcon, size: int = 20) -> QIcon:
+    """*icon* in the theme's ink, and white where its row is chosen (selected, or a checked button), as a
+    GNOME sidebar draws its symbolic icons on the accent."""
+    if icon.isNull():
+        return icon
+    ratio = _icon_device_pixel_ratio()
+    physical = max(1, int(round(size * ratio)))
+    source = icon.pixmap(QSize(physical, physical))
+    if source.isNull():
+        return icon
+    ink = _tinted_pixmap(source, size, _symbol_tint(), ratio=ratio)
+    white = _tinted_pixmap(source, size, "#ffffff", ratio=ratio)
+    result = QIcon()
+    result.addPixmap(ink, QIcon.Mode.Normal, QIcon.State.Off)
+    for mode in (QIcon.Mode.Normal, QIcon.Mode.Active, QIcon.Mode.Selected):
+        result.addPixmap(white, mode, QIcon.State.On)
+    result.addPixmap(white, QIcon.Mode.Selected, QIcon.State.Off)
+    return result
 
 
 def symbol_icon(sf_symbol: str, theme_icon: str = "") -> QIcon:
@@ -1207,7 +1237,10 @@ def load_icon(icon: str | None) -> QIcon:
 
 def tile_icon(icon: QIcon, colour: str, size: int = 24) -> QIcon:
     """*icon*'s glyph, white, on a rounded square of *colour* - lit from above, as macOS's System Settings draws
-    its sidebar's icons: a gradient from a lighter to a darker shade, and a faint light edge."""
+    its sidebar's icons: a gradient from a lighter to a darker shade, and a faint light edge. Under the Linux
+    style, the glyph alone in one ink (mono_icon), as Ubuntu's own sidebars."""
+    if _MONOCHROME_ICONS:
+        return mono_icon(icon, size)
     from PySide6.QtGui import QLinearGradient
 
     ratio = 3

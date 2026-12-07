@@ -73,6 +73,8 @@ from app.styles.icons import (
     icon_from_action_spec,
     icon_from_svg_source,
     load_icon,
+    mono_icon,
+    monochrome_icons,
     substitute_ui_font,
     tile_icon,
     svg_icon_document,

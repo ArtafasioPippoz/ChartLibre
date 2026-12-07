@@ -170,7 +170,8 @@ DARK = Palette(
     mid="#98989d",
 )
 
-#: Linux: the macOS sheet in Ubuntu's colours - Yaru's orange accent and its neutral greys, light and dark.
+#: Linux: the macOS sheet in Ubuntu's colours - Yaru's orange accent, its warm greys and edges, its green for the
+#: button that does the job, light and dark.
 YARU_LIGHT = Palette(
     key="yaru_light",
     label="Light",
@@ -180,7 +181,7 @@ YARU_LIGHT = Palette(
     alternate_base="#f6f6f6",
     text="#3d3d3d",
     bright_text="#ffffff",
-    button="#ffffff",
+    button="#f6f5f4",
     button_text="#3d3d3d",
     highlight="#e95420",
     highlight_text="#ffffff",
@@ -192,7 +193,10 @@ YARU_LIGHT = Palette(
     glow_rgb="255, 255, 255",
     mid="#808080",
     # An opaque edge for GNOME's check boxes and option buttons: a see-through one drew its corners twice.
-    extra_tokens={"EDGE": "#cdcdcd", "EDGE_HOVER": "#b4b4b4", "RAISED": "#ffffff"},
+    extra_tokens={
+        "EDGE": "#cdc7c2", "EDGE_HOVER": "#b6b0ab", "FACE": "#ffffff", "FACE_HOVER": "#ffffff", "FACE_PRESSED": "#e4e1de",
+        "SUGGESTED": "#26a33e", "SUGGESTED_HOVER": "#2db548", "SUGGESTED_PRESSED": "#1e8a33",
+    },
 )
 
 YARU_DARK = Palette(
@@ -204,7 +208,7 @@ YARU_DARK = Palette(
     alternate_base="#333333",
     text="#f7f7f7",
     bright_text="#ffffff",
-    button="#383838",
+    button="#3c3c3c",
     button_text="#f7f7f7",
     highlight="#e95420",
     highlight_text="#ffffff",
@@ -215,7 +219,10 @@ YARU_DARK = Palette(
     shadow_rgb="255, 255, 255",
     glow_rgb="0, 0, 0",
     mid="#a8a8a8",
-    extra_tokens={"EDGE": "#5a5a5a", "EDGE_HOVER": "#6e6e6e", "RAISED": "#4f4f4f"},
+    extra_tokens={
+        "EDGE": "#1b1b1b", "EDGE_HOVER": "#101010", "FACE": "#454545", "FACE_HOVER": "#454545", "FACE_PRESSED": "#2f2f2f",
+        "SUGGESTED": "#26a33e", "SUGGESTED_HOVER": "#2db548", "SUGGESTED_PRESSED": "#1e8a33",
+    },
 )
 
 PALETTES: dict[str, Palette] = {palette.key: palette for palette in (LIGHT, DARK, YARU_LIGHT, YARU_DARK)}
