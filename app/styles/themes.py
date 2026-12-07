@@ -79,7 +79,9 @@ for _key in APP_STYLE_QSS:
 def available_app_styles() -> list[tuple[str, str]]:
     """Return every selectable style as (stored key, label to show):
     Automatic, then each stylesheet shipped in app/styles."""
-    return [(key, APP_STYLE_LABELS[key]) for key in APP_STYLE_LABELS]
+    linux = _is_linux_desktop(platform.system().lower())
+    # On Linux the macOS sheet wears GNOME's controls in Ubuntu's colours (_yaru_sheet): there it is the Linux style.
+    return [(key, "Linux" if linux and key == "macos_native" else label) for key, label in APP_STYLE_LABELS.items()]
 
 
 def _automatic_qss_name() -> str | None:

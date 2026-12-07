@@ -37,3 +37,11 @@ def test_macos_keeps_its_blue(qapp: QApplication) -> None:
     themes.apply_platform_style(qapp, "macos_native", "light")
     assert qapp.palette().color(QPalette.ColorRole.Highlight).name() == "#2f6fe4"
     themes.apply_platform_style(qapp)
+
+
+
+def test_on_linux_the_style_is_called_linux(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    assert dict(themes.available_app_styles())["macos_native"] == "macOS native"
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    assert dict(themes.available_app_styles())["macos_native"] == "Linux"
