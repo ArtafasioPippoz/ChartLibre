@@ -120,7 +120,7 @@ def _python_distribution(case: dict[str, Any], frame: pd.DataFrame) -> dict[str,
 
     x = frame[case["roles"]["y"]].to_numpy(float)
     n, mean, sd = x.size, float(np.mean(x)), float(np.std(x, ddof=1))
-    sem = sd / np.sqrt(n)
+    sem = float(sd / np.sqrt(n))
     t = float(stats.t.ppf(0.975, n - 1))
     # JMP's quantiles: the (n + 1)p-th value, interpolated (numpy's "weibull").
     q = {p: float(np.quantile(x, p, method="weibull")) for p in (0.25, 0.5, 0.75)}

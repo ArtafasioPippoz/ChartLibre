@@ -43,7 +43,8 @@ def test_the_launcher_shows_every_tool_and_counts_the_project(qapp) -> None:
     window = module["DeveloperWindow"]()
     try:
         texts = {button.text() for button in window.findChildren(QPushButton)}
-        for wanted in ("Run the tests", "NIST report", "Results against other programs", "Build the bundle",
+        for wanted in ("Run the tests", "NIST report", "Results against other programs", "Write JSL for JMP",
+                       "Read JMP's results", "Build the bundle",
                        "Compile the user manual",
                        "Developer manual", "Make chart previews", "Update Python libraries"):
             assert wanted in texts

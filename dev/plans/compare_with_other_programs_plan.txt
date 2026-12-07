@@ -52,6 +52,13 @@ Steps (a commit each)
    (n+1)p-th value; the case says so. ChartLibre Developer runs the report: Check > "Results against other
    programs", beside the NIST report.
 2. The JSL writer for those three; the owner runs them in JMP; the reader, the cases filled, the test offline.
+   Written 2026-12-07, not yet run in JMP: dev/tools/jmp_compare.py writes dev/test_results/jmp_compare (each case's
+   rows as CSV and run_all.jsl, which finds them beside itself, so the folder can go to another computer). The
+   script launches Distribution (with Skewness and Kurtosis), Oneway (Means/Anova, Unequal Variances) and Fit Model
+   (Standard Least Squares) and writes every Table Box of each report to jmp_results/<case>.txt; "read" finds each
+   number by its "jmp" path and keeps it in dev/tests/reference/jmp/<case>.json. dev/tests/test_jmp_compare.py
+   reads made-up results in JMP 17's layout. ChartLibre Developer: Check > "Write JSL for JMP" and "Read JMP's
+   results". Left: the owner's run; then the paths or the JSL corrected where JMP 17 differs, and the JSON kept.
 3. More cases, platform by platform (D); the differences of E written into the cases.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.
 5. Optional: R and SPSS writers (F); a menu item for users who want to check a result of theirs in JMP.
