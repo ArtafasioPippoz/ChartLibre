@@ -191,6 +191,8 @@ YARU_LIGHT = Palette(
     shadow_rgb="0, 0, 0",
     glow_rgb="255, 255, 255",
     mid="#808080",
+    # An opaque edge for GNOME's check boxes and option buttons: a see-through one drew its corners twice.
+    extra_tokens={"EDGE": "#cdcdcd", "EDGE_HOVER": "#b4b4b4", "RAISED": "#ffffff"},
 )
 
 YARU_DARK = Palette(
@@ -213,6 +215,7 @@ YARU_DARK = Palette(
     shadow_rgb="255, 255, 255",
     glow_rgb="0, 0, 0",
     mid="#a8a8a8",
+    extra_tokens={"EDGE": "#5a5a5a", "EDGE_HOVER": "#6e6e6e", "RAISED": "#4f4f4f"},
 )
 
 PALETTES: dict[str, Palette] = {palette.key: palette for palette in (LIGHT, DARK, YARU_LIGHT, YARU_DARK)}

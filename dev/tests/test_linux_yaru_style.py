@@ -1,4 +1,4 @@
-"""Linux: the macOS sheet in Ubuntu's colours, with no sheet of its own to keep."""
+"""Linux: the macOS sheet in Ubuntu's colours with GNOME's controls, and no sheet of its own to keep."""
 from __future__ import annotations
 
 import platform
@@ -29,6 +29,8 @@ def test_linux_wears_the_macos_sheet_in_yaru_colours(on_linux: QApplication, app
     # The plain button's face comes before the coloured ones, which keep winning on hover.
     assert sheet.index("QPushButton:hover") < sheet.index('QPushButton[destructive="true"] {')
     assert widgets.field_label("Name:") == "Name"  # GNOME writes no colon
+    assert "@" not in sheet.replace("@media", "")  # every token and image of GNOME's controls resolved
+    assert "font-weight: bold" in sheet  # GNOME's buttons: bold words, no border
 
 
 def test_macos_keeps_its_blue(qapp: QApplication) -> None:

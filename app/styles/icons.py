@@ -983,7 +983,40 @@ def _paint_checkbox_tick(pixmap: QPixmap) -> None:
         painter.end()
 
 
-QSS_DRAWN: dict[str, Callable[[QPixmap], None]] = {"checkbox_tick": _paint_checkbox_tick}
+def _paint_radio_dot(pixmap: QPixmap) -> None:
+    """An option button's white dot, on the highlight colour of a chosen one (GNOME's)."""
+    painter = QPainter(pixmap)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#ffffff"))
+        painter.drawEllipse(QPointF(24, 24), 11, 11)
+    finally:
+        painter.end()
+
+
+def _paint_spin_sign(pixmap: QPixmap, plus: bool) -> None:
+    """A spin box's minus or plus, in the theme's ink: GNOME's steppers, side by side."""
+    painter = QPainter(pixmap)
+    try:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(_symbol_tint()))
+        pen.setWidthF(5.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawLine(QPointF(8, 24), QPointF(40, 24))
+        if plus:
+            painter.drawLine(QPointF(24, 8), QPointF(24, 40))
+    finally:
+        painter.end()
+
+
+QSS_DRAWN: dict[str, Callable[[QPixmap], None]] = {
+    "checkbox_tick": _paint_checkbox_tick,
+    "radio_dot": _paint_radio_dot,
+    "spin_plus": lambda pixmap: _paint_spin_sign(pixmap, True),
+    "spin_minus": lambda pixmap: _paint_spin_sign(pixmap, False),
+}
 
 
 def _paint_chevrons(pixmap: QPixmap, name: str) -> None:
