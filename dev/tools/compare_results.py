@@ -345,8 +345,8 @@ def _python_logistic(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, flo
     import statsmodels.api as sm
 
     y, x = case["roles"]["y"], case["roles"]["x"]
-    first = sorted(frame[y].astype(str).unique())[0]  # JMP models the log odds of the first level
-    outcome = (frame[y].astype(str) == first).to_numpy(float)
+    second = sorted(frame[y].astype(str).unique())[1]  # JMP gives the log odds of the second level / the first
+    outcome = (frame[y].astype(str) == second).to_numpy(float)
     fit = sm.Logit(outcome, sm.add_constant(frame[x].to_numpy(float))).fit(disp=0, method="newton", tol=1e-14,
                                                                             maxiter=200)
     found = {"-LogLikelihood Full": float(-fit.llf), "-LogLikelihood Reduced": float(-fit.llnull),

@@ -277,12 +277,6 @@ class DeveloperWindow(QMainWindow):
             NavButton("column_stats", lambda: self._script("NIST report", ["dev/tools/nist_report.py"]),
                       text="NIST report",
                       tooltip="The correct digits ChartLibre gets on NIST's reference datasets.", described=True),
-            NavButton("column_stats", lambda: self._script("Results against other programs",
-                                                           ["dev/tools/compare_results.py"],
-                                                           result=ROOT / "dev" / "test_results" / "comparison.html"),
-                      text="Results against other programs",
-                      tooltip="The correct digits of ChartLibre's numbers against scipy and statsmodels, case by "
-                              "case (dev/tests/reference/cases).", described=True),
             NavButton("export_rows", lambda: self._script("Compare with JMP", ["dev/tools/jmp_compare.py", "run"],
                                                           result=ROOT / "dev" / "test_results" / "comparison.html"),
                       text="Compare with JMP",

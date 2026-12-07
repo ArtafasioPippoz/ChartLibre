@@ -250,17 +250,18 @@ def _logistic(yv: pd.Series, xv: pd.Series, y: str, x: str) -> FitYByXResult:
     codes = pd.Categorical(labels, categories=levels).codes
     notes = []
     if len(levels) == 2:
-        # The probability of the first level, as JMP models it.
-        model = sm.Logit((codes == 0).astype(float), design).fit(disp=False)
+        # The log odds of the second level against the first, as JMP's Fit Y by X reports them ("log odds of
+        # male/female" for the levels female, male).
+        model = sm.Logit((codes == 1).astype(float), design).fit(disp=False)
         names = ["Intercept", x]
         estimates = pd.DataFrame({"Term": names, "Estimate": model.params, "Std Error": model.bse,
                                   "z": model.tvalues, "pvalue": model.pvalues})
         estimates["Odds ratio"] = np.exp(estimates["Estimate"])
-        notes.append(f"The estimates are for the log odds of '{levels[0]}' against '{levels[1]}'.")
+        notes.append(f"The estimates are for the log odds of '{levels[1]}' against '{levels[0]}'.")
 
         def probabilities(values: np.ndarray) -> np.ndarray:
-            first = model.predict(sm.add_constant(values, has_constant="add"))
-            return np.column_stack([first, 1 - first])
+            second = model.predict(sm.add_constant(values, has_constant="add"))
+            return np.column_stack([1 - second, second])
     else:
         model = sm.MNLogit(codes, design).fit(disp=False)
         rows = []
@@ -285,7 +286,9 @@ def _logistic(yv: pd.Series, xv: pd.Series, y: str, x: str) -> FitYByXResult:
     grid = np.linspace(xs.min(), xs.max(), 100)
     curve = pd.DataFrame(probabilities(grid), columns=[f"P({level})" for level in levels])
     curve.insert(0, x, grid)
-    coefficients = ([np.asarray(model.params, dtype=float).tolist()] if len(levels) == 2
+    # A saved two-level model keeps the log odds of the first level (the estimates with their sign changed), as
+    # models saved before the estimates followed JMP do.
+    coefficients = ([(-np.asarray(model.params, dtype=float)).tolist()] if len(levels) == 2
                     else np.asarray(model.params, dtype=float).T.tolist())
     kept = FitYByXModel(y, x, LOGISTIC, {"coefficients": coefficients, "classes": levels}, levels=list(levels))
     return FitYByXResult(y, x, LOGISTIC, {"Whole model test": whole, "Parameter estimates": estimates}, curve, notes,
@@ -335,7 +338,7 @@ class FitYByXModel(SavedModel):
             x = values.to_numpy(float)
             design = np.column_stack([np.ones_like(x), x])
             coefficients = np.asarray(p["coefficients"], dtype=float)
-            if coefficients.shape[0] == 1:  # two groups: the probability of the first, as the report models it
+            if coefficients.shape[0] == 1:  # two groups: the log odds of the first
                 first = 1.0 / (1.0 + np.exp(-(design @ coefficients[0])))
                 probabilities = np.column_stack([first, 1.0 - first])
             else:  # several: the first group is the reference

@@ -2,7 +2,7 @@
   "analysis": "Logistic",
   "table": "dev/demo/sample data/penguins.csv",
   "complete_rows": true,
-  "about": "Fit Y by X, nominal on continuous: sex on body mass. ChartLibre and the Python reference give the log odds of the first level (female/male); JMP gives those of male/female (its report says so), so its estimates are read with their sign changed. JMP stops its iterations sooner: its numbers agree to 8-10 digits, while ChartLibre and the Python reference, iterated to the end, agree to 14-15.",
+  "about": "Fit Y by X, nominal on continuous: sex on body mass. ChartLibre, the Python reference and JMP give the log odds of the second level against the first (male/female), as JMP's report says. JMP stops its iterations sooner: its numbers agree to 8-10 digits, while ChartLibre and the Python reference, iterated to the end, agree to 14-15.",
   "roles": {
     "y": "sex",
     "x": "body_mass_g"
@@ -48,14 +48,18 @@
       "name": "Estimate Intercept",
       "chartlibre": "estimate: Intercept",
       "jmp": {
-        "jsl": "-((rep[Outline Box( \"Parameter Estimates\" )][Number Col Box( \"Estimate\" )] << Get)[1])"
+        "outline": "Parameter Estimates",
+        "column": "Estimate",
+        "row": 1
       }
     },
     {
       "name": "Estimate body_mass_g",
       "chartlibre": "estimate: body_mass_g",
       "jmp": {
-        "jsl": "-((rep[Outline Box( \"Parameter Estimates\" )][Number Col Box( \"Estimate\" )] << Get)[2])"
+        "outline": "Parameter Estimates",
+        "column": "Estimate",
+        "row": 2
       }
     },
     {

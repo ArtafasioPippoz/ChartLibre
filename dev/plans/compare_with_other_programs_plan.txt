@@ -49,8 +49,9 @@ Steps (a commit each)
    by species: Oneway, on species and flipper length: Fit Model), dev/tests/test_compare_results.py. ChartLibre's
    computing code (statistics.describe, group_tests, linear_model.fit_models) is compared, not the windows. Every
    number agrees to 15 digits but the 75% quartile: ChartLibre's quantiles are numpy's linear ones, JMP's the
-   (n+1)p-th value; the case says so. ChartLibre Developer runs the report: Check > "Results against other
-   programs", beside the NIST report.
+   (n+1)p-th value; the case says so. ChartLibre Developer had a button for this report (Check > "Results
+   against other programs"); the owner kept only "Compare with JMP" (2026-12-08), which shows the same table
+   with the Python reference. compare_results.py still runs alone from the command line.
 2. The JSL writer for those three; the owner runs them in JMP; the reader, the cases filled, the test offline.
    Done 2026-12-07, run in the owner's JMP Pro 17.0.0 (Italian). dev/tools/jmp_compare.py "run" writes
    dev/test_results/jmp_compare (each case's rows as CSV and run_all.jsl, which opens them from the folder ChartLibre
@@ -75,10 +76,10 @@ Steps (a commit each)
    left out: its random starts differ between programs (E).
    Then Fit Y by X's other three: Bivariate (the line of body mass on flipper length: 13.5-15 digits), Contingency
    (species by island, empty cells and all, Pearson and likelihood-ratio: 13.4-15) and Logistic (sex on body mass).
-   JMP's logistic estimates are the log odds of male/female, its report says, ChartLibre's those of female/male:
-   the case reads JMP's with their sign changed. JMP stops its iterations sooner, so its logistic numbers agree to
-   7.8-10 digits (min_digits 7), while ChartLibre and the Python reference agree to 13.5-15. Question for the owner:
-   should ChartLibre give the log odds the way JMP does?
+   JMP's logistic estimates are the log odds of male/female, its report says; ChartLibre's were those of
+   female/male, and the owner chose JMP's way: Fit Y by X now gives the log odds of the second level against the
+   first (models saved before still predict the same). JMP stops its iterations sooner, so its logistic numbers
+   agree to 7.8-10 digits (min_digits 7), while ChartLibre and the Python reference agree to 13.5-15.
    The comparison is a table: each number in ChartLibre, the Python reference and JMP side by side with the digits
    each agrees to, in the log and as dev/test_results/comparison.html, which "Open result" shows.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.

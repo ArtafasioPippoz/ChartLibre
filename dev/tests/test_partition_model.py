@@ -287,3 +287,21 @@ def test_fit_y_by_x_models_cover_the_four_cases_and_round_trip(tmp_path) -> None
                                    probabilities["Prob(hi)"].to_numpy())
     finally:
         repo.close()
+
+
+def test_a_two_level_logistic_gives_the_log_odds_of_the_second_level_as_jmp() -> None:
+    """JMP's Fit Y by X reports the log odds of the second level against the first ("male/female"); the saved model,
+    which keeps those of the first, still predicts the report's probabilities."""
+    from app.analysis.fit_y_by_x import fit_y_by_x
+
+    rng = np.random.default_rng(3)
+    x = rng.uniform(0, 10, 200)
+    frame = pd.DataFrame({"x": x, "cls": np.where(x + rng.normal(0, 2.0, 200) > 5, "b", "a")})
+    result = fit_y_by_x(frame, "cls", "x", y_continuous=False, x_continuous=True)
+    estimates = result.tables["Parameter estimates"].set_index("Term")["Estimate"]
+    assert estimates["x"] > 0  # "b", the second level, grows with x
+    assert any("log odds of 'b' against 'a'" in note for note in result.notes)
+    grid = result.curve
+    predicted = result.model.predict(pd.DataFrame({"x": grid["x"]})).table
+    np.testing.assert_allclose(predicted["Prob(a)"].to_numpy(), grid["P(a)"].to_numpy(), rtol=1e-12)
+    np.testing.assert_allclose(predicted["Prob(b)"].to_numpy(), grid["P(b)"].to_numpy(), rtol=1e-12)

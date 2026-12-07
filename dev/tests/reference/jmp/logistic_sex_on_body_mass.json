@@ -7,8 +7,8 @@
     "-LogLikelihood Reduced": 230.804497430145,
     "ChiSquare": 64.9643551165943,
     "Prob>ChiSq": 7.62652181679915e-16,
-    "Estimate Intercept": 5.16254164153893,
-    "Estimate body_mass_g": -0.00123981920416346,
+    "Estimate Intercept": -5.16254164153893,
+    "Estimate body_mass_g": 0.00123981920416346,
     "Std Error Intercept": 0.724390604742674,
     "Std Error body_mass_g": 0.000172737920526842
   }
