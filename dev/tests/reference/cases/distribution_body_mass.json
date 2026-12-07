@@ -1,0 +1,25 @@
+{
+  "analysis": "Distribution",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "roles": {"y": "body_mass_g"},
+  "numbers": [
+    {"name": "N", "chartlibre": "n", "jmp": "Summary Statistics/N"},
+    {"name": "Mean", "chartlibre": "mean", "jmp": "Summary Statistics/Mean"},
+    {"name": "Std Dev", "chartlibre": "std", "jmp": "Summary Statistics/Std Dev"},
+    {"name": "Std Err Mean", "chartlibre": "sem", "jmp": "Summary Statistics/Std Err Mean"},
+    {"name": "Upper 95% Mean", "chartlibre": "ci95_high", "jmp": "Summary Statistics/Upper 95% Mean"},
+    {"name": "Lower 95% Mean", "chartlibre": "ci95_low", "jmp": "Summary Statistics/Lower 95% Mean"},
+    {"name": "Skewness", "chartlibre": "skewness", "jmp": "Summary Statistics/Skewness"},
+    {"name": "Kurtosis", "chartlibre": "kurtosis", "jmp": "Summary Statistics/Kurtosis"},
+    {"name": "Minimum", "chartlibre": "min", "jmp": "Quantiles/0.0% minimum"},
+    {"name": "Quartile 25%", "chartlibre": "q1", "jmp": "Quantiles/25.0% quartile"},
+    {"name": "Median", "chartlibre": "median", "jmp": "Quantiles/50.0% median"},
+    {"name": "Quartile 75%", "chartlibre": "q3", "jmp": "Quantiles/75.0% quartile"},
+    {"name": "Maximum", "chartlibre": "max", "jmp": "Quantiles/100.0% maximum"}
+  ],
+  "differences": {
+    "Quartile 25%": "ChartLibre interpolates between the (n-1)p-th values (numpy's default); JMP takes the (n+1)p-th",
+    "Quartile 75%": "ChartLibre interpolates between the (n-1)p-th values (numpy's default); JMP takes the (n+1)p-th"
+  }
+}

@@ -1,0 +1,52 @@
+Lessons: statistics and data analysis taught inside the application (asked 2026-12-06)
+======================================================================================
+
+What it is
+----------
+"Lessons of...": short guided lessons that explain a concept of statistics or data analysis by doing it on real
+data in ChartLibre - the text beside the window, a step at a time, each step done with the application's own
+buttons (an analysis, a chart, the guided analysis), the result read with the reports' "How to read this".
+
+What is there already
+---------------------
+- The teaching mode (H-04, dev/tests/test_reading_guide.py): every report can carry a "How to read this" box that
+  says its key numbers in plain sentences about this result; Settings > Reports switches it off.
+- Guided analysis (Help me choose, the quick answers: differences, impact, change, normality, in control) and its
+  plan (app/plugin_api/data_operations/guided_plan.py).
+- Demo projects with notes (demo/*.dhub: Anscombe, penguins, anomalies, time series...), Random data with its nine
+  generators, animated charts (a parameter played), the manual.
+
+What it becomes
+---------------
+A. A lesson is a file (JSON, English; the owner translates): a title, a level, the demo or the generated table it
+   starts from, and its steps. A step has a text (a few sentences, a formula when it helps), what to do ("open
+   Fit Y by X with mass as Y and species as X"), a check that it was done (an analysis of that name ran on that
+   table, a figure of that type exists, a column was made), and a question with its answer revealed on click.
+B. The Lessons panel: the list by topic and level, a lesson's steps one after another, "Show me" (opens the window
+   with the roles already set, as the guided analysis does) and "Next" when the check passes. Progress kept in
+   user.json. A lesson works on a copy of its demo, so the demo is never changed.
+C. The first lessons (one demo each):
+   1. Centre and spread: mean, median, standard deviation; one outlier moved and what each number does.
+   2. Samples and confidence: Random data draws samples; the animation of many intervals, 95 % of them hitting.
+   3. The p-value: the same difference with 10 and 1,000 rows; what "significant" does and does not say.
+   4. Comparing groups: t test, ANOVA, why many pairs need Tukey; the penguins.
+   5. Correlation is not a line: Anscombe's four datasets.
+   6. Regression and its residuals: a fit, what the residual plots say, a curve that a line misses.
+   7. Overfitting: a tree that learns the noise; validation rows.
+   8. Is the process in control: control charts and their rules.
+   9. Time series: trend, season and a forecast with its interval.
+D. Lessons from a pack: a lesson file in an extension pack appears in the panel, so teachers can write their own
+   (the pack format of dev/plans/extension_packs_plan.txt).
+
+Steps (a commit each)
+---------------------
+1. The lesson file format, its checks, and one lesson (5, Anscombe) run by a test with no window.
+2. The Lessons panel (a navigation panel, fits 1280 x 720), "Show me", progress.
+3. Lessons 1-4; then 6-9, each with its demo; the manual's chapter.
+4. Lessons from packs; "Writing a lesson" in DEVELOPMENT.md.
+
+Open questions
+--------------
+1. For whom first: students meeting statistics, or people who know JMP and want the ChartLibre way?
+2. Which language first: English only, translated by the owner, as the rest?
+3. A panel beside the window (the chart and the analysis stay in view), or a window of its own?

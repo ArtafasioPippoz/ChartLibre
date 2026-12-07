@@ -1,0 +1,14 @@
+{
+  "analysis": "Oneway",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "roles": {"y": "body_mass_g", "x": "species"},
+  "numbers": [
+    {"name": "F Ratio", "chartlibre": "One-way ANOVA: statistic", "jmp": "Analysis of Variance/F Ratio"},
+    {"name": "Prob > F", "chartlibre": "One-way ANOVA: p", "jmp": "Analysis of Variance/Prob > F"},
+    {"name": "Welch F Ratio", "chartlibre": "Welch ANOVA (unequal variances): statistic", "jmp": "Welch's Test/F Ratio"},
+    {"name": "Welch Prob > F", "chartlibre": "Welch ANOVA (unequal variances): p", "jmp": "Welch's Test/Prob > F"},
+    {"name": "Brown-Forsythe F Ratio", "chartlibre": "Levene equal variances: statistic", "jmp": "Tests that the Variances are Equal/Brown-Forsythe/F Ratio"},
+    {"name": "Brown-Forsythe Prob > F", "chartlibre": "Levene equal variances: p", "jmp": "Tests that the Variances are Equal/Brown-Forsythe/Prob > F"}
+  ]
+}

@@ -1,0 +1,41 @@
+The charts of matplotlib's gallery (and seaborn's) made in ChartLibre (asked 2026-12-06)
+========================================================================================
+
+What it is
+----------
+"The same charts as matplotlib": what a person sees in matplotlib's gallery, or seaborn's, can be made in ChartLibre
+without code - and the chart types missing for it are known and added in order of use.
+
+What is there already
+---------------------
+- 39 renderers in app/charts plus the More charts pack (65 chart types, the README says), all drawn by matplotlib
+  3.11 itself, so a gallery example and a ChartLibre chart can look the same.
+- The manual's examples (dev/manual/make_examples.py): one picture per chart type, made by the application's code.
+- No chart is written out as a matplotlib script (dev/plans/path_effects_plan.txt, E).
+
+What it becomes
+---------------
+A. The coverage table (dev/plans/matplotlib_gallery_coverage.csv): every example of matplotlib's gallery (its
+   sections: lines, bars and markers; images and contours; statistics; pie and polar; text and annotations; 3D;
+   shapes; scales; specialty plots) and of seaborn's, with: the ChartLibre chart type and options that make it,
+   "partly" with what is missing, or "missing". Made by reading the galleries' pages (they are on the web, not in
+   the installed package) - the examples that only show an API (event handling, widgets, backends) are left out.
+B. A test per covered example: the ChartLibre figure drawn from a small table like the example's data, and a
+   comparison of the kinds of artists it draws (lines, patches, collections), not pixels.
+C. The missing ones in order: those of the statistics and the lines-bars-markers sections first (they are what
+   people come for), each a renderer or an option of one; the rest decided case by case.
+D. "Copy as Python": a chart written as a short matplotlib script (data read from the project's table, the same
+   calls the renderer makes) - for the person who wants to go on in code. Optional, and a larger piece of its own.
+
+Steps (a commit each)
+---------------------
+1. The coverage table for matplotlib's gallery (A), with a count of covered / partly / missing per section.
+2. The same for seaborn's gallery.
+3. The tests of B for what is covered.
+4. The first missing charts, a commit each, in the order the table gives.
+5. Optional: "Copy as Python" (D).
+
+Open questions
+--------------
+1. Is "the same charts" about covering the gallery (A-C), about getting the code of a chart (D), or both?
+2. Other galleries: plotly's, R's ggplot2?

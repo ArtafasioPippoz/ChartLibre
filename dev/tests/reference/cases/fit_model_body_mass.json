@@ -1,0 +1,24 @@
+{
+  "analysis": "Fit Model",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "roles": {"y": "body_mass_g", "factors": {"species": "nominal", "flipper_length_mm": "continuous"}},
+  "numbers": [
+    {"name": "RSquare", "chartlibre": "summary: RSquare", "jmp": "Summary of Fit/RSquare"},
+    {"name": "RSquare Adj", "chartlibre": "summary: RSquare Adj", "jmp": "Summary of Fit/RSquare Adj"},
+    {"name": "Root Mean Square Error", "chartlibre": "summary: Root Mean Square Error", "jmp": "Summary of Fit/Root Mean Square Error"},
+    {"name": "Observations", "chartlibre": "summary: Observations", "jmp": "Summary of Fit/Observations (or Sum Wgts)"},
+    {"name": "Estimate Intercept", "chartlibre": "estimate: Intercept", "jmp": "Parameter Estimates/Intercept/Estimate"},
+    {"name": "Estimate species[Adelie]", "chartlibre": "estimate: species[Adelie]", "jmp": "Parameter Estimates/species[Adelie]/Estimate"},
+    {"name": "Estimate species[Chinstrap]", "chartlibre": "estimate: species[Chinstrap]", "jmp": "Parameter Estimates/species[Chinstrap]/Estimate"},
+    {"name": "Estimate flipper_length_mm", "chartlibre": "estimate: flipper_length_mm", "jmp": "Parameter Estimates/flipper_length_mm/Estimate"},
+    {"name": "Std Error Intercept", "chartlibre": "std error: Intercept", "jmp": "Parameter Estimates/Intercept/Std Error"},
+    {"name": "Std Error species[Adelie]", "chartlibre": "std error: species[Adelie]", "jmp": "Parameter Estimates/species[Adelie]/Std Error"},
+    {"name": "Std Error species[Chinstrap]", "chartlibre": "std error: species[Chinstrap]", "jmp": "Parameter Estimates/species[Chinstrap]/Std Error"},
+    {"name": "Std Error flipper_length_mm", "chartlibre": "std error: flipper_length_mm", "jmp": "Parameter Estimates/flipper_length_mm/Std Error"},
+    {"name": "F Ratio species", "chartlibre": "effect F: species", "jmp": "Effect Tests/species/F Ratio"},
+    {"name": "Prob > F species", "chartlibre": "effect p: species", "jmp": "Effect Tests/species/Prob > F"},
+    {"name": "F Ratio flipper_length_mm", "chartlibre": "effect F: flipper_length_mm", "jmp": "Effect Tests/flipper_length_mm/F Ratio"},
+    {"name": "Prob > F flipper_length_mm", "chartlibre": "effect p: flipper_length_mm", "jmp": "Effect Tests/flipper_length_mm/Prob > F"}
+  ]
+}

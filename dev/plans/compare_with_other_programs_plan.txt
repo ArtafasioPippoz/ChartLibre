@@ -1,0 +1,64 @@
+Results compared with other programs: JMP first, through generated tables and JSL scripts (asked 2026-12-06)
+============================================================================================================
+
+The question: can ChartLibre write the tables and JSL scripts that make JMP run the same analyses? Yes. JSL is text,
+and so is a table as CSV: both can be written for any analysis the API runs. What cannot be done here is running
+JMP (it is not installed on this computer): the owner runs the script, JMP writes its numbers to a file, and
+ChartLibre reads that file and compares.
+
+What is there already
+---------------------
+- dev/tests/test_nist_validation.py and dev/tools/nist_report.py: ChartLibre against NIST's certified values, as the
+  number of correct digits (LRE). The same measure fits a comparison with another program.
+- app/analysis/catalog.py EQUIVALENTS: each task with its place in ChartLibre and in JMP, SPSS, Minitab, Origin and
+  Excel (the manual's appendix). It says which JMP platform matches which analysis.
+- app/analysis_api.py: run_analysis(repo, name, table, roles, ...) and result.tables / result.table(name): every
+  number of an analysis can be read without its window.
+- R and Rscript are not installed here either.
+
+What it becomes
+---------------
+A. A case: one file per comparison (dev/tests/reference/cases/<case>.json): the table (a demo's or a CSV), the
+   analysis and its roles and options, and the numbers to compare - each with its name in both programs. The values
+   another program gave, its version and the date go in dev/tests/reference/<program>/<case>.json. Cases are plain
+   data, so a test can check them offline.
+B. "Export for JMP" (a developer tool first, dev/tools/jmp_compare.py; later perhaps a menu item): for a case, write
+   the table as CSV and a .jsl that opens it, sets the modelling types, launches the platform with the same roles
+   and options, and saves the report tables that hold the numbers (Parameter Estimates, Effect Tests, Summary of
+   Fit, Moments, Oneway Anova, Tukey HSD...) as CSV with Make Combined Data Table, then closes. One script can run
+   every case in a folder.
+C. "Read JMP's results": the CSVs JMP wrote, matched to ChartLibre's numbers by name; a report per case - each
+   number, both values, the correct digits (LRE as for NIST) - and the case file updated with JMP's values, so the
+   test runs without JMP from then on.
+D. The first cases, the platforms where both programs compute the same thing exactly: Distribution (moments,
+   quantiles - JMP's quantile definition to be matched), Fit Y by X (bivariate fit, oneway ANOVA, Welch, Tukey HSD,
+   contingency and chi-squared, logistic), Fit Model standard least squares (estimates, effect tests, RSquare),
+   Nominal Logistic, Control Chart Builder limits, Kaplan-Meier.
+E. Where they are expected to differ, said in the case rather than hidden: random starts (Partition's forests and
+   boosted trees, k-means, cross-validation folds), optimisers stopped at a tolerance (ARIMA, nonlinear fits),
+   defaults that differ (REML or EMS for random effects, kernel bandwidths, quantile and percentile definitions,
+   PLS's NIPALS against SVD). A case may set the other program's option to match ours, and says so.
+F. Other programs on the same cases: R scripts (base R and lm/glm/aov), SPSS syntax, Minitab exec files - the same
+   case file, another writer and reader. A Python reference (scipy and statsmodels called directly) costs nothing
+   and checks every case at once, without any other program.
+
+Steps (a commit each)
+---------------------
+1. The case format and a Python reference for three cases (Distribution, Oneway, Fit Model); the report with LRE.
+   Done 2026-12-07: dev/tools/compare_results.py, three cases on the penguins demo (body mass: Distribution,
+   by species: Oneway, on species and flipper length: Fit Model), dev/tests/test_compare_results.py. ChartLibre's
+   computing code (statistics.describe, group_tests, linear_model.fit_models) is compared, not the windows. Every
+   number agrees to 15 digits but the 75% quartile: ChartLibre's quantiles are numpy's linear ones, JMP's the
+   (n+1)p-th value; the case says so.
+2. The JSL writer for those three; the owner runs them in JMP; the reader, the cases filled, the test offline.
+3. More cases, platform by platform (D); the differences of E written into the cases.
+4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.
+5. Optional: R and SPSS writers (F); a menu item for users who want to check a result of theirs in JMP.
+
+Open questions
+--------------
+1. (Answered 2026-12-06: JMP 17.) The scripts and the report table names are written for JMP 17; the manual's
+   equivalents name JMP 18's menus, which may differ in places from 17's.
+2. Is running the script by hand fine, or should ChartLibre start JMP itself when it finds it (on macOS
+   "open -a JMP script.jsl")?
+3. Is "Export for JMP" for users too (a way to show a colleague the same analysis), or only a developer check?

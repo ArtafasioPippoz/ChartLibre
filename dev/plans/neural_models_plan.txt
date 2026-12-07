@@ -1,0 +1,46 @@
+Neural networks and models of TensorFlow, PyTorch and others (asked 2026-12-06)
+===============================================================================
+
+What it is
+----------
+Neural network models in ChartLibre: fitting one on a table as an analysis (as JMP's Neural platform), and using a
+model trained elsewhere (TensorFlow, PyTorch, ONNX) to predict the rows of a table.
+
+What is there already
+---------------------
+- Saved models (dev/plans/saved_models_plan.txt): a model kept in the project, predict() on a table, export and
+  import (.clmodel), the trust rule for pickled payloads. A neural model is one more kind of it.
+- scikit-learn 1.9.1 is installed: MLPRegressor and MLPClassifier are neural networks, with no new package.
+- The environment is Python 3.15.0. TensorFlow and PyTorch publish wheels for a Python version some months after
+  its release: whether 3.15 has them is to be checked first; without them they cannot be offered at all.
+- Extension packs (dev/plans/extension_packs_plan.txt): the place for a large optional dependency, off by default.
+
+What it becomes
+---------------
+A. "Neural" analysis with scikit-learn (no new package): one or more Y, the X, hidden layers and their sizes,
+   activation, validation rows (holdout or k-fold), early stopping; the report as Partition's - fit on training and
+   validation rows, actual by predicted, the profile of each X, the confusion matrix for a category; Save as model.
+   Small tables (thousands of rows) train in seconds on the CPU, which is what a desktop analysis needs.
+B. Predicting with a model made elsewhere: ONNX import (onnxruntime, a small package) as a Saved models kind - the
+   inputs matched to the table's columns by name, as today. TensorFlow, Keras and PyTorch all export to ONNX, so this
+   one reader covers them without installing them. A model file runs code only through ONNX's operators, not a
+   pickle: no trust question.
+C. Training with Keras 3 or PyTorch (an extension pack, off by default, only where the wheels exist): larger
+   networks, a GPU when there is one, the training curve drawn live, Stop. Worth it only if A is too small for
+   what the owner wants to do.
+D. Not here: images, text and sequences as inputs (a table's columns only); hyperparameter search (ID17).
+
+Steps (a commit each)
+---------------------
+1. Check: TensorFlow, PyTorch and onnxruntime wheels for Python 3.15 on macOS, Windows and Linux; result here.
+2. A, the Neural analysis with scikit-learn, its report, its Save as model; tests on the penguins and a regression
+   whose answer is known.
+3. B, ONNX import as a model kind; a test with a small model exported from scikit-learn (skl2onnx at test time
+   only, or a model file kept in dev/tests).
+4. C only if wanted, as a pack.
+
+Open questions
+--------------
+1. What should the neural models do: predict a column from others (A covers it), or more (images, text)?
+2. Training here (A, C) or only predicting with models trained elsewhere (B)?
+3. Is a large optional install acceptable for C (TensorFlow is several hundred MB)?
