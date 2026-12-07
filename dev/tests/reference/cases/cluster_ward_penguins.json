@@ -1,0 +1,70 @@
+{
+  "analysis": "Hierarchical Cluster",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "about": "Ward's method on the four measures, each standardised (mean 0, standard deviation 1, n - 1), cut at three clusters. The clusters are named by their size, largest first, since each program numbers them its own way.",
+  "roles": {
+    "columns": [
+      "bill_length_mm",
+      "bill_depth_mm",
+      "flipper_length_mm",
+      "body_mass_g"
+    ],
+    "clusters": 3,
+    "summarise": "body_mass_g"
+  },
+  "jmp_prepare": [
+    "obj << Save Clusters;",
+    "cv = Column( dt, N Cols( dt ) ) << Get Values;",
+    "ids = Associative Array( cv ) << Get Keys;",
+    "sizes = J( N Items( ids ), 1, 0 );",
+    "means = J( N Items( ids ), 1, 0 );",
+    "yv = Column( dt, \"body_mass_g\" ) << Get Values;",
+    "For( i = 1, i <= N Items( ids ), i++, m = Loc( cv == ids[i] ); sizes[i] = N Rows( m ); means[i] = Mean( yv[m] ) );",
+    "order = Rank Index( -sizes );"
+  ],
+  "numbers": [
+    {
+      "name": "Size of cluster 1",
+      "chartlibre": "size 1",
+      "jmp": {
+        "jsl": "sizes[order[1]]"
+      }
+    },
+    {
+      "name": "Mean body_mass_g in cluster 1",
+      "chartlibre": "mean 1",
+      "jmp": {
+        "jsl": "means[order[1]]"
+      }
+    },
+    {
+      "name": "Size of cluster 2",
+      "chartlibre": "size 2",
+      "jmp": {
+        "jsl": "sizes[order[2]]"
+      }
+    },
+    {
+      "name": "Mean body_mass_g in cluster 2",
+      "chartlibre": "mean 2",
+      "jmp": {
+        "jsl": "means[order[2]]"
+      }
+    },
+    {
+      "name": "Size of cluster 3",
+      "chartlibre": "size 3",
+      "jmp": {
+        "jsl": "sizes[order[3]]"
+      }
+    },
+    {
+      "name": "Mean body_mass_g in cluster 3",
+      "chartlibre": "mean 3",
+      "jmp": {
+        "jsl": "means[order[3]]"
+      }
+    }
+  ]
+}

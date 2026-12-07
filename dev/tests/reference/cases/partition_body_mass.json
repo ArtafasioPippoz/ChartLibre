@@ -1,0 +1,85 @@
+{
+  "analysis": "Partition",
+  "table": "dev/demo/sample data/penguins.csv",
+  "complete_rows": true,
+  "about": "A regression tree of body mass on the three other measures: two splits, the best each time, at least 5 rows a leaf. The leaves are named by their mean, smallest first.",
+  "roles": {
+    "y": "body_mass_g",
+    "factors": [
+      "bill_length_mm",
+      "bill_depth_mm",
+      "flipper_length_mm"
+    ],
+    "splits": 2,
+    "min_leaf": 5
+  },
+  "jmp_prepare": [
+    "For( s = 1, s <= 2, s++, obj << Split Best );",
+    "obj << Save Prediction Formula;",
+    "dt << Run Formulas;",
+    "pv = Column( dt, N Cols( dt ) ) << Get Values;",
+    "yv = Column( dt, \"body_mass_g\" ) << Get Values;",
+    "rsq = 1 - Sum( (yv - pv) :* (yv - pv) ) / Sum( (yv - Mean( yv )) :* (yv - Mean( yv )) );",
+    "// The leaves' means and rows: the sorted predictions, a new leaf where the value changes.",
+    "sv = Sort Ascending( pv );",
+    "lv = J( 0, 1, 0 );",
+    "cnt = J( 0, 1, 0 );",
+    "For( i = 1, i <= N Rows( sv ), i++,",
+    "\tIf( i == 1, lv |/= sv[i]; cnt |/= 1,",
+    "\t\tsv[i] != sv[i - 1], lv |/= sv[i]; cnt |/= 1,",
+    "\t\tcnt[N Rows( cnt )] = cnt[N Rows( cnt )] + 1",
+    "\t)",
+    ");"
+  ],
+  "numbers": [
+    {
+      "name": "RSquare",
+      "chartlibre": "rsquare",
+      "jmp": {
+        "jsl": "rsq"
+      }
+    },
+    {
+      "name": "Rows in leaf 1",
+      "chartlibre": "count 1",
+      "jmp": {
+        "jsl": "cnt[1]"
+      }
+    },
+    {
+      "name": "Mean of leaf 1",
+      "chartlibre": "mean 1",
+      "jmp": {
+        "jsl": "lv[1]"
+      }
+    },
+    {
+      "name": "Rows in leaf 2",
+      "chartlibre": "count 2",
+      "jmp": {
+        "jsl": "cnt[2]"
+      }
+    },
+    {
+      "name": "Mean of leaf 2",
+      "chartlibre": "mean 2",
+      "jmp": {
+        "jsl": "lv[2]"
+      }
+    },
+    {
+      "name": "Rows in leaf 3",
+      "chartlibre": "count 3",
+      "jmp": {
+        "jsl": "cnt[3]"
+      }
+    },
+    {
+      "name": "Mean of leaf 3",
+      "chartlibre": "mean 3",
+      "jmp": {
+        "jsl": "lv[3]"
+      }
+    }
+  ]
+}

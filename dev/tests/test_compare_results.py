@@ -1,6 +1,7 @@
 """ChartLibre against the Python reference (scipy, statsmodels) on the cases of dev/tests/reference/cases.
 
-Every number agrees to at least 10 digits, except those whose case says why the programs differ; the same cases
+Every number agrees to at least 10 digits (or the case's min_digits), except those whose case says why the
+programs differ; the same cases
 are what JMP is run on (dev/tools/compare_results.py).
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ def test_chartlibre_agrees_with_the_python_reference(path) -> None:
     for row in cr.compare(case):
         if row["difference"]:
             continue
-        assert row["digits"] >= 10, f"{row['name']}: {row['chartlibre']} against {row['other']}"
+        assert row["digits"] >= case.get("min_digits", 10), f"{row['name']}: {row['chartlibre']} against {row['other']}"
 
 
 def test_a_declared_difference_is_reported_with_its_reason() -> None:

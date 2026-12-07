@@ -56,12 +56,25 @@ Steps (a commit each)
    dev/test_results/jmp_compare (each case's rows as CSV and run_all.jsl, which opens them from the folder ChartLibre
    wrote them in, or from its own folder when copied elsewhere), opens the script in JMP (found by Spotlight, on any
    disk; //! on its first line makes JMP run it as it opens it), waits for jmp_results/done.txt, reads the results
-   and prints the comparison. The script runs each case in a Try and writes every Table Box of each report; the
-   reader finds each number by its "jmp" path, with JMP's Italian titles and labels translated (TRANSLATIONS), and
-   keeps JMP's values in dev/tests/reference/jmp, so dev/tests/test_jmp_compare.py checks them without JMP.
+   and prints the comparison. Any JMP from 17 on, in any language, wherever it is installed: JMP is found by
+   Spotlight on a Mac (any disk; else Launch Services by its identifier) and under Program Files or the user's
+   programs on Windows, the newest first; where none is found the user opens the script and the button waits.
+   The script asks the report for each number by English names - Outline Box("Parameter Estimates"), Number Col
+   Box("Estimate") - which JMP matches in every language (tried in the owner's Italian JMP), and the row by its
+   place; a case that fails writes why and the others run. The values are kept in dev/tests/reference/jmp, so
+   dev/tests/test_jmp_compare.py checks them without JMP.
    ChartLibre Developer: Check > "Compare with JMP". Result: every number agrees to 11.5-15 digits; the 75%
    quartile differs as the case says (JMP 4787.5, ChartLibre 4775).
 3. More cases, platform by platform (D); the differences of E written into the cases.
+   Started 2026-12-07, three more cases, all run in JMP Pro 17: Nonlinear (NIST Misra1a from its first start:
+   ChartLibre, the Python reference - Levenberg-Marquardt, then Gauss-Newton - and JMP agree to 8.5-14 digits,
+   NIST certifies 11; the case's min_digits is 8), Hierarchical Cluster (Ward on the four penguin measures
+   standardised, three clusters named by size: identical in all three) and Partition (a regression tree, two
+   splits, leaves named by their mean: identical). A number no table shows is a JSL expression ({"jsl": ...})
+   computed after the case's "jmp_prepare" lines (the saved clusters, the saved prediction formula). K-means is
+   left out: its random starts differ between programs (E).
+   The comparison is a table: each number in ChartLibre, the Python reference and JMP side by side with the digits
+   each agrees to, in the log and as dev/test_results/comparison.html, which "Open result" shows.
 4. A manual page: "How ChartLibre's results compare", the table of cases and digits, as NIST's.
 5. Optional: R and SPSS writers (F); a menu item for users who want to check a result of theirs in JMP.
 

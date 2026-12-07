@@ -278,14 +278,16 @@ class DeveloperWindow(QMainWindow):
                       text="NIST report",
                       tooltip="The correct digits ChartLibre gets on NIST's reference datasets.", described=True),
             NavButton("column_stats", lambda: self._script("Results against other programs",
-                                                           ["dev/tools/compare_results.py"]),
+                                                           ["dev/tools/compare_results.py"],
+                                                           result=ROOT / "dev" / "test_results" / "comparison.html"),
                       text="Results against other programs",
                       tooltip="The correct digits of ChartLibre's numbers against scipy and statsmodels, case by "
                               "case (dev/tests/reference/cases).", described=True),
             NavButton("export_rows", lambda: self._script("Compare with JMP", ["dev/tools/jmp_compare.py", "run"],
-                                                          result=ROOT / "dev" / "test_results" / "jmp_compare"),
+                                                          result=ROOT / "dev" / "test_results" / "comparison.html"),
                       text="Compare with JMP",
-                      tooltip="Write the cases and run_all.jsl, open it in JMP 17 (it runs itself; else run it "
+                      tooltip="Write the cases and run_all.jsl, open it in JMP (any version from 17, any "
+                              "language; it runs itself, else run it "
                               "yourself), wait for it, then compare JMP's numbers with ChartLibre's.",
                       described=True),
             NavButton("database_info", self._project_size, text="Project size",

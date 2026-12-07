@@ -103,7 +103,73 @@ def _fit_model(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
     return found
 
 
-CHARTLIBRE = {"Distribution": _distribution, "Oneway": _oneway, "Fit Model": _fit_model}
+def _model(case: dict[str, Any]):
+    """The case's model as f(x, b) and its parameters' names and starts (the expression uses numpy's names)."""
+    model = case["model"]
+    names = list(model["start"])
+    expression = compile(model["python"], case["name"], "eval")
+
+    def f(x, b):
+        return eval(expression, {"exp": np.exp, "log": np.log, "sqrt": np.sqrt, "x": x, **dict(zip(names, b))})
+
+    return f, names, np.array([float(model["start"][name]) for name in names])
+
+
+def _nonlinear(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from app.analysis.fit import fit_curve
+
+    f, names, start = _model(case)
+    x, y = frame[case["roles"]["x"]].to_numpy(float), frame[case["roles"]["y"]].to_numpy(float)
+    fit = fit_curve(f, x, y, start)
+    sse = float(np.sum(fit.residual ** 2))
+    found = {"SSE": sse, "RMSE": float(np.sqrt(sse / fit.dof))}
+    for name, value, error in zip(names, fit.params, fit.std):
+        found[f"estimate: {name}"], found[f"std error: {name}"] = float(value), float(error)
+    return found
+
+
+def _standardised(case: dict[str, Any], frame: pd.DataFrame) -> np.ndarray:
+    columns = case["roles"]["columns"]
+    return ((frame[columns] - frame[columns].mean()) / frame[columns].std(ddof=1)).to_numpy(float)
+
+
+def _by_size(labels: np.ndarray, values: np.ndarray) -> dict[str, float]:
+    """Each cluster's size and mean of *values*, the clusters named 1, 2, ... largest first."""
+    ids, sizes = np.unique(labels, return_counts=True)
+    found: dict[str, float] = {}
+    for k, i in enumerate(np.argsort(-sizes, kind="stable"), start=1):
+        found[f"size {k}"] = float(sizes[i])
+        found[f"mean {k}"] = float(values[labels == ids[i]].mean())
+    return found
+
+
+def _hierarchical(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from app.analysis.clustering import cluster_hierarchical
+
+    roles = case["roles"]
+    labels, _ = cluster_hierarchical(_standardised(case, frame), scipy_tool="fcluster", clusters=roles["clusters"],
+                                     linkage_method="ward", metric="euclidean", criterion="maxclust",
+                                     distance_threshold=0)
+    return _by_size(np.asarray(labels), frame[roles["summarise"]].to_numpy(float))
+
+
+def _partition(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from app.analysis.partition import CONTINUOUS as TREE_CONTINUOUS
+    from app.analysis.partition import PartitionSpec, partition
+
+    roles = case["roles"]
+    kinds = {name: TREE_CONTINUOUS for name in [roles["y"], *roles["factors"]]}
+    result = partition(frame, PartitionSpec(roles["y"], list(roles["factors"]), kinds, splits=roles["splits"],
+                                            min_leaf=roles["min_leaf"]))
+    leaves = result.leaves.sort_values("Mean", kind="stable").reset_index(drop=True)
+    found = {"rsquare": float(result.summary["R² (training)"])}
+    for k, row in leaves.iterrows():
+        found[f"count {k + 1}"], found[f"mean {k + 1}"] = float(row["Count"]), float(row["Mean"])
+    return found
+
+
+CHARTLIBRE = {"Distribution": _distribution, "Oneway": _oneway, "Fit Model": _fit_model, "Nonlinear": _nonlinear,
+              "Hierarchical Cluster": _hierarchical, "Partition": _partition}
 
 
 def chartlibre_values(case: dict[str, Any]) -> dict[str, float]:
@@ -175,7 +241,64 @@ def _python_fit_model(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, fl
     return found
 
 
-PYTHON_REFERENCE = {"Distribution": _python_distribution, "Oneway": _python_oneway, "Fit Model": _python_fit_model}
+def _python_nonlinear(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from scipy.optimize import least_squares
+
+    f, names, start = _model(case)
+    x, y = frame[case["roles"]["x"]].to_numpy(float), frame[case["roles"]["y"]].to_numpy(float)
+    # Levenberg-Marquardt to the valley, Gauss-Newton to its last digit; errors from the Jacobian there.
+    fit = least_squares(lambda b: f(x, b) - y, start, method="lm", xtol=1e-15, ftol=1e-15, gtol=1e-15,
+                        max_nfev=100_000, x_scale="jac")
+    b = fit.x
+    for _ in range(50):  # Gauss-Newton to the bottom of the valley, with a central-difference Jacobian
+        steps = np.maximum(np.abs(b), 1e-300) * 1e-6
+        jac = np.column_stack([(f(x, b + step * unit) - f(x, b - step * unit)) / (2 * step)
+                               for step, unit in zip(steps, np.eye(b.size))])
+        move = np.linalg.lstsq(jac, y - f(x, b), rcond=None)[0]
+        b = b + move
+        if np.all(np.abs(move) <= 1e-16 * np.abs(b)):
+            break
+    residual = y - f(x, b)
+    sse = float(np.sum(residual ** 2))
+    dof = x.size - start.size
+    covariance = np.linalg.inv(jac.T @ jac) * sse / dof
+    found = {"SSE": sse, "RMSE": float(np.sqrt(sse / dof))}
+    for name, value, variance in zip(names, b, np.diag(covariance)):
+        found[name], found[f"Std Error {name}"] = float(value), float(np.sqrt(variance))
+    return found
+
+
+def _python_hierarchical(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from sklearn.cluster import AgglomerativeClustering
+
+    roles = case["roles"]
+    labels = AgglomerativeClustering(n_clusters=roles["clusters"], linkage="ward").fit_predict(_standardised(case, frame))
+    found = _by_size(labels, frame[roles["summarise"]].to_numpy(float))
+    return {name: found[key] for name, key in _named(case).items()}
+
+
+def _python_partition(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
+    from sklearn.tree import DecisionTreeRegressor
+
+    roles = case["roles"]
+    x, y = frame[roles["factors"]].to_numpy(float), frame[roles["y"]].to_numpy(float)
+    tree = DecisionTreeRegressor(max_leaf_nodes=roles["splits"] + 1, min_samples_leaf=roles["min_leaf"]).fit(x, y)
+    predicted = tree.predict(x)
+    means, counts = np.unique(predicted, return_counts=True)
+    found = {"rsquare": float(1 - np.sum((y - predicted) ** 2) / np.sum((y - y.mean()) ** 2))}
+    for k, (mean, count) in enumerate(zip(means, counts), start=1):
+        found[f"count {k}"], found[f"mean {k}"] = float(count), float(mean)
+    return {name: found[key] for name, key in _named(case).items()}
+
+
+def _named(case: dict[str, Any]) -> dict[str, str]:
+    """The case's names of its numbers, by ChartLibre's keys - for the references that compute the same keys."""
+    return {number["name"]: number["chartlibre"] for number in case["numbers"]}
+
+
+PYTHON_REFERENCE = {"Distribution": _python_distribution, "Oneway": _python_oneway, "Fit Model": _python_fit_model,
+                    "Nonlinear": _python_nonlinear, "Hierarchical Cluster": _python_hierarchical,
+                    "Partition": _python_partition}
 
 
 def reference_values(case: dict[str, Any], program: str = PYTHON) -> dict[str, float]:
@@ -208,17 +331,114 @@ def compare(case: dict[str, Any], program: str = PYTHON) -> list[dict[str, Any]]
 
 
 def report(program: str = PYTHON) -> str:
-    lines = [f"ChartLibre against {program}: correct digits (15 = all)"]
+    """ChartLibre against one program, as text."""
+    return report_table([program])
+
+
+#: The programs a comparison table shows when none are named: the Python reference, and JMP where it has run.
+def programs_with_values() -> list[str]:
+    return [PYTHON, *sorted(path.name for path in REFERENCE_DIR.iterdir()
+                            if path.is_dir() and path.name != "cases" and any(path.glob("*.json")))]
+
+
+def comparison(case: dict[str, Any], programs: list[str]) -> list[dict[str, Any]]:
+    """One row per number: ChartLibre's value, then each program's value and correct digits, and the case's reason
+    for a difference."""
+    by_program = {program: {row["name"]: row for row in compare(case, program)} for program in programs}
+    rows = []
+    for name in number_names(case):
+        first = by_program[programs[0]][name]
+        rows.append({"name": name, "chartlibre": first["chartlibre"], "difference": first["difference"],
+                     "programs": {program: (by_program[program][name]["other"], by_program[program][name]["digits"])
+                                  for program in programs}})
+    return rows
+
+
+def _value(value: float | None) -> str:
+    return "-" if value is None else f"{value:.12g}"
+
+
+def _digits(digits: float | None) -> str:
+    return "" if digits is None else f"{digits:.1f}"
+
+
+def report_table(programs: list[str] | None = None) -> str:
+    """The comparison table as text: per case, each number's value in ChartLibre and in each program, and the
+    digits each agrees to (15 = all); a declared difference is marked * and explained under the table."""
+    programs = programs or programs_with_values()
+    names = {PYTHON: "Python"}
+    header = ["Number", "ChartLibre"]
+    for program in programs:
+        header += [names.get(program, program.upper()), "digits"]
+    lines = ["Correct digits: 15 = every digit agrees, 0 = none. * = a difference the case explains.", ""]
     for path in case_paths():
         case = load_case(path)
-        lines.append(f"\n{case['name']} - {case['analysis']} ({case['table']})")
-        for row in compare(case, program):
-            other = "not run" if row["other"] is None else f"{row['other']:.10g}"
-            digits = "" if row["digits"] is None else f"{row['digits']:5.1f}"
-            note = f"  [{row['difference']}]" if row["difference"] else ""
-            lines.append(f"  {row['name']:28}{row['chartlibre']:>20.10g}{other:>20}{digits:>7}{note}")
+        rows = comparison(case, programs)
+        table = [header]
+        notes: list[str] = []
+        for row in rows:
+            cells = [row["name"] + (" *" if row["difference"] else ""), _value(row["chartlibre"])]
+            for program in programs:
+                value, digits = row["programs"][program]
+                cells += [_value(value), _digits(digits)]
+            table.append(cells)
+            if row["difference"] and row["difference"] not in notes:
+                notes.append(row["difference"])
+        widths = [max(len(line[i]) for line in table) for i in range(len(header))]
+        lines.append(f"{case['name']} - {case['analysis']}")
+        for i, line in enumerate(table):
+            lines.append("  " + "  ".join(cell.ljust(width) if j == 0 else cell.rjust(width)
+                                          for j, (cell, width) in enumerate(zip(line, widths))))
+            if i == 0:
+                lines.append("  " + "  ".join("-" * width for width in widths))
+        lines += [f"  * {note}" for note in notes] + [""]
     return "\n".join(lines)
 
 
+def report_html(path: Path, programs: list[str] | None = None) -> Path:
+    """The comparison table as an HTML page at *path*: a table per case, the digits coloured (green from 10)."""
+    import html
+
+    programs = programs or programs_with_values()
+    names = {PYTHON: "Python"}
+    parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>ChartLibre compared</title><style>",
+             "body{font:14px -apple-system,Segoe UI,sans-serif;margin:24px;color:#222}",
+             "table{border-collapse:collapse;margin:8px 0 4px}th,td{padding:4px 10px;border-bottom:1px solid #ddd}",
+             "td.n{text-align:right;font-variant-numeric:tabular-nums}th{background:#f3f3f3;text-align:right}",
+             "th:first-child{text-align:left}.good{color:#1a7f37}.fair{color:#9a6700}.poor{color:#cf222e}",
+             ".note{color:#666;font-size:12px}</style></head><body>",
+             "<h1>ChartLibre compared with other programs</h1>",
+             "<p>Correct digits: 15 = every digit agrees, 0 = none. * = a difference the case explains.</p>"]
+    for case_path in case_paths():
+        case = load_case(case_path)
+        rows = comparison(case, programs)
+        parts.append(f"<h2>{html.escape(case['name'])} &ndash; {html.escape(case['analysis'])}</h2><table><tr>"
+                     "<th>Number</th><th>ChartLibre</th>"
+                     + "".join(f"<th>{html.escape(names.get(p, p.upper()))}</th><th>digits</th>" for p in programs)
+                     + "</tr>")
+        notes: list[str] = []
+        for row in rows:
+            mark = " *" if row["difference"] else ""
+            cells = f"<td>{html.escape(row['name'])}{mark}</td><td class='n'>{_value(row['chartlibre'])}</td>"
+            for program in programs:
+                value, digits = row["programs"][program]
+                kind = "" if digits is None else "good" if digits >= 10 else "fair" if digits >= 5 else "poor"
+                cells += f"<td class='n'>{_value(value)}</td><td class='n {kind}'>{_digits(digits)}</td>"
+            parts.append(f"<tr>{cells}</tr>")
+            if row["difference"] and row["difference"] not in notes:
+                notes.append(row["difference"])
+        parts.append("</table>" + "".join(f"<p class='note'>* {html.escape(note)}</p>" for note in notes))
+    parts.append("</body></html>")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(parts), encoding="utf-8")
+    return path
+
+
+#: Where the comparison table is written as a page, to open.
+HTML_REPORT = PROJECT_DIR / "dev" / "test_results" / "comparison.html"
+
 if __name__ == "__main__":
-    print(report(sys.argv[1] if len(sys.argv) > 1 else PYTHON))
+    chosen = sys.argv[1:] or None
+    print(report_table(chosen))
+    print(f"As a page: {report_html(HTML_REPORT, chosen)}")

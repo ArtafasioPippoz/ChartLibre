@@ -1,0 +1,13 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "Size of cluster 1": 157.0,
+    "Mean body_mass_g in cluster 1": 3680.09554140127,
+    "Size of cluster 2": 119.0,
+    "Mean body_mass_g in cluster 2": 5092.43697478992,
+    "Size of cluster 3": 57.0,
+    "Mean body_mass_g in cluster 3": 3810.08771929825
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2026-12-07",
+  "values": {
+    "RSquare": 0.725068337409254,
+    "Rows in leaf 1": 208.0,
+    "Mean of leaf 1": 3702.52403846154,
+    "Rows in leaf 2": 49.0,
+    "Mean of leaf 2": 4614.79591836735,
+    "Rows in leaf 3": 76.0,
+    "Mean of leaf 3": 5325.0
+  }
+}

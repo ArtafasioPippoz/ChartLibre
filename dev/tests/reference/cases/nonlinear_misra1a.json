@@ -1,0 +1,74 @@
+{
+  "analysis": "Nonlinear",
+  "table": "dev/tests/reference/data/misra1a.csv",
+  "about": "NIST StRD Misra1a (lower difficulty), from its first start; NIST certifies b1, b2, their standard errors, the residual sum of squares and standard deviation. NIST certifies 11 digits; a central-difference Jacobian gives the standard errors to about 9.",
+  "roles": {
+    "y": "y",
+    "x": "x"
+  },
+  "model": {
+    "python": "b1 * (1 - exp(-b2 * x))",
+    "jsl": "b1 * (1 - Exp( -b2 * :x ))",
+    "start": {
+      "b1": 500.0,
+      "b2": 0.0001
+    }
+  },
+  "numbers": [
+    {
+      "name": "b1",
+      "chartlibre": "estimate: b1",
+      "jmp": {
+        "outline": "Solution",
+        "column": "Estimate",
+        "row": 1
+      }
+    },
+    {
+      "name": "b2",
+      "chartlibre": "estimate: b2",
+      "jmp": {
+        "outline": "Solution",
+        "column": "Estimate",
+        "row": 2
+      }
+    },
+    {
+      "name": "Std Error b1",
+      "chartlibre": "std error: b1",
+      "jmp": {
+        "outline": "Solution",
+        "column": "ApproxStdErr",
+        "row": 1
+      }
+    },
+    {
+      "name": "Std Error b2",
+      "chartlibre": "std error: b2",
+      "jmp": {
+        "outline": "Solution",
+        "column": "ApproxStdErr",
+        "row": 2
+      }
+    },
+    {
+      "name": "SSE",
+      "chartlibre": "SSE",
+      "jmp": {
+        "outline": "Solution",
+        "column": "SSE",
+        "row": 1
+      }
+    },
+    {
+      "name": "RMSE",
+      "chartlibre": "RMSE",
+      "jmp": {
+        "outline": "Solution",
+        "column": "RMSE",
+        "row": 1
+      }
+    }
+  ],
+  "min_digits": 8
+}
