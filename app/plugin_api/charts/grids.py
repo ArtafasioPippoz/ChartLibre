@@ -155,8 +155,11 @@ def grid_thinning_mask(
     thinning: the grid is small enough already, it is not a grid, or it has a
     hole. A hole is left to :func:`pivot_to_grid` to refuse - thinning round it
     would draw the part of the grid on the kept lines and hide the missing
-    measurement.
+    measurement. A column not cast yet (no z while the chart is being set up) is the renderer's to report:
+    None here too.
     """
+    if any(role not in df.columns for role in (x_role, y_role, z_role)):
+        return None
     x = to_numbers(column_of(df, x_role)).to_numpy(dtype=float)
     y = to_numbers(column_of(df, y_role)).to_numpy(dtype=float)
     z = to_numbers(column_of(df, z_role)).to_numpy(dtype=float)

@@ -75,3 +75,13 @@ def test_a_surface_of_a_big_grid_is_drawn_thinned(tmp_path: Path) -> None:
     surface = fig.axes[0].collections[0]
     # 600 x 600 is 360 000 cells: over the budget, so every second line is drawn, 300 x 300.
     assert len(surface.get_facecolor()) == (300 - 1) ** 2
+
+
+def test_a_grid_without_its_z_column_is_left_to_the_renderer() -> None:
+    """A surface being set up, its z not cast yet: no thinning, and no KeyError that stopped the drawing."""
+    from app.data.series_frame import SeriesFrame
+
+    frame = _grid(400)
+    assert grid_thinning_mask(frame.drop(columns=["z"]), max_cells=BUDGET) is None
+    assert grid_thinning_mask(SeriesFrame({"x": frame["x"].to_numpy(), "y": frame["y"].to_numpy()}),
+                              max_cells=BUDGET) is None
