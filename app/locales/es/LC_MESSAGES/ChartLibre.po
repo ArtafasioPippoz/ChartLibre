@@ -9411,3 +9411,6 @@ msgstr "Saldo compartido"
 
 msgid "Show the left panel"
 msgstr "Mostrar el panel izquierdo"
+
+msgid "{measured} by {by}"
+msgstr "{measured} por {by}"

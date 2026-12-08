@@ -12114,3 +12114,6 @@ msgstr "La troisième ligne : ajoutée à chaque nouveau x, après la 2 x 2."
 
 msgid "The third row: added to every new y, after the 2 x 2."
 msgstr "La troisième ligne : ajoutée à chaque nouveau y, après la 2 x 2."
+
+msgid "{measured} by {by}"
+msgstr "{measured} par {by}"

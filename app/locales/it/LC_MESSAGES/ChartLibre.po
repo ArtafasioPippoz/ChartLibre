@@ -14100,3 +14100,6 @@ msgstr "Nessuna connessione ad Anthropic: controlla la connessione a internet."
 
 msgid "The account has no credit left: add some in Anthropic's Console (Billing)."
 msgstr "L'account non ha più credito: aggiungine nella Console di Anthropic (Billing)."
+
+msgid "{measured} by {by}"
+msgstr "{measured} per {by}"

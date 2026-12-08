@@ -335,6 +335,11 @@ def mark_destructive_button(button: QtWidgets.QAbstractButton) -> QtWidgets.QAbs
     button.setProperty("destructive", True)
     if sys.platform == "darwin":  # a Mac button is its word: no icon on Delete, Clear...
         button.setIcon(QIcon())
+        # Laid out by its own rectangle, which the sheet places on the Cocoa buttons' line (themes.py,
+        # _MAC_COLOURED_BUTTONS). By the style's layout rectangle it lined up only while it kept the margins
+        # Cocoa gave it when made: a panel moved into a scroll area re-reads them from the sheet, which has
+        # none, and its red Delete stood 2 points above Up and Down.
+        button.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect, True)
     repolish_widget(button)
     return button
 

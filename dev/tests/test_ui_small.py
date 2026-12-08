@@ -122,6 +122,30 @@ def test_the_clear_button_is_red(qapp, log_file) -> None:
     dialog.close()
 
 
+def test_a_red_button_lines_up_with_the_cocoa_ones(qapp) -> None:
+    """On the Mac a red button is laid out by its own rectangle, with no side margin and its face 4 points down.
+
+    By the style's layout rectangle it lined up only until it changed parent (a panel moved into a scroll
+    area): the Series page's red Delete stood 2 points above Up and Down. A side margin put it 6 points in from
+    the dialog's edge, 14 from the next button instead of 8.
+    """
+    import re
+    import sys
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QPushButton
+
+    from app.styles import themes
+    from app.styles.widgets import mark_destructive_button
+
+    sheet = themes._MAC_COLOURED_BUTTONS
+    assert not re.search(r"margin:\s*\d+px\s+[1-9]", sheet) and "margin: 4px 0px 0px 0px" in sheet
+    assert 'QPushButton[destructive="true"], QDialogButtonBox QPushButton#primaryDialogButton {' in sheet
+    button = mark_destructive_button(QPushButton("Delete"))
+    expected = sys.platform == "darwin"
+    assert button.testAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect) is expected
+
+
 
 # ======================================================================
 # A chart just created is the one shown.

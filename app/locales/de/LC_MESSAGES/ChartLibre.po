@@ -5000,7 +5000,7 @@ msgid "Rank by"
 msgstr "Rangfolge nach"
 
 msgid "Ranked by {rank}. D is the largest gap between the sample's empirical CDF and the fitted one, and is shown as a diagnostic rather than as the ordering: on samples drawn from known families, ranking by D alone puts four-parameter beta first every time, because it measures how close the curve got and not how many free parameters it took. The p-value is optimistic for the same reason it always is here - the parameters were estimated from the sample being tested, so it asks whether the data could have come from this fitted curve, not from that family."
-msgstr ""
+msgstr "Sortiert nach {rank}. D ist der größte Abstand zwischen der empirischen Verteilungsfunktion der Stichprobe und der angepassten; es wird als Diagnose gezeigt, nicht als Sortierkriterium: Bei Stichproben aus bekannten Familien setzt eine Sortierung allein nach D jedes Mal die Beta-Verteilung mit vier Parametern an die Spitze, weil D misst, wie nah die Kurve kommt, und nicht, wie viele freie Parameter sie dafür braucht. Der p-Wert ist aus demselben Grund wie immer hier optimistisch: Die Parameter wurden aus der getesteten Stichprobe geschätzt, er fragt also, ob die Daten von dieser angepassten Kurve stammen könnten, nicht von dieser Familie."
 
 msgid "Re-weighting passes."
 msgstr "Umwichtungskarten."
@@ -9408,3 +9408,6 @@ msgstr "Zeilen mit {column} {operator} Wert ausblenden"
 
 msgid "Shared gap"
 msgstr "Gemeinsame Lücke"
+
+msgid "{measured} by {by}"
+msgstr "{measured} nach {by}"

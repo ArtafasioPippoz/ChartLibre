@@ -1090,10 +1090,11 @@ QPushButton[destructive="true"]:pressed {
     border: 1px solid #8E2019;
 }
 
+/* Unavailable, still red: the same red, faint, its words still white. */
 QPushButton[destructive="true"]:disabled {
-    background: rgba(@NEUTRAL_RGB@,0.18);
-    color: rgba(@NEUTRAL_RGB@,0.70);
-    border: 1px solid rgba(@NEUTRAL_RGB@,0.15);
+    background: rgba(196, 43, 28, 0.40);
+    color: rgba(255, 255, 255, 0.70);
+    border: 1px solid rgba(196, 43, 28, 0.0);
 }
 
 /* ==========================================================
