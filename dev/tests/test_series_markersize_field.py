@@ -36,8 +36,8 @@ def test_a_series_without_one_shows_default_and_stores_nothing(widget: SeriesPro
 
 def test_changing_it_applies_the_series_style(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
-    assert widget._marker_editor.none_check.isChecked()  # no marker of its own: No marker, its size hidden
-    widget._marker_editor.none_check.setChecked(False)
+    assert widget._draw_as.currentData() == "nothing"  # no line, no marker of its own
+    _draw_as(widget, "markers")
     widget._marker_editor.size_spin.setValue(9.0)
     assert _payload(widget)["markersize"] == 9.0
 
@@ -62,11 +62,11 @@ def test_sort_by_x_is_the_querys_order_by() -> None:
 def test_the_sort_box_edits_the_query_and_the_marker_colour(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={"markercolor": "#ff0000"},
                                                    sql_query="SELECT a AS x FROM t", roles={"x": "x"}))
-    assert not widget._marker_editor.same_colour_check.isChecked()
+    assert widget._marker_editor.colour_combo.currentIndex() > 0
     assert _payload(widget)["markercolor"].lower() == "#ff0000"
     widget._sort_x_check.setChecked(True)
     assert widget._sql_query_edit.toPlainText().endswith('ORDER BY "x"')
-    widget._marker_editor.same_colour_check.setChecked(True)
+    widget._marker_editor.colour_combo.setCurrentIndex(0)  # Same as the series
     assert _payload(widget)["markercolor"] is None
 
 
@@ -74,33 +74,44 @@ def test_default_groups_and_line_width(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={"linestyle": "default", "marker": "default"},
                                                    sql_query=""))
     widget._set_editing_enabled(True) if hasattr(widget, "_set_editing_enabled") else None
-    assert widget._line_editor.default_check.isChecked() and widget._marker_editor.default_check.isChecked()
+    assert widget._draw_as.currentData() == "default"
     payload = _payload(widget)
     assert payload["linestyle"] == "default" and payload["marker"] == "default" and payload["linewidth"] is None
-    widget._line_editor.default_check.setChecked(False)
-    widget._line_editor.width_spin.setValue(2.5)
+    widget._line_editor.width_spin.setValue(2.5)  # a width of its own, the line still the style's
     assert _payload(widget)["linewidth"] == 2.5
 
 
 def test_unticking_default_stores_a_style_of_its_own(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={"linestyle": "default", "marker": "default"},
                                                    sql_query=""))
-    widget._line_editor.default_check.setChecked(False)
-    widget._marker_editor.default_check.setChecked(False)
+    _draw_as(widget, "both")
     payload = _payload(widget)
     assert payload["linestyle"] not in ("default", "") and payload["marker"] not in ("default", "")
 
 
-def test_unticking_same_colour_stores_a_colour(widget: SeriesPropertiesWidget) -> None:
+def test_a_fill_of_its_own_stores_a_colour(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "o"}, sql_query=""))
-    widget._marker_editor.same_colour_check.setChecked(False)
+    assert _payload(widget)["markercolor"] is None  # Same as the series
+    widget._marker_editor.colour_combo.setCurrentIndex(2)
     assert _payload(widget)["markercolor"]
 
 
-def test_a_group_on_default_folds_to_one_line(widget: SeriesPropertiesWidget) -> None:
+def test_draw_as_shows_the_blocks_drawn(widget: SeriesPropertiesWidget) -> None:
+    """Issue #43: Draw as shows the Line and Marker blocks of what is drawn; the style's line, with markers of
+    the series' own, is Line and markers, the line kept as the style's while it is not touched."""
     widget._load_series_descriptor(SimpleNamespace(id=1, options={"linestyle": "default", "marker": "o"}, sql_query=""))
     widget.show()
-    assert widget._line_editor.width_spin.isHidden() and not widget._marker_editor.size_spin.isHidden()
-    widget._line_editor.default_check.setChecked(False)
-    assert not widget._line_editor.width_spin.isHidden()
+    assert widget._draw_as.currentData() == "both" and _payload(widget)["linestyle"] == "default"
+    assert not widget._group_card("line").isHidden() and not widget._group_card("marker").isHidden()
+    _draw_as(widget, "markers")
+    assert widget._group_card("line").isHidden() and _payload(widget)["linestyle"] == "none"
+    _draw_as(widget, "nothing")
+    assert widget._group_card("marker").isHidden() and _payload(widget)["marker"] == ""
+    _draw_as(widget, "default")
+    assert not widget._group_card("line").isHidden() and widget._line_editor.chooser.isHidden()
+    assert (_payload(widget)["linestyle"], _payload(widget)["marker"]) == ("default", "default")
     widget.hide()
+
+
+def _draw_as(widget: SeriesPropertiesWidget, key: str) -> None:
+    widget._draw_as.setCurrentIndex(widget._draw_as.findData(key))

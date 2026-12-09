@@ -167,8 +167,8 @@ def test_the_arrow_is_in_the_standard_list(qapp) -> None:
 def test_the_editor_loads_and_stores_the_rotation(qapp) -> None:
     editor = MarkerStyleEditor()
     editor.set_turnable(True)
-    editor.load({"marker": "default"})
-    assert editor.default_check.isChecked() and editor.angle_spin.isHidden()
+    editor.load({"marker": ""})
+    assert editor.mode == "none" and editor.angle_spin.isHidden()  # no markers: nothing to turn
     stored = {"marker": "^", "marker_rotation": 12.345, "rotation_units": "radians", "rotation_zero": "up"}
     editor.load(stored)
     assert not editor.angle_spin.isHidden()
@@ -181,10 +181,8 @@ def test_the_editor_loads_and_stores_the_rotation(qapp) -> None:
     assert (values["marker_rotation"], values["rotation_units"], values["rotation_zero"]) == (45.0, None, None)
     editor.angle_spin.setValue(0.0)
     assert editor.values()["marker_rotation"] is None
-    editor.load({"marker_rotation": 90})
-    assert not editor.default_check.isChecked()
-    editor.default_check.setChecked(True)
-    assert editor.values()["marker_rotation"] is None
+    editor.load({"marker": "o", "marker_rotation": 90})
+    assert editor.values()["marker_rotation"] == 90
     editor.set_turnable(False)
     editor.load(stored)
     assert editor.angle_spin.isHidden() and editor.units_combo.isHidden() and editor.zero_combo.isHidden()

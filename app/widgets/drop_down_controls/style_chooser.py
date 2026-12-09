@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
-    QRadioButton,
     QSizePolicy,
     QSpinBox,
     QVBoxLayout,
@@ -104,6 +103,23 @@ class ShapeFields(QWidget):
         self.changed.emit(self.text())
 
 
+class _Choice:
+    """One entry of the kinds' drop-down, read and set as the radio button it replaced."""
+
+    def __init__(self, combo: QComboBox, key: str) -> None:
+        self._combo, self._key = combo, key
+
+    def isChecked(self) -> bool:  # noqa: N802 - as QAbstractButton's
+        return self._combo.currentData() == self._key
+
+    def setChecked(self, on: bool) -> None:  # noqa: N802
+        if on:
+            self._combo.setCurrentIndex(self._combo.findData(self._key))
+
+    def blockSignals(self, block: bool) -> bool:  # noqa: N802
+        return self._combo.blockSignals(block)
+
+
 class StyleChooser(QWidget):
     """Standard / Custom / Symbol / Shape / Path / Picture / Saved around *combo*.
 
@@ -137,26 +153,20 @@ class StyleChooser(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
-        # The choices as radio buttons two to a line, and under them only the chosen one's editor: a line a
-        # choice with its editor beside it left the editors too narrow, and four segments cut their words.
-        from PySide6.QtWidgets import QButtonGroup, QGridLayout
-
-        self._group = QButtonGroup(self)
-        self._buttons: dict[str, QRadioButton] = {}
-        choices = [(STANDARD, _("Standard")), (CUSTOM, _("Custom"))] + ([(SYMBOL, _("Symbol"))] if symbols else []) \
+        # The choices in one drop-down, and under it only the chosen one's editor: seven radio buttons took four
+        # lines of the panel (issue #43).
+        choices = [(STANDARD, _("Standard"))] + ([(SYMBOL, _("Symbol"))] if symbols else []) \
             + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PATH, _("Path"))] if paths else []) \
             + ([(PICTURE, _("Picture"))] if pictures is not None else []) \
-            + ([(SAVED, _("Saved"))] if library is not None else [])
-        radios = QGridLayout()
-        radios.setHorizontalSpacing(20)
-        radios.setVerticalSpacing(8)
-        for index, (key, label) in enumerate(choices):
-            button = QRadioButton(label, self)
-            self._group.addButton(button)
-            self._buttons[key] = button
-            button.toggled.connect(lambda on, k=key: on and self._show(k))
-            radios.addWidget(button, index // 2, index % 2)
-        column.addLayout(radios)
+            + ([(SAVED, _("Saved"))] if library is not None else []) + [(CUSTOM, _("Custom"))]
+        self.kind_combo = QComboBox(self)
+        self.kind_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._buttons: dict[str, _Choice] = {}
+        for key, label in choices:
+            self.kind_combo.addItem(label, key)
+            self._buttons[key] = _Choice(self.kind_combo, key)
+        self.kind_combo.currentIndexChanged.connect(lambda _i: self._show(str(self.kind_combo.currentData())))
+        column.addWidget(self.kind_combo)
 
         self._text = QLineEdit(self)
         self._text.setPlaceholderText(hint)
@@ -233,7 +243,9 @@ class StyleChooser(QWidget):
         for key, editor in self._editors.items():
             if key not in self._buttons:
                 editor.setVisible(False)
+        self.kind_combo.blockSignals(True)
         self._buttons[STANDARD].setChecked(True)
+        self.kind_combo.blockSignals(False)
         self._show(STANDARD)
 
     def _show(self, key: str) -> None:
@@ -431,9 +443,7 @@ class StyleChooser(QWidget):
             self._text.setStyleSheet("")
         if key == SYMBOL:
             self._symbols.setCurrentIndex(self._symbols.findData(value))
-        for button in self._buttons.values():
-            button.blockSignals(True)
+        self.kind_combo.blockSignals(True)
         self._buttons[key].setChecked(True)
-        for button in self._buttons.values():
-            button.blockSignals(False)
+        self.kind_combo.blockSignals(False)
         self._show(key)

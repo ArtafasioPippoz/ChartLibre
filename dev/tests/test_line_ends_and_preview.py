@@ -67,24 +67,25 @@ def test_the_editor_loads_and_stores_the_ends(qapp) -> None:
     assert (editor.values()["line_cap"], editor.values()["line_join"]) == ("round", "bevel")
     editor.cap_combo.setCurrentIndex(0)
     assert editor.values()["line_cap"] is None
-    editor.default_check.setChecked(True)
-    assert editor.values()["line_join"] is None and editor.preview.isHidden()
+    editor.set_mode("none")  # Draw as: no line - the block hidden, its ends kept
+    assert editor.values()["linestyle"] == "none" and editor.preview.isHidden()
 
 
 def test_ends_alone_are_not_default(qapp) -> None:
     editor = LineStyleEditor()
     editor.load({"linestyle": "default", "line_cap": "round"})
-    assert not editor.default_check.isChecked()
+    assert editor.mode == "default" and editor.values()["line_cap"] == "round"  # Default is the shape's alone
 
 
 def test_the_preview_follows_the_fields(qapp) -> None:
     editor = LineStyleEditor()
     editor.load({"linestyle": "--", "linewidth": 3.0, "color": "#ff0000", "line_cap": "round"})
     pen = editor.preview.pen()
-    assert pen is not None and pen.color().name() == "#ff0000" and pen.widthF() == 4.0
+    assert pen is not None and pen.color().name() == "#ff0000" and pen.widthF() == 8.0  # twice: 3 pt
     assert pen.capStyle() == Qt.PenCapStyle.RoundCap and len(pen.dashPattern()) == 2
-    editor.combo.setCurrentIndex(editor.combo.findData("none"))
-    assert editor.preview.pen() is None
+    editor.set_mode("none")
+    assert editor.preview.isHidden()
+    editor.set_mode("drawn")
     editor.resize(260, 300)
     editor.grab()  # paints without a line
     editor.combo.setCurrentIndex(editor.combo.findData("-"))

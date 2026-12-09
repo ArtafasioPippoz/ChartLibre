@@ -101,13 +101,15 @@ def _panel(repo, chart: str) -> SeriesPropertiesWidget:
     ("Scatter Plot", False, False), ("Bar Chart", False, True), ("Violin Plot", True, True),
     ("Kaplan-Meier", False, True), ("Strip Plot", True, False),
 ])
-def test_the_panel_says_so(qapp, repo, chart, line, marker) -> None:
+def test_draw_as_offers_what_the_chart_draws(qapp, repo, chart, line, marker) -> None:
+    """Issue #43: Draw as lists only what the chart draws, and a block it does not draw is not shown."""
     panel = _panel(repo, chart)
-    for editor, said in ((panel._line_editor, line), (panel._marker_editor, marker)):
-        assert editor.form.isRowVisible(editor.ignored_note) == said
-        assert bool(editor.ignored_note.text()) == said
-    panel._clear_series_fields()
-    assert not panel._line_editor.ignored_note.text() and not panel._marker_editor.ignored_note.text()
+    keys = [panel._draw_as.itemData(index) for index in range(panel._draw_as.count())]
+    expected = ["default"] + ([] if line else ["line"]) + ([] if marker else ["markers"]) \
+        + ([] if line or marker else ["both"]) + ([] if line and marker else ["nothing"])
+    assert keys == expected
+    assert line is False or panel._group_card("line").isHidden()
+    assert marker is False or panel._group_card("marker").isHidden()
 
 
 def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> None:
@@ -129,9 +131,8 @@ def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> Non
     monkeypatch.setattr(widget, "_chart_type_of", lambda _series_id: chart["type"])
 
     widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
-    assert widget._marker_editor.default_check.isChecked()
-    assert widget._line_editor.none_check.isChecked()  # absent: no line
-    widget._line_editor.none_check.setChecked(False)  # a line: a solid one, shown in the box
+    assert widget._draw_as.currentData() == "markers"  # the style's marker, no line
+    widget._draw_as.setCurrentIndex(widget._draw_as.findData("both"))  # a line: a solid one, shown in the box
     widget._emit_series_options_requested()
     style = {key: value for key, value in seen[-1].items() if value is not None}
     assert style["marker"] == "default" and style["linestyle"] == "-"
@@ -172,53 +173,6 @@ def test_the_marker_edge_can_be_the_fill(qapp) -> None:
         assert to_hex(points.get_facecolors()[0]) == "#ff0000"
 
 
-def test_no_line_and_no_marker_in_one_click(qapp, monkeypatch) -> None:
-    """Issue #43: the Line and Marker blocks have a None box beside Default - one or the other. No line keeps the
-    series" colour hidden with the rest; either reads back from what it stored; unticked, the block
-    starts from something drawn."""
-    from types import SimpleNamespace
-
-    from matplotlib.colors import to_hex
-
-    from app.charts.scatter import ScatterAxisRenderer
-    from app.data.series_frame import SeriesFrame
-    from app.plugin_api.charts.base import SeriesData
-
-    widget = SeriesPropertiesWidget()
-    seen: list[dict] = []
-    widget.series_options_requested.connect(seen.append)
-    monkeypatch.setattr(widget, "_chart_type_of", lambda _series_id: "Scatter Plot")
-    line, marker = widget._line_editor, widget._marker_editor
-    widget._load_series_descriptor(SimpleNamespace(
-        id=1, options={"marker": "s", "linestyle": "--", "color": "#ff0000"}, sql_query=""))
-
-    line.none_check.setChecked(True)
-    assert not line.default_check.isChecked() and not line.form.isRowVisible(line.colour_combo)
-    assert not line.form.isRowVisible(line.width_spin)
-    widget._emit_series_options_requested()
-    assert seen[-1]["linestyle"] == "none" and seen[-1]["color"] == "#ff0000"  # "none" when it was a line
-    style = {key: value for key, value in seen[-1].items() if value is not None}
-    ax = Figure().add_subplot()
-    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
-    ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
-    assert not ax.lines and to_hex(ax.collections[0].get_facecolors()[0]) == "#ff0000"  # red points, no line
-
-    widget._load_series_descriptor(SimpleNamespace(id=1, options=style, sql_query=""))
-    assert line.none_check.isChecked() and not marker.none_check.isChecked()
-    line.default_check.setChecked(True)
-    assert not line.none_check.isChecked()
-
-    widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "s", "linestyle": "-"}, sql_query=""))
-    marker.none_check.setChecked(True)
-    widget._emit_series_options_requested()
-    assert seen[-1]["marker"] == "" and seen[-1]["markersize"] is None
-    widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "", "linestyle": "-"}, sql_query=""))
-    assert marker.none_check.isChecked() and not marker.form.isRowVisible(marker.size_spin)
-    marker.none_check.setChecked(False)
-    widget._emit_series_options_requested()
-    assert seen[-1]["marker"] == "o"  # a marker drawn again, not "none" stored once more
-
-
 def test_no_line_and_no_marker_draw_nothing(qapp) -> None:
     """Issue #43: a scatter series with No line and No marker both ticked draws nothing; an older series with an
     empty line and marker still draws the style's points."""
@@ -245,22 +199,3 @@ def test_the_line_preview_shows_its_corners(qapp) -> None:
     sharp, round_ = grab("miter"), grab("round")
     assert sum(sharp.pixel(x, y) != round_.pixel(x, y)
                for x in range(sharp.width()) for y in range(sharp.height())) > 10
-
-
-def test_same_colour_as_the_line_takes_the_edge_too(qapp) -> None:
-    """Issue #43: ticking Same colour as the line sets the markers' edge to Same as the fill, so the edge follows
-    the line too; it can be chosen again afterwards."""
-    from app.widgets.chart_properties.series_style_editors import MarkerStyleEditor
-
-    editor = MarkerStyleEditor(None)
-    editor.load({"marker": "o", "markercolor": "red", "markeredgecolor": "darkred"})
-    assert not editor.same_colour_check.isChecked()
-    editor.same_colour_check.setChecked(True)
-    values = editor.values()
-    assert values["markeredgecolor"] == "face" and not values["markercolor"]
-    assert not editor.edge_combo.isEnabled()
-    editor.load({"marker": "o", "markeredgecolor": "darkred"})  # loaded with the box ticked: the edge follows
-    assert editor.same_colour_check.isChecked() and editor.edge_combo.currentText() == "Same as the fill"
-    assert editor.values()["markeredgecolor"] == "face"
-    editor.load({"marker": "o"})  # no edge of its own: none written
-    assert editor.values()["markeredgecolor"] is None

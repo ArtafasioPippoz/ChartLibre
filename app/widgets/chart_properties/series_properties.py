@@ -9,7 +9,7 @@ import sys
 
 import re
 from functools import cache
-from typing import Any
+from typing import Any, ClassVar
 
 from matplotlib import rcParams
 from PySide6.QtCore import QPointF, QSize, Qt, Signal
@@ -48,6 +48,8 @@ from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.chart_jump_bar import AxisStepper
 from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection
 from app.widgets.chart_properties.series_style_editors import (
+    DRAWN,
+    NONE,
     BarPictureEditor,
     LineStyleEditor,
     MarkerStyleEditor,
@@ -464,8 +466,13 @@ class SeriesPropertiesWidget(BaseProperties):
 
         # The line and the markers, each a class of its own (series_style_editors).
         self._line_editor = LineStyleEditor(section)
-        self._marker_editor = MarkerStyleEditor(section, repo=lambda: self._repo,
-                                                line_colour=lambda: self._line_editor.colour())
+        self._marker_editor = MarkerStyleEditor(section, repo=lambda: self._repo)
+        # How the series is drawn - the style's way, a line, markers, both or nothing -, as Origin's plot type: the
+        # Line and Marker blocks show only for what is drawn (issue #43). Filled for the chart (_fill_draw_as).
+        self._draw_as = QComboBox(section)
+        self._draw_as.setToolTip(_("How the series is drawn. Default: as the style draws it."))
+        self._draw_as.currentIndexChanged.connect(self._draw_as_chosen)
+        self._line_ok, self._marker_ok = True, True
         self._bar_picture_editor = BarPictureEditor(section, repo=lambda: self._repo)
         # An outline, a shadow or a glow under what the series draws, and its legend entry (charts.path_effects).
         self._effect_combo = PathEffectCombo(section, artist="series")
@@ -479,6 +486,7 @@ class SeriesPropertiesWidget(BaseProperties):
                   foldable: bool = False) -> InspectorSection:
             # An inspector section: a title row with a chevron over one label/control grid, no box.
             card = InspectorSection(title, self, key="series." + name, collapsed=collapsed, foldable=foldable)
+            card.setProperty("seriesGroup", name)
             card.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)  # never below its height
             box_form = InspectorForm(card.body)
             body_layout = QVBoxLayout(card.body)
@@ -491,6 +499,9 @@ class SeriesPropertiesWidget(BaseProperties):
 
         self._groups = [
             group(_("Legend"), "legend", [(_("Label"), self._legend_label_edit), ("", flags_row)]),
+            # The series' colour is its line's and its markers' (the line editor keeps it).
+            group(_("Drawing"), "drawing", [(_("Draw as"), self._draw_as),
+                                             (_("Color"), self._line_editor.colour_combo)]),
             group(_("Line"), "line", [("", self._line_editor)]),
             group(_("Marker"), "marker", [("", self._marker_editor)]),
             group(_("Bar picture"), "bar_picture", [("", self._bar_picture_editor)]),
@@ -821,17 +832,63 @@ class SeriesPropertiesWidget(BaseProperties):
             if not self._effect_combo.set_current_effect(str(style.get("path_effects") or "")):
                 self._effect_combo.set_current_effect("")
             # Only a bar chart's series can be drawn as pictures.
-            self._groups[3].setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
+            self._group_card("bar_picture").setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
             entry = get_renderer(chart_type) or {}
             self._marker_editor.set_turnable("rotation" in (entry.get("optional") or ()))
-            self._say_ignored(ignored_series_styles(chart_type))
+            self._fill_draw_as(ignored_series_styles(chart_type))
 
-    def _say_ignored(self, ignored: frozenset[str]) -> None:
-        """Say under Line and Marker that the chart does not draw them (their colour may still be used)."""
-        self._line_editor.set_ignored(
-            _("This chart type does not draw a series' line style.") if "line" in ignored else "")
-        self._marker_editor.set_ignored(
-            _("This chart type does not draw a series' marker.") if "marker" in ignored else "")
+    # -- Draw as (issue #43)
+    #: Its entries: what each draws - (line, markers) - and its words.
+    DRAW_AS: ClassVar[dict[str, tuple[bool, bool]]] = {
+        "default": (True, True), "line": (True, False), "markers": (False, True), "both": (True, True),
+        "nothing": (False, False)}
+
+    def _group_card(self, name: str) -> QWidget:
+        return next(card for card in self._groups if card.property("seriesGroup") == name)
+
+    def _fill_draw_as(self, ignored: frozenset[str]) -> None:
+        """Draw as for a chart that does not draw what *ignored* names ("line", "marker"), on the series loaded:
+        only its choices, and the Line and Marker blocks of what it draws."""
+        self._line_ok, self._marker_ok = "line" not in ignored, "marker" not in ignored
+        line, marker = self._line_editor, self._marker_editor
+        labels = {"default": _("Default"), "line": _("Line"), "markers": _("Markers"),
+                  "both": _("Line and markers"), "nothing": _("Nothing")}
+        keys = ["default"] + (["line"] if self._line_ok else []) + (["markers"] if self._marker_ok else []) \
+            + (["both"] if self._line_ok and self._marker_ok else []) \
+            + (["nothing"] if self._line_ok or self._marker_ok else [])
+        modes = [editor.mode for editor, ok in ((line, self._line_ok), (marker, self._marker_ok)) if ok]
+        line_on = self._line_ok and line.mode != NONE
+        marker_on = self._marker_ok and marker.mode != NONE
+        if modes and all(mode == DEFAULT for mode in modes):
+            key = "default"
+        else:
+            key = {(True, True): "both", (True, False): "line", (False, True): "markers"}.get(
+                (line_on, marker_on), "nothing")
+            for editor, ok in ((line, self._line_ok), (marker, self._marker_ok)):
+                if ok and editor.mode == DEFAULT:  # the style's shape, shown in its box and kept as it is
+                    editor.set_mode(DRAWN, chosen=False)
+        self._draw_as.blockSignals(True)
+        self._draw_as.clear()
+        for name in keys:
+            self._draw_as.addItem(labels[name], name)
+        self._draw_as.setCurrentIndex(max(0, self._draw_as.findData(key)))
+        self._draw_as.blockSignals(False)
+        self._group_forms["drawing"].set_row_visible(0, self._line_ok or self._marker_ok)
+        self._show_drawn_blocks()
+
+    def _show_drawn_blocks(self) -> None:
+        self._group_card("line").setVisible(self._line_ok and self._line_editor.mode != NONE)
+        self._group_card("marker").setVisible(self._marker_ok and self._marker_editor.mode != NONE)
+
+    def _draw_as_chosen(self, _index: int) -> None:
+        """Draw as picked: each block the chart draws drawn the style's way, as its box has it, or not at all."""
+        key = str(self._draw_as.currentData() or "default")
+        line_on, marker_on = self.DRAW_AS.get(key, (True, True))
+        for editor, ok, on in ((self._line_editor, self._line_ok, line_on),
+                               (self._marker_editor, self._marker_ok, marker_on)):
+            if ok:
+                editor.set_mode(DEFAULT if key == "default" else (DRAWN if on else NONE))
+        self._show_drawn_blocks()
 
     @staticmethod
     def _drawn_marker_style(chart_type: str, style: dict[str, Any]) -> dict[str, Any]:
@@ -871,8 +928,8 @@ class SeriesPropertiesWidget(BaseProperties):
             self._marker_editor.clear()
             self._bar_picture_editor.clear()
             self._effect_combo.set_current_effect("")
-            self._groups[3].setVisible(False)
-            self._say_ignored(frozenset())
+            self._group_card("bar_picture").setVisible(False)
+            self._fill_draw_as(frozenset())
 
     # ------------------------------------------------------------------
     # Events and actions

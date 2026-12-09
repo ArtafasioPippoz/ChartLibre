@@ -169,14 +169,14 @@ def test_a_bar_series_offers_the_projects_pictures(qapp, repo):
     widget._load_series_descriptor(SimpleNamespace(id=axes["Bar Chart"], options={"bar_picture": "dot",
                                                                                  "picture_unit": 500}, sql_query=""))
     editor = widget._bar_picture_editor
-    assert not widget._groups[3].isHidden()
+    assert not widget._group_card("bar_picture").isHidden()
     assert [editor.picture.itemData(i) for i in range(editor.picture.count())] == ["", "dot"]
     assert editor.picture.currentData() == "dot" and editor.unit.value() == 500
     assert editor.values() == {"bar_picture": "dot", "picture_unit": 500.0}
     editor.picture.setCurrentIndex(0)
     assert editor.values() == {"bar_picture": None, "picture_unit": None} and not editor.unit.isEnabled()
     widget._load_series_descriptor(SimpleNamespace(id=axes["Scatter Plot"], options={}, sql_query=""))
-    assert widget._groups[3].isHidden()  # a scatter's series are drawn as markers, not bars
+    assert widget._group_card("bar_picture").isHidden()  # a scatter's series are drawn as markers, not bars
 
 
 def test_a_column_names_the_picture_of_each_point(qapp, repo):

@@ -128,9 +128,7 @@ def test_the_editor_loads_and_stores_the_edge(qapp) -> None:
     editor.load({"marker": "o", "markeredgecolor": "#ff0000", "markeredgewidth": 0})
     assert editor.values()["markeredgecolor"] == "#ff0000" and editor.values()["markeredgewidth"] == 0.0
     editor.load({"markeredgewidth": 0})
-    assert not editor.default_check.isChecked()
-    editor.default_check.setChecked(True)
-    assert editor.values()["markeredgewidth"] is None
+    assert editor.values()["markeredgewidth"] == 0.0
 
 
 def test_the_grid_offers_every_entry_and_chooses(qapp) -> None:
@@ -176,7 +174,6 @@ def test_the_shape_choice_builds_and_loads_a_shape(qapp) -> None:
     editor = MarkerStyleEditor()
     chooser = editor.chooser
     editor.load({"marker": "o"})
-    editor.default_check.setChecked(False)
     chooser._buttons[SHAPE].setChecked(True)
     assert editor.values()["marker"] == "(5, 1, 0)"
     chooser.shape_fields.inner.setValue(0.25)
