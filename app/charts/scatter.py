@@ -12,6 +12,7 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 from matplotlib import rcParams
+from matplotlib.colors import to_hex
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Ellipse
 from matplotlib.transforms import Affine2D
@@ -364,6 +365,11 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 has_marker = True
 
             flat_color = str(style.get("color", "") or "").strip()
+            # One colour for the series' points and its line: its own, else its place's in the palette, as its error
+            # bars and the other charts take theirs. Matplotlib's points and lines each follow a cycle of their own,
+            # and the two part as soon as a series draws only one of them: the next line came out in the colour of
+            # other markers than its own (issue #43).
+            series_colour = flat_color or to_hex(self.series_color(style, series_index), keep_alpha=True)
 
             # Drawn first, and with no marker or line of their own, so the
             # markers below sit on top of them and only one artist per series
@@ -378,11 +384,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 legend_handles_found |= self._draw_markers(
                     ax, sd, style, options, base_kwargs, draw_kwargs, x_values, y_values,
                     marker_style, color_values, color_is_discrete, size_values, flat_color, label, picture_values,
-                    turn_values)
+                    turn_values, series_colour=series_colour)
 
             if has_line:
                 label = series_label if show_in_legend and series_label else None
-                legend_handles_found |= self._draw_line(ax, style, x_values, y_values, line_style, flat_color, label)
+                legend_handles_found |= self._draw_line(ax, style, x_values, y_values, line_style, series_colour,
+                                                        label)
 
         tags.done()
         if temporal:
@@ -500,8 +507,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                       x_values: np.ndarray, y_values: np.ndarray, marker_style: Any,
                       color_values: np.ndarray | None, color_is_discrete: bool, size_values: np.ndarray | None,
                       flat_color: str, label: str | None, picture_values: np.ndarray | None = None,
-                      turn_values: np.ndarray | None = None) -> bool:
-        """The series' markers; True when they are in the legend."""
+                      turn_values: np.ndarray | None = None, series_colour: str = "") -> bool:
+        """The series' markers; True when they are in the legend.
+
+        *flat_color*: the series' own colour, "" for none - a picture keeps its own colours then; plain markers
+        take *series_colour*, the one its line is drawn in.
+        """
         flat_color = str(style.get("markercolor") or "").strip() or flat_color  # the markers' own colour
         from app.plugin_api.charts import picture_markers
 
@@ -577,8 +588,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 if vmax not in (None, "") and isinstance(vmax, (int, float)):
                     scatter_kwargs["vmax"] = float(vmax)
         else:
-            if flat_color:
-                scatter_kwargs["c"] = flat_color
+            if flat_color or series_colour:
+                scatter_kwargs["c"] = flat_color or series_colour
             else:
                 scatter_kwargs.pop("c", None)
 
