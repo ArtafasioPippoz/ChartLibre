@@ -17,7 +17,7 @@ from app.styles.style import TidyMenu
 
 from app.styles.style import field_label
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from html import escape as html_escape
 from typing import Any, ClassVar, cast
@@ -307,12 +307,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                                    )
         self._btn_use_fit_params.setEnabled(False)
         self._btn_use_fit_params.hide()
-        self._lbl_degree = QLabel(field_label(_("Degree")), self)
-        self._spin_degree = QSpinBox(self)
-        self._lbl_knots = QLabel(field_label(_("Knots")), self)
-        self._spin_knots = QSpinBox(self)
-        self._lbl_spacing = QLabel(field_label(_("Spacing")), self)
-        self._combo_knot_spacing = QComboBox(self)
 
         self._residual_axis_id: int | None = None
         self._fit_vs_measured_axis_id: int | None = None
@@ -378,8 +372,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._model_search.textChanged.connect(self._filter_model_catalog)
         self._multi_apply_btn.clicked.connect(self.on_multi_peak)
         self._models_tree.itemSelectionChanged.connect(self._on_model_tree_selection)
-        self._spin_degree.valueChanged.connect(self._on_degree_changed)
-        self._spin_knots.valueChanged.connect(self._on_knots_changed)
         self._build_model_catalog()
         self._select_first_model()
 
@@ -392,32 +384,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         """
         outer = CardFrame(self, "fitParamsCard")
         layout = outer.layout()
-
-        # Expression / model options.
-        option_row = QWidget(outer)
-        option_layout = QHBoxLayout(option_row)
-        stdSizeAndlayout(option_layout)
-
-        self._spin_degree.setRange(1, 48)
-        self._spin_degree.setValue(4)
-        self._spin_degree.setToolTip(_("Polynomial degree (for polynomial-family models)."))
-        self._spin_knots.setRange(2, 128)
-        self._spin_knots.setValue(5)
-        self._spin_knots.setToolTip(_("Number of knots (for knot-based spline models)."))
-        self._combo_knot_spacing.addItems(["Quantiles", "Linear"])
-        self._combo_knot_spacing.setToolTip(_("How knots are distributed along X."))
-
-        for widget in (
-            self._lbl_degree,
-            self._spin_degree,
-            self._lbl_knots,
-            self._spin_knots,
-            self._lbl_spacing,
-            self._combo_knot_spacing,
-        ):
-            option_layout.addWidget(widget)
-        option_layout.addStretch(1)
-        layout.addWidget(option_row)
 
         layout.addWidget(QLabel(field_label(_("Expression")), outer))
         layout.addWidget(self._function_expression_html)
@@ -1123,8 +1089,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         model = self._selected_model or {}
         # The model's own name: job.model_name is the list's label, translated ("Decadimento esponenziale").
         name = str(model.get("name", ""))
-        if (job.is_2d or job.global_parts is not None or model.get("_multi_peak") or not len(frame) or not name
-                or job.model_name not in (name, _(name)) or self._temporal_x_sources.get(job.source_table)):
+        if (job.is_2d or job.global_parts is not None or not len(frame) or not name
+                or (job.model_name not in (name, _(name)) and not model.get("_multi_peak"))
+                or self._temporal_x_sources.get(job.source_table)):
             return None, ""
         try:
             x = frame["x"].to_numpy(float)
@@ -1137,6 +1104,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             if model.get("_sympy_stored"):
                 row = functions_by_name(self._repo).get(name)
                 stored = None  # already in the project
+            elif model.get("_multi_peak"):
+                row = stored = self._multi_peak_row(model, values, grid)
             else:
                 row = stored = library_row(self._repo, name, values, grid, grid)
             # The table's rows are the function's parameters in order; their labels may say more ("rate k").
@@ -1154,6 +1123,27 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         if not result.source_sql:
             return ""
         return str((result.stored or {}).get("function_name") or result.model_name)
+
+    def _multi_peak_row(self, model: Mapping[str, Any], values: Sequence[float], grid: Any) -> dict[str, Any]:
+        """The multi-peak model as the project's function its curve draws: Multi_Gaussian_2, or the next free
+        name when the project has another function of that name."""
+        from app.data_operations.sympy_store import get as stored_function
+        from app.functions import library
+
+        code, symbols = fit_engine.multi_peak_code(str(model.get("family", "Gaussian")), int(model.get("count", 1)),
+                                                   tie_width=bool(model.get("tie_width")),
+                                                   tie_eta=bool(model.get("tie_eta")))
+        stem = library.identifier(str(model.get("name", "Multi peak")))
+        name, number = stem, 2
+        while (existing := stored_function(self._repo, name)) is not None and str(existing.get("code_string")) != code:
+            name, number = f"{stem}_{number}", number + 1
+        return {
+            "function_name": name, "source_type": "expression", "symbols": ",".join(symbols), "code_string": code,
+            "description": f"{model.get('name')}: {model.get('description', '')}",
+            "from": str(grid.start), "to": str(grid.stop), "points": str(grid.points),
+            "y_from": str(grid.start), "y_to": str(grid.stop), "y_points": str(grid.points),
+            "values": dict(zip(symbols, map(float, values), strict=True)),
+        }
 
     def store_fit_function(self, result: SeriesFitResult) -> None:
         """The library function the curve draws, copied into the project inside the operation (Cancel takes it
@@ -1475,20 +1465,29 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     def _catalog_data(self) -> dict[str, list[dict[str, Any]]]:
         """Return scanned fit functions grouped by category.
 
-        The previous JSON catalog is intentionally removed.  All fit models come
-        from the SymPy library (app.functions.library) and the example classes in
-        app/functions/user_functions.py through FunctionScanner, plus every
-        z = f(x, y) surface function of the library and of
-        app/functions/user_surface_functions.py through
-        SurfaceFunctionScanner. The two catalogs are merged by category - a
+        Every model is a SymPy function: the library's (app.functions.library), curves through
+        FunctionScanner and z = f(x, y) surfaces through SurfaceFunctionScanner, and the project's own
+        (Stored functions); the multi-peak panel writes one too. The Python classes of app/functions (the
+        samples) are not models here: a fitted curve is its function with the fitted parameters (issue #44). The two catalogs are merged by category - a
         surface function's own categories ("Surfaces", "User surfaces") show
         up as ordinary top-level groups in the same tree, no separate UI
         needed.
         """
-        merged: dict[str, list[dict[str, Any]]] = {
-            category: list(models) for category, models in self._function_scanner.catalog().items()
-        }
+        from app.functions import library
+
+        def sympy_only(models: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+            """The library's SymPy functions alone: a Python class of app/functions (the samples) is no model
+            here - its curve could not be a function of the project."""
+            return [m for m in models if (entry := library.get(str(m.get("name", "")))) is not None
+                    and entry.get("kind") == "expression"]
+
+        merged: dict[str, list[dict[str, Any]]] = {}
+        for category, models in self._function_scanner.catalog().items():
+            if kept := sympy_only(models):
+                merged[category] = kept
         for category, models in self._surface_scanner.catalog().items():
+            if not (models := sympy_only(models)):
+                continue
             merged.setdefault(category, []).extend(models)
             merged[category].sort(key=lambda item: str(item.get("name", "")).lower())
         try:
@@ -1578,10 +1577,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         if isinstance(payload, dict):
             self._apply_model_choice_from_payload(payload)
 
-    def _hide_model_options(self) -> None:
-        for w in (self._lbl_degree, self._spin_degree, self._lbl_knots, self._spin_knots, self._lbl_spacing, self._combo_knot_spacing):
-            w.hide()
-
     def _current_table(self) -> str:
         """Return a stable source table label for results/reporting."""
         return self._source_name or "selected_series"
@@ -1614,7 +1609,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         expression, rational, orthopoly, spline, or JSON catalogue branches here.
         Function metadata is the single source of truth.
         """
-        self._hide_model_options()
         self._selected_model = dict(payload)
         self._param_names = [str(name) for name in payload.get("params", [])]
         self._refresh_param_legend()
@@ -1642,12 +1636,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             self._function_expression_html.hide()
 
         self._refresh_default_output_name()
-
-    def _on_degree_changed(self, val: int) -> None:
-        del val
-
-    def _on_knots_changed(self, val: int) -> None:
-        del val
 
     def _param_label(self, row: int) -> str:
         """Return the human-readable parameter name for the table/report."""
@@ -1746,6 +1734,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             "count": count,
             "tie_width": tie_width,
             "tie_eta": tie_eta,
+            # The model as the library writes one: a SymPy expression, its symbols the table's rows in order.
+            "code": fit_engine.multi_peak_code(family, count, tie_width=tie_width, tie_eta=tie_eta)[0],
             "params": params,
             "p0": p0,
             "expression": f"<b>Multi {family}</b><br>{formula}",

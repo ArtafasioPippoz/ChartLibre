@@ -27,7 +27,7 @@ CLASSES = _classes()
 
 def test_every_class_is_in_the_library_once() -> None:
     assert sorted(entry["class_name"] for entry in library.ENTRIES) == sorted(CLASSES)
-    assert [entry["kind"] for entry in library.ENTRIES].count("code") == 1  # Voigt: wofz has no SymPy form
+    assert [entry["kind"] for entry in library.ENTRIES].count("code") == 0  # Voigt too: voigt(), scipy's
     for entry in library.ENTRIES:
         assert len(entry["params"]) == len(entry["values"]) == len(entry["labels"])
         assert all(name.isidentifier() for name in entry["params"])

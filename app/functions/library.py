@@ -65,6 +65,18 @@ class finite(_Guard):
 GUARDS: dict[str, type[_Guard]] = {"pos": pos, "nz": nz, "safe": safe, "finite": finite}
 
 
+class voigt(sp.Function):
+    """voigt(u, sigma, gamma): the Voigt profile - a Gaussian of *sigma* convolved with a Lorentzian of half
+    width *gamma*, at *u* from its centre, of area 1 - which SymPy has no form of: computed by scipy's
+    voigt_profile, Re[wofz((u + i gamma) / (sigma sqrt 2))] / (sigma sqrt(2 pi))."""
+
+    nargs = 3
+
+
+#: The functions of their own an expression may call besides SymPy's, by name: what SymPy has no form of.
+SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt}
+
+
 def _pos(value: Any) -> np.ndarray:
     arr = np.asarray(value, dtype=float)
     return np.where(np.abs(arr) < EPS, EPS, np.abs(arr))
@@ -84,6 +96,12 @@ def _finite(value: Any) -> np.ndarray:
     return np.nan_to_num(np.asarray(value, dtype=float), nan=0.0, posinf=0.0, neginf=0.0)
 
 
+def _voigt(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
+    from scipy.special import voigt_profile
+
+    return voigt_profile(np.asarray(u, dtype=float), np.asarray(sigma, dtype=float), np.asarray(gamma, dtype=float))
+
+
 def _maximum(*values: Any) -> Any:
     result = values[0]
     for value in values[1:]:
@@ -100,7 +118,7 @@ def _minimum(*values: Any) -> Any:
 
 #: What lambdify reads the expressions with: the guards as the classes computed them, Max/Min element-wise.
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
-                             "Min": _minimum}, "scipy", "numpy"]
+                             "Min": _minimum, "voigt": _voigt}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -146,7 +164,7 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
     library's. *chain* is who is calling, to refuse a function that calls itself."""
     names: dict[str, Any] = {"x": sp.Symbol("x"), "y": sp.Symbol("y"), "z": sp.Symbol("z")}
     for name in called_names(code):
-        if name in GUARDS or name in parameters or hasattr(sp, name):
+        if name in GUARDS or name in SPECIAL or name in parameters or hasattr(sp, name):
             continue  # pos, a parameter, exp, sin...: not a function of the project or the library
         if name in chain:
             raise CallError(f"{' -> '.join((*chain, name))}: a function cannot call itself.")
@@ -165,6 +183,7 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
             names[name] = _callable(name, list(entry["params"]), int(entry["ndim"]), str(entry["code"]),
                                     str(entry["kind"]), functions or {}, (*chain, name))
     names.update(GUARDS)
+    names.update(SPECIAL)
     names.update({name: sp.Symbol(name) for name in parameters})
     del ndim
     return names
@@ -1061,12 +1080,8 @@ ENTRIES: tuple[dict, ...] = ({'name': 'Arctan sigmoid',
   'ndim': 1,
   'guess': '',
   'class_name': 'voigt_peak',
-  'kind': 'code',
-  'code': 'sigma = _pos(p[2])\n'
-          'gamma = _pos(p[3])\n'
-          'z = ((x - p[1]) + 1j * gamma) / (sigma * np.sqrt(2.0))\n'
-          'v = np.real(spsp.wofz(z)) / (sigma * np.sqrt(2.0 * np.pi))\n'
-          'return p[0] * v + p[4]\n'},
+  'kind': 'expression',
+  'code': 'A*voigt(x - center, pos(sigma), pos(gamma)) + offset'},
  {'name': 'Weibull CDF',
   'category': 'Statistical distributions',
   'description': 'Scaled Weibull cumulative distribution plus offset.',

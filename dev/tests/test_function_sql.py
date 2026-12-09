@@ -511,7 +511,14 @@ def test_a_library_function_drawn_is_copied_into_the_project_and_drawn_from_it(r
 
     sympy_store.save(repo, {**row, "code_string": "x"})  # the project's own, different, function of that name
     assert sympy_store.library_row(repo, "Gaussian peak", values, x, x)["function_name"].endswith("_2")
-    assert sympy_store.library_row(repo, "Voigt peak", [1.0] * 5, x, x) is None  # code: drawn as a table
+    # Voigt too, a SymPy function now (voigt(), scipy's voigt_profile): drawn from the project by SQLite.
+    voigt = sympy_store.library_row(repo, "Voigt peak", [2.0, 1.0, 0.5, 0.3, 0.1], x, x)
+    assert voigt is not None and "voigt(" in voigt["code_string"]
+    sympy_store.save(repo, voigt)
+    from scipy.special import voigt_profile
+
+    drawn = repo.query_df(f"SELECT * FROM ({sympy_store.source_sql(voigt)})")
+    np.testing.assert_allclose(drawn["y"], 2.0 * voigt_profile(drawn["x"] - 1.0, 0.5, 0.3) + 0.1, rtol=1e-12)
 
 
 def test_a_failed_code_function_says_how_its_code_is_written(qapp, repo: SqliteRepo) -> None:

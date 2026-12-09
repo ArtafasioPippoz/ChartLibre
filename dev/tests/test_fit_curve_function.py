@@ -88,3 +88,31 @@ def test_a_translated_model_name_is_still_its_function(setting, monkeypatch) -> 
     dialog.evaluate(dialog._after_fit, background=False, optimise=True)
     result = dialog.compute_results()[0]
     assert result.source_sql and result.stored["function_name"] == "Exponential_decay"
+
+
+def test_a_multi_peak_curve_is_a_function_of_the_project(setting) -> None:
+    """The multi-peak panel writes a SymPy expression: its curve the project's function Multi_Gaussian_2."""
+    repo, axis_id, dialog = setting
+    dialog._multi_family_combo.setCurrentText("Gaussian")
+    dialog._multi_count_spin.setValue(2)
+    dialog._multi_tie_width.setChecked(True)
+    dialog.on_multi_peak()
+    result = dialog.compute_results()[0]  # the table's starting values, drawn
+    assert result.source_sql and result.stored["function_name"] == "Multi_Gaussian_2"
+    assert result.stored["symbols"] == "A1,c1,A2,c2,w,offset"
+    result.apply(dialog, axis_id)
+    curve = next(s for s in repo.get_series(axis_id) if "Multi_Gaussian_2" in str(s["sql_query"]))
+    drawn = repo.query_df(curve["sql_query"])
+    from app.analysis.fit import multi_peak_model
+
+    model = multi_peak_model("Gaussian", 2, tie_width=True)
+    np.testing.assert_allclose(drawn["y"], model(drawn["x"].to_numpy(float), result.params), rtol=1e-12)
+
+
+def test_the_models_are_sympy_functions_only(setting) -> None:
+    from app.functions import library
+
+    _repo, _axis_id, dialog = setting
+    names = [model["name"] for models in dialog._catalog_data().values() for model in models]
+    assert "Voigt peak" in names and "Sample user linear" not in names and "Sample user plane" not in names
+    assert all(library.get(name)["kind"] == "expression" for name in names)
