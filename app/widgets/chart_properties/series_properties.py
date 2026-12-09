@@ -782,12 +782,12 @@ class SeriesPropertiesWidget(BaseProperties):
             self._sort_x_check.setEnabled(bool(self._x_column))
             self._sort_x_check.setChecked(is_sorted(self._sql_query_edit.toPlainText()))
 
+            chart_type = self._chart_type_of(int(series_desc.id))
             self._line_editor.load(style)
-            self._marker_editor.load(style)
+            self._marker_editor.load(self._drawn_marker_style(chart_type, style))
             self._bar_picture_editor.load(style)
             if not self._effect_combo.set_current_effect(str(style.get("path_effects") or "")):
                 self._effect_combo.set_current_effect("")
-            chart_type = self._chart_type_of(int(series_desc.id))
             # Only a bar chart's series can be drawn as pictures.
             self._groups[3].setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
             entry = get_renderer(chart_type) or {}
@@ -800,6 +800,16 @@ class SeriesPropertiesWidget(BaseProperties):
             _("This chart type does not draw a series' line style.") if "line" in ignored else "")
         self._marker_editor.set_ignored(
             _("This chart type does not draw a series' marker.") if "marker" in ignored else "")
+
+    @staticmethod
+    def _drawn_marker_style(chart_type: str, style: dict[str, Any]) -> dict[str, Any]:
+        """*style* as the Marker block shows it: a scatter's series with no marker and no line of its own is drawn
+        with the style's marker (the chart falls back on it), so it reads - and is kept - as Default. Read as "no
+        marker", a line set here took the points away (issue #43)."""
+        line = str(style.get("linestyle") or "").strip().lower()
+        if chart_type == "Scatter Plot" and style.get("marker") is None and line in ("", "none"):
+            return {**style, "marker": DEFAULT}
+        return style
 
     def _chart_type_of(self, series_id: int) -> str:
         """The chart type of the axis the series is on ("" when it cannot be told)."""

@@ -108,3 +108,39 @@ def test_the_panel_says_so(qapp, repo, chart, line, marker) -> None:
         assert bool(editor.ignored_note.text()) == said
     panel._clear_series_fields()
     assert not panel._line_editor.ignored_note.text() and not panel._marker_editor.ignored_note.text()
+
+
+def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> None:
+    """Issue #43: a scatter's series with no marker and no line of its own is drawn with the style's marker; the
+    Marker block shows it as Default and keeps it, so a line set in Series properties no longer takes the points
+    away. A series with a line and no marker (an analysis' curve) is left as it is."""
+    from types import SimpleNamespace
+
+    from matplotlib.collections import PathCollection
+
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+
+    widget = SeriesPropertiesWidget()
+    seen: list[dict] = []
+    widget.series_options_requested.connect(seen.append)
+    chart = {"type": "Scatter Plot"}
+    monkeypatch.setattr(widget, "_chart_type_of", lambda _series_id: chart["type"])
+
+    widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
+    assert widget._marker_editor.default_check.isChecked()
+    widget._line_editor.default_check.setChecked(False)
+    widget._line_editor.combo.set_current_linestyle("-")
+    widget._emit_series_options_requested()
+    style = {key: value for key, value in seen[-1].items() if value is not None}
+    assert style["marker"] == "default" and style["linestyle"] == "-"
+    ax = Figure().add_subplot()
+    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
+    ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+    assert any(isinstance(a, PathCollection) for a in ax.collections) and ax.lines  # points and the line
+
+    for chart["type"], options in (("Scatter Plot", {"linestyle": "-"}), ("Line Chart", {})):
+        widget._load_series_descriptor(SimpleNamespace(id=1, options=options, sql_query=""))
+        widget._emit_series_options_requested()
+        assert seen[-1]["marker"] is None  # nothing added: no marker, as before
