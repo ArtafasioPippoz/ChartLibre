@@ -335,3 +335,33 @@ def test_the_prediction_function_gives_the_fits_predictions(personality: str, fa
     level = frame["species"].map({"Adelie": 1, "Chinstrap": 2, "Gentoo": 3}).to_numpy(dtype=float)
     got = numeric(frame["len"].to_numpy(), frame["bill len"].to_numpy(), level)
     assert got == pytest.approx(fit.predicted.reindex(frame.index).to_numpy(), rel=1e-6)
+
+
+@pytest.mark.parametrize("personality", ["nominal", "ordinal"])
+def test_each_levels_probability_is_a_function(personality: str) -> None:
+    """Issue #44: a response of three levels, nominal or ordinal, kept as one function a level - its
+    probability -, the first giving the fit's predictions and the three summing to 1."""
+    from app.functions import library
+    import sympy as sp
+
+    rng = np.random.default_rng(2)
+    n = 150
+    frame = pd.DataFrame({"len": rng.uniform(170, 230, n), "species": rng.choice(["A", "B", "C"], n)})
+    score = frame["len"] + frame["species"].map({"A": 0, "B": 10, "C": 25}) + rng.normal(0, 12, n)
+    frame["size"] = pd.cut(score, 3, labels=["small", "mid", "large"]).astype(str)
+    factors = [Factor("len"), Factor("species", NOMINAL)]
+    fit = lm.fit_models(frame, ModelSpec(factors, ["size"], [("len",), ("species",)], personality=personality))[0]
+
+    stored = lm.prediction_functions(fit, factors, frame, "Pred")
+    assert [d["function_name"] for d in stored] == [f"Pred_{level}" for level in fit.levels]
+    level = frame["species"].map({"A": 1, "B": 2, "C": 3}).to_numpy(dtype=float)
+    total = np.zeros(n)
+    for i, function in enumerate(stored):
+        expression = library.expression({"name": function["function_name"], "kind": "expression",
+                                         "code": function["code_string"], "params": ["species"]})
+        got = sp.lambdify(sp.symbols("x species"), expression, modules=library.NUMPY_MODULES)(
+            frame["len"].to_numpy(), level)
+        if i == 0:
+            assert got == pytest.approx(fit.predicted.reindex(frame.index).to_numpy(), rel=1e-6, abs=1e-9)
+        total = total + got
+    assert total == pytest.approx(1.0)

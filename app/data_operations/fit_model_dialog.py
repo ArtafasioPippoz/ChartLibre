@@ -706,12 +706,18 @@ class FitModelDialog(RolesOperationDialogBase):
         self._row_queries: dict[str, str] = {}
         for fit in result:
             name = self._function_name(fit.response)
-            function = lm.prediction_function(fit, factors, self._frame, name)
-            if function is not None:
+            # One function, or each level's probability for a categorical response of more than two levels.
+            functions = lm.prediction_functions(fit, factors, self._frame, name)
+            for function in functions:
+                if self._repo.source_kind(function["function_name"]):  # a level's name taken
+                    function = {**function, "function_name": self._repo.next_source_name(
+                        function["function_name"], "_")}
                 sympy_store.save(repo, function)
-                written.append({"function": name})
-                if set(charts) & self.ROW_CHARTS and (query := self._rows_query(fit, function)) is not None:
-                    self._row_queries[fit.response] = query
+                written.append({"function": function["function_name"]})
+            # The charts of the rows draw the first: the fit's prediction (its first level's probability).
+            if functions and set(charts) & self.ROW_CHARTS \
+                    and (query := self._rows_query(fit, functions[0])) is not None:
+                self._row_queries[fit.response] = query
 
         frame = self._frame.copy()
         effects, profiles, curves = [], [], []

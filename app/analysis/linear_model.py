@@ -1043,8 +1043,17 @@ def ranked_effects(effects: pd.DataFrame, column: str) -> pd.DataFrame:
 # ----------------------------------------------------------------------
 def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.DataFrame,
                         name: str) -> dict[str, str] | None:
-    """*fit*'s prediction as a stored function - the row app/data_operations/sympy_store.save takes - or None
-    when its formula cannot be written, or would not give the fit's own predictions.
+    """The first of prediction_functions, or None."""
+    found = prediction_functions(fit, factors, frame, name)
+    return found[0] if found else None
+
+
+def prediction_functions(fit: ResponseFit, factors: Sequence[Factor], frame: pd.DataFrame,
+                         name: str) -> list[dict[str, str]]:
+    """*fit*'s prediction as stored functions - the rows app/data_operations/sympy_store.save takes -, none when
+    its formula cannot be written, or would not give the fit's own predictions. One, named *name*, for a
+    continuous or a two-level response; for a nominal response of more levels, or an ordinal one, each level's
+    probability, named *name*_<level> (issue #44), the first level's first.
 
     The formula is in the factors' own units, not coded. x is the model's first continuous factor and y its
     second (with none, x is its first factor); every other factor is a parameter named after its column, kept
@@ -1064,7 +1073,7 @@ def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.D
     used = list(dict.fromkeys(n for term in fit.terms for n in term))
     predicted = fit.predicted.dropna()
     if predicted.empty or "Estimate" not in fit.estimates or any(n not in kinds for n in used):
-        return None
+        return []
     try:
         rows = frame.loc[predicted.index]
         target = predicted.to_numpy(dtype=float)
@@ -1107,52 +1116,91 @@ def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.D
             return at(levels[n].index(value) + 1) - at(len(levels[n]))
 
         terms = {term_label(t): t for t in fit.terms}
-        eta: sp.Expr = sp.Integer(0)
-        for label, estimate in zip(fit.estimates["Term"], fit.estimates["Estimate"]):
-            label, estimate = str(label), float(estimate)
-            if not math.isfinite(estimate):
-                return None
-            if label == "Intercept":
-                eta += sp.Float(estimate)
-                continue
-            base, _bracket, rest = label.partition("[")
-            term = terms.get(base)
-            nominal = list(dict.fromkeys(n for n in term or () if kinds[n] != CONTINUOUS))
-            chosen = rest[:-1].split(",") if rest.endswith("]") else []
-            if term is None or len(chosen) != len(nominal):
-                return None
-            piece: sp.Expr = sp.Float(estimate)
-            if len(term) == 2 and term[0] == term[1] and kinds[term[0]] == CONTINUOUS:
-                piece *= coded(term[0]) ** 2
-            else:
-                for n in dict.fromkeys(term):  # A:A is A, as in the formula
-                    piece *= coded(n) if kinds[n] == CONTINUOUS else 1
-                for n, value in zip(nominal, chosen):
-                    piece *= level(n, value)
-            eta += piece
-        eta = sp.expand(eta)
 
-        # The scales a fit predicts on: a mean, a log link's, a logit's either way round (tanh: SymPy takes a
-        # number out of exp(a + ...) as exp(a), which can underflow), an inverse link's.
+        def linear(pairs: Sequence[tuple[str, float]]) -> sp.Expr | None:
+            """The linear predictor of these estimates (term label, estimate); None for one it cannot read."""
+            eta: sp.Expr = sp.Integer(0)
+            for label, estimate in pairs:
+                if not math.isfinite(estimate):
+                    return None
+                if label == "Intercept":
+                    eta += sp.Float(estimate)
+                    continue
+                base, _bracket, rest = label.partition("[")
+                term = terms.get(base)
+                nominal = list(dict.fromkeys(n for n in term or () if kinds[n] != CONTINUOUS))
+                chosen = rest[:-1].split(",") if rest.endswith("]") else []
+                if term is None or len(chosen) != len(nominal):
+                    return None
+                piece: sp.Expr = sp.Float(estimate)
+                if len(term) == 2 and term[0] == term[1] and kinds[term[0]] == CONTINUOUS:
+                    piece *= coded(term[0]) ** 2
+                else:
+                    for n in dict.fromkeys(term):  # A:A is A, as in the formula
+                        piece *= coded(n) if kinds[n] == CONTINUOUS else 1
+                    for n, value in zip(nominal, chosen):
+                        piece *= level(n, value)
+                eta += piece
+            return sp.expand(eta)
+
         names = [str(symbols[n]) for n in used]
         arguments = [values[n] for n in used]
         tolerance = 1e-9 * max(1.0, float(np.max(np.abs(target))))
-        formula = None
-        for form in (eta, sp.exp(eta), (1 + sp.tanh(eta / 2)) / 2, (1 - sp.tanh(eta / 2)) / 2, 1 / eta):
-            # Read back as the stored function will be, so what is checked is what is kept.
-            code = str(form)
+
+        def gives_the_fit(code: str) -> bool:
+            """Read back as the stored function will be, so what is checked is what is kept."""
             local = library.sympy_locals(list(held), code=code)
             numeric = sp.lambdify([local.get(n, sp.Symbol(n)) for n in names], sp.sympify(code, locals=local),
                                   modules=library.NUMPY_MODULES)
             with np.errstate(all="ignore"):
                 got = np.broadcast_to(np.asarray(numeric(*arguments), dtype=float), target.shape)
-            if np.allclose(got, target, rtol=1e-6, atol=tolerance):
-                formula = code
-                break
+            return bool(np.allclose(got, target, rtol=1e-6, atol=tolerance))
+
+        def logistic(z: sp.Expr) -> sp.Expr:  # tanh: SymPy takes a number out of exp(a + ...), which can underflow
+            return (1 + sp.tanh(z / 2)) / 2
+
+        pairs = [(str(label), float(estimate)) for label, estimate in zip(fit.estimates["Term"],
+                                                                          fit.estimates["Estimate"])]
+        formulas: list[tuple[str, str]] = []  # (the level whose probability it is, or "", the formula)
+        if fit.personality == "ordinal" and fit.levels:
+            # P(Y <= k) = F(threshold k - x'b), the thresholds statsmodels' first and then its increments' exp.
+            cuts = [estimate for label, estimate in pairs if "/" in label and "[" not in label]
+            eta = linear([(label, estimate) for label, estimate in pairs if not ("/" in label and "[" not in label)])
+            if eta is None or len(cuts) != len(fit.levels) - 1:
+                return []
+            thresholds = [sp.Float(cuts[0])]
+            for step in cuts[1:]:
+                thresholds.append(thresholds[-1] + sp.Float(math.exp(step)))
+            below = [logistic(cut - eta) for cut in thresholds]
+            pieces = [below[0], *(below[k] - below[k - 1] for k in range(1, len(below))), 1 - below[-1]]
+            formulas = [(str(lvl), str(piece)) for lvl, piece in zip(fit.levels, pieces)]
+        elif fit.levels and len(fit.levels) > 2:
+            # Multinomial: a linear predictor for each level after the first, the first's 0.
+            etas = []
+            for lvl in fit.levels[1:]:
+                suffix = f" [{lvl}]"
+                eta = linear([(label[:-len(suffix)], estimate) for label, estimate in pairs
+                              if label.endswith(suffix)])
+                if eta is None:
+                    return []
+                etas.append(eta)
+            total = 1 + sum(sp.exp(eta) for eta in etas)
+            formulas = [(str(fit.levels[0]), str(1 / total)),
+                        *((str(lvl), str(sp.exp(eta) / total)) for lvl, eta in zip(fit.levels[1:], etas))]
+        else:
+            eta = linear(pairs)
+            if eta is None:
+                return []
+            # The scales a fit predicts on: a mean, a log link's, a logit's either way round, an inverse link's.
+            for form in (eta, sp.exp(eta), logistic(eta), logistic(-eta), 1 / eta):
+                if gives_the_fit(str(form)):
+                    formulas = [("", str(form))]
+                    break
+        # The fit's predictions are its first level's probability for a categorical response.
+        if not formulas or not gives_the_fit(formulas[0][1]):
+            return []
     except (ArithmeticError, LookupError, TypeError, ValueError, sp.SympifyError):
-        return None
-    if formula is None:
-        return None
+        return []
 
     def span(n: str) -> tuple[float, float]:
         if kinds[n] == CONTINUOUS:
@@ -1160,20 +1208,26 @@ def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.D
             return centre - half, centre + half
         return 1.0, float(len(levels[n]))
 
-    notes = [_("{response} as Fit Model predicts it").format(response=fit.response)]
-    notes += [f"{'xy'[i]} = {n}" for i, n in enumerate(variables)]
+    notes = [f"{'xy'[i]} = {n}" for i, n in enumerate(variables)]
     notes += [f"{symbols[n]}: " + ", ".join(f"{i} = {level}" for i, level in enumerate(levels[n], 1))
               for n in used if n in levels]
     x_from, x_to = span(variables[0]) if variables else (0.0, 1.0)
     y_from, y_to = span(variables[1]) if len(variables) > 1 else (0.0, 10.0)
-    return {
-        "function_name": name, "source_type": "expression", "symbols": ",".join(held), "code_string": formula,
-        "from": str(x_from), "to": str(x_to), "points": "200", "description": "; ".join(notes),
-        "y_from": str(y_from), "y_to": str(y_to), "y_points": "50", "values": json.dumps(held),
-        # Not stored: each symbol's column, and a nominal one's levels in their numbers' order (1 the first) - what
-        # a query needs to give the function a table's rows (the Fit Model's charts of the rows).
-        "arguments": json.dumps([[str(symbols[n]), n, levels.get(n)] for n in used]),
-    }
+    stored = []
+    for response_level, formula in formulas:
+        said = (_("Prob({response} = {level}) as Fit Model predicts it").format(response=fit.response,
+                                                                             level=response_level)
+                if response_level else _("{response} as Fit Model predicts it").format(response=fit.response))
+        stored.append({
+            "function_name": f"{name}_{library.identifier(response_level) or 'level'}" if response_level else name,
+            "source_type": "expression", "symbols": ",".join(held), "code_string": formula,
+            "from": str(x_from), "to": str(x_to), "points": "200", "description": "; ".join([said, *notes]),
+            "y_from": str(y_from), "y_to": str(y_to), "y_points": "50", "values": json.dumps(held),
+            # Not stored: each symbol's column, and a nominal one's levels in their numbers' order (1 the first) -
+            # what a query needs to give the function a table's rows (the Fit Model's charts of the rows).
+            "arguments": json.dumps([[str(symbols[n]), n, levels.get(n)] for n in used]),
+        })
+    return stored
 
 
 # ----------------------------------------------------------------------
