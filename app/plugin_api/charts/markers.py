@@ -138,12 +138,24 @@ def drawn_or(text: Any, fallback: Any) -> Any:
     return fallback if drawn is None else drawn
 
 
-def edge_of(style: Mapping[str, Any]) -> dict[str, Any]:
+#: A series' marker edge in the markers' own fill colour, whatever that is (Series properties > Marker > Edge:
+#: Same as the fill, issue #43): matplotlib's word for it in a scatter.
+FACE = "face"
+
+
+def edge_of(style: Mapping[str, Any], *, face: bool = False) -> dict[str, Any]:
     """The keywords a drawn marker takes from a series' "markeredgecolor" and "markeredgewidth" (points, 0 no edge);
-    nothing for what is absent or cannot be drawn, which the chart then decides."""
+    nothing for what is absent or cannot be drawn, which the chart then decides.
+
+    An edge the same as the fill (FACE) only for a chart that says it draws one (*face*): the others leave the
+    edge to their own default - a line's markers, matplotlib's, take the colour of their fill already.
+    """
     found: dict[str, Any] = {}
     colour = str(style.get("markeredgecolor") or "").strip()
-    if colour and is_color_like(colour):
+    if colour.lower() == FACE:
+        if face:
+            found["markeredgecolor"] = FACE
+    elif colour and is_color_like(colour):
         found["markeredgecolor"] = colour
     try:
         width = float(style["markeredgewidth"])

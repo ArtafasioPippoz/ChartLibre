@@ -144,3 +144,29 @@ def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> Non
         widget._load_series_descriptor(SimpleNamespace(id=1, options=options, sql_query=""))
         widget._emit_series_options_requested()
         assert seen[-1]["marker"] is None  # nothing added: no marker, as before
+
+
+def test_the_marker_edge_can_be_the_fill(qapp) -> None:
+    """Issue #43: Marker > Edge "Same as the fill" - stored as matplotlib's "face", read back, and drawn on a
+    scatter's points in the colour of each one, whatever edge the style gives them."""
+    from matplotlib import rc_context
+    from matplotlib.colors import to_hex
+
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+    from app.widgets.chart_properties.series_style_editors import MarkerStyleEditor
+
+    editor = MarkerStyleEditor(None)
+    editor.load({"marker": "o", "markeredgecolor": "face"})
+    assert editor.edge_combo.currentText() == "Same as the fill"
+    assert editor.values()["markeredgecolor"] == "face"
+    style = {"marker": "o", "markeredgecolor": "face", "markeredgewidth": 2.0}
+    with rc_context({"scatter.edgecolors": "black"}):
+        ax = Figure().add_subplot()
+        frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0], "color": ["red", "blue", "red"]})
+        ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+        points = ax.collections[0]
+        Figure.draw_without_rendering(ax.figure)
+        assert [to_hex(c) for c in points.get_edgecolors()] == [to_hex(c) for c in points.get_facecolors()]
+        assert to_hex(points.get_facecolors()[0]) == "#ff0000"

@@ -20,7 +20,7 @@ from matplotlib.transforms import Affine2D
 from app.utils.logger import applogger
 from app.plugin_api.charts import marker_rotation
 from app.plugin_api.charts.dashes import line_ends
-from app.plugin_api.charts.markers import edge_of
+from app.plugin_api.charts.markers import FACE, edge_of
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
     BaseAxisRenderer,
@@ -646,7 +646,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
     def _marker_edge(scatter_kwargs: dict[str, Any], style: dict) -> None:
         """The series' own edge on its points, in scatter's words; an unfilled marker (+, x) is all edge, so the
         edge colour is the marker's."""
-        edge = edge_of(style)
+        edge = edge_of(style, face=True)
         if "markeredgewidth" in edge:
             for key in ("linewidth", "lw"):
                 scatter_kwargs.pop(key, None)
@@ -655,7 +655,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             return
         scatter_kwargs.pop("edgecolor", None)
         marker = scatter_kwargs.get("marker")
-        if MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
+        filled = MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled()
+        if edge["markeredgecolor"] == FACE:  # Same as the fill: whatever colours the points, a column's too
+            if filled:
+                scatter_kwargs["edgecolors"] = FACE
+            return  # an unfilled marker is all edge: it keeps its own colour
+        if filled:
             scatter_kwargs["edgecolors"] = edge["markeredgecolor"]
         else:
             for key in ("edgecolors", "facecolors", "color", "cmap", "norm", "vmin", "vmax"):

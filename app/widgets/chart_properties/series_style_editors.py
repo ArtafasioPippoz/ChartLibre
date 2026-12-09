@@ -17,7 +17,7 @@ from typing import Any
 from matplotlib import rcParams
 from matplotlib.colors import to_hex
 from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPolygonF
+from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -343,6 +343,8 @@ class MarkerStyleEditor(_StyleEditor):
         self.colour_combo = _colour_combo(self)
         # The markers' edge: its colour and width in points; Default leaves both to the chart and the style.
         self.edge_combo = _colour_combo(self)
+        # Or the colour of the fill, whatever colours the markers (issue #43): stored as matplotlib's "face".
+        self.edge_combo.insertItem(1, QIcon(), _("Same as the fill"), markers.FACE)
         self.edge_spin = QDoubleSpinBox(self)
         self.edge_spin.setRange(-0.25, 50.0)  # the minimum is "Default"; 0 draws no edge
         self.edge_spin.setDecimals(2)
@@ -441,7 +443,10 @@ class MarkerStyleEditor(_StyleEditor):
         self.same_colour_check.setChecked(not colour)
         _set_colour(self.colour_combo, colour)
         edge = str(style.get("markeredgecolor") or "")
-        _set_colour(self.edge_combo, edge)
+        if edge.strip().lower() == markers.FACE:
+            self.edge_combo.set_current_value(markers.FACE)
+        else:
+            _set_colour(self.edge_combo, edge)
         self._keep("markeredgecolor", edge or None, self.edge_combo.currentIndex())
         width = style.get("markeredgewidth")
         self.edge_spin.setValue(self.edge_spin.minimum() if width is None else max(0.0, _number(width)))
