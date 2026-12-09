@@ -3391,6 +3391,15 @@ class DataOperationDialogBase(QDialog):
             "sources": sources,
         }
 
+    def recorded_table(self, axis_id: int, result: Any) -> str:
+        """The table *result* was written to, as its history row says: "" for one drawn from a function only."""
+        return self.result_table_name(axis_id, result)
+
+    def recorded_function(self, result: Any) -> str:
+        """The project's function *result* is drawn from, as its history row says; "" for none."""
+        del result
+        return ""
+
     def record_operation(self, axis_id: int, results: Sequence[Any], inputs: Mapping[str, Any]) -> None:
         """Add this Apply to the project's ``__operations__``, inside its transaction.
 
@@ -3400,9 +3409,10 @@ class DataOperationDialogBase(QDialog):
         try:
             written = [
                 {
-                    "table": self.result_table_name(axis_id, result),
+                    "table": self.recorded_table(axis_id, result),
                     "name": str(getattr(result, "result_name", "") or getattr(result, "output_name", "")),
                     "axis_id": int(axis_id),
+                    **({"function": function} if (function := self.recorded_function(result)) else {}),
                 }
                 for result in results
             ]

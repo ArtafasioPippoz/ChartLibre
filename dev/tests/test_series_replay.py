@@ -29,7 +29,9 @@ def _fit_series(repo, sql, roles=None, **options):
 
 
 def _curve(repo, record):
-    return repo.query_df(f'SELECT x, y_fit FROM "{record.results[0]["table"]}" ORDER BY x, y_fit').to_numpy(float)
+    """The fitted curve as its series reads it: the function with the fitted parameters (issue #44)."""
+    series = next(s for s in repo.get_series(int(record.results[0]["axis_id"])) if str(s["name"]).startswith("Fit: "))
+    return repo.query_df(f'SELECT x, y FROM ({series["sql_query"]}) ORDER BY x, y').to_numpy(float)
 
 
 @pytest.mark.parametrize("sql", [

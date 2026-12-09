@@ -828,7 +828,14 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 **self.generated_style_filter,
             }
         else:
-            sql_query = f'SELECT x, y_fit AS y FROM "{table_name}" ORDER BY x'
+            if result.source_sql:  # the chosen function with the fitted parameters (issue #44)
+                from app.data.data_source import DataSource
+
+                source = DataSource.function(str((result.stored or {}).get("function_name", result.model_name)),
+                                             result.source_sql).from_clause()
+                sql_query = f'SELECT "x" AS "x", "y" AS "y" FROM {source}'
+            else:
+                sql_query = f'SELECT x, y_fit AS y FROM "{table_name}" ORDER BY x'
             roles = {"x": "x", "y": "y"}
             style = {
                 "linestyle": "--",
@@ -1049,7 +1056,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     ) -> SeriesFitResult:
         """Turn the engine's outcome into the dialog's result: frame, bands, report."""
         frame = self._build_output_frame(job, outcome.fit_values, outcome.residual)
-        if not job.is_2d and len(frame):
+        stored, source = self._function_source(job, frame, outcome.params)
+        bands = any(self.chart_enabled(c) for c in ("prediction_band", "confidence_band"))
+        if not job.is_2d and len(frame) and (not source or bands):  # the bands still read the table, smooth
             frame = self._with_curve_rows(job, frame, outcome.params)
         if not job.is_2d and outcome.dof > 0 and len(frame):
             # The band columns ride in the result table like fit and
@@ -1098,8 +1107,60 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             param_p=outcome.pvalues,
             param_ci_low=outcome.ci_low,
             param_ci_high=outcome.ci_high,
+            stored=stored,
+            source_sql=source,
             dof=outcome.dof,
         )
+
+    def _function_source(self, job: _FitJob, frame: pd.DataFrame,
+                         params: np.ndarray) -> tuple[dict[str, Any] | None, str]:
+        """The curve as the chosen function with *params* (issue #44): the project's function - the stored one, or
+        the library's to copy in - and its query over the data's x range, as Fitted curve > Points and Extend
+        ask. None and "" when it cannot be: a 2D or a global fit, several peaks, dated x, a code function."""
+        from app.data.repo.function_sql import GridRange
+        from app.data_operations.sympy_store import library_row, payload, source_sql
+
+        model = self._selected_model or {}
+        if (job.is_2d or job.global_parts is not None or model.get("_multi_peak") or not len(frame)
+                or str(model.get("name", "")) != job.model_name
+                or self._temporal_x_sources.get(job.source_table)):
+            return None, ""
+        try:
+            x = frame["x"].to_numpy(float)
+            low, high = float(np.nanmin(x)), float(np.nanmax(x))
+            extend = float(self.chart_value("curve_extend", 0.0)) / 100.0
+            low, high = low - extend * (high - low), high + extend * (high - low)
+            count = int(self.chart_value("curve_points", 200))
+            grid = GridRange(low, high, max(count, 2) if count > 0 else 50)
+            values = [float(v) for v in params]
+            if model.get("_sympy_stored"):
+                row = functions_by_name(self._repo).get(job.model_name)
+                stored = None  # already in the project
+            else:
+                row = stored = library_row(self._repo, job.model_name, values, grid, grid)
+            # The table's rows are the function's parameters in order; their labels may say more ("rate k").
+            if row is None or len(payload(row)["params"]) != len(values) or int(payload(row)["ndim"]) != 1:
+                return None, ""
+            return stored, source_sql(row, dict(zip(payload(row)["params"], values)), grid)
+        except Exception:
+            applogger.exception("The fitted curve could not be drawn as its function: drawn as a table")
+            return None, ""
+
+    def recorded_table(self, axis_id: int, result: SeriesFitResult) -> str:
+        return self.result_table_name(axis_id, result) if result._needs_table(self) else ""
+
+    def recorded_function(self, result: SeriesFitResult) -> str:
+        if not result.source_sql:
+            return ""
+        return str((result.stored or {}).get("function_name") or result.model_name)
+
+    def store_fit_function(self, result: SeriesFitResult) -> None:
+        """The library function the curve draws, copied into the project inside the operation (Cancel takes it
+        back)."""
+        from app.data_operations.sympy_store import save
+
+        if result.stored is not None:
+            save(self._repo, result.stored)
 
     def _with_curve_rows(self, job: _FitJob, frame: pd.DataFrame, params: np.ndarray) -> pd.DataFrame:
         """*frame* plus rows of the curve alone - evenly spaced x, past the data if asked; no measurement there.

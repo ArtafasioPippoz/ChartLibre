@@ -1,0 +1,76 @@
+"""Fit Curve's result is the chosen function with the fitted parameters (issue #44): the curve a series of the
+function, evaluated by SQLite at each draw, and no hidden table unless a band or a chart of the rows asks for one."""
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.data.sqlite_repo import SqliteRepo
+from app.data_operations import sympy_store
+from app.data_operations.fit_dialog import SeriesFitDialog
+from app.utils.logger import applogger
+
+X = np.linspace(0.0, 6.0, 40)
+
+
+@pytest.fixture
+def setting(qapp, tmp_db_path: Path) -> Iterator[tuple[SqliteRepo, int, SeriesFitDialog]]:
+    for suffix in (".dhub", ".dhub-wal", ".dhub-shm"):
+        tmp_db_path.with_suffix(suffix).unlink(missing_ok=True)
+    repo = SqliteRepo(db_path=tmp_db_path)
+    frame = pd.DataFrame({"x": X, "y": 4.0 * np.exp(-0.7 * X) + 1.0})
+    repo.import_dataframe(frame, table_name="decay", normalize_columns=False)
+    figure_id = repo.create_figure_descriptor(name="Fit")
+    axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=0, chart_type="Scatter Plot",
+                                          title="decay", x_label="x", y_label="y", options={})
+    repo.create_series_descriptor(axis_id=axis_id, series_index=0, name="decay",
+                                  sql_query='SELECT "x", "y" FROM "decay"', roles={"x": "x", "y": "y"}, style={})
+    dialog = SeriesFitDialog(repo=repo, figure_id=figure_id, parent=None)
+    dialog.series_selector.reload(select_all_series=True)
+    yield repo, axis_id, dialog
+    dialog.close()
+    repo.close()
+    applogger.set_status_bar(None)
+
+
+def test_the_curve_is_the_library_function_with_the_fitted_parameters(setting) -> None:
+    repo, axis_id, dialog = setting
+    assert dialog.select_model("Exponential decay")
+    dialog.chart_form.set_values({chart: False for chart in ("residual_chart", "fit_vs_measured_chart",
+                                                              "prediction_band", "confidence_band")})
+    dialog.on_estimate_initial_values()
+    dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+    tables_before = set(repo.list_user_tables(include_internal=True)["Table"])
+    result = dialog.compute_results()[0]
+    assert result.source_sql and result.stored is not None
+    result.apply(dialog, axis_id)
+
+    name = result.stored["function_name"]
+    assert sympy_store.get(repo, name) is not None  # the library's function, copied into the project
+    curve = [s for s in repo.get_series(axis_id) if "chartlibre_function" in str(s["sql_query"])]
+    assert curve  # (the Fit's preview besides, until the window closes)
+    assert set(repo.list_user_tables(include_internal=True)["Table"]) == tables_before  # no table written
+    drawn = repo.query_df(curve[-1]["sql_query"])
+    np.testing.assert_allclose(result.params, [4.0, 0.7, 1.0], rtol=1e-4)
+    np.testing.assert_allclose(drawn["y"].to_numpy(float), 4.0 * np.exp(-0.7 * drawn["x"].to_numpy(float)) + 1.0,
+                               rtol=1e-4)
+    assert drawn["x"].min() == pytest.approx(X.min()) and drawn["x"].max() == pytest.approx(X.max())
+
+
+def test_a_band_still_reads_a_table(setting) -> None:
+    repo, axis_id, dialog = setting
+    assert dialog.select_model("Exponential decay")
+    dialog.chart_form.set_values({"residual_chart": False, "fit_vs_measured_chart": False,
+                                  "prediction_band": False, "confidence_band": True})
+    dialog.on_estimate_initial_values()
+    dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+    result = dialog.compute_results()[0]
+    result.apply(dialog, axis_id)
+    queries = [str(s["sql_query"]) for s in repo.get_series(axis_id)]
+    assert any("chartlibre_function" in q for q in queries)  # the curve, the function
+    assert any("ci_low" in q for q in queries)  # the band, its table
+

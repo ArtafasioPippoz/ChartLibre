@@ -66,11 +66,14 @@ def test_the_curve_is_drawn_smooth_and_past_the_data(dialog: SeriesFitDialog) ->
     """Fitted curve > Points and Extend: rows of the curve alone, the measured ones untouched."""
     dialog.chart_form.set_values({"curve_points": 101, "curve_extend": 10.0})
     _fit(dialog)
-    frame = dialog.compute_results()[0].frame
-    curve = frame[frame["y"].isna()]
-    assert len(curve) == 101 and len(frame) - len(curve) == len(X)
+    result = dialog.compute_results()[0]
+    # The curve is the function with the fitted parameters (issue #44): its points SQLite's, not the table's.
+    assert result.source_sql and len(result.frame) == len(X)
+    dialog.store_fit_function(result)
+    curve = dialog._repo.query_df(f"SELECT * FROM ({result.source_sql})")
+    assert len(curve) == 101
     assert curve["x"].min() < X.min() and curve["x"].max() > X.max()
-    np.testing.assert_allclose(curve["y_fit"], 10.0 / (1.0 + np.exp(-(curve["x"] - 3.0))), atol=1e-6)
+    np.testing.assert_allclose(curve["y"], 10.0 / (1.0 + np.exp(-(curve["x"] - 3.0))), atol=1e-6)
 
 
 def test_draw_on_offers_the_axis_a_new_axis_and_a_new_figure(dialog: SeriesFitDialog) -> None:
