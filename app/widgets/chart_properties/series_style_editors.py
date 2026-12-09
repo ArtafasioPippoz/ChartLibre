@@ -408,7 +408,7 @@ class MarkerStyleEditor(_StyleEditor):
         self._row(_("Type"), self.chooser)
         self._shape_row = self.chooser
         self._row(_("Size"), self.size_spin)
-        self._row(_("Every"), self.every_spin)
+        self._row(_("Mark every"), self.every_spin)
         self._row(_("Fill"), self.colour_combo)
         self._row(_("Edge"), self.edge_combo)
         self._row(_("Width"), self.edge_spin)  # the edge's
