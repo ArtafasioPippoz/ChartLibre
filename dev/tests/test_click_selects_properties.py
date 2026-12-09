@@ -87,7 +87,7 @@ def test_clicks_select_the_figure_the_axis_and_the_series(qapp, tmp_path) -> Non
         x_px, y_px = axes.transData.transform((5.0, 5.0))
         _click(panel, x_px, y_px, key="shift")
         low_id = next(i for i, d in series._series_map.items() if d.name == "low")
-        assert series.also_series_ids() == [low_id] and series._also_label.isVisibleTo(window)
+        assert series.also_series_ids() == [low_id] and series._all_check.isChecked()  # both: All says it
         payload = {**payload, "label": "High", "color": "#00aa00", "also_series_ids": series.also_series_ids()}
         window._on_series_options_requested(payload)
         assert not window._properties_redraw_timer.isActive()
@@ -98,11 +98,12 @@ def test_clicks_select_the_figure_the_axis_and_the_series(qapp, tmp_path) -> Non
         _click(panel, x_px, y_px, key="shift")  # again: taken out
         assert series.also_series_ids() == []
         # Every series of the axis in one click (issue #43, point 5); offered while one is left out.
-        assert series._all_label.isVisibleTo(window)
-        series._all_label.linkActivated.emit("all")
-        assert series.also_series_ids() == [low_id] and not series._all_label.isVisibleTo(window)
-        series.clear_also_series()
-        assert series._all_label.isVisibleTo(window)
+        assert series._all_check.isVisibleTo(window) and not series._all_check.isChecked()
+        series._all_check.setChecked(True)  # every series, the list off
+        assert series.also_series_ids() == [low_id] and not series._series_combo.isEnabled()
+        assert not series._also_label.isVisibleTo(window)
+        series._all_check.setChecked(False)
+        assert series.also_series_ids() == [] and series._series_combo.isEnabled()
     finally:
         window.close()
         repo.close()

@@ -268,14 +268,14 @@ class SeriesPropertiesWidget(BaseProperties):
         self._also_label.linkActivated.connect(lambda _link: self.clear_also_series())
         self._also_label.hide()
         layout.addWidget(self._also_label)
-        # Or every series of the axis in one click (issue #43): what is changed next reaches them all.
-        self._all_label = QLabel(f'<a href="all">{_("Edit all the series of this axis together")}</a>', section)
-        self._all_label.setObjectName("seriesEditAll")
-        self._all_label.setWordWrap(True)
-        self._all_label.setTextFormat(Qt.TextFormat.RichText)
-        self._all_label.linkActivated.connect(lambda _link: self.edit_all_series())
-        self._all_label.hide()
-        layout.addWidget(self._all_label)
+        # Or every series of the axis (issue #43): the list is off, and what is changed next reaches them all.
+        self._all_check = QCheckBox(_("All the series of this axis"), section)
+        self._all_check.setObjectName("seriesEditAll")
+        self._all_check.setToolTip(_("Edit every series of this axis together: a change reaches them all, "
+                                     "a name excepted. The fields show the series chosen in the list."))
+        self._all_check.toggled.connect(self._all_toggled)
+        self._all_check.hide()
+        layout.addWidget(self._all_check)
 
         row = QWidget(section)
         row_layout = QHBoxLayout(row)
@@ -583,6 +583,12 @@ class SeriesPropertiesWidget(BaseProperties):
         self._also_ids = [i for i in self._series_map if i != self._current_series_id]
         self._refresh_also_series()
 
+    def _all_toggled(self, on: bool) -> None:
+        if on:
+            self.edit_all_series()
+        else:
+            self.clear_also_series()
+
     def clear_also_series(self) -> None:
         self._also_ids.clear()
         self._refresh_also_series()
@@ -595,10 +601,14 @@ class SeriesPropertiesWidget(BaseProperties):
             _("Also editing: {names}").format(names=names) + f' <a href="clear">{_("Clear")}</a>'
             if names else ""
         )
-        self._also_label.setVisible(bool(names))
-        # Offered while some series of the axis is left out.
-        self._all_label.setVisible(self._current_series_id is not None
-                                   and len(self._also_ids) + 1 < len(self._series_map))
+        every = self._current_series_id is not None and len(self._also_ids) + 1 == len(self._series_map) > 1
+        self._also_label.setVisible(bool(names) and not every)  # All ticked says it
+        # Offered for an axis of more than one series; ticked while all of them are edited, the list then off.
+        self._all_check.setVisible(len(self._series_map) > 1)
+        self._all_check.blockSignals(True)
+        self._all_check.setChecked(every)
+        self._all_check.blockSignals(False)
+        self._series_combo.setEnabled(not every and self._series_combo.count() > 0)
 
     def _on_series_combo_activated(self, index: int) -> None:
         """A series chosen here: it alone is edited, and it is shown on the chart."""

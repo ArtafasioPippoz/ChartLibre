@@ -258,3 +258,9 @@ def test_same_colour_as_the_line_takes_the_edge_too(qapp) -> None:
     editor.same_colour_check.setChecked(True)
     values = editor.values()
     assert values["markeredgecolor"] == "face" and not values["markercolor"]
+    assert not editor.edge_combo.isEnabled()
+    editor.load({"marker": "o", "markeredgecolor": "darkred"})  # loaded with the box ticked: the edge follows
+    assert editor.same_colour_check.isChecked() and editor.edge_combo.currentText() == "Same as the fill"
+    assert editor.values()["markeredgecolor"] == "face"
+    editor.load({"marker": "o"})  # no edge of its own: none written
+    assert editor.values()["markeredgecolor"] is None

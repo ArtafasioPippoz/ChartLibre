@@ -501,6 +501,15 @@ class MarkerStyleEditor(_StyleEditor):
     def _start_from_none(self) -> None:
         self._kept.pop("marker", None)  # the box shows a drawn marker already: that is stored
 
+    def _edge(self) -> str | None:
+        """The edge stored: with Same colour as the line, the fill's - nothing when none was stored, the chart's
+        own edge being the fill's -, else the box's."""
+        if self.same_colour_check.isChecked():
+            kept = self._kept.get("markeredgecolor")
+            return None if kept is not None and kept[0] is None else markers.FACE
+        return self._kept_or("markeredgecolor", self.edge_combo.currentIndex(),
+                             self.edge_combo.current_hex().strip() or None)
+
     def _same_colour_toggled(self, same: bool) -> None:
         """Unticked: the colour starts from the line's (or the list's first), so a colour is stored -
         left on Default nothing was, and the box ticked itself back on the next reload."""
@@ -523,6 +532,7 @@ class MarkerStyleEditor(_StyleEditor):
     def update_fields(self) -> None:
         super().update_fields()
         self.colour_combo.setEnabled(not self.same_colour_check.isChecked())
+        self.edge_combo.setEnabled(not self.same_colour_check.isChecked())  # Same as the fill, the line's colour
         shown = self._turnable and not self.folded()
         for widget in (self.angle_spin, self.units_combo, self.zero_combo):
             self.form.setRowVisible(widget, shown)
@@ -549,6 +559,8 @@ class MarkerStyleEditor(_StyleEditor):
         else:
             _set_colour(self.edge_combo, edge)
         self._keep("markeredgecolor", edge or None, self.edge_combo.currentIndex())
+        if self.same_colour_check.isChecked():  # the edge follows the line with the fill (issue #43)
+            self.edge_combo.set_current_value(markers.FACE)
         width = style.get("markeredgewidth")
         self.edge_spin.setValue(self.edge_spin.minimum() if width is None else max(0.0, _number(width)))
         angle = style.get("marker_rotation")
@@ -572,8 +584,7 @@ class MarkerStyleEditor(_StyleEditor):
             "markevery": self.every_spin.value() if self.every_spin.value() > 1 else None,
             "markercolor": None if self.same_colour_check.isChecked()
             else (self.colour_combo.current_hex().strip() or None),
-            "markeredgecolor": self._kept_or("markeredgecolor", self.edge_combo.currentIndex(),
-                                             self.edge_combo.current_hex().strip() or None),
+            "markeredgecolor": self._edge(),
             "markeredgewidth": self.edge_spin.value() if self.edge_spin.value() >= 0 else None,
             # An angle left as it was shown keeps its stored value (more decimals, or past a turn).
             "marker_rotation": self._kept_or("marker_rotation", _tenths(self.angle_spin.value()),
