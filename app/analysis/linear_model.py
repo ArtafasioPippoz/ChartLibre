@@ -26,6 +26,7 @@ term left has p <= alpha - never a term a higher-order one still contains
 """
 from __future__ import annotations
 
+import json
 import math
 import warnings
 from collections.abc import Callable, Sequence
@@ -1035,6 +1036,141 @@ def _lack_of_fit(model, data: pd.DataFrame, factor_columns: list[str]) -> pd.Dat
 def ranked_effects(effects: pd.DataFrame, column: str) -> pd.DataFrame:
     """The effect tests, the most important first by *column* (LogWorth, or the F ratio's p); missing last."""
     return effects.sort_values(column, ascending=False, na_position="last")
+
+
+# ----------------------------------------------------------------------
+# The model as a function (issue #44)
+# ----------------------------------------------------------------------
+def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.DataFrame,
+                        name: str) -> dict[str, str] | None:
+    """*fit*'s prediction as a stored function - the row app/data_operations/sympy_store.save takes - or None
+    when its formula cannot be written, or would not give the fit's own predictions.
+
+    The formula is in the factors' own units, not coded. x is the model's first continuous factor and y its
+    second (with none, x is its first factor); every other factor is a parameter named after its column, kept
+    where the prediction profile holds it: a continuous one at its centre, a nominal one - its level's number,
+    1 for the first in order - at its most frequent level. The estimates give the linear predictor; the
+    prediction is it on the scale the fit predicts on (a mean, a count's mean, a probability), whichever of
+    them gives the fit's predictions on its own rows.
+    """
+    import keyword
+
+    import sympy as sp
+
+    from app.functions import library
+    from app.utils.i18n import _
+
+    kinds = {f.name: f.kind for f in factors}
+    used = list(dict.fromkeys(n for term in fit.terms for n in term))
+    predicted = fit.predicted.dropna()
+    if predicted.empty or "Estimate" not in fit.estimates or any(n not in kinds for n in used):
+        return None
+    try:
+        rows = frame.loc[predicted.index]
+        target = predicted.to_numpy(dtype=float)
+        continuous = [n for n in used if kinds[n] == CONTINUOUS]
+        variables = continuous[:2] or used[:1]
+        levels = {n: sorted({str(v) for v in rows[n].astype("string").dropna()})
+                  for n in used if kinds[n] != CONTINUOUS}
+
+        # Each factor's symbol, and its value on the fit's rows as the function reads it.
+        taken = {"x", "y", "z", *library.GUARDS}
+        symbols: dict[str, sp.Symbol] = {}
+        values: dict[str, np.ndarray] = {}
+        held: dict[str, float] = {}
+        for n in used:
+            if kinds[n] == CONTINUOUS:
+                values[n] = to_numbers(column_of(rows, n)).to_numpy(dtype=float)
+            else:
+                number = {level: i + 1 for i, level in enumerate(levels[n])}
+                values[n] = rows[n].astype("string").map(number).to_numpy(dtype=float)
+            if n in variables:
+                symbols[n] = sp.Symbol("xy"[variables.index(n)])
+                continue
+            text = library.identifier(n) or "factor"
+            text = f"f_{text}" if text[0].isdigit() else text
+            while text in taken or keyword.iskeyword(text) or hasattr(sp, text):
+                text += "_"
+            taken.add(text)
+            symbols[n] = sp.Symbol(text)
+            held[text] = (fit.coding[n][0] if kinds[n] == CONTINUOUS
+                          else levels[n].index(str(rows[n].astype("string").mode().iloc[0])) + 1)
+
+        def coded(n: str) -> sp.Expr:
+            centre, half = fit.coding[n]
+            return (symbols[n] - sp.Float(centre)) / sp.Float(half)
+
+        def level(n: str, value: str) -> sp.Expr:
+            """The sum-to-zero column of *value*: 1 at its level, -1 at the last one, 0 elsewhere."""
+            def at(number: int) -> sp.Expr:
+                return sp.Piecewise((1, sp.Abs(symbols[n] - number) < sp.Rational(1, 2)), (0, True))
+            return at(levels[n].index(value) + 1) - at(len(levels[n]))
+
+        terms = {term_label(t): t for t in fit.terms}
+        eta: sp.Expr = sp.Integer(0)
+        for label, estimate in zip(fit.estimates["Term"], fit.estimates["Estimate"]):
+            label, estimate = str(label), float(estimate)
+            if not math.isfinite(estimate):
+                return None
+            if label == "Intercept":
+                eta += sp.Float(estimate)
+                continue
+            base, _bracket, rest = label.partition("[")
+            term = terms.get(base)
+            nominal = list(dict.fromkeys(n for n in term or () if kinds[n] != CONTINUOUS))
+            chosen = rest[:-1].split(",") if rest.endswith("]") else []
+            if term is None or len(chosen) != len(nominal):
+                return None
+            piece: sp.Expr = sp.Float(estimate)
+            if len(term) == 2 and term[0] == term[1] and kinds[term[0]] == CONTINUOUS:
+                piece *= coded(term[0]) ** 2
+            else:
+                for n in dict.fromkeys(term):  # A:A is A, as in the formula
+                    piece *= coded(n) if kinds[n] == CONTINUOUS else 1
+                for n, value in zip(nominal, chosen):
+                    piece *= level(n, value)
+            eta += piece
+        eta = sp.expand(eta)
+
+        # The scales a fit predicts on: a mean, a log link's, a logit's either way round (tanh: SymPy takes a
+        # number out of exp(a + ...) as exp(a), which can underflow), an inverse link's.
+        names = [str(symbols[n]) for n in used]
+        arguments = [values[n] for n in used]
+        tolerance = 1e-9 * max(1.0, float(np.max(np.abs(target))))
+        formula = None
+        for form in (eta, sp.exp(eta), (1 + sp.tanh(eta / 2)) / 2, (1 - sp.tanh(eta / 2)) / 2, 1 / eta):
+            # Read back as the stored function will be, so what is checked is what is kept.
+            code = str(form)
+            local = library.sympy_locals(list(held), code=code)
+            numeric = sp.lambdify([local.get(n, sp.Symbol(n)) for n in names], sp.sympify(code, locals=local),
+                                  modules=library.NUMPY_MODULES)
+            with np.errstate(all="ignore"):
+                got = np.broadcast_to(np.asarray(numeric(*arguments), dtype=float), target.shape)
+            if np.allclose(got, target, rtol=1e-6, atol=tolerance):
+                formula = code
+                break
+    except (ArithmeticError, LookupError, TypeError, ValueError, sp.SympifyError):
+        return None
+    if formula is None:
+        return None
+
+    def span(n: str) -> tuple[float, float]:
+        if kinds[n] == CONTINUOUS:
+            centre, half = fit.coding[n]
+            return centre - half, centre + half
+        return 1.0, float(len(levels[n]))
+
+    notes = [_("{response} as Fit Model predicts it").format(response=fit.response)]
+    notes += [f"{'xy'[i]} = {n}" for i, n in enumerate(variables)]
+    notes += [f"{symbols[n]}: " + ", ".join(f"{i} = {level}" for i, level in enumerate(levels[n], 1))
+              for n in used if n in levels]
+    x_from, x_to = span(variables[0]) if variables else (0.0, 1.0)
+    y_from, y_to = span(variables[1]) if len(variables) > 1 else (0.0, 10.0)
+    return {
+        "function_name": name, "source_type": "expression", "symbols": ",".join(held), "code_string": formula,
+        "from": str(x_from), "to": str(x_to), "points": "200", "description": "; ".join(notes),
+        "y_from": str(y_from), "y_to": str(y_to), "y_points": "50", "values": json.dumps(held),
+    }
 
 
 # ----------------------------------------------------------------------

@@ -86,13 +86,26 @@ def test_preview_reports_and_ok_writes_the_results_and_the_figure(qapp, doe_tabl
         wait_for_job(qapp, dialog)
         assert applied == [True]
         tables = list(repo.list_user_tables()["Table"])
-        assert f"_{name}_fit" in tables
+        assert f"_{name}_fit" not in tables  # the result is a function, not a table (issue #44)
         # What only feeds the charts is marked by its name and left out of the list.
-        feeding = {f"_{name}_fit_effects_", f"_{name}_fit_profile_"}
+        feeding = {f"_{name}_fit_rows_", f"_{name}_fit_effects_", f"_{name}_fit_profile_"}
         assert not feeding & set(tables)
         assert feeding <= set(repo.list_user_tables(include_internal=True)["Table"])
-        results = repo.table_frame(f"_{name}_fit")
+        results = repo.table_frame(f"_{name}_fit_rows_")
         assert {"Predicted Response_1", "Residual Response_1"} <= set(results.columns)
+        # The model as a function: x and y the first two factors, the third a parameter at its centre; drawn
+        # through the stored functions' own path, it gives the fit's predictions.
+        from app.data_operations import sympy_store
+
+        stored = sympy_store.get(repo, "Pred_Response_1")
+        assert stored is not None and stored["symbols"] == "Factor_3"
+        info = sympy_store.payload(stored)
+        assert info["ndim"] == 2 and info["p0"] == [pytest.approx(0.0)]
+        data = repo.table_frame(name)
+        model = sympy_store.make_model(info)
+        points = data[["Factor_1", "Factor_2"]].to_numpy(dtype=float)
+        got = model(points, np.vstack([data["Factor_3"].to_numpy(dtype=float)]))
+        assert got == pytest.approx(fit.predicted.reindex(data.index).to_numpy(), rel=1e-6)
         assert len(dialog.created_figure_ids) == 1
         figure = repo.load_figure_descriptor(dialog.created_figure_ids[0])
         assert figure is not None

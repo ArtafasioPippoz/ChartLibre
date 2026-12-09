@@ -301,3 +301,37 @@ def test_stop_ends_a_stepwise_fit_between_its_steps() -> None:
     with pytest.raises(Stopped):
         lm.fit_models(frame, spec, should_stop=stop_on_third)
     assert len(calls) == 3
+
+
+@pytest.mark.parametrize("personality, family, response", [
+    ("standard", "normal", "mass"), ("glm", "poisson", "count"), ("nominal", "normal", "big"),
+])
+def test_the_prediction_function_gives_the_fits_predictions(personality: str, family: str, response: str) -> None:
+    """Issue #44: the model kept as a stored function - continuous factors as x and y, a nominal one a parameter
+    holding its level's number - gives the fit's own predictions, on the scale each personality predicts on."""
+    from app.functions import library
+
+    rng = np.random.default_rng(1)
+    n = 120
+    frame = pd.DataFrame({"len": rng.uniform(170, 230, n), "bill len": rng.uniform(35, 55, n),
+                          "species": rng.choice(["Adelie", "Chinstrap", "Gentoo"], n)})
+    frame["mass"] = (50 * frame["len"] + 20 * frame["bill len"]
+                     + frame["species"].map({"Adelie": 0, "Chinstrap": 100, "Gentoo": 900}) + rng.normal(0, 50, n))
+    frame["count"] = rng.poisson(np.exp(0.01 * frame["len"] - 1))
+    frame["big"] = np.where(frame["mass"] + rng.normal(0, 400, n) > frame["mass"].median(), "yes", "no")
+    factors = [Factor("len"), Factor("bill len"), Factor("species", NOMINAL)]
+    terms = [("len",), ("bill len",), ("species",), ("len", "species"), ("len", "len")]
+    fit = lm.fit_models(frame, ModelSpec(factors, [response], terms, personality=personality, family=family))[0]
+
+    stored = lm.prediction_function(fit, factors, frame, "Pred")
+    assert stored is not None
+    assert stored["symbols"] == "species" and stored["values"] == '{"species": 1}'  # Adelie, the first level
+    assert "species: 1 = Adelie, 2 = Chinstrap, 3 = Gentoo" in stored["description"]
+    expression = library.expression({"name": "Pred", "kind": "expression", "code": stored["code_string"],
+                                     "params": ["species"]})
+    import sympy as sp
+
+    numeric = sp.lambdify(sp.symbols("x y species"), expression, modules=library.NUMPY_MODULES)
+    level = frame["species"].map({"Adelie": 1, "Chinstrap": 2, "Gentoo": 3}).to_numpy(dtype=float)
+    got = numeric(frame["len"].to_numpy(), frame["bill len"].to_numpy(), level)
+    assert got == pytest.approx(fit.predicted.reindex(frame.index).to_numpy(), rel=1e-6)
