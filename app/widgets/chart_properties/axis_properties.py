@@ -179,6 +179,7 @@ class AxisPropertiesWidget(BaseProperties):
         scales_layout.addWidget(self._coordinate_page)
         self._scales_section = scales
         self._title_section = title_section
+        InspectorForm.align_all_labels(self)  # every section's fields in one column
 
         content = QWidget(self)
         content.setProperty("toolboxPage", True)

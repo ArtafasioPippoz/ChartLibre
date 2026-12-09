@@ -36,6 +36,8 @@ def test_a_series_without_one_shows_default_and_stores_nothing(widget: SeriesPro
 
 def test_changing_it_applies_the_series_style(widget: SeriesPropertiesWidget) -> None:
     widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
+    assert widget._marker_editor.none_check.isChecked()  # no marker of its own: No marker, its size hidden
+    widget._marker_editor.none_check.setChecked(False)
     widget._marker_editor.size_spin.setValue(9.0)
     assert _payload(widget)["markersize"] == 9.0
 

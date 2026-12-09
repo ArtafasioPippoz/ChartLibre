@@ -207,6 +207,7 @@ class SeriesPropertiesWidget(BaseProperties):
         self._build_groups()
         for card in self._groups:
             root.addWidget(card, 0)
+        InspectorForm.align_all_labels(content)  # Legend, Line, Marker, Effect: their fields in one column
 
         self._function_section = self._build_function_section()
         root.addWidget(self._function_section, 0)

@@ -57,6 +57,8 @@ def test_touching_the_combo_writes_the_new_choice(series_widget: SeriesPropertie
     seen: list[dict[str, Any]] = []
     series_widget.series_options_requested.connect(seen.append)
     series_widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "", "linestyle": ""}, sql_query=""))
+    series_widget._marker_editor.none_check.setChecked(False)  # No marker and No line off: the boxes shown
+    series_widget._line_editor.none_check.setChecked(False)
     series_widget._marker_editor.combo.setCurrentIndex(series_widget._marker_editor.combo.findData("o"))
     series_widget._line_editor.combo.setCurrentIndex(series_widget._line_editor.combo.findData("--"))
     series_widget._emit_series_options_requested()

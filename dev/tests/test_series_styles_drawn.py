@@ -130,8 +130,8 @@ def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> Non
 
     widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
     assert widget._marker_editor.default_check.isChecked()
-    widget._line_editor.default_check.setChecked(False)
-    widget._line_editor.combo.set_current_linestyle("-")
+    assert widget._line_editor.none_check.isChecked()  # absent: no line
+    widget._line_editor.none_check.setChecked(False)  # a line: a solid one, shown in the box
     widget._emit_series_options_requested()
     style = {key: value for key, value in seen[-1].items() if value is not None}
     assert style["marker"] == "default" and style["linestyle"] == "-"
@@ -174,7 +174,7 @@ def test_the_marker_edge_can_be_the_fill(qapp) -> None:
 
 def test_no_line_and_no_marker_in_one_click(qapp, monkeypatch) -> None:
     """Issue #43: the Line and Marker blocks have a None box beside Default - one or the other. No line keeps the
-    series' colour in view (its markers take it); either reads back from what it stored; unticked, the block
+    series" colour hidden with the rest; either reads back from what it stored; unticked, the block
     starts from something drawn."""
     from types import SimpleNamespace
 
@@ -193,7 +193,7 @@ def test_no_line_and_no_marker_in_one_click(qapp, monkeypatch) -> None:
         id=1, options={"marker": "s", "linestyle": "--", "color": "#ff0000"}, sql_query=""))
 
     line.none_check.setChecked(True)
-    assert not line.default_check.isChecked() and line.form.isRowVisible(line.colour_combo)
+    assert not line.default_check.isChecked() and not line.form.isRowVisible(line.colour_combo)
     assert not line.form.isRowVisible(line.width_spin)
     widget._emit_series_options_requested()
     assert seen[-1]["linestyle"] == "none" and seen[-1]["color"] == "#ff0000"  # "none" when it was a line
@@ -244,4 +244,17 @@ def test_the_line_preview_shows_its_corners(qapp) -> None:
 
     sharp, round_ = grab("miter"), grab("round")
     assert sum(sharp.pixel(x, y) != round_.pixel(x, y)
-               for x in range(sharp.width()) for y in range(sharp.height())) > 20
+               for x in range(sharp.width()) for y in range(sharp.height())) > 10
+
+
+def test_same_colour_as_the_line_takes_the_edge_too(qapp) -> None:
+    """Issue #43: ticking Same colour as the line sets the markers' edge to Same as the fill, so the edge follows
+    the line too; it can be chosen again afterwards."""
+    from app.widgets.chart_properties.series_style_editors import MarkerStyleEditor
+
+    editor = MarkerStyleEditor(None)
+    editor.load({"marker": "o", "markercolor": "red", "markeredgecolor": "darkred"})
+    assert not editor.same_colour_check.isChecked()
+    editor.same_colour_check.setChecked(True)
+    values = editor.values()
+    assert values["markeredgecolor"] == "face" and not values["markercolor"]
