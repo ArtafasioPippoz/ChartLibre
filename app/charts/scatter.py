@@ -359,7 +359,9 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             # Neither a marker nor a line would draw nothing at all: fall
             # back to the style sheet's own scatter marker (None lets
             # Matplotlib read rcParams), a plain dot when that is "none".
-            if not has_marker and not has_line:
+            # Not when both were turned off on purpose - No line ("none") and No marker in Series properties
+            # (issue #43): that series draws nothing.
+            if not has_marker and not has_line and not self._both_turned_off(style):
                 rc_marker = str(rcParams.get("scatter.marker", "") or "").strip()
                 marker_style = None if rc_marker.lower() not in ("", "none") else "."
                 has_marker = True
@@ -641,6 +643,14 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         if turn_values is not None:
             marker_rotation.turn_points(scatter_collection, turn_values, scatter_kwargs.get("marker"))
         return in_legend(scatter_collection)
+
+    @staticmethod
+    def _both_turned_off(style: dict) -> bool:
+        """No line and No marker both chosen: the line stored as "none" (the No line box), the marker as none. An
+        older series' empty line and marker keep meaning the style's points."""
+        line, marker = style.get("linestyle"), style.get("marker")
+        return (isinstance(line, str) and line.strip().lower() == "none"
+                and isinstance(marker, str) and marker.strip().lower() in ("", "none"))
 
     @staticmethod
     def _marker_edge(scatter_kwargs: dict[str, Any], style: dict) -> None:

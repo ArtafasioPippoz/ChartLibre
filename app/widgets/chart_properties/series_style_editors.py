@@ -224,7 +224,7 @@ class LinePreview(QWidget):
         super().__init__(parent)
         self._read = read
         self.setObjectName("linePreview")
-        self.setFixedHeight(40)
+        self.setFixedHeight(48)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setAccessibleName(_("Preview of the line"))
 
@@ -256,9 +256,12 @@ class LinePreview(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(pen)
+        # A narrow peak between two flat stretches: its sharp corner shows the Corners choice (an open bend left
+        # Sharp and Round alike), its two ends the Ends one.
         width, low, high = self.width(), self.height() - 10, 10
-        painter.drawPolyline(QPolygonF([QPointF(10, low), QPointF(width * 0.35, low), QPointF(width * 0.5, high),
-                                        QPointF(width - 10, high)]))
+        middle, half = width * 0.5, 5.0
+        painter.drawPolyline(QPolygonF([QPointF(10, low), QPointF(middle - half, low), QPointF(middle, high),
+                                        QPointF(middle + half, low), QPointF(width - 10, low)]))
         painter.end()
 
 

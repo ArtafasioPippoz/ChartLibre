@@ -217,3 +217,31 @@ def test_no_line_and_no_marker_in_one_click(qapp, monkeypatch) -> None:
     marker.none_check.setChecked(False)
     widget._emit_series_options_requested()
     assert seen[-1]["marker"] == "o"  # a marker drawn again, not "none" stored once more
+
+
+def test_no_line_and_no_marker_draw_nothing(qapp) -> None:
+    """Issue #43: a scatter series with No line and No marker both ticked draws nothing; an older series with an
+    empty line and marker still draws the style's points."""
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+
+    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
+    for style, drawn in (({"linestyle": "none", "marker": ""}, 0), ({"linestyle": "", "marker": ""}, 1)):
+        ax = Figure().add_subplot()
+        ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+        assert len(ax.collections) == drawn and not [line for line in ax.lines if line.get_xdata().size]
+
+
+def test_the_line_preview_shows_its_corners(qapp) -> None:
+    """Sharp and Round corners differ in the preview of the line: an open bend drew them alike."""
+    from app.widgets.chart_properties.series_style_editors import LinePreview
+
+    def grab(join: str):
+        preview = LinePreview(lambda: ("-", 2.6, "#1f77b4", "", join), None)
+        preview.resize(520, preview.height())
+        return preview.grab().toImage()
+
+    sharp, round_ = grab("miter"), grab("round")
+    assert sum(sharp.pixel(x, y) != round_.pixel(x, y)
+               for x in range(sharp.width()) for y in range(sharp.height())) > 20
