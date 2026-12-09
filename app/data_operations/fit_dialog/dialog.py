@@ -1121,9 +1121,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         from app.data_operations.sympy_store import library_row, payload, source_sql
 
         model = self._selected_model or {}
-        if (job.is_2d or job.global_parts is not None or model.get("_multi_peak") or not len(frame)
-                or str(model.get("name", "")) != job.model_name
-                or self._temporal_x_sources.get(job.source_table)):
+        # The model's own name: job.model_name is the list's label, translated ("Decadimento esponenziale").
+        name = str(model.get("name", ""))
+        if (job.is_2d or job.global_parts is not None or model.get("_multi_peak") or not len(frame) or not name
+                or job.model_name not in (name, _(name)) or self._temporal_x_sources.get(job.source_table)):
             return None, ""
         try:
             x = frame["x"].to_numpy(float)
@@ -1134,10 +1135,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             grid = GridRange(low, high, max(count, 2) if count > 0 else 50)
             values = [float(v) for v in params]
             if model.get("_sympy_stored"):
-                row = functions_by_name(self._repo).get(job.model_name)
+                row = functions_by_name(self._repo).get(name)
                 stored = None  # already in the project
             else:
-                row = stored = library_row(self._repo, job.model_name, values, grid, grid)
+                row = stored = library_row(self._repo, name, values, grid, grid)
             # The table's rows are the function's parameters in order; their labels may say more ("rate k").
             if row is None or len(payload(row)["params"]) != len(values) or int(payload(row)["ndim"]) != 1:
                 return None, ""

@@ -74,3 +74,17 @@ def test_a_band_still_reads_a_table(setting) -> None:
     assert any("chartlibre_function" in q for q in queries)  # the curve, the function
     assert any("ci_low" in q for q in queries)  # the band, its table
 
+
+
+def test_a_translated_model_name_is_still_its_function(setting, monkeypatch) -> None:
+    """In Italian the list shows "Decadimento esponenziale": the job's name is that label, the function the
+    library's own - it was a table (issue #44)."""
+    repo, axis_id, dialog = setting
+    assert dialog.select_model("Exponential decay")
+    monkeypatch.setattr(type(dialog), "_model_name", lambda self: "Decadimento esponenziale")
+    import app.data_operations.fit_dialog.dialog as module
+    monkeypatch.setattr(module, "_", lambda text: "Decadimento esponenziale" if text == "Exponential decay" else text)
+    dialog.on_estimate_initial_values()
+    dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+    result = dialog.compute_results()[0]
+    assert result.source_sql and result.stored["function_name"] == "Exponential_decay"
