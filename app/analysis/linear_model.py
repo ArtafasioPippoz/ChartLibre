@@ -1170,6 +1170,9 @@ def prediction_function(fit: ResponseFit, factors: Sequence[Factor], frame: pd.D
         "function_name": name, "source_type": "expression", "symbols": ",".join(held), "code_string": formula,
         "from": str(x_from), "to": str(x_to), "points": "200", "description": "; ".join(notes),
         "y_from": str(y_from), "y_to": str(y_to), "y_points": "50", "values": json.dumps(held),
+        # Not stored: each symbol's column, and a nominal one's levels in their numbers' order (1 the first) - what
+        # a query needs to give the function a table's rows (the Fit Model's charts of the rows).
+        "arguments": json.dumps([[str(symbols[n]), n, levels.get(n)] for n in used]),
     }
 
 

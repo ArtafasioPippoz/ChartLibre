@@ -88,11 +88,17 @@ def test_preview_reports_and_ok_writes_the_results_and_the_figure(qapp, doe_tabl
         tables = list(repo.list_user_tables()["Table"])
         assert f"_{name}_fit" not in tables  # the result is a function, not a table (issue #44)
         # What only feeds the charts is marked by its name and left out of the list.
-        feeding = {f"_{name}_fit_rows_", f"_{name}_fit_effects_", f"_{name}_fit_profile_"}
-        assert not feeding & set(tables)
-        assert feeding <= set(repo.list_user_tables(include_internal=True)["Table"])
-        results = repo.table_frame(f"_{name}_fit_rows_")
-        assert {"Predicted Response_1", "Residual Response_1"} <= set(results.columns)
+        internal = set(repo.list_user_tables(include_internal=True)["Table"])
+        assert not {f"_{name}_fit_effects_", f"_{name}_fit_profile_"} & set(tables)
+        # The charts of the rows read the source through the function: no table of them (issue #44); the
+        # query gives the fit's predictions and residuals.
+        assert f"_{name}_fit_rows_" not in internal
+        query = dialog._row_queries["Response_1"]
+        assert "chartlibre_function('Pred_Response_1'" in query
+        drawn = repo.query_df(query)
+        assert drawn["Predicted Response_1"].to_numpy(float) == pytest.approx(fit.predicted.to_numpy(), rel=1e-6)
+        assert drawn["Residual Response_1"].to_numpy(float) == pytest.approx(fit.residuals.to_numpy(), rel=1e-6,
+                                                                          abs=1e-9)
         # The model as a function: x and y the first two factors, the third a parameter at its centre; drawn
         # through the stored functions' own path, it gives the fit's predictions.
         from app.data_operations import sympy_store

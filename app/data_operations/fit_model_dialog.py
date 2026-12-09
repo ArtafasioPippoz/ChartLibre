@@ -29,6 +29,7 @@ import math
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
+import numpy as np
 import pandas as pd
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -627,9 +628,66 @@ class FitModelDialog(RolesOperationDialogBase):
         base = f"Pred_{library.identifier(response) or 'Y'}"
         return self._repo.next_source_name(base, "_") if self._repo.source_kind(base) else base
 
+    #: The charts of the fit's rows: actual, predicted and residual by row.
+    ROW_CHARTS: ClassVar[frozenset[str]] = frozenset({"actual", "residual", "qq", "interaction"})
+
+    def _rows_query(self, fit: lm.ResponseFit, function: Mapping[str, str]) -> str | None:
+        """*fit*'s rows as a query of the source table, the prediction and the residual computed by its saved
+        *function* as the chart reads them (issue #44): nothing copied, the function's later edits drawn. None when
+        the query would not give the fit's own predictions and residuals (a column's value labels, a chart read
+        as the analysis' source) - the rows are then written as a table."""
+        import json
+
+        from app.data.repo.function_sql import FUNCTION
+
+        try:
+            arguments = json.loads(function.get("arguments") or "[]")
+            columns = list(self._repo.query_df(f"SELECT * FROM {self.quoted(self.table)} LIMIT 0").columns)
+        except Exception:
+            return None
+        if self.reads_chart() or not arguments or fit.response not in columns:
+            return None
+
+        def value(column: str, levels: list[str] | None) -> str:
+            if not levels:
+                return self.quoted(column)
+            cases = " ".join(f"WHEN {self.literal(level)} THEN {number}" for number, level in enumerate(levels, 1))
+            return f"CASE CAST({self.quoted(column)} AS TEXT) {cases} END"
+
+        implicit = {symbol: value(column, levels) for symbol, column, levels in arguments if symbol in ("x", "y")}
+        held = [(symbol, value(column, levels)) for symbol, column, levels in arguments if symbol not in ("x", "y")]
+        if any(column not in columns for _symbol, column, _levels in arguments) or "x" not in implicit:
+            return None
+        parameters = "json_object(" + ", ".join(f"{self.literal(s)}, {v}" for s, v in held) + ")"
+        call = f"{FUNCTION}({self.literal(str(function['function_name']))}, {parameters}, " \
+            + ", ".join(implicit[s] for s in ("x", "y") if s in implicit) + ")"
+        predicted, residual, _studentized = self._columns_for(fit.response)
+        response = self.quoted(fit.response)
+        factors = [column for _symbol, column, _levels in arguments if column != fit.response]
+        select = ", ".join([f"{response} AS {response}", f"{call} AS {self.quoted(predicted)}",
+                            f"{response} - {call} AS {self.quoted(residual)}",
+                            *(f"{self.quoted(c)} AS {self.quoted(c)}" for c in dict.fromkeys(factors))])
+        hide = f" WHERE COALESCE({self.quoted('Hide')}, 0) = 0" if "Hide" in columns else ""
+        query = f"SELECT {select} FROM {self.quoted(self.table)}{hide}"
+        try:  # what the charts will draw, against the fit's own rows
+            got = self._repo.query_df(query)
+            fitted = pd.DataFrame({"p": fit.predicted, "r": fit.residuals}).reindex(range(len(got)))
+            drawn = pd.DataFrame({"p": pd.to_numeric(got[predicted], errors="coerce"),
+                                  "r": pd.to_numeric(got[residual], errors="coerce")})
+        except Exception:
+            return None
+        if len(got) != len(self._frame) or fitted.isna().ne(drawn.isna()).any().any():
+            return None
+        both = fitted.notna().all(axis=1)
+        if not np.allclose(drawn[both].to_numpy(float), fitted[both].to_numpy(float), rtol=1e-6, atol=1e-9):
+            return None
+        return query
+
     def apply_results(self, result: list[lm.ResponseFit]) -> list[dict[str, Any]]:
         """Each response's model as a function of the project (its prediction formula, as JMP saves one), and the
-        figure; the tables the charts read are hidden from the Tables list ("_name_")."""
+        figure. The charts of the rows read the source table through that function; the tables a ticked chart
+        needs besides (its effects, profile, ROC, rows the function cannot give) are hidden from the Tables list
+        ("_name_"), and written only then."""
         from app.data_operations import sympy_store
 
         repo, table = self._repo, self.table
@@ -644,12 +702,16 @@ class FitModelDialog(RolesOperationDialogBase):
 
         written: list[dict[str, Any]] = []
         factors = self._factors()
+        #: Each response's rows as a query through its function (_rows_query); the others read the rows table.
+        self._row_queries: dict[str, str] = {}
         for fit in result:
             name = self._function_name(fit.response)
             function = lm.prediction_function(fit, factors, self._frame, name)
             if function is not None:
                 sympy_store.save(repo, function)
                 written.append({"function": name})
+                if set(charts) & self.ROW_CHARTS and (query := self._rows_query(fit, function)) is not None:
+                    self._row_queries[fit.response] = query
 
         frame = self._frame.copy()
         effects, profiles, curves = [], [], []
@@ -666,16 +728,17 @@ class FitModelDialog(RolesOperationDialogBase):
                 # The chance diagonal rides along, so the chart needs no second table.
                 chance = pd.DataFrame({"Level": "Chance", "FPR": [0.0, 1.0], "TPR": [0.0, 1.0]})
                 curves.append(pd.concat([fit.roc, chance], ignore_index=True).assign(Response=fit.response))
-        if set(charts) & {"actual", "residual", "qq", "interaction"}:  # the charts of the rows
+        if set(charts) & self.ROW_CHARTS and any(fit.response not in self._row_queries for fit in result):
             repo.import_dataframe(frame, table_name=names["rows"], normalize_columns=False)
             written.append({"table": names["rows"]})
-        repo.import_dataframe(pd.DataFrame(effects), table_name=names["effects"], normalize_columns=False)
-        written.append({"table": names["effects"]})
-        if profiles:
+        if "pareto" in charts:
+            repo.import_dataframe(pd.DataFrame(effects), table_name=names["effects"], normalize_columns=False)
+            written.append({"table": names["effects"]})
+        if profiles and "profile" in charts:
             repo.import_dataframe(pd.concat(profiles, ignore_index=True), table_name=names["profile"],
                                   normalize_columns=False)
             written.append({"table": names["profile"]})
-        if curves:
+        if curves and "roc" in charts:
             repo.import_dataframe(pd.concat(curves, ignore_index=True), table_name=names["roc"],
                                   normalize_columns=False)
             written.append({"table": names["roc"]})
@@ -695,6 +758,11 @@ class FitModelDialog(RolesOperationDialogBase):
 
         def one(table: str, roles: Mapping[str, str], where: str = "", name: str = fit.response,
                 style: Mapping[str, Any] | None = None) -> tuple:
+            query = getattr(self, "_row_queries", {}).get(fit.response) if table == "rows" else None
+            if query is not None:  # the source's rows through the function
+                columns = ", ".join(f"{self.quoted(column)} AS {self.quoted(role)}" for role, column in roles.items())
+                sql = f"SELECT {columns} FROM ({query})" + (f" WHERE {where}" if where else "")
+                return (name, sql, {role: role for role in roles}, dict(style or {}))
             sql, mapped = self.series_select(names[table], roles, where)
             return (name, sql, mapped, dict(style or {}))
 
