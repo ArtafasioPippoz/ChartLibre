@@ -1,0 +1,33 @@
+Cycler editor (asked 2026-12-09)
+================================
+
+What it is
+----------
+An editor for the style's property cycle, axes.prop_cycle, in the Matplotlib Style Editor: the colours (and line
+styles, markers, widths) the series take in turn. Today the value is a line of text, cycler('color', [...]), typed by
+hand; the dialog's docstring promises a "cycler dialog" that does not exist.
+
+Steps
+-----
+1. The parser (no interface). _parse_cycler_text read one cycler('prop', [strings]) only: a sum
+   cycler('color', [...]) + cycler('linestyle', [...]) - IEEE, APS and the other journal styles - or a list of
+   numbers (linewidth) was "Invalid cycler() syntax", and _collect_overrides then returned nothing at all: the
+   preview, Save and Apply lost every changed parameter. Read with ast instead: sums and products of cycler(...), the
+   keyword form cycler(color=[...]), strings and numbers; a cycler that cannot be read is an invalid entry of its own
+   key, the others kept; the table writes the properties in one order, colour first, numbers as numbers.
+   Test: every shipped .mplstyle's cycle written to the table and read back is the same cycle.
+2. A model: an ordered list of (property, values), all of one length, to and from a Cycler and its text; tested
+   without the interface.
+3. The window, CyclerEditorDialog: a row per step of the cycle, a column per property (colour, line style, marker,
+   width, marker size, alpha), columns and rows added, removed and moved, a new row repeating the last; the cells
+   with the editors the table already has (ColorPickerButton, LineStyleCombo, MarkerStyleCombo, spin boxes); colours
+   taken as N samples of a colormap or from another shipped style; a strip of lines as preview; "Edit as text" for
+   whoever prefers typing. Fully visible at 1280 x 720.
+4. The table: the "cycler" kind opens the window from a button, as a colour does; its cell shows the cycle's colours
+   side by side (color_combo's cycle swatch, made public); the docstring corrected.
+5. The manual's paragraph; strings in English, for the owner to translate.
+
+Open questions
+--------------
+- ChartLibre's charts take only the colour of the cycle (BaseAxisRenderer.series_color): a line style or a marker in
+  the cycle may never reach a series. To check before step 3: the window says so, or the renderers are changed apart.

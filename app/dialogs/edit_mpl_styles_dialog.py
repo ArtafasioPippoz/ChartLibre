@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import ast
 import os
-import re
 import tempfile
 from collections.abc import Callable, Iterable
 from enum import Enum
@@ -41,7 +40,6 @@ import matplotlib as mpl
 import numpy as np
 
 from app.dialogs.two_panels_dialog_base import SettingsTableDialog
-from app.utils.logger import applogger
 from app.styles.style import (
     MARGIN_CARD,
     action_presentation,
@@ -387,6 +385,13 @@ def _cycler_item_to_str(prop: str, value: object) -> str:
     return _strip_hash(str(value))
 
 
+def _cycler_item_for_table(prop: str, value: object) -> object:
+    """One cycler entry for the table's text: a number stays a number (a width, a size), the rest as text."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value
+    return _cycler_item_to_str(prop, value)
+
+
 def _cycler_color_from_text(text: object) -> str:
     """A cycler colour read from the table: bare hex, a name, or an RGB(A) tuple written out."""
     raw = str(text).strip()
@@ -402,37 +407,61 @@ def _cycler_color_from_text(text: object) -> str:
     return _add_hash(raw)
 
 
-_CYCLER_PATTERN = (
-    r"^cycler\(\s*['\"]?(\w*)['\"]?\s*,\s*"
-    r"(\[(?:\s*['\"][^'\"]+['\"]\s*,?)*\])"
-    r"\s*\)$"
-)
+def _cycler_entry(prop: str, value: object) -> object:
+    """One entry of a cycler read from the table: a colour as Matplotlib takes it, a number as a number."""
+    if prop == "color":
+        return _cycler_color_from_text(value)
+    return value
+
+
+def _one_cycler(prop: object, values: object) -> _cycler.Cycler:
+    """cycler(prop, values) for one property, its colours made readable; ValueError if it is not one."""
+    if not isinstance(prop, str) or not prop.strip() or not isinstance(values, (list, tuple)) or not values:
+        raise ValueError("not a property and a list of values")
+    name = prop.strip()
+    return _cycler.cycler(name, [_cycler_entry(name.lower(), v) for v in values])
+
+
+def _cycler_from_node(node: ast.AST) -> _cycler.Cycler:
+    """The cycler an expression of cycler(...) calls, added or multiplied, stands for; ValueError otherwise."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
+        left, right = _cycler_from_node(node.left), _cycler_from_node(node.right)
+        return left + right if isinstance(node.op, ast.Add) else left * right
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "cycler"):
+        raise ValueError("not a cycler() call")
+    if len(node.args) == 2 and not node.keywords:
+        prop_node = node.args[0]
+        # An unquoted name, cycler(color, [...]), was read before and is kept.
+        prop = prop_node.id if isinstance(prop_node, ast.Name) else ast.literal_eval(prop_node)
+        return _one_cycler(prop, ast.literal_eval(node.args[1]))
+    if not node.args and node.keywords:
+        parts = [_one_cycler(kw.arg, ast.literal_eval(kw.value)) for kw in node.keywords]
+        result = parts[0]
+        for part in parts[1:]:
+            result = result + part
+        return result
+    raise ValueError("cycler() takes a property and a list, or property=list")
 
 
 def _parse_cycler_text(raw: str) -> _cycler.Cycler | None:
-    """The cycler a "cycler('color', [...])" table string stands for; None if it is not one."""
-    match = re.match(_CYCLER_PATTERN, raw)
-    if not match:
+    """The cycler a table string stands for; None if it is not one.
+
+    "cycler('color', [...])", a sum or product of them (a colour and a line style
+    in turn, as the journal styles have), or the keyword form cycler(color=[...]);
+    the values strings or numbers.
+    """
+    try:
+        return _cycler_from_node(ast.parse(str(raw).strip(), mode="eval").body)
+    except (SyntaxError, ValueError, TypeError):
         return None
-    prop = match.group(1) or "color"
-    values = ast.literal_eval(match.group(2))
-    if prop.strip().lower() == "color":
-        values = [_cycler_color_from_text(v) for v in values]
-    return _cycler.cycler(prop, values)
 
 
 def _to_table_str(val: object) -> str:
     """Stable, hash-free string for display in the editor table."""
     if isinstance(val, _cycler.Cycler):
-        keys = list(val.keys)
-        if len(keys) == 1:
-            prop = keys[0]
-            items = [_cycler_item_to_str(prop, d[prop]) for d in val]
-            return f"cycler('{prop}', {items!r})"
-        parts = [
-            f"cycler('{p}', {[ _cycler_item_to_str(p, d[p]) for d in val ]!r})"
-            for p in keys
-        ]
+        # One order, colour first: Cycler.keys is a set, and the text must not change from one run to the next.
+        keys = sorted(val.keys, key=lambda p: (p != "color", p))
+        parts = [f"cycler('{p}', {[_cycler_item_for_table(p, d[p]) for d in val]!r})" for p in keys]
         return " + ".join(parts)
     if isinstance(val, (list, tuple)):
         return repr([_strip_hash(str(x)) for x in val])
@@ -935,8 +964,8 @@ class MplStyleEditorDialog(SettingsTableDialog):
                     if raw.startswith("cycler("):
                         parsed_cycler = _parse_cycler_text(raw)
                         if parsed_cycler is None:
-                            applogger.error("Invalid cycler() syntax")
-                            return  {}, []
+                            # An invalid entry of its own key: the other parameters are still applied.
+                            raise ValueError("not a valid cycler(...) expression")
                         val_obj = parsed_cycler
                     elif (
                         (raw.startswith("[") and raw.endswith("]"))
