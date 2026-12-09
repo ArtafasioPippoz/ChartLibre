@@ -72,7 +72,7 @@ class _StyleEditor(QWidget):
 
     value_changed = Signal()
 
-    def __init__(self, parent: QWidget | None) -> None:
+    def __init__(self, parent: QWidget | None, *, none_label: str = "") -> None:
         super().__init__(parent)
         self._loading = False
         self._kept: dict[str, tuple[Any, int]] = {}  # key -> (stored value, the combo index it showed as)
@@ -93,6 +93,13 @@ class _StyleEditor(QWidget):
         self.default_check = QCheckBox(_("Default (the axis style)"), self)
         self.default_check.toggled.connect(self._default_toggled)
         self.form.addRow(self.default_check)
+        # The block turned off in one click - No line, No marker (issue #43) - where the subclass names it.
+        self.none_check = QCheckBox(none_label, self)
+        self.none_check.toggled.connect(self._none_toggled)
+        if none_label:
+            self.form.addRow(self.none_check)
+        else:
+            self.none_check.hide()
         self._fields: list[QWidget] = []
 
     # -- building
@@ -113,6 +120,26 @@ class _StyleEditor(QWidget):
     def _start_from_drawn(self) -> None:
         """Default unticked: the fields start from what the style drew (else "default" is stored again)."""
 
+    def _is_none(self, style: Mapping[str, Any]) -> bool:
+        """Whether *style* says the block draws nothing: its None box ticked."""
+        return False
+
+    def _start_from_none(self) -> None:
+        """None unticked: the fields start from something drawn (else nothing is stored again)."""
+
+    def _none_value(self, key: str, fresh: str) -> str:
+        """What None stores under *key*: the "none" the style was loaded with, as it was written ("", "None"), so
+        an edit of another field leaves it as it was; else *fresh*."""
+        kept = self._kept.get(key)
+        raw = kept[0] if kept is not None else None
+        return raw if isinstance(raw, str) and raw.strip().lower() in ("", "none") else fresh
+
+    def _chosen(self, key: str, value: Any) -> None:
+        """*value* picked in the block's box: something drawn turns None off (the box wins)."""
+        if not self._loading and self.none_check.isChecked() and not self._is_none({key: value}):
+            self._untick(self.none_check)
+            self.update_fields()
+
     # -- kept values
     def _keep(self, key: str, raw: Any, index: int) -> None:
         self._kept[key] = (raw, index)
@@ -128,15 +155,35 @@ class _StyleEditor(QWidget):
         self.updateGeometry()
 
     # -- folding
+    @staticmethod
+    def _untick(box: QCheckBox) -> None:
+        box.blockSignals(True)
+        box.setChecked(False)
+        box.blockSignals(False)
+
     def _default_toggled(self, on: bool) -> None:
+        if on:
+            self._untick(self.none_check)  # Default and None are one choice or the other
         if not on and not self._loading:
             self._start_from_drawn()
         self.update_fields()
         self._emit()
 
+    def _none_toggled(self, on: bool) -> None:
+        if on:
+            self._untick(self.default_check)
+        elif not self._loading:
+            self._start_from_none()
+        self.update_fields()
+        self._emit()
+
+    def folded(self) -> bool:
+        """On Default or None the block is its check boxes."""
+        return self.default_check.isChecked() or self.none_check.isChecked()
+
     def update_fields(self) -> None:
-        """On Default the block is its one line: the fields are hidden, not greyed."""
-        shown = not self.default_check.isChecked()
+        """On Default or None the block is its check boxes: the fields are hidden, not greyed."""
+        shown = not self.folded()
         for widget in self._fields:
             self.form.setRowVisible(widget, shown)
         self.updateGeometry()  # the card around it takes the new height at once
@@ -147,6 +194,7 @@ class _StyleEditor(QWidget):
             self._kept.clear()
             self.default_check.setChecked(self._owns_nothing(style))
             self._load(style)
+            self.none_check.setChecked(self._is_none(style))
             self.update_fields()
         finally:
             self._loading = False
@@ -218,7 +266,7 @@ class LineStyleEditor(_StyleEditor):
     """The series' line: style (Standard or Custom), width, colour, ends and corners, and a preview of it."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+        super().__init__(parent, none_label=_("No line"))
         self.combo = LineStyleCombo(self)
         self.chooser = StyleChooser(self.combo, is_custom=dashes.is_custom, select=self.combo.set_current_linestyle,
                                     hint=_("e.g. ..--  or  -- . --  or  (0, (5, 2, 1, 2))"), parent=self)
@@ -240,6 +288,7 @@ class LineStyleEditor(_StyleEditor):
         self._row(_("Ends"), self.cap_combo)
         self._row(_("Corners"), self.join_combo)
         self._row("", self.preview)
+        self.combo.currentIndexChanged.connect(lambda: self._chosen("linestyle", self.combo.current_linestyle()))
         self.combo.currentIndexChanged.connect(self._emit)
         self.width_spin.valueChanged.connect(self._emit)
         self.colour_combo.currentIndexChanged.connect(self._emit)
@@ -264,7 +313,18 @@ class LineStyleEditor(_StyleEditor):
 
     def update_fields(self) -> None:
         super().update_fields()
+        if self.none_check.isChecked():
+            self.form.setRowVisible(self.colour_combo, True)  # the series' colour: its markers take it too
         self.preview.update()
+
+    def _is_none(self, style: Mapping[str, Any]) -> bool:
+        raw = style.get("linestyle")
+        return isinstance(raw, str) and raw.strip().lower() in ("", "none")
+
+    def _start_from_none(self) -> None:
+        if str(self.combo.current_linestyle() or "").strip().lower() in ("", "none", DEFAULT):
+            self.combo.set_current_linestyle("-")
+            self.chooser.sync()
 
     def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
         return (_is_default(style.get("linestyle")) and not style.get("linewidth") and not style.get("color")
@@ -304,8 +364,12 @@ class LineStyleEditor(_StyleEditor):
     def values(self) -> dict[str, Any]:
         if self.default_check.isChecked():
             return {"linestyle": DEFAULT, "linewidth": None, "color": "", "line_cap": None, "line_join": None}
-        linestyle = self._kept_or("linestyle", self.combo.currentIndex(), str(self.combo.current_linestyle() or "-"))
         colour = self._kept_or("color", self.colour_combo.currentIndex(), self.colour())
+        if self.none_check.isChecked():
+            return {"linestyle": self._none_value("linestyle", "none"), "linewidth": None,
+                    "color": colour if colour is not None else "",
+                    "line_cap": None, "line_join": None}
+        linestyle = self._kept_or("linestyle", self.combo.currentIndex(), str(self.combo.current_linestyle() or "-"))
         return {"linestyle": linestyle, "linewidth": self.width_spin.value() or None,
                 "color": colour if colour is not None else "",
                 **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
@@ -318,7 +382,7 @@ class MarkerStyleEditor(_StyleEditor):
 
     def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any] | None = None,
                  line_colour: Callable[[], str] | None = None) -> None:
-        super().__init__(parent)
+        super().__init__(parent, none_label=_("No marker"))
         self._line_colour = line_colour or (lambda: "")
         self.combo = MarkerStyleCombo(self)
         self.chooser = StyleChooser(self.combo, is_custom=markers.is_custom, select=self.combo.set_current_marker,
@@ -386,6 +450,7 @@ class MarkerStyleEditor(_StyleEditor):
         self.zero_combo.currentIndexChanged.connect(self._emit)
         self.edge_combo.currentIndexChanged.connect(self._emit)
         self.edge_spin.valueChanged.connect(self._emit)
+        self.combo.currentIndexChanged.connect(lambda: self._chosen("marker", self.combo.current_marker()))
         self.combo.currentIndexChanged.connect(self._emit)
         self.size_spin.valueChanged.connect(self._emit)
         self.every_spin.valueChanged.connect(self._emit)
@@ -402,6 +467,15 @@ class MarkerStyleEditor(_StyleEditor):
         if self.combo.current_value() == DEFAULT:
             drawn = str(rcParams.get("lines.marker", "") or "")
             self.combo.set_current_marker(drawn if drawn.lower() not in ("", "none") else "o")
+            self.chooser.sync()
+
+    def _is_none(self, style: Mapping[str, Any]) -> bool:
+        raw = style.get("marker")
+        return isinstance(raw, str) and raw.strip().lower() in ("", "none")
+
+    def _start_from_none(self) -> None:
+        if str(self.combo.current_marker() or "").strip().lower() in ("", "none"):
+            self.combo.set_current_marker("o")
             self.chooser.sync()
 
     def _same_colour_toggled(self, same: bool) -> None:
@@ -422,7 +496,7 @@ class MarkerStyleEditor(_StyleEditor):
     def update_fields(self) -> None:
         super().update_fields()
         self.colour_combo.setEnabled(not self.same_colour_check.isChecked())
-        shown = self._turnable and not self.default_check.isChecked()
+        shown = self._turnable and not self.folded()
         for widget in (self.angle_spin, self.units_combo, self.zero_combo):
             self.form.setRowVisible(widget, shown)
 
@@ -459,10 +533,11 @@ class MarkerStyleEditor(_StyleEditor):
             self._keep(key, stored, combo.currentIndex())
 
     def values(self) -> dict[str, Any]:
-        if self.default_check.isChecked():
-            return {"marker": DEFAULT, "markersize": None, "markevery": None, "markercolor": None,
-                    "markeredgecolor": None, "markeredgewidth": None, "marker_rotation": None,
-                    "rotation_units": None, "rotation_zero": None}
+        if self.folded():  # Default: the style's marker; None: none ("")
+            return {"marker": DEFAULT if self.default_check.isChecked() else self._none_value("marker", ""),
+                    "markersize": None,
+                    "markevery": None, "markercolor": None, "markeredgecolor": None, "markeredgewidth": None,
+                    "marker_rotation": None, "rotation_units": None, "rotation_zero": None}
         marker = self._kept_or("marker", self.combo.currentIndex(), str(self.combo.current_marker() or ""))
         return {
             "marker": marker,

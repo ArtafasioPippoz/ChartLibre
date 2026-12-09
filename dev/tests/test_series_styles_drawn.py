@@ -170,3 +170,50 @@ def test_the_marker_edge_can_be_the_fill(qapp) -> None:
         Figure.draw_without_rendering(ax.figure)
         assert [to_hex(c) for c in points.get_edgecolors()] == [to_hex(c) for c in points.get_facecolors()]
         assert to_hex(points.get_facecolors()[0]) == "#ff0000"
+
+
+def test_no_line_and_no_marker_in_one_click(qapp, monkeypatch) -> None:
+    """Issue #43: the Line and Marker blocks have a None box beside Default - one or the other. No line keeps the
+    series' colour in view (its markers take it); either reads back from what it stored; unticked, the block
+    starts from something drawn."""
+    from types import SimpleNamespace
+
+    from matplotlib.colors import to_hex
+
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+
+    widget = SeriesPropertiesWidget()
+    seen: list[dict] = []
+    widget.series_options_requested.connect(seen.append)
+    monkeypatch.setattr(widget, "_chart_type_of", lambda _series_id: "Scatter Plot")
+    line, marker = widget._line_editor, widget._marker_editor
+    widget._load_series_descriptor(SimpleNamespace(
+        id=1, options={"marker": "s", "linestyle": "--", "color": "#ff0000"}, sql_query=""))
+
+    line.none_check.setChecked(True)
+    assert not line.default_check.isChecked() and line.form.isRowVisible(line.colour_combo)
+    assert not line.form.isRowVisible(line.width_spin)
+    widget._emit_series_options_requested()
+    assert seen[-1]["linestyle"] == "none" and seen[-1]["color"] == "#ff0000"  # "none" when it was a line
+    style = {key: value for key, value in seen[-1].items() if value is not None}
+    ax = Figure().add_subplot()
+    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
+    ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+    assert not ax.lines and to_hex(ax.collections[0].get_facecolors()[0]) == "#ff0000"  # red points, no line
+
+    widget._load_series_descriptor(SimpleNamespace(id=1, options=style, sql_query=""))
+    assert line.none_check.isChecked() and not marker.none_check.isChecked()
+    line.default_check.setChecked(True)
+    assert not line.none_check.isChecked()
+
+    widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "s", "linestyle": "-"}, sql_query=""))
+    marker.none_check.setChecked(True)
+    widget._emit_series_options_requested()
+    assert seen[-1]["marker"] == "" and seen[-1]["markersize"] is None
+    widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": "", "linestyle": "-"}, sql_query=""))
+    assert marker.none_check.isChecked() and not marker.form.isRowVisible(marker.size_spin)
+    marker.none_check.setChecked(False)
+    widget._emit_series_options_requested()
+    assert seen[-1]["marker"] == "o"  # a marker drawn again, not "none" stored once more
