@@ -1542,6 +1542,29 @@ def _apply_ticks(ax: Any, options: dict[str, Any]) -> None:
                 _tick_params(ax, axis=axis, which=which, direction=setting)
 
     _apply_tick_sizes(ax, options)
+    _apply_tick_and_grid_colours(ax, options)
+
+
+def _apply_tick_and_grid_colours(ax: Any, options: dict[str, Any]) -> None:
+    """Each coordinate's grid and tick colours, major and minor apart (axis_options.colour_key). Through
+    tick_params: a colour turns no grid or tick on that is off."""
+    from matplotlib.colors import is_color_like
+
+    for axis in axis_options.AXES:
+        if axis == "z" and not hasattr(ax, "zaxis"):
+            continue
+        for which in axis_options.WHICH:
+            for kind, keyword in (("grid", "grid_color"), ("tick", "color")):
+                colour = str(options.get(axis_options.colour_key(axis, kind, which)) or "").strip()
+                if not colour:
+                    continue
+                if not is_color_like(colour):
+                    applogger.warning("Invalid %s %s %s colour: %r", axis, which, kind, colour)
+                    continue
+                try:
+                    _tick_params(ax, axis=axis, which=which, **{keyword: colour})
+                except (TypeError, ValueError):
+                    applogger.warning("Invalid %s %s %s colour: %r", axis, which, kind, colour)
 
 
 def _hide_3d_tick_marks(ax: Any, axis: str) -> None:

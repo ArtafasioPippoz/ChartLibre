@@ -93,3 +93,31 @@ def test_a_series_without_a_line_style_key_stays_without_one(series_widget: Seri
     assert payload["linestyle"] is None  # the handler removes a None key: nothing is written
     assert payload["marker"] is None
 
+
+
+def test_grid_and_tick_colours_are_read_stored_and_drawn(axis_widget: AxisPropertiesWidget) -> None:
+    """Ticks and grid: a colour for the grid and the ticks, major and minor; drawn without turning anything on."""
+    from matplotlib.colors import to_hex
+    from matplotlib.figure import Figure
+
+    from app.plugin_api.charts import render_figure
+
+    payload = _axis_payload(axis_widget, {"y_grid_color": "#ff0000", "y_minor_tick_color": "#00ff00"})
+    assert (payload["y_grid_color"], payload["y_minor_tick_color"]) == ("#ff0000", "#00ff00")
+    assert payload["x_grid_color"] is None and payload["y_tick_color"] is None
+    axis_widget._coordinate_axis = "y"
+    axis_widget._show_coordinates()
+    assert axis_widget._colour_combos["grid_color_major"].current_hex() == "#ff0000"
+    axis_widget._colour_combos["grid_color_major"].setCurrentIndex(0)
+    seen: list[dict[str, Any]] = []
+    axis_widget.axis_options_requested.connect(seen.append)
+    axis_widget._emit_axis_options_requested()
+    assert seen[-1]["y_grid_color"] is None
+
+    ax = Figure().add_subplot()
+    options = {"grid_y_major": "on", "y_grid_color": "#ff0000", "x_tick_color": "#0000ff"}
+    render_figure._apply_ticks(ax, options)
+    render_figure._apply_grid(ax, options)
+    assert to_hex(ax.yaxis.get_gridlines()[0].get_color()) == "#ff0000"
+    assert to_hex(ax.xaxis.get_major_ticks()[0].tick1line.get_color()) == "#0000ff"
+    assert not ax.xaxis.get_gridlines()[0].get_visible()  # a colour turns no grid on

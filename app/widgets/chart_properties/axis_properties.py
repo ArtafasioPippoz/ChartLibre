@@ -54,6 +54,7 @@ from app.styles.style import field_label
 from app.widgets.inspector import InspectorForm, InspectorSection, SegmentedControl
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.dictionary_editor import DictEditorPanel
+from app.widgets.drop_down_controls.color_combo import DEFAULT_COLOR_LABEL, MatplotlibColorCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
 
@@ -387,6 +388,8 @@ class AxisPropertiesWidget(BaseProperties):
         "tick_length": 0.0, "tick_rotation": 0.0, "tick_length_minor": 0.0, "tick_rotation_minor": 0.0,
         "min": None, "max": None, "interval": None,
         **{f"{kind}_{which}": axis_options.AUTO for kind in ("grid", "ticks") for which in axis_options.WHICH},
+        # The grid's and the ticks' colour, "" the style's.
+        **{f"{kind}_color_{which}": "" for kind in ("grid", "tick") for which in axis_options.WHICH},
     }
 
     def _build_coordinate_controls(self) -> None:
@@ -435,6 +438,10 @@ class AxisPropertiesWidget(BaseProperties):
             for value, text in axis_options.TICK_CHOICES: tick.addItem(_(text), value)
             self._grid_combos[which] = grid
             self._tick_combos[which] = tick
+        # Their colours: Default leaves them to the style (and draws no grid that is off).
+        self._colour_combos: dict[str, MatplotlibColorCombo] = {
+            f"{kind}_color_{which}": MatplotlibColorCombo(self, include_none=True, none_label=DEFAULT_COLOR_LABEL)
+            for kind in ("grid", "tick") for which in axis_options.WHICH}
         for edge in self._RANGE_FIELDS:
             # A plain field: a limit is typed (1e-3, 2.5, 1,5), not stepped -
             # a spin box's arrows step by an amount that fits no axis.
@@ -490,6 +497,8 @@ class AxisPropertiesWidget(BaseProperties):
         for which in axis_options.WHICH:
             signals[f"grid_{which}"] = (self._grid_combos[which].currentIndexChanged,)
             signals[f"ticks_{which}"] = (self._tick_combos[which].currentIndexChanged,)
+        for field, combo in self._colour_combos.items():
+            signals[field] = (combo.currentIndexChanged,)
         return signals
 
     def _read_field(self, field: str) -> Any:
@@ -510,6 +519,8 @@ class AxisPropertiesWidget(BaseProperties):
             value = parse_limit(self._limit_edits[field].text())
             # A step is a positive number: zero or less is no step.
             return None if field == "interval" and value is not None and value <= 0 else value
+        if field in self._colour_combos:
+            return self._colour_combos[field].current_hex().strip()
         if field.startswith(("grid_", "ticks_")):
             kind, which = field.split("_", 1)
             combo = (self._grid_combos if kind == "grid" else self._tick_combos)[which]
@@ -533,6 +544,11 @@ class AxisPropertiesWidget(BaseProperties):
             auto.setChecked(value is None)
             edit.setText("" if value is None else f"{float(value):.12g}")
             edit.setEnabled(value is not None)
+        elif field in self._colour_combos:
+            combo = self._colour_combos[field]
+            colour = str(value or "")
+            if not (colour and (combo.set_current_hex(colour) or combo.set_current_name(colour))):
+                combo.setCurrentIndex(0)
         elif field.startswith(("grid_", "ticks_")):
             kind, which = field.split("_", 1)
             combo = (self._grid_combos if kind == "grid" else self._tick_combos)[which]
@@ -572,6 +588,7 @@ class AxisPropertiesWidget(BaseProperties):
     _TICK_AND_GRID_FIELDS: tuple[str, ...] = (
         "grid_major", "grid_minor", "ticks_major", "ticks_minor",
         "tick_length", "tick_rotation", "tick_length_minor", "tick_rotation_minor",
+        "grid_color_major", "grid_color_minor", "tick_color_major", "tick_color_minor",
     )
 
     def _copy_ticks_and_grid(self) -> None:
@@ -594,7 +611,8 @@ class AxisPropertiesWidget(BaseProperties):
         page_layout.setContentsMargins(0, 0, 0, 0)
         page_layout.setSpacing(10)
 
-        for widget in (self._scale_combo, *self._grid_combos.values(), *self._tick_combos.values()):
+        for widget in (self._scale_combo, *self._grid_combos.values(), *self._tick_combos.values(),
+                       *self._colour_combos.values()):
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             widget.setMinimumContentsLength(7)
         for edge in self._RANGE_FIELDS:
@@ -666,7 +684,9 @@ class AxisPropertiesWidget(BaseProperties):
         grid.addWidget(QLabel(_("Minor"), box), 0, 2, 1, 2, Qt.AlignmentFlag.AlignHCenter)
         rows = (
             (_("Grid"), self._grid_combos["major"], self._grid_combos["minor"]),
+            (_("Grid color"), self._colour_combos["grid_color_major"], self._colour_combos["grid_color_minor"]),
             (_("Ticks"), self._tick_combos["major"], self._tick_combos["minor"]),
+            (_("Tick color"), self._colour_combos["tick_color_major"], self._colour_combos["tick_color_minor"]),
             (_("Length"), self._tick_length_spin, self._minor_tick_length_spin),
             (_("Rotation"), self._tick_rotation_spin, self._minor_tick_rotation_spin),
         )
@@ -828,6 +848,9 @@ class AxisPropertiesWidget(BaseProperties):
             for which in axis_options.WHICH:
                 values[f"grid_{which}"] = axis_options.grid_setting(options, axis, which)
                 values[f"ticks_{which}"] = axis_options.tick_setting(options, axis, which)
+                for kind in ("grid", "tick"):
+                    values[f"{kind}_color_{which}"] = str(options.get(axis_options.colour_key(axis, kind, which))
+                                                          or "")
             for edge in ("min", "max"):
                 values[edge] = axis_options.manual_limit(options, axis, edge)
             values["interval"] = axis_options.manual_interval(options, axis)
@@ -881,6 +904,8 @@ class AxisPropertiesWidget(BaseProperties):
             for which in axis_options.WHICH:
                 payload[axis_options.grid_key(axis, which)] = values[f"grid_{which}"]
                 payload[axis_options.tick_key(axis, which)] = values[f"ticks_{which}"]
+                for kind in ("grid", "tick"):
+                    payload[axis_options.colour_key(axis, kind, which)] = values[f"{kind}_color_{which}"] or None
             for edge in ("min", "max"):
                 payload[axis_options.limit_key(axis, edge)] = values[edge]
             payload[axis_options.interval_key(axis)] = values["interval"]

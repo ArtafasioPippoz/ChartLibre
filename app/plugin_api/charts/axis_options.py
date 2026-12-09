@@ -177,6 +177,12 @@ def grid_setting(options: dict[str, Any], axis: str, which: str) -> str:
     return _legacy_grid(options, axis, which)
 
 
+def colour_key(axis: str, kind: str, which: str) -> str:
+    """The option of the colour of *axis*' *which* ("major", "minor") grid or ticks (*kind* "grid", "tick"):
+    x_grid_color, x_minor_tick_color. Absent: the style's."""
+    return f"{axis}_{'minor_' if which == 'minor' else ''}{kind}_color"
+
+
 def tick_setting(options: dict[str, Any], axis: str, which: str) -> str:
     """Return one tick setting, translating a pre-per-axis figure if needed."""
     value = options.get(tick_key(axis, which))
