@@ -267,6 +267,14 @@ class SeriesPropertiesWidget(BaseProperties):
         self._also_label.linkActivated.connect(lambda _link: self.clear_also_series())
         self._also_label.hide()
         layout.addWidget(self._also_label)
+        # Or every series of the axis in one click (issue #43): what is changed next reaches them all.
+        self._all_label = QLabel(f'<a href="all">{_("Edit all the series of this axis together")}</a>', section)
+        self._all_label.setObjectName("seriesEditAll")
+        self._all_label.setWordWrap(True)
+        self._all_label.setTextFormat(Qt.TextFormat.RichText)
+        self._all_label.linkActivated.connect(lambda _link: self.edit_all_series())
+        self._all_label.hide()
+        layout.addWidget(self._all_label)
 
         row = QWidget(section)
         row_layout = QHBoxLayout(row)
@@ -503,6 +511,7 @@ class SeriesPropertiesWidget(BaseProperties):
         self._current_axis_id = None
         self._current_series_id = None
         self._series_map.clear()
+        self._refresh_also_series()
         self._series_title.setText(_("Axis: No axis selected"))
         self._clear_series_combo()
         self._clear_series_fields()
@@ -566,6 +575,13 @@ class SeriesPropertiesWidget(BaseProperties):
         """The series edited together with the shown one."""
         return list(self._also_ids)
 
+    def edit_all_series(self) -> None:
+        """Edit every series of the axis together with the shown one."""
+        if self._current_series_id is None:
+            return
+        self._also_ids = [i for i in self._series_map if i != self._current_series_id]
+        self._refresh_also_series()
+
     def clear_also_series(self) -> None:
         self._also_ids.clear()
         self._refresh_also_series()
@@ -579,6 +595,9 @@ class SeriesPropertiesWidget(BaseProperties):
             if names else ""
         )
         self._also_label.setVisible(bool(names))
+        # Offered while some series of the axis is left out.
+        self._all_label.setVisible(self._current_series_id is not None
+                                   and len(self._also_ids) + 1 < len(self._series_map))
 
     def _on_series_combo_activated(self, index: int) -> None:
         """A series chosen here: it alone is edited, and it is shown on the chart."""
@@ -628,10 +647,12 @@ class SeriesPropertiesWidget(BaseProperties):
         if self._series_combo.count() == 0:
             self._load_series_descriptor(None)
             self._set_enabled_state(False)
+            self._refresh_also_series()
             return
 
         self._set_enabled_state(True)
         self._select_series(previous_series_id)
+        self._refresh_also_series()  # the series of the axis may have changed: the All link with them
 
     def _axes_from_descriptor(self, descriptor: Any) -> list:
         """Return axes from a validated descriptor."""

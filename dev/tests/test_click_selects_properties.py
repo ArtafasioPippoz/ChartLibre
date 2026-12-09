@@ -97,6 +97,12 @@ def test_clicks_select_the_figure_the_axis_and_the_series(qapp, tmp_path) -> Non
                    if getattr(a, "_chartlibre_series", None) in ("low", "high"))
         _click(panel, x_px, y_px, key="shift")  # again: taken out
         assert series.also_series_ids() == []
+        # Every series of the axis in one click (issue #43, point 5); offered while one is left out.
+        assert series._all_label.isVisibleTo(window)
+        series._all_label.linkActivated.emit("all")
+        assert series.also_series_ids() == [low_id] and not series._all_label.isVisibleTo(window)
+        series.clear_also_series()
+        assert series._all_label.isVisibleTo(window)
     finally:
         window.close()
         repo.close()
