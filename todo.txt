@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 123,707 lines of code in 313 Python files; `dev/tests` has 41,148 lines in 310 files (measured at this commit).
+**State:** `app/` has 123,921 lines of code in 314 Python files; `dev/tests` has 41,233 lines in 311 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -29,4 +29,4 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 15. [Lessons](dev/plans/lessons_plan.txt): statistics and data analysis taught on the demos, a step at a time, with the guided analysis and "How to read this". Planned; open questions for the owner.
 16. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): which charts of matplotlib's and seaborn's galleries ChartLibre makes, tests for them, the missing ones in order. Planned; open questions for the owner.
 17. [Neural models](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn, ONNX models from TensorFlow or PyTorch for predicting, training with them as a pack only if wanted. Planned; open questions for the owner.
-18. [Cycler editor](dev/plans/cycler_editor_plan.txt): an editor for the style's property cycle (axes.prop_cycle) in the Matplotlib Style Editor. Step 1 of 5 done: the parser reads a colour and a line style together, numbers and the keyword form, and an unreadable cycle no longer empties the whole style; open question: whether the charts take more than the cycle's colour.
+18. [Cycler editor](dev/plans/cycler_editor_plan.txt): an editor for the style's property cycle (axes.prop_cycle) in the Matplotlib Style Editor. Steps 1 and 2 of 5 done: the parser reads a colour and a line style together, numbers and the keyword form, and an unreadable cycle no longer empties the whole style; the model, CycleSpec in app/styles/prop_cycle.py (steps and properties added, removed, moved; colours from a colormap); open question: whether the charts take more than the cycle's colour.

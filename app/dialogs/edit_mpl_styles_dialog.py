@@ -81,6 +81,10 @@ from app.widgets import mpl_cursors  # noqa: F401 - imported for its effect: nat
 from app.plugin_api.charts.path_effects import STYLE_KEY as TEXT_EFFECT_KEY
 from app.plugin_api.charts.path_effects import style_line, style_text_effect
 from app.widgets.dictionary_editor import DictEditorPanel
+from app.styles.prop_cycle import add_hash as _add_hash
+from app.styles.prop_cycle import cycler_to_text
+from app.styles.prop_cycle import parse_cycler_text as _parse_cycler_text
+from app.styles.prop_cycle import strip_hash as _strip_hash
 
 PREVIEW_KINDS: tuple[tuple[str, str], ...] = (
     ("Representative", "representative"),
@@ -320,31 +324,6 @@ def _rcparam_kind(key: str) -> str:
 # Value-formatting helpers
 # ---------------------------------------------------------------------------
 
-def _strip_hash(s: str) -> str:
-    """Remove leading ``#`` from a CSS hex color string; no-op otherwise."""
-    if not isinstance(s, str):
-        return s
-    t = s.strip()
-    if (t.startswith("#")
-        and len(t) in (4, 5, 7, 9)
-        and all(c in "0123456789aAbBcCdDeEfF" for c in t[1:])):
-        return t[1:]
-    return s
-
-def _add_hash(s: str) -> str:
-    """Add ``#`` to a bare CSS hex string for use in rcParams."""
-    if not isinstance(s, str):
-        return s
-    t = s.strip()
-    if t.startswith("#"):
-        return t
-    if (len(t) in (3, 4, 6, 8)
-        and all(c in "0123456789aAbBcCdDeEfF" for c in t)):
-        return "#" + t
-    return s
-
-
-
 def _coerce_rc_color(value: object) -> object:
     """Return a Matplotlib-valid color object, accepting bare hex strings.
 
@@ -368,101 +347,10 @@ def _coerce_rc_color(value: object) -> object:
         return rgba_tuple
     raise TypeError(f"Invalid Matplotlib color value: {value!r}")
 
-def _cycler_item_to_str(prop: str, value: object) -> str:
-    """One cycler entry as text for the table: a colour tuple as bare hex, not "(0.1, 0.2, 0.3)".
-
-    A cycler can hold colours as RGB(A) tuples (a style written by another tool,
-    or Matplotlib's own conversion). Written as the tuple's repr they could not be
-    read back - "invalid RGBA argument" - so they are written as hex.
-    """
-    if prop == "color" and isinstance(value, (list, tuple)) and len(value) in (3, 4):
-        try:
-            from matplotlib.colors import to_hex
-
-            return _strip_hash(to_hex(tuple(float(v) for v in value), keep_alpha=len(value) == 4))
-        except (TypeError, ValueError):
-            pass
-    return _strip_hash(str(value))
-
-
-def _cycler_item_for_table(prop: str, value: object) -> object:
-    """One cycler entry for the table's text: a number stays a number (a width, a size), the rest as text."""
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return value
-    return _cycler_item_to_str(prop, value)
-
-
-def _cycler_color_from_text(text: object) -> str:
-    """A cycler colour read from the table: bare hex, a name, or an RGB(A) tuple written out."""
-    raw = str(text).strip()
-    if raw[:1] in ("(", "["):
-        try:
-            parsed = ast.literal_eval(raw)
-            if isinstance(parsed, (list, tuple)) and len(parsed) in (3, 4):
-                from matplotlib.colors import to_hex
-
-                return to_hex(tuple(float(v) for v in parsed), keep_alpha=len(parsed) == 4)
-        except (ValueError, SyntaxError, TypeError):
-            pass
-    return _add_hash(raw)
-
-
-def _cycler_entry(prop: str, value: object) -> object:
-    """One entry of a cycler read from the table: a colour as Matplotlib takes it, a number as a number."""
-    if prop == "color":
-        return _cycler_color_from_text(value)
-    return value
-
-
-def _one_cycler(prop: object, values: object) -> _cycler.Cycler:
-    """cycler(prop, values) for one property, its colours made readable; ValueError if it is not one."""
-    if not isinstance(prop, str) or not prop.strip() or not isinstance(values, (list, tuple)) or not values:
-        raise ValueError("not a property and a list of values")
-    name = prop.strip()
-    return _cycler.cycler(name, [_cycler_entry(name.lower(), v) for v in values])
-
-
-def _cycler_from_node(node: ast.AST) -> _cycler.Cycler:
-    """The cycler an expression of cycler(...) calls, added or multiplied, stands for; ValueError otherwise."""
-    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
-        left, right = _cycler_from_node(node.left), _cycler_from_node(node.right)
-        return left + right if isinstance(node.op, ast.Add) else left * right
-    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "cycler"):
-        raise ValueError("not a cycler() call")
-    if len(node.args) == 2 and not node.keywords:
-        prop_node = node.args[0]
-        # An unquoted name, cycler(color, [...]), was read before and is kept.
-        prop = prop_node.id if isinstance(prop_node, ast.Name) else ast.literal_eval(prop_node)
-        return _one_cycler(prop, ast.literal_eval(node.args[1]))
-    if not node.args and node.keywords:
-        parts = [_one_cycler(kw.arg, ast.literal_eval(kw.value)) for kw in node.keywords]
-        result = parts[0]
-        for part in parts[1:]:
-            result = result + part
-        return result
-    raise ValueError("cycler() takes a property and a list, or property=list")
-
-
-def _parse_cycler_text(raw: str) -> _cycler.Cycler | None:
-    """The cycler a table string stands for; None if it is not one.
-
-    "cycler('color', [...])", a sum or product of them (a colour and a line style
-    in turn, as the journal styles have), or the keyword form cycler(color=[...]);
-    the values strings or numbers.
-    """
-    try:
-        return _cycler_from_node(ast.parse(str(raw).strip(), mode="eval").body)
-    except (SyntaxError, ValueError, TypeError):
-        return None
-
-
 def _to_table_str(val: object) -> str:
     """Stable, hash-free string for display in the editor table."""
     if isinstance(val, _cycler.Cycler):
-        # One order, colour first: Cycler.keys is a set, and the text must not change from one run to the next.
-        keys = sorted(val.keys, key=lambda p: (p != "color", p))
-        parts = [f"cycler('{p}', {[_cycler_item_for_table(p, d[p]) for d in val]!r})" for p in keys]
-        return " + ".join(parts)
+        return cycler_to_text(val)
     if isinstance(val, (list, tuple)):
         return repr([_strip_hash(str(x)) for x in val])
     s = _strip_hash(str(val))

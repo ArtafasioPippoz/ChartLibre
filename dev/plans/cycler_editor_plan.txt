@@ -17,7 +17,8 @@ Steps
    key, the others kept; the table writes the properties in one order, colour first, numbers as numbers.
    Test: every shipped .mplstyle's cycle written to the table and read back is the same cycle.
 2. A model: an ordered list of (property, values), all of one length, to and from a Cycler and its text; tested
-   without the interface.
+   without the interface. Done: CycleSpec and colormap_colors in app/styles/prop_cycle.py, with the parser and the
+   hex helpers moved there from the dialog.
 3. The window, CyclerEditorDialog: a row per step of the cycle, a column per property (colour, line style, marker,
    width, marker size, alpha), columns and rows added, removed and moved, a new row repeating the last; the cells
    with the editors the table already has (ColorPickerButton, LineStyleCombo, MarkerStyleCombo, spin boxes); colours
