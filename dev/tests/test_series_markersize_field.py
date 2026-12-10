@@ -106,10 +106,27 @@ def test_draw_as_shows_the_blocks_drawn(widget: SeriesPropertiesWidget) -> None:
     _draw_as(widget, "markers")
     assert widget._group_card("line").isHidden() and _payload(widget)["linestyle"] == "none"
     _draw_as(widget, "nothing")
-    assert widget._group_card("marker").isHidden() and _payload(widget)["marker"] == ""
+    assert widget._group_card("marker").isHidden() and _payload(widget)["marker"] == "none"  # nothing, wherever
     _draw_as(widget, "default")
     assert not widget._group_card("line").isHidden() and widget._line_editor.chooser.isHidden()
     assert (_payload(widget)["linestyle"], _payload(widget)["marker"]) == ("default", "default")
+    widget.hide()
+
+
+def test_an_unset_style_an_interaction_plot_draws_reads_as_default(widget: SeriesPropertiesWidget,
+                                                                     monkeypatch) -> None:
+    """An Interaction Plot draws the style's line and markers when the series leaves them unset (absent, ""):
+    Draw as reads Default, an edit elsewhere leaves them unset, Nothing writes "none" - "" drew them still."""
+    monkeypatch.setattr(type(widget), "_chart_type_of", lambda self, series_id: "Interaction Plot")
+    widget._load_series_descriptor(SimpleNamespace(id=1, options={"marker": ""}, sql_query=""))
+    widget.show()
+    assert widget._draw_as.currentData() == "default"
+    payload = _payload(widget)
+    assert payload.get("linestyle") is None and payload["marker"] == ""  # left as they were
+    _draw_as(widget, "line")
+    assert (_payload(widget)["linestyle"], _payload(widget)["marker"]) == ("-", "none")  # the box's line
+    _draw_as(widget, "nothing")
+    assert (_payload(widget)["linestyle"], _payload(widget)["marker"]) == ("none", "none")
     widget.hide()
 
 

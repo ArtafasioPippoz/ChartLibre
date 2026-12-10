@@ -39,7 +39,11 @@ from app.styles.style import (
     mark_destructive_button,
     stdSizeAndlayout,
 )
-from app.scanners.axis_renderer_scanner import get_renderer, ignored_series_styles
+from app.scanners.axis_renderer_scanner import (
+    get_renderer,
+    ignored_series_styles,
+    unset_drawn_series_styles,
+)
 from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.utils.messages import ask
@@ -826,6 +830,9 @@ class SeriesPropertiesWidget(BaseProperties):
             self._sort_x_check.setChecked(is_sorted(self._sql_query_edit.toPlainText()))
 
             chart_type = self._chart_type_of(int(series_desc.id))
+            unset_drawn = unset_drawn_series_styles(chart_type)
+            self._line_editor.unset_drawn = "line" in unset_drawn
+            self._marker_editor.unset_drawn = "marker" in unset_drawn
             self._line_editor.load(style)
             self._marker_editor.load(self._drawn_marker_style(chart_type, style))
             self._bar_picture_editor.load(style)
@@ -924,6 +931,7 @@ class SeriesPropertiesWidget(BaseProperties):
             self._visible_check.setChecked(True)
             self._show_in_legend_check.setChecked(True)
             self._sort_x_check.setChecked(False)
+            self._line_editor.unset_drawn = self._marker_editor.unset_drawn = False
             self._line_editor.clear()
             self._marker_editor.clear()
             self._bar_picture_editor.clear()

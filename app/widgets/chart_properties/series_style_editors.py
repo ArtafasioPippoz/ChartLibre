@@ -45,6 +45,11 @@ def _is_default(value: Any) -> bool:
     return isinstance(value, str) and value.strip().lower() == DEFAULT
 
 
+def _unset(value: Any) -> bool:
+    """Absent or "": what a series' style leaves to the chart."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
 def _without(combo: QComboBox, *values: str) -> None:
     """Take *values*' entries out of *combo*: the block's Default and None boxes say them (issue #43), and
     Default picked in the box turned the whole block to Default."""
@@ -98,6 +103,9 @@ class _StyleEditor(QWidget):
         self._loading = False
         self._kept: dict[str, tuple[Any, int]] = {}  # key -> (stored value, the combo index it showed as)
         self.mode = DRAWN
+        #: The chart draws the style's shape when the series leaves it unset (absent or ""): read as Default, and
+        #: kept so; nothing drawn is "none" (SeriesStylesUnsetDrawn - an Interaction Plot, a Box Plot).
+        self.unset_drawn = False
         self.form = QFormLayout(self)
         # The fields take the row's width (the macOS default leaves them at their natural size), labels on the left.
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -143,7 +151,7 @@ class _StyleEditor(QWidget):
     def mode_of(self, style: Mapping[str, Any]) -> str:
         """DEFAULT, NONE (absent, "" or "none": nothing drawn) or DRAWN, as *style* has the block's shape."""
         raw = style.get(self.SHAPE)
-        if _is_default(raw):
+        if _is_default(raw) or (self.unset_drawn and _unset(raw)):
             return DEFAULT
         if raw is None or (isinstance(raw, str) and raw.strip().lower() in ("", "none")):
             return NONE
@@ -164,11 +172,14 @@ class _StyleEditor(QWidget):
     def _shape(self, none: str, current: Any) -> Any:
         """The shape to store: Default's, none - as it was written when it was loaded so ("", "None", absent) -,
         else the box's."""
+        kept = self._kept.get(self.SHAPE)
         if self.mode == DEFAULT:
-            return DEFAULT
+            # Unset where that draws the style's shape: left unset.
+            return kept[0] if kept is not None and self.unset_drawn and _unset(kept[0]) else DEFAULT
         if self.mode == NONE:
-            kept = self._kept.get(self.SHAPE)
             raw = kept[0] if kept is not None else none
+            if self.unset_drawn and _unset(raw):
+                return none  # unset draws there
             return raw if raw is None or (isinstance(raw, str) and raw.strip().lower() in ("", "none")) else none
         return self._kept_or(self.SHAPE, self.combo.currentIndex(), current)
 
@@ -465,7 +476,7 @@ class MarkerStyleEditor(_StyleEditor):
 
     def values(self) -> dict[str, Any]:
         return {
-            "marker": self._shape("", str(self.combo.current_marker() or "")),
+            "marker": self._shape("none", str(self.combo.current_marker() or "")),
             "markersize": self.size_spin.value() or None,
             "markevery": self.every_spin.value() if self.every_spin.value() > 1 else None,
             "markercolor": self._kept_or("markercolor", self.colour_combo.currentIndex(),

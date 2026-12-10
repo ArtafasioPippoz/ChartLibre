@@ -39,6 +39,7 @@ class InteractionAxisRenderer(BaseAxisRenderer):
     """Cell means of a response, one line per level of a second factor."""
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line", "marker")  # solid_unless_set, drawn_or
     Name: str = "Interaction Plot"
     WhenToUse: str = "Use it to check whether the effect of one factor depends on another."
     Category: str = "Diagnostic plots"

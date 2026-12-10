@@ -58,6 +58,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
     FILLS_FROM_STYLE = True
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line", "marker")  # solid_unless_set, drawn_or
     RequiredRoles = ["value"]
     OptionalRoles = ["group", "color"]
     Name = "Box Plot"

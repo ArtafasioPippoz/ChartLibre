@@ -41,6 +41,7 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
     """Step survival curves with censoring ticks, confidence bands and the log-rank test."""
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line",)
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line",)  # solid_unless_set, drawn_or
     Name: str = "Kaplan-Meier"
     WhenToUse: str = "Use it for time to an event when some subjects have not reached it yet."
     Category: str = "Diagnostic plots"

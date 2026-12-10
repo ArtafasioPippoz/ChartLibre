@@ -278,6 +278,10 @@ class BaseAxisRenderer:
     #: What of a series' own style the chart draws, among "line" (its line style) and "marker" (its marker's shape):
     #: where a built-in chart does not, Series properties says so.
     SeriesStyles: ClassVar[tuple[str, ...]] = ()
+    #: Which of those it draws when the series' style leaves them unset (absent or ""): the style's own line or
+    #: marker - only "none" takes one away. The others' unset is none (a scatter's line, its marker with a line).
+    #: Series properties reads such an unset one as Default and writes "none" for Nothing (issue #43).
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ()
     Kwargs: ClassVar[dict[str, Any]] = {}
 
     #: Settings the renderer reads itself, never forwarded to Matplotlib.
