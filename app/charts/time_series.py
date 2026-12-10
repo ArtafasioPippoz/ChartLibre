@@ -306,8 +306,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             show_in_legend = bool(style.get("show_in_legend", True))
             series_label = self._series_label(sd, style, base_kwargs)
 
-            marker_style, has_marker = self.series_marker(style, options)
-            line_style, has_line = self.series_linestyle(style, options)
+            marker_style, has_marker = self.series_marker(style, options, layer_index=series_index)
+            line_style, has_line = self.series_linestyle(style, options, series_index)
 
             # Nothing to draw for this series.
             if not has_marker and not has_line and not show_rolling:

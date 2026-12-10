@@ -895,6 +895,18 @@ class BaseAxisRenderer:
         colors = rcParams["axes.prop_cycle"].by_key().get("color", ["#1f77b4"])
         return list(colors)
 
+    @staticmethod
+    def cycle_value(prop: str, layer_index: int | None) -> Any:
+        """The style's property cycle's *prop* at place *layer_index* (wrapping), None if it has no *prop*.
+
+        None too without a place: a caller that does not say which series it
+        draws keeps Matplotlib's own default.
+        """
+        if layer_index is None:
+            return None
+        values = list(rcParams["axes.prop_cycle"].by_key().get(prop) or [])
+        return values[int(layer_index) % len(values)] if values else None
+
     #: Filled shapes (bars, histogram bins): the first series takes the style
     #: sheet's fill colour, ``patch.facecolor``, when the sheet sets one - a
     #: style can colour its bars apart from its points, JMP's grey-green bars
@@ -915,7 +927,7 @@ class BaseAxisRenderer:
         return palette[int(layer_index) % len(palette)]
 
     def series_linestyle(
-        self, style: dict[str, Any], options: dict[str, Any]
+        self, style: dict[str, Any], options: dict[str, Any], layer_index: int | None = None
     ) -> tuple[str | None, bool]:
         """Resolve a series' effective line style: value, and whether to draw one.
 
@@ -930,10 +942,18 @@ class BaseAxisRenderer:
         combo - means "I want whatever the axis or the style sheet says".
         That falls back to the axis' own ``linestyle`` option (set by the
         Function/Fit-style data operations, which want every series they
-        add using the same linestyle) and finally to the active style
-        sheet's ``lines.linestyle``, returned as ``(None, ...)`` so the
-        caller omits the keyword rather than restating whatever rcParams
-        says right now - a later style change should still take effect.
+        add using the same linestyle), then to the style's property cycle
+        when it has line styles - the one at the series' place,
+        ``layer_index``, as :meth:`series_color` takes its colour - and
+        finally to the active style sheet's ``lines.linestyle``, returned as
+        ``(None, ...)`` so the caller omits the keyword rather than restating
+        whatever rcParams says right now - a later style change should still
+        take effect.
+
+        Why the cycle is read here rather than left to Matplotlib: its own
+        cycle moves one place per line drawn, not per series, and a series
+        can draw two (its line and its rolling mean), so a journal style's
+        line styles fell out of step with its colours.
         """
         raw = style.get("linestyle")
         if isinstance(raw, str) and raw.strip().lower() == DEFAULT:
@@ -943,6 +963,13 @@ class BaseAxisRenderer:
                 if value.lower() == "none":
                     return value, False
                 return BaseAxisRenderer._linestyle_value(axis_value), True
+            cycled = self.cycle_value("linestyle", layer_index)
+            if cycled is not None:
+                if isinstance(cycled, str):
+                    if cycled.strip().lower() in ("", "none"):
+                        return "None", False
+                    return BaseAxisRenderer._linestyle_value(cycled), True
+                return cycled, True  # a dash tuple, as Matplotlib holds it
             rc_value = str(rcParams.get("lines.linestyle", "-") or "").strip().lower()
             return None, rc_value not in ("", "none")
 
@@ -965,6 +992,7 @@ class BaseAxisRenderer:
         options: dict[str, Any],
         *,
         rcparam: str = "lines.marker",
+        layer_index: int | None = None,
     ) -> tuple[str | None, bool]:
         """Resolve a series' effective marker: value, and whether to draw one.
 
@@ -979,7 +1007,9 @@ class BaseAxisRenderer:
         ``"o"``), separate from the plain-line default ``lines.marker``
         (usually ``"None"``) - a caller drawing markers with ``scatter``
         rather than ``plot`` should pass ``"scatter.marker"`` so "Default"
-        means what that call would draw on its own.
+        means what that call would draw on its own. Before it, as for the
+        line style, the style's property cycle when it has markers: the one
+        at the series' place, ``layer_index``.
         """
         raw = style.get("marker")
         if isinstance(raw, str) and raw.strip().lower() == DEFAULT:
@@ -987,6 +1017,13 @@ class BaseAxisRenderer:
             if isinstance(axis_value, str) and axis_value.strip():
                 value = axis_value.strip()
                 return (value if value.lower() == "none" else self._marker_value(value)), True
+            cycled = self.cycle_value("marker", layer_index)  # the cycle's marker at the series' place
+            if cycled is not None:
+                if isinstance(cycled, str):
+                    if cycled.strip().lower() in ("", "none"):
+                        return "None", False
+                    return self._marker_value(cycled), True
+                return cycled, True  # a number (a tick marker) or a path, as Matplotlib holds it
             rc_value = str(rcParams.get(rcparam, "") or "").strip()
             return (None, False) if rc_value.lower() in ("", "none") else (None, True)
 

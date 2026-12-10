@@ -352,9 +352,9 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             series_label = self._series_label(sd, style, options)
 
             marker_style, has_marker = self.series_marker(
-                style, options, rcparam="scatter.marker"
+                style, options, rcparam="scatter.marker", layer_index=series_index
             )
-            line_style, has_line = self.series_linestyle(style, options)
+            line_style, has_line = self.series_linestyle(style, options, series_index)
 
             # Neither a marker nor a line would draw nothing at all: fall
             # back to the style sheet's own scatter marker (None lets
