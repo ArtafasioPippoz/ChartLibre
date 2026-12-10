@@ -24,6 +24,8 @@ Steps
    with the editors the table already has (ColorPickerButton, LineStyleCombo, MarkerStyleCombo, spin boxes); colours
    taken as N samples of a colormap or from another shipped style; a strip of lines as preview; "Edit as text" for
    whoever prefers typing. Fully visible at 1280 x 720.
+   Done: app/dialogs/cycler_editor_dialog.py; a new row takes a colour, line style or marker not yet used (the
+   model's), rather than repeating the last.
 4. The table: the "cycler" kind opens the window from a button, as a colour does; its cell shows the cycle's colours
    side by side (color_combo's cycle swatch, made public); the docstring corrected.
 5. The manual's paragraph; strings in English, for the owner to translate.
