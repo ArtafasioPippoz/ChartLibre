@@ -32,3 +32,9 @@ Open questions
 --------------
 - ChartLibre's charts take only the colour of the cycle (BaseAxisRenderer.series_color): a line style or a marker in
   the cycle may never reach a series. To check before step 3: the window says so, or the renderers are changed apart.
+  Checked 2026-12-10 (Time Series, three series, IEEE's cycle of colour and line style): a series as created draws
+  "-" whatever the cycle says; a series on "Default" omits the keyword and gets Matplotlib's own cycle, which moves
+  one place per line drawn, not per series - two lines a series here - so the line styles fall out of step with the
+  colours (black "-", black "--", red "--"). The colour comes from series_color, indexed by series. To decide:
+  series_linestyle and series_marker on "Default" taking the cycle's value at the series' place, as series_color does
+  (it changes how a chart drawn with a journal style looks).
