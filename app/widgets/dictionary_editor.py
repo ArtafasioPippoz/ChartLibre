@@ -34,6 +34,7 @@ from app.styles.style import (
 from app.utils.i18n import _
 from app.widgets.drop_down_controls.color_combo import color_preview_icon
 from app.widgets.drop_down_controls.color_picker import ColorPickerButton
+from app.widgets.drop_down_controls.cycler_button import CyclerButton, cycle_preview_icon
 from app.widgets.drop_down_controls.colormap_combo import (
     ColormapCombo,
     colormap_preview_icon,
@@ -275,6 +276,10 @@ class DictValueDelegate(QStyledItemDelegate):
             return None
         if kind == "color":
             editor = ColorPickerButton(parent)
+        elif kind == "cycler":
+            editor = CyclerButton(parent)
+            # Written at once, as the dialog closes: the preview follows without waiting for the cell to close.
+            editor.cycleChanged.connect(lambda _text, e=editor: self.commitData.emit(e))
         elif kind == "fontlist":
             editor = MatplotlibFontCombo(
                 parent,
@@ -352,6 +357,9 @@ class DictValueDelegate(QStyledItemDelegate):
         if isinstance(editor, ColorPickerButton):
             editor.set_color(value)
             return
+        if isinstance(editor, CyclerButton):
+            editor.set_cycle_text(text)
+            return
         if isinstance(editor, MatplotlibFontCombo):
             if isinstance(value, (list, tuple)):
                 family = value[0] if value else None
@@ -419,6 +427,8 @@ class DictValueDelegate(QStyledItemDelegate):
             return
         if isinstance(editor, ColorPickerButton):
             value: object = editor.color() or None
+        elif isinstance(editor, CyclerButton):
+            value = editor.cycle_text() or None
         elif isinstance(editor, MatplotlibFontCombo):
             selected = editor.current_font()
             previous = self._panel.value_for_key(key)
@@ -684,6 +694,8 @@ class DictEditorPanel(QWidget):
         text = _value_to_text(value)
         if kind == "color":
             return color_preview_icon(text)
+        if kind == "cycler":
+            return cycle_preview_icon(text)
         if kind == "linestyle":
             return line_style_preview_icon(text)
         if kind == "path_effects":
@@ -737,7 +749,7 @@ class DictEditorPanel(QWidget):
             "enum", "joinstyle", "capstyle", "loc", "path_effects",
         }:
             QTimer.singleShot(0, lambda current=item: self._open_combo_editor(current))
-        elif kind == "color":
+        elif kind in ("color", "cycler"):
             QTimer.singleShot(0, lambda current=item: self._click_button_editor(current))
 
     def _open_combo_editor(self, item: QTreeWidgetItem) -> None:
@@ -751,7 +763,7 @@ class DictEditorPanel(QWidget):
             editor.open_helper()
 
     def _click_button_editor(self, item: QTreeWidgetItem) -> None:
-        """Open a button-based delegate editor, currently the colour dialog."""
+        """Open a button-based delegate editor: the colour dialog, or the cycler editor."""
         editor = self.tree.indexWidget(self.tree.indexFromItem(item, 1))
         if isinstance(editor, QPushButton):
             editor.click()

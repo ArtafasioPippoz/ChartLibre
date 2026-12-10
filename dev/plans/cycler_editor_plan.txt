@@ -28,6 +28,8 @@ Steps
    model's), rather than repeating the last.
 4. The table: the "cycler" kind opens the window from a button, as a colour does; its cell shows the cycle's colours
    side by side (color_combo's cycle swatch, made public); the docstring corrected.
+   Done: app/widgets/drop_down_controls/cycler_button.py (CyclerButton, cycle_preview_icon), wired into
+   DictValueDelegate; the value is written as the window closes (commitData), so the preview follows at once.
 5. The manual's paragraph; strings in English, for the owner to translate.
 
 Open questions

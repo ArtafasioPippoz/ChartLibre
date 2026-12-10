@@ -90,7 +90,7 @@ def _cycle_colors() -> tuple[str, ...]:
 
 
 @lru_cache(maxsize=8)
-def _cycle_swatch_icon(colors: tuple[str, ...]) -> QIcon:
+def cycle_swatch_icon(colors: tuple[str, ...]) -> QIcon:
     """Build (and cache) the swatch for "no explicit colour": the cycle.
 
     A blank square was what this entry used to show, and blank reads as
@@ -130,7 +130,7 @@ def _entry_icon(hex_color: str) -> QIcon:
     rather than the ones the first combo of the session was built with.
     """
     if not hex_color:
-        return _cycle_swatch_icon(_cycle_colors())
+        return cycle_swatch_icon(_cycle_colors())
     return _swatch_icon(hex_color)
 
 

@@ -122,3 +122,38 @@ def test_it_fits_a_1280_by_720_screen(qapp) -> None:
         assert dialog.sizeHint().width() <= 1280 and dialog.sizeHint().height() <= 720 - 40, dialog.sizeHint()
     finally:
         dialog.close()
+
+
+# --- Step 4: the style editor's table opens the window on axes.prop_cycle ---
+
+def test_the_style_editors_cycle_cell_shows_its_colours_and_opens_the_editor(qapp, monkeypatch) -> None:
+    from app.dialogs import cycler_editor_dialog
+    from app.dialogs.edit_mpl_styles_dialog import MplStyleEditorDialog
+    from app.widgets.drop_down_controls.cycler_button import CyclerButton
+
+    style = MplStyleEditorDialog()
+    try:
+        style.load_style_text(f"axes.prop_cycle: {JOURNAL}\nlines.linewidth: 2\n")
+        panel = style.editor
+        assert panel.kind_for_key("axes.prop_cycle") == "cycler"
+        item = panel._key_items["axes.prop_cycle"]
+        assert not item.icon(1).isNull()  # the cycle's colours, while the cell is not being edited
+
+        panel.tree.openPersistentEditor(item, 1)
+        button = panel.tree.itemWidget(item, 1)
+        assert isinstance(button, CyclerButton) and button.cycle_text() == JOURNAL
+
+        typed = "cycler('color', ['1f77b4', 'ff7f0e', '2ca02c'])"
+
+        def accept(dialog) -> int:
+            dialog.text.setText(typed)
+            return 1
+
+        monkeypatch.setattr(cycler_editor_dialog.CyclerEditorDialog, "exec", accept)
+        button.click()
+        assert panel.value_for_key("axes.prop_cycle") == typed
+        valid, invalid = style._collect_overrides()
+        assert invalid == []
+        assert [str(c).lower() for c in valid["axes.prop_cycle"].by_key()["color"]] == ["#1f77b4", "#ff7f0e", "#2ca02c"]
+    finally:
+        style.close()
