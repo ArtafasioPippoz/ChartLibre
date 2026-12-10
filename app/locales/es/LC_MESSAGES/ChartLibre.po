@@ -580,6 +580,9 @@ msgstr "Todas las filas"
 msgid "All statistics"
 msgstr "Todas las estadísticas"
 
+msgid "All the series of this axis"
+msgstr "Todas las series de este eje"
+
 msgid "All, in one table (Dataset column)"
 msgstr "Todo, en una tabla (columna Conjunto de datos)"
 
@@ -845,7 +848,7 @@ msgid "Automatic range"
 msgstr "Rango automático"
 
 msgid "Automatic ticks"
-msgstr "Garrapatas automáticas"
+msgstr "Marcas automáticas"
 
 msgid "Automatic: the fast model for simple requests, the accurate one for the rest. Or always one of them."
 msgstr "Automático: el modelo rápido para peticiones sencillas, el preciso para el resto. O siempre uno de ellos."
@@ -1762,9 +1765,6 @@ msgstr "Lo más profundo que puede crecer un solo árbol. 0 significa ilimitado.
 msgid "Default"
 msgstr "Predeterminado"
 
-msgid "Default (the axis style)"
-msgstr "Predeterminado (estilo del eje)"
-
 msgid "Default chart style"
 msgstr "Estilo de gráfico predeterminado"
 
@@ -2029,6 +2029,9 @@ msgstr "Dibuja un marcador en cada punto n-th solamente; la línea todavía se u
 msgid "Draw and check the sample this many times (seeds seed, seed + 1, ...) and show how each test's p-values are spread: flat, with about 5% below 0.05, when the numbers are as drawn. It shows how little one p = 0.03 means. 1: no repetition."
 msgstr "Dibuja y comprueba la muestra muchas veces (semillas de semillas, semillas + 1, ...) y muestra cómo se extienden los valores p de cada prueba: plana, con alrededor del 5% por debajo de 0,05, cuando los números están como dibujados. Muestra lo poco p = 0,03 significa. 1: sin repetición."
 
+msgid "Draw as"
+msgstr "Dibujar como"
+
 msgid "Draw at most this many points per series, sampling the rest away."
 msgstr "Dibuja a lo sumo este número de puntos por serie, muestreando el resto."
 
@@ -2049,6 +2052,9 @@ msgstr "Dibuja la línea de base estimada en sí."
 
 msgid "Draw: {tool}"
 msgstr "Dibujar: {tool}"
+
+msgid "Drawing"
+msgstr "Gráfico"
 
 msgid "Drawing every figure and writing the report…"
 msgstr "Dibujando cada figura y escribiendo el informe..."
@@ -2139,6 +2145,9 @@ msgstr "Editar"
 
 msgid "Edit cells, add or delete rows and columns, change a column's type, and manage the Hide and ClusterId columns"
 msgstr "Editar celdas, añadir o eliminar filas y columnas, cambiar el tipo de columna y gestionar las columnas Hide y ClusterId"
+
+msgid "Edit every series of this axis together: a change reaches them all, a name excepted. The fields show the series chosen in the list."
+msgstr "Editar todas las series de este eje juntas: un cambio afecta a todas ellas, excepto al nombre. Los campos muestran las series elegidas en la lista."
 
 msgid "Edit function…"
 msgstr "Editar función..."
@@ -2286,9 +2295,6 @@ msgstr "Estimador"
 
 msgid "Eval X"
 msgstr "Evaluación X"
-
-msgid "Every"
-msgstr "Cada uno"
 
 msgid "Every analysis and data operation, by category, as JMP's Analyze menu"
 msgstr "Cada operación de análisis y datos, por categoría, según el menú Analizar de JMP"
@@ -2806,6 +2812,9 @@ msgstr "Mayor"
 msgid "Grid"
 msgstr "Rejilla"
 
+msgid "Grid color"
+msgstr "Color de la cuadrícula"
+
 msgid "Grid points"
 msgstr "Puntos de cuadrícula"
 
@@ -3129,6 +3138,9 @@ msgstr "Cómo se modelan las respuestas."
 
 msgid "How the selected columns enter a model: as numbers, or as labels."
 msgstr "Cómo las columnas seleccionadas entran en un modelo: como números o como etiquetas."
+
+msgid "How the series is drawn. Default: as the style draws it."
+msgstr "Cómo se dibuja la serie. Predeterminado: como lo dibuja el estilo."
 
 msgid "How the values are shown in the table: the values themselves do not change."
 msgstr "Cómo se muestran los valores en la tabla: los valores en sí no cambian."
@@ -3562,6 +3574,9 @@ msgstr "Limita {lower} a {upper} alrededor de {center}: un proceso estable manti
 msgid "Line"
 msgstr "Línea"
 
+msgid "Line and markers"
+msgstr "Línea y marcadores"
+
 msgid "Line of the border. Default is a solid line."
 msgstr "Línea del borde. El valor predeterminado es una línea continua."
 
@@ -3730,6 +3745,9 @@ msgstr "Mapa (contorno, o los defectos)"
 msgid "Mark at"
 msgstr "Marcar en"
 
+msgid "Mark every"
+msgstr "Marcar cada"
+
 msgid "Mark the selected rows as Selected"
 msgstr "Marcar las filas seleccionadas como Seleccionadas"
 
@@ -3738,6 +3756,9 @@ msgstr "Marcador"
 
 msgid "Marker size in points. Default leaves it to the style."
 msgstr "Tamaño del marcador en puntos. El valor predeterminado lo deja en el estilo."
+
+msgid "Markers"
+msgstr "Marcadores"
 
 msgid "Match"
 msgstr "Coincidencia"
@@ -4318,6 +4339,9 @@ msgstr "Nota"
 msgid "Notes"
 msgstr "Notas"
 
+msgid "Nothing"
+msgstr "Nada"
+
 msgid "Nothing found. Try another word - in English or Italian."
 msgstr "Nada encontrado. Prueba otra palabra - en inglés o italiano."
 
@@ -4863,6 +4887,9 @@ msgstr "Prior probabilities"
 
 msgid "Prob > D"
 msgstr "Prob √≥ D"
+
+msgid "Prob({response} = {level}) as Fit Model predicts it"
+msgstr "Prob({response} = {level}) según lo predice el modelo de ajuste"
 
 msgid "Probability"
 msgstr "Probabilidad"
@@ -5440,11 +5467,14 @@ msgstr "Datos de ruta SVG, como en la «d» de un archivo SVG"
 msgid "SVG path, e.g. M0,0 L10,0 L5,8 Z"
 msgstr "Ruta SVG, por ejemplo, M0,0 L10,0 L5,8 Z"
 
+msgid "Same as the fill"
+msgstr "Igual que el relleno"
+
+msgid "Same as the series"
+msgstr "Igual que la serie"
+
 msgid "Same axis"
 msgstr "Mismo eje"
-
-msgid "Same colour as the line"
-msgstr "El mismo color que la línea"
 
 msgid "Same figure"
 msgstr "La misma figura"
@@ -6422,7 +6452,7 @@ msgid "The current figure draws no series: open the analysis on a chart, or read
 msgstr "La figura actual no dibuja ninguna serie: abrir el análisis en un gráfico, o leer una tabla."
 
 msgid "The date as written: YYYY year, MM month, DD day, HH:mm:ss time, MMM month name (or strftime codes: %Y, %m, %d, %H:%M:%S, %b). Shown in the table and on the ticks of a chart's date axis."
-msgstr "La fecha tal como está escrita: Año YYYYY, MM mes, DD day, HH:mm:ss time, MMM month name (o strftime codes: %Y, %m, %d, %H:%M:%S, %b). Shown en la tabla y en las garrapatas del eje de fecha de un gráfico."
+msgstr "La fecha tal como está escrita: Año YYYYY, MM mes, DD day, HH:mm:ss time, MMM month name (o strftime codes: %Y, %m, %d, %H:%M:%S, %b). Shown en la tabla y en las marcas del eje de fecha de un gráfico."
 
 msgid "The dates' format: YYYY year, MM month, DD day, HH:mm:ss time, MMM month name (or strftime codes: %Y, %m, %d, %H:%M:%S, %b)."
 msgstr "Formato de las fechas: Año YYYY, MM mes, DD day, HH:mm:ss time, MMM month name (or strftime codes: %Y, %m, %d, %H:%M:%S, %b)."
@@ -6733,6 +6763,9 @@ msgstr "La serie nunca cruza este nivel. Revise el nivel contra el rango de los 
 msgid "The series never reaches {level} in its range: no crossing. A root outside the data would need extrapolation."
 msgstr "La serie nunca alcanza {level} en su rango: sin cruce. Una raíz fuera de los datos necesitaría extrapolación."
 
+msgid "The series' colour, of its line and its markers. Default takes the palette's colour of its place."
+msgstr "El color de la serie, de su línea y de sus marcadores. El valor predeterminado toma el color de la paleta de su posición."
+
 msgid "The size of the noise: its standard deviation in the units of the series, a fraction of the series' own standard deviation or range, or the signal-to-noise ratio in dB."
 msgstr "El tamaño del ruido: su desviación estándar en las unidades de la serie, una fracción de la propia desviación estándar o rango de la serie, o la relación de señal a ruido en dB."
 
@@ -6740,7 +6773,7 @@ msgid "The sources of the data and methods: a citation, and if it has them a DOI
 msgstr "Las fuentes de los datos y métodos: una cita, y si tiene un DOI (10.xxxxx/...) y un enlace web. Los informes los enumeran con sus enlaces."
 
 msgid "The step between major ticks, in the axis' units (days on a date axis): 0.5, 10. A linear scale only; a comma works as the decimal point too."
-msgstr "El paso entre las garrapatas principales, en las unidades del eje (días en un eje de fecha): 0,5, 10. Una escala lineal solamente; un coma funciona como el punto decimal también."
+msgstr "El paso entre las marcas principales, en las unidades del eje (días en un eje de fecha): 0,5, 10. Una escala lineal solamente; un coma funciona como el punto decimal también."
 
 msgid "The strongest peak is at frequency {frequency}: a cycle every {period} units of x. A peak matters when it stands well above its neighbours; in a short series one high bin is often noise."
 msgstr "El pico más fuerte es a la frecuencia {frequency}: un ciclo cada {period} unidades de x. Un pico importa cuando se encuentra bien por encima de sus vecinos; en una serie corta un bin alto es a menudo ruido."
@@ -6826,12 +6859,6 @@ msgstr "Tercer cuartil"
 msgid "This chart and its notes as an HTML or PDF report, like File > Export for the whole project"
 msgstr "Este gráfico y sus notas como un informe HTML o PDF, como Archivo  ⁇  Export para todo el proyecto"
 
-msgid "This chart type does not draw a series' line style."
-msgstr "Este tipo de gráfico no dibuja el estilo de línea de una serie."
-
-msgid "This chart type does not draw a series' marker."
-msgstr "Este tipo de gráfico no dibuja el marcador de una serie."
-
 msgid "This draws {count} points. The chart computes them again each time it is drawn, which may be slow. Draw them all the same?"
 msgstr "Esto dibuja {count} puntos. El gráfico los compute de nuevo cada vez que se dibuja, que puede ser lento. Dibujar todos los mismos?"
 
@@ -6889,11 +6916,14 @@ msgstr "Umbral"
 msgid "Threshold multiplier applied to the method's spread estimate."
 msgstr "Multiplicador de Umbral aplicado a la estimación de propagación del método."
 
+msgid "Tick color"
+msgstr "Color de las marcas"
+
 msgid "Ticks"
-msgstr "Ticks"
+msgstr "Marcas"
 
 msgid "Ticks and grid"
-msgstr "Tetas y rejilla"
+msgstr "Marcas y cuadrícula"
 
 msgid "Tie eta"
 msgstr "Tie eta"
@@ -8068,6 +8098,9 @@ msgstr "{left} vs {right}"
 msgid "{level}% interval for {what}: {low} to {high}. It is the range of values these rows leave plausible; more rows would narrow it."
 msgstr "{level}% interval for {what}: {low} a {high}. Es el rango de valores que estas filas dejan plausible; más filas lo estrecharían."
 
+msgid "{measured} by {by}"
+msgstr "{measured} por {by}"
+
 msgid "{measures} numbers, {groups} categories, {times} dates"
 msgstr "{measures} números, {groups} categorías, {times} fechas"
 
@@ -8212,6 +8245,9 @@ msgstr "{p}: si {null}, un resultado por lo menos este fuerte surgiría por casu
 msgid "{repeats} samples were drawn (seeds {first} to {last}). When the numbers are as drawn, a test's p-values are spread evenly between 0 and 1 and about 5% of them are below 0.05. Over all the tests {rate:.1%} were. A test on discrete data, or on a few values, can be off without anything being wrong."
 msgstr "{repeats} muestras fueron extraídas (semillas {first} a {last}). Cuando los números están como sorteados, los valores p de una prueba se distribuyen uniformemente entre 0 y 1 y alrededor del 5% de ellos están por debajo de 0.05. Durante todas las pruebas {rate:.1%} fueron. Una prueba de datos discretos, o en unos pocos valores, puede ser apagado sin que nada esté mal."
 
+msgid "{response} as Fit Model predicts it"
+msgstr "{response} según lo predice Fit Model"
+
 msgid "{response} at {cutoff} (cycles per unit of x): changes on the other side of it are taken out, those on this side pass. Near the cut-off both are only partly kept - a peak there loses some of its height."
 msgstr "{response} en {cutoff} (ciclos por unidad de x): cambios en el otro lado de ella se sacan, los de este paso lateral. Cerca del corte ambos se guardan sólo parcialmente - un pico que pierde parte de su altura."
 
@@ -8316,6 +8352,21 @@ msgstr "Número de identificación · ● categoría ·  ⁇"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ En desarrollo - no probado"
+
+msgid "Default (the axis style)"
+msgstr "Predeterminado (estilo del eje)"
+
+msgid "Every"
+msgstr "Cada uno"
+
+msgid "Same colour as the line"
+msgstr "El mismo color que la línea"
+
+msgid "This chart type does not draw a series' line style."
+msgstr "Este tipo de gráfico no dibuja el estilo de línea de una serie."
+
+msgid "This chart type does not draw a series' marker."
+msgstr "Este tipo de gráfico no dibuja el marcador de una serie."
 
 msgid "Delete selected items…"
 msgstr "Eliminar elementos seleccionados..."
@@ -9335,7 +9386,7 @@ msgid "The model has no effects: add some on the Effects tab."
 msgstr "El modelo no tiene efectos: añadir algunos en la pestaña Efectos."
 
 msgid "Tick length"
-msgstr "Longitud del tacto"
+msgstr "Longitud de las marcas"
 
 msgid "Transform or analyse chart series"
 msgstr "Transformar o analizar series gráficas"
@@ -9362,7 +9413,7 @@ msgid "X scale"
 msgstr "Escala X"
 
 msgid "X tick rotation"
-msgstr "Rotación de la marca X"
+msgstr "Rotación de las marcas X"
 
 msgid "Y label"
 msgstr "Y etiqueta"
@@ -9411,6 +9462,3 @@ msgstr "Saldo compartido"
 
 msgid "Show the left panel"
 msgstr "Mostrar el panel izquierdo"
-
-msgid "{measured} by {by}"
-msgstr "{measured} por {by}"

@@ -580,6 +580,9 @@ msgstr "Alle Zeilen"
 msgid "All statistics"
 msgstr "Alle Statistiken"
 
+msgid "All the series of this axis"
+msgstr "Alle Reihen dieser Achse"
+
 msgid "All, in one table (Dataset column)"
 msgstr "Alle in einer Tabelle (Datensatzspalte)"
 
@@ -845,7 +848,7 @@ msgid "Automatic range"
 msgstr "Automatikbereich"
 
 msgid "Automatic ticks"
-msgstr "Automatische Häkchen"
+msgstr "Automatische Teilstriche"
 
 msgid "Automatic: the fast model for simple requests, the accurate one for the rest. Or always one of them."
 msgstr "Automatisch: das schnelle Modell für einfache Anfragen, das genaue für den Rest. Oder immer einer von ihnen."
@@ -1762,9 +1765,6 @@ msgstr "Am tiefsten kann ein einzelner Baum wachsen. 0 bedeutet unbegrenzt."
 msgid "Default"
 msgstr "Standard"
 
-msgid "Default (the axis style)"
-msgstr "Default (der Achsenstil)"
-
 msgid "Default chart style"
 msgstr "Standarddiagrammstil"
 
@@ -2029,6 +2029,9 @@ msgstr "Zeichnen Sie nur an jedem n-ten Punkt eine Markierung; die Linie verbind
 msgid "Draw and check the sample this many times (seeds seed, seed + 1, ...) and show how each test's p-values are spread: flat, with about 5% below 0.05, when the numbers are as drawn. It shows how little one p = 0.03 means. 1: no repetition."
 msgstr "Ziehen und überprüfen Sie die Stichprobe so oft (Seeds Seed, Seed + 1, ...) und zeigen Sie, wie die p-Werte der einzelnen Tests verteilt sind: flach, mit etwa 5 % unter 0,05, wenn die Zahlen so gezogen werden, wie sie sind. Es zeigt, wie wenig ein p = 0,03 bedeutet. 1: Keine Wiederholung."
 
+msgid "Draw as"
+msgstr "Zeichnen als"
+
 msgid "Draw at most this many points per series, sampling the rest away."
 msgstr "Zeichnen Sie höchstens so viele Punkte pro Serie und probieren Sie den Rest aus."
 
@@ -2049,6 +2052,9 @@ msgstr "Zeichnen Sie die geschätzte Basislinie selbst."
 
 msgid "Draw: {tool}"
 msgstr "Zeichnen: {tool}"
+
+msgid "Drawing"
+msgstr "Zeichnung"
 
 msgid "Drawing every figure and writing the report…"
 msgstr "Zeichne jede Figur und schreibe den Bericht..."
@@ -2139,6 +2145,9 @@ msgstr "Bearbeiten"
 
 msgid "Edit cells, add or delete rows and columns, change a column's type, and manage the Hide and ClusterId columns"
 msgstr "Zellen bearbeiten, Zeilen und Spalten hinzufügen oder löschen, den Typ einer Spalte ändern und die Spalten Hide und ClusterId verwalten"
+
+msgid "Edit every series of this axis together: a change reaches them all, a name excepted. The fields show the series chosen in the list."
+msgstr "Bearbeiten Sie alle Reihen dieser Achse gemeinsam: Eine Änderung wirkt sich auf alle aus, mit Ausnahme des Namens. Die Felder zeigen die in der Liste ausgewählte Reihe an."
 
 msgid "Edit function…"
 msgstr "Funktion bearbeiten…"
@@ -2286,9 +2295,6 @@ msgstr "Schätzer"
 
 msgid "Eval X"
 msgstr "Eval X"
-
-msgid "Every"
-msgstr "Alle"
 
 msgid "Every analysis and data operation, by category, as JMP's Analyze menu"
 msgstr "Jeder Analyse- und Datenvorgang nach Kategorie als JMP-Menü Analysieren"
@@ -2771,7 +2777,7 @@ msgid "GitHub Copilot's models through GitHub Models, with a GitHub token - or a
 msgstr "Die Modelle von GitHub Copilot über GitHub-Modelle, mit einem GitHub-Token - oder einem beliebigen OpenAI-kompatiblen Chat-Endpunkt."
 
 msgid "Give X, Y and Z this coordinate's grid and ticks."
-msgstr "Geben Sie X, Y und Z das Raster und die Häkchen dieser Koordinate an."
+msgstr "Geben Sie X, Y und Z das Raster und die Teilstriche dieser Koordinate."
 
 msgid "Give every figure of the project this style"
 msgstr "Geben Sie jeder Figur des Projekts diesen Stil"
@@ -2805,6 +2811,9 @@ msgstr "Größer"
 
 msgid "Grid"
 msgstr "Raster"
+
+msgid "Grid color"
+msgstr "Gitterfarbe"
 
 msgid "Grid points"
 msgstr "Rasterpunkte"
@@ -3129,6 +3138,9 @@ msgstr "Wie die Antworten modelliert werden."
 
 msgid "How the selected columns enter a model: as numbers, or as labels."
 msgstr "Wie die ausgewählten Spalten ein Modell eingeben: als Zahlen oder als Beschriftungen."
+
+msgid "How the series is drawn. Default: as the style draws it."
+msgstr "Wie die Reihe gezeichnet wird. Standard: Wie es der Stil zeichnet."
 
 msgid "How the values are shown in the table: the values themselves do not change."
 msgstr "So werden die Werte in der Tabelle angezeigt: Die Werte selbst ändern sich nicht."
@@ -3562,6 +3574,9 @@ msgstr "Begrenzt {lower} auf {upper} um {center}: Ein stabiler Prozess behält f
 msgid "Line"
 msgstr "Linie"
 
+msgid "Line and markers"
+msgstr "Linie und Markierungen"
+
 msgid "Line of the border. Default is a solid line."
 msgstr "Linie des Rahmens. Standardmäßig ist eine durchgezogene Linie eingestellt."
 
@@ -3730,6 +3745,9 @@ msgstr "Karte (Kontur, bzw. die Defekte)"
 msgid "Mark at"
 msgstr "Markieren bei"
 
+msgid "Mark every"
+msgstr "Jeden markieren"
+
 msgid "Mark the selected rows as Selected"
 msgstr "Die ausgewählten Zeilen als „Ausgewählt“ markieren"
 
@@ -3738,6 +3756,9 @@ msgstr "Markierstift"
 
 msgid "Marker size in points. Default leaves it to the style."
 msgstr "Markergröße in Punkten. Die Standardeinstellung überlässt es dem Stil."
+
+msgid "Markers"
+msgstr "Markierungen"
 
 msgid "Match"
 msgstr "Übereinstimmung"
@@ -4318,6 +4339,9 @@ msgstr "Hinweis"
 msgid "Notes"
 msgstr "Anmerkungen"
 
+msgid "Nothing"
+msgstr "Nichts"
+
 msgid "Nothing found. Try another word - in English or Italian."
 msgstr "Nichts gefunden. Versuchen Sie es mit einem anderen Wort - auf Englisch oder Italienisch."
 
@@ -4863,6 +4887,9 @@ msgstr "Vorherige Wahrscheinlichkeiten"
 
 msgid "Prob > D"
 msgstr "Prob > D"
+
+msgid "Prob({response} = {level}) as Fit Model predicts it"
+msgstr "Wahrscheinlichkeit({response} = {level}) gemäß der Vorhersage des Anpassungsmodells"
 
 msgid "Probability"
 msgstr "Wahrscheinlichkeit"
@@ -5440,11 +5467,14 @@ msgstr "SVG-Pfaddaten, wie im „d“ einer SVG-Datei"
 msgid "SVG path, e.g. M0,0 L10,0 L5,8 Z"
 msgstr "SVG-Pfad, z. B. M0,0 L10,0 L5,8 Z"
 
+msgid "Same as the fill"
+msgstr "Wie die Füllung"
+
+msgid "Same as the series"
+msgstr "Wie die Reihe"
+
 msgid "Same axis"
 msgstr "Gleiche Achse"
-
-msgid "Same colour as the line"
-msgstr "Gleiche Farbe wie die Linie"
 
 msgid "Same figure"
 msgstr "Gleiche Figur"
@@ -6422,7 +6452,7 @@ msgid "The current figure draws no series: open the analysis on a chart, or read
 msgstr "Die aktuelle Zahl zeichnet keine Reihen: Öffnen Sie die Analyse auf einem Diagramm oder lesen Sie eine Tabelle."
 
 msgid "The date as written: YYYY year, MM month, DD day, HH:mm:ss time, MMM month name (or strftime codes: %Y, %m, %d, %H:%M:%S, %b). Shown in the table and on the ticks of a chart's date axis."
-msgstr "Das Datum wie geschrieben: JJJJ Jahr, MM Monat, TT Tag, HH:mm:ss Uhrzeit, MMM Monatsname (oder strftime-Codes: %Y, %m, %d, %H:%M:%S, %b). Wird in der Tabelle und an den Häkchen der Datumsachse eines Diagramms angezeigt."
+msgstr "Das Datum wie geschrieben: JJJJ Jahr, MM Monat, TT Tag, HH:mm:ss Uhrzeit, MMM Monatsname (oder strftime-Codes: %Y, %m, %d, %H:%M:%S, %b). Wird in der Tabelle und an den Teilstrichen der Datumsachse eines Diagramms angezeigt."
 
 msgid "The dates' format: YYYY year, MM month, DD day, HH:mm:ss time, MMM month name (or strftime codes: %Y, %m, %d, %H:%M:%S, %b)."
 msgstr "Das Format der Daten: JJJJ Jahr, MM Monat, TT Tag, HH:mm:ss Uhrzeit, MMM Monatsname (oder strftime-Codes: %Y, %m, %d, %H:%M:%S, %b)."
@@ -6733,6 +6763,9 @@ msgstr "Die Serie überschreitet dieses Niveau nie. Überprüfen Sie den Füllst
 msgid "The series never reaches {level} in its range: no crossing. A root outside the data would need extrapolation."
 msgstr "Die Reihe erreicht niemals {level} in ihrem Bereich: keine Kreuzung. Eine Wurzel außerhalb der Daten müsste extrapoliert werden."
 
+msgid "The series' colour, of its line and its markers. Default takes the palette's colour of its place."
+msgstr "Die Farbe der Reihe, ihrer Linie und ihrer Markierungen. Standardmäßig wird die Farbe der Palette an ihrer Position übernommen."
+
 msgid "The size of the noise: its standard deviation in the units of the series, a fraction of the series' own standard deviation or range, or the signal-to-noise ratio in dB."
 msgstr "Die Größe des Rauschens: seine Standardabweichung in den Einheiten der Serie, ein Bruchteil der eigenen Standardabweichung oder des Bereichs der Serie oder das Signal-Rausch-Verhältnis in dB."
 
@@ -6740,7 +6773,7 @@ msgid "The sources of the data and methods: a citation, and if it has them a DOI
 msgstr "Die Quellen der Daten und Methoden: ein Zitat und, falls vorhanden, ein DOI (10.xxxx/...) und ein Weblink. Berichte listen sie mit ihren Links auf."
 
 msgid "The step between major ticks, in the axis' units (days on a date axis): 0.5, 10. A linear scale only; a comma works as the decimal point too."
-msgstr "Der Schritt zwischen den großen Zecken in den Einheiten der Achse (Tage auf einer Datumsachse): 0,5, 10. Nur eine lineare Skala; ein Komma fungiert auch als Dezimalpunkt."
+msgstr "Der Schritt zwischen den Hauptteilstrichen in den Einheiten der Achse (Tage auf einer Datumsachse): 0,5, 10. Nur eine lineare Skala; ein Komma fungiert auch als Dezimalpunkt."
 
 msgid "The strongest peak is at frequency {frequency}: a cycle every {period} units of x. A peak matters when it stands well above its neighbours; in a short series one high bin is often noise."
 msgstr "Der stärkste Peak ist bei der Frequenz {frequency}: ein Zyklus alle {period} Einheiten von x. Ein Höhepunkt ist wichtig, wenn er weit über seinen Nachbarn steht; in einer kurzen Serie ist ein hoher Behälter oft Lärm."
@@ -6826,12 +6859,6 @@ msgstr "Drittes Quartil"
 msgid "This chart and its notes as an HTML or PDF report, like File > Export for the whole project"
 msgstr "Dieses Diagramm und seine Notizen als HTML- oder PDF-Bericht, wie Datei > Export für das gesamte Projekt"
 
-msgid "This chart type does not draw a series' line style."
-msgstr "Dieser Diagrammtyp zeichnet keinen Linienstil einer Reihe."
-
-msgid "This chart type does not draw a series' marker."
-msgstr "Dieser Diagrammtyp zeichnet keinen Marker für eine Reihe."
-
 msgid "This draws {count} points. The chart computes them again each time it is drawn, which may be slow. Draw them all the same?"
 msgstr "Das bringt {count} Punkte. Das Diagramm berechnet sie jedes Mal neu, wenn es gezeichnet wird, was langsam sein kann. Sie alle gleich zeichnen?"
 
@@ -6889,11 +6916,14 @@ msgstr "Schwellenwert"
 msgid "Threshold multiplier applied to the method's spread estimate."
 msgstr "Schwellenwertmultiplikator, der auf die Spreadschätzung der Methode angewendet wird."
 
+msgid "Tick color"
+msgstr "Farbe der Teilstriche"
+
 msgid "Ticks"
-msgstr "Zecken"
+msgstr "Teilstriche"
 
 msgid "Ticks and grid"
-msgstr "Zecken und Raster"
+msgstr "Teilstriche und Raster"
 
 msgid "Tie eta"
 msgstr "Tie eta"
@@ -8068,6 +8098,9 @@ msgstr "{left} gegen {right}"
 msgid "{level}% interval for {what}: {low} to {high}. It is the range of values these rows leave plausible; more rows would narrow it."
 msgstr "{level}% interval for {what}: {low} to {high}. Es ist der Wertebereich, den diese Zeilen plausibel lassen; mehr Zeilen würden ihn verengen."
 
+msgid "{measured} by {by}"
+msgstr "{measured} nach {by}"
+
 msgid "{measures} numbers, {groups} categories, {times} dates"
 msgstr "{measures}-Zahlen, {groups}-Kategorien, {times}-Daten"
 
@@ -8212,6 +8245,9 @@ msgstr "{p}: wenn {null}, würde ein Ergebnis, wenigstens dieses starke, durch Z
 msgid "{repeats} samples were drawn (seeds {first} to {last}). When the numbers are as drawn, a test's p-values are spread evenly between 0 and 1 and about 5% of them are below 0.05. Over all the tests {rate:.1%} were. A test on discrete data, or on a few values, can be off without anything being wrong."
 msgstr "{repeats} Stichproben wurden gezogen (Seeds {first} bis {last}). Wenn die Zahlen so gezogen werden, verteilen sich die p-Werte eines Tests gleichmäßig zwischen 0 und 1, und etwa 5 % von ihnen liegen unter 0,05. Bei allen Tests waren es {rate:.1%}. Ein Test mit diskreten Daten oder mit wenigen Werten kann fehlschlagen, ohne dass etwas falsch ist."
 
+msgid "{response} as Fit Model predicts it"
+msgstr "{response}, wie es das Fit-Modell vorhersagt"
+
 msgid "{response} at {cutoff} (cycles per unit of x): changes on the other side of it are taken out, those on this side pass. Near the cut-off both are only partly kept - a peak there loses some of its height."
 msgstr "{response} at {cutoff} (Zyklen pro Einheit von x): Veränderungen auf der anderen Seite werden herausgenommen, die auf dieser Seite passieren. In der Nähe der Hell-Dunkel-Grenze werden beide nur teilweise gehalten - eine Spitze dort verliert etwas von ihrer Höhe."
 
@@ -8240,7 +8276,7 @@ msgid "{rows} rows, {columns} columns"
 msgstr "{rows} rows, {columns} columns"
 
 msgid "{series}\nx: {x}\ny: {y}"
-msgstr "{series}..."
+msgstr "{series}\nx: {x}\ny: {y}"
 
 msgid "{series} hidden"
 msgstr "{series} ausgeblendet"
@@ -8316,6 +8352,21 @@ msgstr "▲ Nummer · ● Kategorie · ◐ bestellte Kategorie · ◷ Datum"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ In Entwicklung – nicht getestet"
+
+msgid "Default (the axis style)"
+msgstr "Default (der Achsenstil)"
+
+msgid "Every"
+msgstr "Alle"
+
+msgid "Same colour as the line"
+msgstr "Gleiche Farbe wie die Linie"
+
+msgid "This chart type does not draw a series' line style."
+msgstr "Dieser Diagrammtyp zeichnet keinen Linienstil einer Reihe."
+
+msgid "This chart type does not draw a series' marker."
+msgstr "Dieser Diagrammtyp zeichnet keinen Marker für eine Reihe."
 
 msgid "Delete selected items…"
 msgstr "Ausgewählte Elemente löschen..."
@@ -9347,7 +9398,7 @@ msgid "Symlog threshold"
 msgstr "Symlog-Schwelle"
 
 msgid "Tick length"
-msgstr "Häkchenlänge"
+msgstr "Länge der Teilstriche"
 
 msgid "Use one common Z range for all 3D axes in this figure. The selected axis provides the Z limits; 2D axes are ignored."
 msgstr "Verwenden Sie einen gemeinsamen Z-Bereich für alle 3D-Achsen in dieser Abbildung. Die gewählte Achse liefert die Z-Grenzen; 2D-Achsen werden ignoriert."
@@ -9408,6 +9459,3 @@ msgstr "Zeilen mit {column} {operator} Wert ausblenden"
 
 msgid "Shared gap"
 msgstr "Gemeinsame Lücke"
-
-msgid "{measured} by {by}"
-msgstr "{measured} nach {by}"

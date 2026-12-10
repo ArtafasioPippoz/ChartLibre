@@ -580,6 +580,9 @@ msgstr "Tutte le righe"
 msgid "All statistics"
 msgstr "Tutte le statistiche"
 
+msgid "All the series of this axis"
+msgstr "Tutte le serie di questo asse"
+
 msgid "All, in one table (Dataset column)"
 msgstr "Tutti, in una tabella (colonna Dataset)"
 
@@ -1762,9 +1765,6 @@ msgstr "La profondità massima raggiungibile da un singolo albero. 0 significa i
 msgid "Default"
 msgstr "Auto"
 
-msgid "Default (the axis style)"
-msgstr "Predefinito (lo stile dell'asse)"
-
 msgid "Default chart style"
 msgstr "Stile grafici predefinito"
 
@@ -2029,6 +2029,9 @@ msgstr "Disegnare un marcatore su ogni n-th punto solo; la linea ancora li unisc
 msgid "Draw and check the sample this many times (seeds seed, seed + 1, ...) and show how each test's p-values are spread: flat, with about 5% below 0.05, when the numbers are as drawn. It shows how little one p = 0.03 means. 1: no repetition."
 msgstr "Disegnare e controllare il campione molte volte (seme, seme + 1, ...) e mostrare come i p-valori di ogni prova sono sparsi: piatto, con circa 5% sotto 0,05, quando i numeri sono disegnati."
 
+msgid "Draw as"
+msgstr "Disegna come"
+
 msgid "Draw at most this many points per series, sampling the rest away."
 msgstr "Disegna al massimo questo numero di punti per serie, scartando il resto."
 
@@ -2049,6 +2052,9 @@ msgstr "Disegna la linea di base stimata."
 
 msgid "Draw: {tool}"
 msgstr "Disegna: {tool}"
+
+msgid "Drawing"
+msgstr "Disegno"
 
 msgid "Drawing every figure and writing the report…"
 msgstr "Disegno di tutte le figure e scrittura del report…"
@@ -2139,6 +2145,9 @@ msgstr "Modifica"
 
 msgid "Edit cells, add or delete rows and columns, change a column's type, and manage the Hide and ClusterId columns"
 msgstr "Modifica celle, aggiungi o elimina righe e colonne, cambia il tipo di una colonna e gestisci le colonne Hide e ClusterId"
+
+msgid "Edit every series of this axis together: a change reaches them all, a name excepted. The fields show the series chosen in the list."
+msgstr "Modifica tutte le serie di questo asse insieme: una modifica si applica a tutte, ad eccezione del nome. I campi mostrano le serie scelte nell'elenco."
 
 msgid "Edit function…"
 msgstr "Modifica funzione..."
@@ -2286,9 +2295,6 @@ msgstr "Stimatore"
 
 msgid "Eval X"
 msgstr "X di valutazione"
-
-msgid "Every"
-msgstr "Ogni giorno"
 
 msgid "Every analysis and data operation, by category, as JMP's Analyze menu"
 msgstr "Tutte le analisi e le operazioni sui dati, per categoria, come il menu Analyze di JMP"
@@ -2806,6 +2812,9 @@ msgstr "Maggiore"
 msgid "Grid"
 msgstr "Griglia"
 
+msgid "Grid color"
+msgstr "Colore della griglia"
+
 msgid "Grid points"
 msgstr "Punti griglia"
 
@@ -3129,6 +3138,9 @@ msgstr "Come vengono modellate le risposte."
 
 msgid "How the selected columns enter a model: as numbers, or as labels."
 msgstr "Come le colonne selezionate entrano in un modello: come numeri o come etichette."
+
+msgid "How the series is drawn. Default: as the style draws it."
+msgstr "Modalità di disegno della serie. Impostazione predefinita: come viene disegnata dallo stile."
 
 msgid "How the values are shown in the table: the values themselves do not change."
 msgstr "Come sono mostrati i valori nella tabella: i valori stessi non cambiano."
@@ -3562,6 +3574,9 @@ msgstr "Limiti da {lower} a {upper} attorno a {center}: un processo stabile vi t
 msgid "Line"
 msgstr "Linea"
 
+msgid "Line and markers"
+msgstr "Linea e marcatori"
+
 msgid "Line of the border. Default is a solid line."
 msgstr "Linea del bordo. L'impostazione predefinita è una linea continua."
 
@@ -3730,6 +3745,9 @@ msgstr "Mappa (contorno o difetti)"
 msgid "Mark at"
 msgstr "Contrassegna come"
 
+msgid "Mark every"
+msgstr "Traccia ogni"
+
 msgid "Mark the selected rows as Selected"
 msgstr "Contrassegna le righe selezionate come Selezionate"
 
@@ -3738,6 +3756,9 @@ msgstr "Marcatore"
 
 msgid "Marker size in points. Default leaves it to the style."
 msgstr "Dimensione del marcatore in punti. Predefinito la lascia allo stile."
+
+msgid "Markers"
+msgstr "Marcatori"
 
 msgid "Match"
 msgstr "Corrispondenza"
@@ -4318,6 +4339,9 @@ msgstr "Nota"
 msgid "Notes"
 msgstr "Note"
 
+msgid "Nothing"
+msgstr "Niente"
+
 msgid "Nothing found. Try another word - in English or Italian."
 msgstr "Nessun risultato. Prova un'altra parola, in italiano o in inglese."
 
@@ -4863,6 +4887,9 @@ msgstr "Probabilità a priori"
 
 msgid "Prob > D"
 msgstr "Prob > D"
+
+msgid "Prob({response} = {level}) as Fit Model predicts it"
+msgstr "Prob({response} = {level}) come la prevede Adatta modello"
 
 msgid "Probability"
 msgstr "Probabilità"
@@ -5440,11 +5467,14 @@ msgstr "Dati del percorso SVG, come nella \"d\" di un file SVG"
 msgid "SVG path, e.g. M0,0 L10,0 L5,8 Z"
 msgstr "Percorso SVG, ad es. M0,0 L10,0 L5,8 Z"
 
+msgid "Same as the fill"
+msgstr "Uguale al riempimento"
+
+msgid "Same as the series"
+msgstr "Uguale alla serie"
+
 msgid "Same axis"
 msgstr "Stesso asse"
-
-msgid "Same colour as the line"
-msgstr "Stesso colore della linea"
 
 msgid "Same figure"
 msgstr "Stessa figura"
@@ -6733,6 +6763,9 @@ msgstr "La serie non attraversa mai questo livello. Controlla il livello rispett
 msgid "The series never reaches {level} in its range: no crossing. A root outside the data would need extrapolation."
 msgstr "La serie non raggiunge mai {level} nella sua gamma: nessuna traversata. Una radice al di fuori dei dati avrebbe bisogno di estrapolazione."
 
+msgid "The series' colour, of its line and its markers. Default takes the palette's colour of its place."
+msgstr "Il colore della serie, della sua linea e dei suoi marcatori. L'impostazione predefinita assume il colore della tavolozza al suo posto."
+
 msgid "The size of the noise: its standard deviation in the units of the series, a fraction of the series' own standard deviation or range, or the signal-to-noise ratio in dB."
 msgstr "La dimensione del rumore: la sua deviazione standard nelle unità della serie, una frazione della deviazione standard della serie o della gamma, o il rapporto segnale-rumore in dB."
 
@@ -6826,12 +6859,6 @@ msgstr "Terzo quartile"
 msgid "This chart and its notes as an HTML or PDF report, like File > Export for the whole project"
 msgstr "Questo grafico e le sue note come report HTML o PDF, come File > Esporta per l'intero progetto"
 
-msgid "This chart type does not draw a series' line style."
-msgstr "Questo tipo di grafico non disegna lo stile della linea di una serie."
-
-msgid "This chart type does not draw a series' marker."
-msgstr "Questo tipo di grafico non disegna il marcatore di una serie."
-
 msgid "This draws {count} points. The chart computes them again each time it is drawn, which may be slow. Draw them all the same?"
 msgstr "Questo attira {count} punti. Il grafico li calcola di nuovo ogni volta che viene disegnato, il che può essere lento. Disegnarli tutti uguali?"
 
@@ -6888,6 +6915,9 @@ msgstr "Soglia"
 
 msgid "Threshold multiplier applied to the method's spread estimate."
 msgstr "Moltiplicatore di soglia applicato alla stima di dispersione del metodo."
+
+msgid "Tick color"
+msgstr "Colore delle tacche"
 
 msgid "Ticks"
 msgstr "Tacche"
@@ -8068,6 +8098,9 @@ msgstr "{left} vs {right}"
 msgid "{level}% interval for {what}: {low} to {high}. It is the range of values these rows leave plausible; more rows would narrow it."
 msgstr "Intervallo al {level}% per {what}: da {low} a {high}. Sono i valori che queste righe lasciano plausibili; più righe lo restringerebbero."
 
+msgid "{measured} by {by}"
+msgstr "{measured} per {by}"
+
 msgid "{measures} numbers, {groups} categories, {times} dates"
 msgstr "{measures} numeri, {groups} categorie, {times} date"
 
@@ -8212,6 +8245,9 @@ msgstr "{p}: se {null}, un risultato almeno così netto uscirebbe per caso {how_
 msgid "{repeats} samples were drawn (seeds {first} to {last}). When the numbers are as drawn, a test's p-values are spread evenly between 0 and 1 and about 5% of them are below 0.05. Over all the tests {rate:.1%} were. A test on discrete data, or on a few values, can be off without anything being wrong."
 msgstr "Sono stati estratti {repeats} campioni (semi da {first} a {last}). Quando i numeri sono come estratti, i valori p di un test sono distribuiti uniformemente tra 0 e 1 e circa il 5% di essi è inferiore a 0,05. Su tutti i test {rate:.1%} lo erano. Un test su dati discreti, o su pochi valori, può risultare errato senza che vi sia nulla di sbagliato."
 
+msgid "{response} as Fit Model predicts it"
+msgstr "{response} come lo prevede Adatta modello"
+
 msgid "{response} at {cutoff} (cycles per unit of x): changes on the other side of it are taken out, those on this side pass. Near the cut-off both are only partly kept - a peak there loses some of its height."
 msgstr "{response} a {cutoff} (cicli per unità di x): i cambiamenti dall'altra parte di esso vengono eliminati, quelli su questo passaggio laterale. Vicino al cut-off entrambi sono solo parzialmente tenuti - un picco là perde parte della sua altezza."
 
@@ -8316,6 +8352,21 @@ msgstr "▲ numero · ● categoria · ◐ categoria ordinata · ◷ data"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ In fase di sviluppo - non testato"
+
+msgid "Default (the axis style)"
+msgstr "Predefinito (lo stile dell'asse)"
+
+msgid "Every"
+msgstr "Ogni giorno"
+
+msgid "Same colour as the line"
+msgstr "Stesso colore della linea"
+
+msgid "This chart type does not draw a series' line style."
+msgstr "Questo tipo di grafico non disegna lo stile della linea di una serie."
+
+msgid "This chart type does not draw a series' marker."
+msgstr "Questo tipo di grafico non disegna il marcatore di una serie."
 
 msgid "Delete selected items…"
 msgstr "Elimina gli elementi selezionati…"
@@ -12830,7 +12881,7 @@ msgid "Yes: {measure} differs between the groups of {group}."
 msgstr "Sì: {measure} è diverso tra i gruppi di {group}."
 
 msgid "{high} has the highest {centre} ({high_value:.4g}), {low} the lowest ({low_value:.4g})."
-msgstr "{high} ha il valore più alto ({high_value:.4g}), {low} il più basso ({low_value:.4g})."
+msgstr "{high} ha {centre} più alto ({high_value:.4g}), {low} il più basso ({low_value:.4g})."
 
 msgid "The difference is {size}."
 msgstr "La differenza è {size}."
@@ -14100,6 +14151,3 @@ msgstr "Nessuna connessione ad Anthropic: controlla la connessione a internet."
 
 msgid "The account has no credit left: add some in Anthropic's Console (Billing)."
 msgstr "L'account non ha più credito: aggiungine nella Console di Anthropic (Billing)."
-
-msgid "{measured} by {by}"
-msgstr "{measured} per {by}"
