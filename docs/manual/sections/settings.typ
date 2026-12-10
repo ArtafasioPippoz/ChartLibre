@@ -35,6 +35,10 @@ The *Edit* button beside the style opens the *Matplotlib Style Editor*:
 - a live *preview* of the current figure with the edited style;
 - *Save* writes the result as a `.mplstyle` file, which can then be chosen for any figure.
 
+The *property cycle* (`axes.prop_cycle`) is what the series of a chart take in turn: the first series the first colour, the second the second, and so on, starting again after the last. Its *Edit…* button opens it as a table, a row for each place in the cycle and a column for each property: colour, line style, marker, line width, marker size, opacity. *Add row*, *Remove row*, *Up* and *Down* change the rows; a new row takes a colour, line style or marker not yet used. The property menu beside them adds or removes a column. *Colours from* fills the colour column at once, with colours taken from a colormap at even steps or with another style's colours. Below are a preview, a line for each row, and the cycle as the style file writes it, which can also be typed. *OK* waits for a cycle Matplotlib can use and says what is wrong with one it cannot.
+
+A series whose line style or marker is *Default* takes those of its place in the cycle, as it takes its colour: a style that alternates solid, dashed and dotted lines, as journal styles do for black-and-white printing, draws each series in its own. A series with a line style or a marker of its own keeps it.
+
 == The log <log>
 
 The *Log viewer* (*Settings > Log > View the log…*, or the link in the status bar after an error) shows what ChartLibre has done and what went wrong: projects opened, imports, operations, rows a chart could not use, errors. It is the first place to look when a chart is emptier than expected, and the thing to attach to a bug report.

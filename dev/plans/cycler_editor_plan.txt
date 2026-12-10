@@ -31,6 +31,7 @@ Steps
    Done: app/widgets/drop_down_controls/cycler_button.py (CyclerButton, cycle_preview_icon), wired into
    DictValueDelegate; the value is written as the window closes (commitData), so the preview follows at once.
 5. The manual's paragraph; strings in English, for the owner to translate.
+   Done: docs/manual/sections/settings.typ, under the Matplotlib Style Editor. The plan is complete (2026-12-10).
 
 Open questions
 --------------
