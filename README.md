@@ -193,7 +193,7 @@ Every number below is the count of **significant digits ChartLibre gets right** 
 
 ³ The 75 % quartile: ChartLibre interpolates between the (n−1)p-th values (NumPy's default), JMP takes the (n+1)p-th.
 
-The full tables, every number with its verdict: [NIST report](docs/validation/nist_report.html) and [comparison with JMP](docs/validation/jmp_comparison.html) (HTML pages — download and open them in a browser), or run `python3 dev/tools/nist_report.py` and `python3 dev/tools/compare_results.py python jmp` yourself.
+The full tables, every number with its verdict: [NIST report](docs/validation/nist_report.html) and [comparison with JMP](docs/validation/jmp_comparison.html) (HTML pages — download and open them in a browser), or run `python3 dev/tools/nist_report.py` and `python3 dev/tools/compare_results.py python jmp` yourself: they write these pages again.
 
 ---
 

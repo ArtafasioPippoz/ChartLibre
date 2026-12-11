@@ -5,7 +5,7 @@ counted in correct significant digits (LRE, see _nist_strd.py), the measure
 NIST and the reviews of commercial packages use. Each threshold below is a
 floor with some margin under what ChartLibre measured when the test was
 written (2026-10-01), so a regression in the arithmetic shows up here
-first. ``python3 dev/validation/nist_report.py`` prints the full table.
+first. ``python3 dev/tools/nist_report.py`` prints the full table.
 
 What was measured, worst case per family:
 

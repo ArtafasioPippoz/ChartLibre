@@ -98,6 +98,7 @@ def test_run_opens_the_script_waits_for_jmp_and_prints_the_comparison(tmp_path, 
 
     monkeypatch.setattr(jc, "open_in_jmp", jmp)
     monkeypatch.setattr(cr, "HTML_REPORT", tmp_path / "comparison.html")
+    monkeypatch.setattr(cr, "DOCS_REPORT", tmp_path / "docs" / "jmp_comparison.html")
     assert jc.run(folder) == 0
     out = capsys.readouterr().out
     assert "Opened in JMP." in out and "JMP has finished." in out and "Every number found" in out
@@ -105,6 +106,7 @@ def test_run_opens_the_script_waits_for_jmp_and_prints_the_comparison(tmp_path, 
     assert "Number" in out and "ChartLibre" in out and "Python" in out and "JMP" in out
     page = (tmp_path / "comparison.html").read_text(encoding="utf-8")
     assert "<th>ChartLibre</th>" in page and "<th>JMP</th>" in page and "Quartile 75% *" in page
+    assert (tmp_path / "docs" / "jmp_comparison.html").read_text(encoding="utf-8") == page  # the README's copy
 
 
 def test_waiting_gives_up_after_the_timeout(tmp_path) -> None:

@@ -262,7 +262,7 @@ def run(folder: Path = DEFAULT_FOLDER) -> int:
           else "Every number found in JMP's results.")
     print()
     print(cr.report_table())
-    print(f"As a page: {cr.report_html(cr.HTML_REPORT)}")
+    print(f"As a page: {cr.write_pages()}")
     return 0
 
 
@@ -327,6 +327,6 @@ if __name__ == "__main__":
               else "Every number found in JMP's results.")
         print()
         print(cr.report_table())
-        print(f"As a page: {cr.report_html(cr.HTML_REPORT)}")
+        print(f"As a page: {cr.write_pages()}")
     else:
         sys.exit(f"Unknown action {action!r}: run, write or read.")

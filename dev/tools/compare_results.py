@@ -586,8 +586,21 @@ def report_html(path: Path, programs: list[str] | None = None) -> Path:
 
 #: Where the comparison table is written as a page, to open.
 HTML_REPORT = PROJECT_DIR / "dev" / "test_results" / "comparison.html"
+#: The copy the README and the manual link to: written with JMP in it, kept with the sources.
+DOCS_REPORT = PROJECT_DIR / "docs" / "validation" / "jmp_comparison.html"
+
+
+def write_pages(programs: list[str] | None = None) -> Path:
+    """The page to open, and the copy in docs/validation when JMP is among the programs; returns the first."""
+    programs = programs or programs_with_values()
+    written = report_html(HTML_REPORT, programs)
+    if "jmp" in programs:
+        DOCS_REPORT.parent.mkdir(parents=True, exist_ok=True)
+        DOCS_REPORT.write_text(written.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Copied for the README and the manual: {DOCS_REPORT}")
+    return written
 
 if __name__ == "__main__":
     chosen = sys.argv[1:] or None
     print(report_table(chosen))
-    print(f"As a page: {report_html(HTML_REPORT, chosen)}")
+    print(f"As a page: {write_pages(chosen)}")
