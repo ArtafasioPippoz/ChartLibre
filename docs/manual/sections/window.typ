@@ -25,7 +25,7 @@ The window has three parts: the *navigation rail* at the far left, the *page* it
   [*Guided analysis*], [Search, quick answers and suggestions, starting from what you want to find out (see @guided-analysis).],
   [*Project*], [The project's information, its history and its pictures (see below).],
   [*Assistant*], [Questions about the project in a conversation (see @assistant). Under development: off on a new installation.],
-  [*SymPy workpad*], [Formulas, symbolic calculus and analyses as Python calls, next to the data (see @scripting). Off on a new installation; *Settings > Advanced* shows it.],
+  [*Functions and scripts*], [Two pages: *Function for the fit* writes a function from a model (linear, exponential, Gaussian...) and saves it for Fit Curve; *Calculate* runs formulas, symbolic calculus and analyses as Python calls, next to the data (see @scripting). Off on a new installation; *Settings > Advanced* shows it.],
 )
 
 On Windows and Linux the rail ends with *Settings* and a *Menu* button (Undo, Help, Credits, ...); on macOS these live in the menu bar.

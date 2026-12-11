@@ -18,7 +18,7 @@
   [*Advanced*], [Closed unless something in it was changed: the settings below.],
   [*SQL guard*], [*Refuse SQL that would change the database* (on by default, shown in red): `UPDATE`, `DELETE`, `DROP` and the like are refused when a query is saved or typed and when a project is opened. Switch it off only if you know why you need to.],
   [*Database*], [*Optimize the project's database...* checks the open project's database, offers to fix what is wrong, then compacts it.],
-  [*SymPy workpad*], [*Filter unsafe commands* (on by default) refuses imports, `eval`, `exec`, `open` and names starting with `_` in the workpad. *Show the SymPy workpad in the navigation bar* is off on a new installation: tick it to have the workpad under *Tools*.],
+  [*Functions and scripts*], [*Filter unsafe commands* (on by default) refuses imports, `eval`, `exec`, `open` and names starting with `_` in the workpad. *Show Functions and scripts in the navigation bar* is off on a new installation: tick it to have it under *Tools*.],
   [*Log*], [*Clear the log at start* keeps only the current session in the log; *View the log…* opens it.],
 )
 

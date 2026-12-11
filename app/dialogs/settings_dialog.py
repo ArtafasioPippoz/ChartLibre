@@ -368,10 +368,10 @@ class SettingsDialog(PanelDialog):
         self._workpad_filter_check.setToolTip(tr("Refuse imports, eval, exec, open and names starting with _ - "
                                                  "against mistakes and lines pasted from the web, not a sandbox."))
         self._workpad_filter_check.setChecked(workpad_filter_enabled())
-        form.addRow(tr("SymPy workpad"), self._workpad_filter_check)
+        form.addRow(tr("Functions and scripts"), self._workpad_filter_check)
         from app.utils.config import workpad_in_navigation
 
-        self._workpad_in_navigation = QCheckBox(tr("Show the SymPy workpad in the navigation bar"), card)
+        self._workpad_in_navigation = QCheckBox(tr("Show Functions and scripts in the navigation bar"), card)
         self._workpad_in_navigation.setChecked(workpad_in_navigation())
         form.addRow("", self._workpad_in_navigation)
         # Updates (app.utils.updates): looked for at each start unless switched off; Help has the same button.
@@ -421,7 +421,7 @@ class SettingsDialog(PanelDialog):
         "Reports": ("project_report", "#e8860c", "What every analysis report adds to its results."),
         "Assistant": ("nav_assistant", "#8b5cf6", "The AI assistant: its provider, its key and what it may do."),
         "Packages": ("packs", "#c2410c", "Extension packs: more analyses, chart types and file readers."),
-        "Advanced": ("settings", "#8a8f98", "The SQL guard, the SymPy workpad's filter and the database."),
+        "Advanced": ("settings", "#8a8f98", "The SQL guard, the filter of Functions and scripts and the database."),
         "Log": ("log_viewer", "#6b7280", "The application log: read it, copy it or empty it."),
     }
 
