@@ -276,7 +276,7 @@ def run_optimizer(
 
     if optimizer.kind == "global":
         found, message = _search_globally(
-            optimizer, cost, start, low, high,
+            optimizer, residual, cost, start, low, high,
             max_nfev=max_nfev, seed=seed, iterations=iterations,
         )
         # Polished locally: the search found the valley, this finds its floor
@@ -407,6 +407,7 @@ def _minimize_scalar(
 
 def _search_globally(
     optimizer: Optimizer,
+    residual: Residual,
     cost: Callable[[np.ndarray], float],
     start: np.ndarray,
     low: np.ndarray,
@@ -416,7 +417,11 @@ def _search_globally(
     seed: int | None,
     iterations: int,
 ) -> tuple[np.ndarray, str]:
-    """Return the best parameters a global method found, and what it said."""
+    """Return the best parameters a global method found, and what it said.
+
+    What it said goes before the local fit's message, after the method's
+    name, which fit.py puts first.
+    """
     # Every sampler needs somewhere to sample. An unbounded parameter gets a
     # window around its current value - see the module docstring.
     box_low, box_high = _sampling_bounds(start, low, high)
@@ -427,13 +432,13 @@ def _search_globally(
             result = differential_evolution(
                 cost, box, rng=seed, maxiter=max(5, int(max_nfev) // 10), polish=False,
             )
-            return np.asarray(result.x, dtype=float), "Differential evolution:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == DUAL_ANNEALING:
             result = dual_annealing(
                 cost, box, rng=seed, maxiter=max(5, int(max_nfev) // 10),
             )
-            return np.asarray(result.x, dtype=float), "Dual annealing:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == BASIN_HOPPING:
             result = basinhopping(
@@ -443,21 +448,21 @@ def _search_globally(
                 rng=seed,
                 minimizer_kwargs={"method": "L-BFGS-B", "bounds": box},
             )
-            return np.asarray(result.x, dtype=float), "Basin hopping:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == SHGO:
             result = shgo(cost, box, options={"maxfev": max(10, int(max_nfev))})
-            return np.asarray(result.x, dtype=float), "SHGO:"
+            return np.asarray(result.x, dtype=float), ""
 
         found, score, done = monte_carlo_search(
-            cost, start, low, high, iterations=iterations, seed=seed,
+            residual, start, low, high, iterations=iterations, seed=seed,
         )
-        return found, f"Monte Carlo: {done} samples, best cost {score:.6g}."
+        return found, f"{done} samples, best cost {score:.6g}."
     except Exception as exc:
         # A global method that fails leaves the starting point untouched; the
         # local polish below still runs, so the user gets an ordinary fit and
         # a message saying the search did not happen.
-        return start, f"{optimizer.label} failed ({exc});"
+        return start, f"The search failed ({exc}), so the fit started from the initial values;"
 
 
 def _finite_bounds_or_none(

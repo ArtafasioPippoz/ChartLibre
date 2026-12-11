@@ -184,3 +184,44 @@ def test_an_expression_model_brings_its_analytic_jacobian() -> None:
     # Not finite (log at 0): None, so the caller takes differences.
     log = library.numeric({"name": "l", "kind": "expression", "code": "log(a*x)", "params": ["a"], "ndim": 1})
     assert fit.analytic_jacobian(log, np.array([0.0, 1.0]), np.array([0.0])) is None
+
+
+def _sine(x: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return p[0] * np.sin(p[1] * x + p[2]) + p[3]
+
+
+def _peak_on_slope(x: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return p[0] * np.exp(-0.5 * ((x - p[1]) / p[2]) ** 2) + p[3] + p[4] * x
+
+
+_CASES_MONTE_CARLO_FINDS_THE_VALLEY = [
+    # Five cycles of sin(x) from a frequency five times too high, and a peak at
+    # 70 searched from 20: drawing all four or five parameters at once found
+    # neither; drawing only the non-linear ones, solving the rest and
+    # polishing the best draws finds both.
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 5.0, 0.0, 0.0]),
+    (_peak_on_slope, np.linspace(0, 100, 300), [5.0, 70.0, 3.0, 1.0, 0.02], [1.0, 20.0, 1.0, 0.0, 0.0]),
+]
+
+
+@pytest.mark.parametrize("model, x, truth, start", _CASES_MONTE_CARLO_FINDS_THE_VALLEY)
+def test_monte_carlo_finds_the_valley_from_a_bad_start(model, x, truth, start) -> None:
+    from app.plugin_api.functions.optimizers import run_optimizer
+
+    y = model(x, np.array(truth))
+    found = run_optimizer("monte-carlo", lambda p: y - model(x, p), start,
+                          np.full(len(start), -np.inf), np.full(len(start), np.inf), seed=0)
+    assert np.allclose(model(x, found.params), y, atol=1e-6)
+
+
+def test_monte_carlo_solves_the_linear_parameters_and_draws_the_rest() -> None:
+    from app.plugin_api.functions.monte_carlo import linear_parameters
+
+    x = np.linspace(0, 10, 50)
+    y = np.sin(x)
+    rng = np.random.default_rng(0)
+    low, high, free = np.full(4, -10.0), np.full(4, 10.0), np.ones(4, dtype=bool)
+    # Amplitude and offset are linear, frequency and phase are not.
+    assert linear_parameters(lambda p: y - _sine(x, p), low, high, free, rng) == [0, 3]
+    # a*b*x is linear in each, not in both: neither is solved.
+    assert linear_parameters(lambda p: y - p[0] * p[1] * x, low[:2], high[:2], free[:2], rng) == []
