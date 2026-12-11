@@ -11,6 +11,7 @@ built copy the application opens from its *Help* menu.
 | `sections/*.typ` | One file per chapter | hand |
 | `sections/helpers.typ` | Shared helpers: `#note`, `#defs`, `#roles`, `#mpl`, `#refs`, `#example`, … | hand |
 | `sections/equivalents.typ` | Appendix: the same task in JMP, SPSS, Minitab, Origin, Excel | `python -m dev.manual.make_equivalents` |
+| `../validation/*.html` | Every validation number with its verdict (the appendix summarises them) | copied from `dev/test_results/` after `dev/tools/nist_report.py` and `dev/tools/compare_results.py` |
 | `screenshots/` | The application's windows | `python dev/manual/make_screenshots.py` |
 | `examples/` | A chart for every chart type, data operation and analysis | `python dev/manual/make_examples.py` |
 | `logos/` | ChartLibre and Matplotlib logos | hand |

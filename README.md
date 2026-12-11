@@ -43,7 +43,7 @@ ChartLibre aims at the first of those without the price tag:
 
 - **Free of charge, and free to modify** — MIT licence, no tiers, no seats, no activation, no account.
 - **Real analysis, not just plots** — statistical tests, regression and generalized models, decision trees and forests, clustering, spectral analysis, control charts, design of experiments. [Guided analysis](#start-from-a-question--guided-analysis) picks the right test from the question you ask.
-- **Open numerics** — the calculations run on NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy, not a black box: fits are validated against the NIST StRD certified values, and an analysis can be exported as a Python script and run again.
+- **Open numerics** — the calculations run on NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy, not a black box: fits and statistics are [checked against the NIST certified values and against JMP](#checked-against-certified-values-and-against-jmp), and an analysis can be exported as a Python script and run again.
 - **Broad Matplotlib support** — 65 chart types, several axes per figure, annotations and reference lines, a style editor for every rcParam with `.mplstyle` files you can save and share, the bundled SciencePlots styles, and export to PNG, JPEG, SVG and PDF.
 - **No code required** — every chart, fit and transformation is a dialog. The data stays queryable in SQL when you want that power.
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding *both* the data and every chart definition built on it. Copy it, email it, commit it to git. No proprietary container, no cloud, no lock-in: any SQLite tool can read the data back out.
@@ -161,6 +161,40 @@ Highlights:
 - **Extensible without forking** — drop a Python file into `user/charts/`, `user/data_operations/` or `user/functions/` and it appears in the application. GUI scaffolding tools generate a working skeleton for each.
 - **Localisation** — English and Italian complete; French, German and Portuguese mostly done — with a built-in catalogue editor and machine translation for adding more.
 
+### Checked against certified values and against JMP
+
+Every number below is the count of **significant digits ChartLibre gets right** (15 = all of them, 0 = none), measured by the test suite and by two reports in `dev/tools/`.
+
+**NIST Statistical Reference Datasets** — problems with certified answers, published by the US National Institute of Standards and Technology to test statistical software.
+
+| | Datasets | Worst result | Verdict |
+|---|---|---|---|
+| Nonlinear fits — trust region and Levenberg-Marquardt, both NIST starting points | 27 (8 lower, 11 average, 8 higher difficulty) | 6.0 digits of 11 certified (typically 8–9) | ✅ all pass, 3 known exceptions ¹ |
+| Polynomials up to degree 10 (Filip, Wampler1–5, Norris, Pontius) | 8 | 6.2 (Wampler5); Filip, which many packages fail, 7.8 | ✅ |
+| Mean and standard deviation | 9 | mean 15, standard deviation 8.3 | ✅ |
+| One-way ANOVA, F | 11 | 10.2; 4.2 on SmLs07–09 ² | ✅ |
+
+¹ MGH17 from the far start needs more than the default 800 evaluations (8 digits with 5000); BoxBOD from the far start under Levenberg-Marquardt, which ignores bounds, goes to another valley (trust region gets it); Lanczos1 is noise-free, so its standard errors are rounding error — its parameters are right to 10.6 digits. The *dogbox* method, also offered, misses MGH17, MGH09, MGH10 and Rat43 from the far start.
+² The data of SmLs07–09 cannot be stored in double precision to more than about four digits of F: no program does better.
+
+**JMP 17** — the same analyses run in JMP on the Palmer penguins (one case on NIST's Misra1a), 9 platforms and 74 numbers, also checked against the Python reference (SciPy, statsmodels).
+
+| JMP platform | Numbers | Worst agreement with JMP | Verdict |
+|---|---|---|---|
+| Distribution | 13 | 14.7 digits | ✅ one quartile differs by definition ³ |
+| Bivariate (Fit Line) | 8 | 13.5 | ✅ |
+| Oneway (ANOVA, Welch, Brown-Forsythe) | 6 | 13.2 | ✅ |
+| Contingency | 4 | 13.4 | ✅ |
+| Fit Model (standard least squares) | 16 | 11.5 | ✅ |
+| Logistic | 8 | 7.8 | ✅ both iterate to convergence |
+| Nonlinear | 6 | 8.5 | ✅ |
+| Hierarchical Cluster (Ward) | 6 | 15 | ✅ |
+| Partition | 7 | 15 | ✅ |
+
+³ The 75 % quartile: ChartLibre interpolates between the (n−1)p-th values (NumPy's default), JMP takes the (n+1)p-th.
+
+The full tables, every number with its verdict: [NIST report](docs/validation/nist_report.html) and [comparison with JMP](docs/validation/jmp_comparison.html) (HTML pages — download and open them in a browser), or run `python3 dev/tools/nist_report.py` and `python3 dev/tools/compare_results.py python jmp` yourself.
+
 ---
 
 ## Installation
@@ -254,6 +288,7 @@ python3 install.py        # creates .venv and installs requirements.txt
 | | |
 |---|---|
 | [**User manual**](docs/manual/user_manual.pdf) | The whole application, chapter by chapter (PDF). |
+| [**Validation**](#checked-against-certified-values-and-against-jmp) | Correct digits against NIST's certified values and against JMP, as [NIST](docs/validation/nist_report.html) and [JMP](docs/validation/jmp_comparison.html) pages. |
 | [**Developer guide**](dev/DEVELOPMENT.md) | Architecture, the render pipeline, and how to add a chart type or an operation. |
 | [`todo.txt`](todo.txt) | The master plan: the open plans in `dev/plans/`, in the order to take them. |
 
