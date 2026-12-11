@@ -83,6 +83,18 @@ def test_a_role_is_found_by_its_column_or_its_alias() -> None:
     assert resolve_role_column(["a", "b"], roles, "x") is None
 
 
+def test_a_role_mapped_to_another_roles_name_reads_its_alias() -> None:
+    """x against z: roles {x: z, y: x}, query 'SELECT "z" AS "x", "x" AS "y"'."""
+    from app.data.data_source import resolve_role_column
+
+    roles = {"x": "z", "y": "x"}
+    assert resolve_role_column(["x", "y"], roles, "x") == "x"
+    assert resolve_role_column(["x", "y"], roles, "y") == "y"
+    # Not aliased: the source columns themselves.
+    assert resolve_role_column(["z", "x"], roles, "x") == "z"
+    assert resolve_role_column(["z", "x"], roles, "y") == "x"
+
+
 def test_outliers_read_a_series_whose_roles_name_the_source_columns(numbers: SqliteRepo) -> None:
     sql = 'SELECT "a" AS "x", "b" AS "y" FROM "numbers" WHERE "Hide" = 0'
     numbers.ensure_hide_column("numbers")

@@ -92,11 +92,19 @@ def resolve_role_column(columns: Iterable[object], roles: Mapping[str, Any], rol
     """
     names = [str(column) for column in columns]
     mapped = str(roles.get(role) or "").strip() if roles else ""
-    for wanted in (mapped, role):
+    order = (mapped, role)
+    if mapped != role and mapped in (roles or {}) and role in names:
+        # The mapped column is another role's name, and the query aliased
+        # every column to its role: a series of x against z has roles
+        # {"x": "z", "y": "x"} and the query 'SELECT "z" AS "x", "x" AS "y"'.
+        # Its result's "x" is the source z, so the mapped name would read the
+        # x role's column for y - the fit took z as both X and target.
+        order = (role, mapped)
+    for wanted in order:
         if wanted and wanted in names:
             return wanted
     lowered = {name.casefold(): name for name in names}
-    for wanted in (mapped, role):
+    for wanted in order:
         if wanted and wanted.casefold() in lowered:
             return lowered[wanted.casefold()]
     return None
