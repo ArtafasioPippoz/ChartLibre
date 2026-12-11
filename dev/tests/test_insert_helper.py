@@ -144,3 +144,34 @@ def test_the_workpad_saves_its_session_as_python(qapp, repo, tmp_path) -> None:
     panel.new_session()
     assert panel.save_script(str(tmp_path / "empty.py")) is None
     panel.deleteLater()
+
+
+def test_the_workpad_makes_a_function_for_the_fit(qapp, repo) -> None:
+    from app.data_operations import sympy_store
+    from app.widgets.fit_function_form import formula_parameters
+    from app.widgets.workpad_panel import CALCULATE, WorkpadPanel
+
+    assert formula_parameters("L/(1 + exp(-k*(x - x0)))") == ["L", "k", "x0"]
+    panel = WorkpadPanel(None, repo=lambda: repo)
+    form = panel._fit_form
+    assert form.formula.text() == "a*exp(-b*x) + c" and form.problem() == ""  # filled from a model
+    form.formula.setText("a*exp(-b*x) + c + d*x")
+    assert form.parameters.text() == "a=1, b=0.5, c=0, d=1"  # a new parameter comes in, the values stay
+    asked = []
+    panel.fit_requested.connect(asked.append)
+    form.save_and_fit()
+    stored = sympy_store.get(repo, asked[0])
+    assert stored["code_string"] == "a*exp(-b*x) + c + d*x" and stored["symbols"] == "a,b,c,d"
+    assert form._free_name("exp_decay") == "exp_decay_2"
+    form.name.setText("2bad")
+    assert form.save() is None and form.message.text()
+
+    panel.set_mode(CALCULATE)
+    assert "Ctrl+Return" in panel._transcript.toPlainText()  # the help, while nothing is written
+    panel._command.setPlainText("y")
+    assert "Ctrl+Return" not in panel._transcript.toPlainText()
+    panel.run()
+    assert "is not defined" in panel._transcript.toPlainText()  # the error in words
+    panel.run("z = 2")
+    assert panel._history == ["y", "z = 2"]
+    panel.deleteLater()
