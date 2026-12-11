@@ -201,6 +201,11 @@ _CASES_MONTE_CARLO_FINDS_THE_VALLEY = [
     # polishing the best draws finds both.
     (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 5.0, 0.0, 0.0]),
     (_peak_on_slope, np.linspace(0, 100, 300), [5.0, 70.0, 3.0, 1.0, 0.02], [1.0, 20.0, 1.0, 0.0, 0.0]),
+    # Fifty times too high: found by the draws spread over orders of
+    # magnitude. Twenty times too low: outside the first window, found by the
+    # round in one ten times wider.
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 50.0, 0.0, 0.0]),
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 0.05, 0.0, 0.0]),
 ]
 
 

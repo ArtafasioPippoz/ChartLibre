@@ -54,20 +54,22 @@ def _sampling_bounds(
     p0: np.ndarray,
     lower: np.ndarray,
     upper: np.ndarray,
+    widen: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return finite bounds to sample between.
 
     An infinite bound cannot be sampled from uniformly, so it is replaced by a
     window around the current value. This is why bounds are worth setting: a
     parameter with real limits is searched where the answer is, and one
-    without is searched near wherever it happens to start.
+    without is searched near wherever it happens to start. *widen* multiplies
+    that window (see the rounds of :func:`monte_carlo_search`).
     """
     low = np.array(lower, dtype=float)
     high = np.array(upper, dtype=float)
 
     for index in range(p0.size):
         centre = float(p0[index])
-        span = abs(centre) * UNBOUNDED_SPAN if centre else UNBOUNDED_SPAN
+        span = (abs(centre) if centre else 1.0) * UNBOUNDED_SPAN * widen
         if not np.isfinite(low[index]):
             low[index] = centre - span
         if not np.isfinite(high[index]):
@@ -146,6 +148,14 @@ def monte_carlo_p0(
 
 #: Draws kept for the local polish; the best polished one wins.
 POLISHED_DRAWS: int = 8
+
+#: How much wider each round's window is than the one before, where a
+#: parameter has no bound: x10, x100, x1000 the first. A round that does not
+#: improve the fit ends the search.
+WIDENINGS: tuple[float, ...] = (1.0, 10.0, 100.0, 1000.0)
+
+#: The least relative improvement for which a wider round counts as better.
+WIDER_IS_BETTER: float = 0.01
 
 #: Relative tolerance of the test that the residual is linear in a parameter.
 LINEAR_TOLERANCE: float = 1e-7
@@ -236,11 +246,18 @@ def monte_carlo_search(
 ) -> tuple[np.ndarray, float, int]:
     """Search the parameter space at random; return the best found, polished.
 
-    Draws the non-linear parameters uniformly in the box, solves the linear
-    ones for each draw (see the module docstring), keeps the best
-    POLISHED_DRAWS and fits each locally within the bounds. *iterations* is a
-    budget of evaluations of the model: a draw with two linear parameters
+    Draws the non-linear parameters in the box, solves the linear ones for
+    each draw (see the module docstring), keeps the best POLISHED_DRAWS and
+    fits each locally within the bounds. *iterations* is a budget of
+    evaluations of the model per round: a draw with two linear parameters
     costs three.
+
+    A parameter with both bounds is drawn between them, and only there. One
+    without is drawn in a window around its value (``_sampling_bounds``):
+    half the draws uniformly, half evenly over its orders of magnitude, so a
+    frequency started at 50 still reaches 1. When the answer may lie outside
+    the window, the search goes round again in one ten times wider
+    (WIDENINGS), for as long as each round improves the fit by WIDER_IS_BETTER.
 
     Returns ``(parameters, sum_of_squares, draws)``. The current values are
     among the candidates, so the result is never worse than what was started
@@ -271,6 +288,7 @@ def monte_carlo_search(
 
     low, high = _sampling_bounds(start, lower_array, upper_array)
     rng = np.random.default_rng(seed)
+    centre = np.where(start != 0.0, np.abs(start), 1.0)
     linear = linear_parameters(residual, low, high, free, rng)
     drawn = [int(index) for index in np.flatnonzero(free) if int(index) not in linear]
 
@@ -306,24 +324,73 @@ def monte_carlo_search(
     if linear:
         solved_start, solved_cost = solve_linear(start.copy())
         candidates.append((solved_cost, solved_start))
+    # What "no better" is measured against: a round that gains less than a
+    # millionth of a millionth of where the search started has found the floor.
+    floor = 1e-12 * min((score for score, _params in candidates if np.isfinite(score)), default=0.0)
 
+    unbounded = [index for index in drawn
+                 if not (np.isfinite(lower_array[index]) and np.isfinite(upper_array[index]))]
     draws = max(1, int(iterations) // (len(linear) + 1))
     done = 0
-    while done < draws:
-        this_batch = min(batch, draws - done)
-        for row in rng.uniform(low[drawn], high[drawn], size=(this_batch, len(drawn))):
-            candidate = start.copy()
-            candidate[drawn] = row
-            candidate, score = solve_linear(candidate)
-            if np.isfinite(score):
-                candidates.append((score, candidate))
-        candidates.sort(key=lambda pair: pair[0])
-        del candidates[POLISHED_DRAWS:]
-        done += this_batch
-        if should_continue is not None and not should_continue(done, candidates[0][0]):
-            break
+    best: tuple[np.ndarray, float] | None = None
+    for widen in WIDENINGS if unbounded else WIDENINGS[:1]:
+        low, high = _sampling_bounds(start, lower_array, upper_array, widen)
+        drawn_so_far = done
+        stopped = False
+        while done - drawn_so_far < draws:
+            this_batch = min(batch, draws - (done - drawn_so_far))
+            rows = rng.uniform(low[drawn], high[drawn], size=(this_batch, len(drawn)))
+            _draw_magnitudes(rows, drawn, unbounded, centre, low, high, UNBOUNDED_SPAN * widen, rng)
+            for row in rows:
+                candidate = start.copy()
+                candidate[drawn] = row
+                candidate, score = solve_linear(candidate)
+                if np.isfinite(score):
+                    candidates.append((score, candidate))
+            candidates.sort(key=lambda pair: pair[0])
+            del candidates[POLISHED_DRAWS:]
+            done += this_batch
+            if should_continue is not None and not should_continue(done, candidates[0][0]):
+                stopped = True
+                break
 
-    return _polish_best(residual, candidates, free, lower_array, upper_array, cost) + (done,)
+        found = _polish_best(residual, candidates, free, lower_array, upper_array, cost)
+        gained = best is None or found[1] < best[1] * (1.0 - WIDER_IS_BETTER) - floor
+        if best is None or found[1] < best[1]:
+            best = found
+        if stopped or not gained:
+            break
+        # The polished best goes into the next, wider round, so a round never
+        # loses what the narrower one found.
+        candidates = [(best[1], best[0].copy())]
+
+    assert best is not None
+    return best + (done,)
+
+
+def _draw_magnitudes(
+    rows: np.ndarray,
+    drawn: list[int],
+    unbounded: list[int],
+    centre: np.ndarray,
+    low: np.ndarray,
+    high: np.ndarray,
+    span: float,
+    rng: np.random.Generator,
+) -> None:
+    """Redraw half the rows' unbounded parameters evenly over their magnitudes.
+
+    From the value / span to the value x span, either sign, inside the window:
+    a uniform draw in a window from -500 to 500 almost never lands near 1, and
+    one in every few decades here does.
+    """
+    half = rows.shape[0] // 2
+    for index in unbounded:
+        column = drawn.index(index)
+        magnitude = centre[index] * np.exp(rng.uniform(-np.log(span), np.log(span), half))
+        sign = np.where(rng.random(half) < 0.5, -1.0, 1.0)
+        value = np.clip(sign * magnitude, low[index], high[index])
+        rows[:half, column] = value
 
 
 def _polish_best(
