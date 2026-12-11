@@ -281,10 +281,10 @@ def field_label(text: str) -> str:
     """A form label as the style in use writes it: "Title:" on macOS, "Title" on Windows 11 and GNOME.
 
     The translated word is kept whole - "cm" and "cm:" are one string - and the colon is put on or taken off
-    here. Text that is a question, a sentence's end, an ellipsis or rich text is left alone.
+    here. Text that is a question, a sentence's end, an ellipsis, an equation ("y =") or rich text is left alone.
     """
     plain = text.rstrip()
-    if not plain or plain.startswith("<") or plain.endswith(("…", "...", "?", "!", ".")):
+    if not plain or plain.startswith("<") or plain.endswith(("…", "...", "?", "!", ".", "=")):
         return text
     bare = plain.rstrip(":：").rstrip()
     colon = _label_colon if _label_colon is not None else sys.platform == "darwin"

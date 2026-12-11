@@ -1,25 +1,34 @@
 """The SymPy panel's first page: a function for Fit Curve, from a model already written, saved in the project.
 
-A model of the list fills the formula, its parameters and their starting values; the parameters follow the
-formula as it is edited (a value written stays); a preview draws the formula and its curve. Saved, the
+A model of the list - one of the project's own functions, a common one, or one of the library's by category -
+fills the formula, its parameters and their starting values; New starts an empty one. The parameters follow
+the formula as it is edited (a value written stays); a preview draws the formula and its curve. Saved, the
 function is one of the project's (app.data_operations.sympy_store) and Fit Curve lists it among them.
+
+Two kinds: a formula, y = f(x) - or z = f(x, y), a surface, when it uses y - and Python code, a def whose
+arguments are the parameters, x (and y) the data as NumPy arrays, for what one formula cannot say. A
+function also goes to a Python file and comes back from one (write_file, read_file): plain assignments, read
+without being run.
 """
 
 from __future__ import annotations
 
 import ast
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -28,6 +37,7 @@ from PySide6.QtWidgets import (
 
 from app.utils.i18n import _
 from app.widgets.function_editor import format_assignments, parse_assignments
+from app.widgets.insert_helper import PickList
 
 #: The coordinates: never parameters.
 _COORDINATES = ("x", "y", "z")
@@ -45,6 +55,24 @@ MODELS: tuple[tuple[str, str, str, dict[str, float]], ...] = (
     ("sine", "Sine wave", "a*sin(w*x + phi) + c", {"a": 1.0, "w": 1.0, "phi": 0.0, "c": 0.0}),
     ("custom", "Empty: I write it", "", {}),
 )
+
+#: What the Model list's items are: (kind, key). Kinds: the empty form, a common model of MODELS, a function
+#: of the project, a function of the library.
+CUSTOM, COMMON, PROJECT, LIBRARY = "custom", "common", "project", "library"
+
+#: The function's kinds, as sympy_store keeps them.
+FORMULA, CODE = "expression", "code"
+
+#: The code a new Python function starts from.
+CODE_TEMPLATE = (
+    "def my_function(a, b, c):\n"
+    "    # x (and y, for a surface z = f(x, y)) are the data, NumPy arrays; np is NumPy\n"
+    "    result = a * np.exp(-b * x)\n"
+    "    return result + c\n"
+)
+
+#: The first line of a function's Python file.
+FILE_HEADER = '"""A ChartLibre function for Fit Curve: Functions and scripts > Import reads it (without running it)."""'
 
 #: The preview's x range, also stored as the function's default range.
 X_FROM, X_TO = 0.0, 10.0
@@ -67,9 +95,88 @@ def formula_parameters(formula: str) -> list[str]:
     return sorted(names, key=lambda name: _first_position(tree, name))
 
 
+def code_parameters(code: str) -> tuple[str, list[str]]:
+    """The first def of *code*: its name and its arguments that are not coordinates (the parameters).
+    ValueError when there is none or it is not Python."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as error:
+        raise ValueError(_("The code is not Python written correctly (line {line}).").format(
+            line=error.lineno or 1)) from error
+    node = next((item for item in tree.body if isinstance(item, ast.FunctionDef)), None)
+    if node is None:
+        raise ValueError(_("The code needs a function: def name(a, b): ... return ..."))
+    return node.name, [arg.arg for arg in node.args.args if arg.arg not in _COORDINATES]
+
+
+def uses_y(kind: str, text: str) -> bool:
+    """Whether the function is a surface, z = f(x, y): its formula or its code reads y."""
+    try:
+        tree = ast.parse(text.replace("^", "**") if kind == FORMULA else text, mode="eval" if kind == FORMULA
+                         else "exec")
+    except SyntaxError:
+        return False
+    return any(isinstance(node, ast.Name) and node.id == "y" for node in ast.walk(tree))
+
+
+def _names_in(formula: str) -> set[str]:
+    try:
+        tree = ast.parse(formula.replace("^", "**"), mode="eval")
+    except SyntaxError:
+        return set()
+    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+
+
 def _first_position(tree: ast.AST, name: str) -> tuple[int, int]:
     return min((node.lineno, node.col_offset) for node in ast.walk(tree)
                if isinstance(node, ast.Name) and node.id == name)
+
+
+def write_file(path: str, data: Mapping[str, Any]) -> None:
+    """The function (FitFunctionForm.data) as a Python file: its name, description, formula and starting values."""
+    values = {str(k): float(v) for k, v in dict(data.get("values") or {}).items()}
+    code = str(data.get("source_type")) == CODE
+    lines = [FILE_HEADER, "",
+             f"name = {str(data['function_name'])!r}",
+             f"description = {str(data.get('description', ''))!r}"]
+    if not code:
+        lines.append(f"formula = {str(data['code_string'])!r}")
+    lines += [f"values = {values!r}",
+              f"x_range = ({float(data.get('from', X_FROM))!r}, {float(data.get('to', X_TO))!r})", ""]
+    if code:  # the function itself, as Python: x (and y) and np are given when Fit Curve runs it
+        lines += ["", str(data["code_string"]).rstrip(), ""]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
+
+
+def read_file(path: str) -> dict[str, Any]:
+    """The function a Python file of write_file holds: name, description, formula, values. Its assignments are
+    read as literals, nothing in it is run; ValueError when it holds no formula."""
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as error:
+        raise ValueError(_("The file is not Python written correctly.")) from error
+    found: dict[str, Any] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            try:
+                found[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                continue  # not a literal: not one of ours
+    formula = found.get("formula")
+    definition = next((node for node in tree.body if isinstance(node, ast.FunctionDef)), None)
+    if isinstance(formula, str) and formula.strip():
+        kind, text = FORMULA, formula.strip()
+    elif definition is not None:
+        kind, text = CODE, (ast.get_source_segment(source, definition) or "") + "\n"
+    else:
+        raise ValueError(_("The file has no function: it needs formula = '...' or a def."))
+    values = found.get("values") if isinstance(found.get("values"), dict) else {}
+    return {"name": str(found.get("name") or (definition.name if definition else "")),
+            "description": str(found.get("description") or ""), "kind": kind, "formula": text,
+            "values": {str(k): float(v) for k, v in values.items()}}
 
 
 class FitFunctionForm(QWidget):
@@ -87,20 +194,47 @@ class FitFunctionForm(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self._description = ""
         self.model = QComboBox(self)
-        for key, shown, _formula, _values in MODELS:
-            self.model.addItem(_(shown), key)
-        self.model.setToolTip(_("A model to start from: it fills the formula and the parameters"))
+        self.model.setMaxVisibleItems(24)
+        self.model.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.model.setMinimumContentsLength(8)
+        self.model.setToolTip(_("A model to start from: the project's functions, common ones and the library's; "
+                                "it fills the formula and the parameters"))
+        self.new_button = QPushButton(_("New"), self)
+        self.new_button.setToolTip(_("A new function, empty: write its formula"))
+        self.new_button.clicked.connect(self.new_function)
+        # New and File over the form, as a toolbar: the ways a function starts besides a model.
+        self._toolbar = QHBoxLayout()
+        self._toolbar.setContentsMargins(0, 0, 0, 0)
+        self._toolbar.addWidget(self.new_button)
+        column.addLayout(self._toolbar)
+        self.kind = QComboBox(self)
+        self.kind.addItem(_("Formula"), FORMULA)
+        self.kind.addItem(_("Python code"), CODE)
+        self.kind.setToolTip(_("A formula, y = f(x) or z = f(x, y); or Python code, for what one formula "
+                               "cannot say"))
         self.name = QLineEdit(self)
         self.name.setToolTip(_("The name Fit Curve lists it under: letters, digits and _"))
         self.formula = QLineEdit(self)
         self.formula.setPlaceholderText("a*exp(-b*x) + c")
-        self.formula.setToolTip(_("y as a function of x; sin, exp, log, sqrt, pi... are SymPy's"))
+        self.formula.setToolTip(_("y as a function of x - or z of x and y, a surface; sin, exp, log, sqrt, pi... "
+                                  "are SymPy's"))
+        self.code = QPlainTextEdit(self)
+        self.code.setFont(self._monospace())
+        self.code.setTabChangesFocus(False)
+        self.code.setMinimumHeight(self.code.fontMetrics().lineSpacing() * 7 + 12)
+        self.code.setPlaceholderText(CODE_TEMPLATE)
+        self.code.setToolTip(_("A def: its arguments are the parameters; x (and y) are the data, NumPy arrays; "
+                               "it may import from NumPy and SymPy only"))
         self.parameters = QLineEdit(self)
         self.parameters.setToolTip(_("The starting values of the fit: found in the formula, change them here"))
         form.addRow(_("Model"), self.model)
+        form.addRow(_("Type"), self.kind)
         form.addRow(_("Name"), self.name)
         form.addRow("y =", self.formula)
+        form.addRow(_("Code"), self.code)
+        self._form = form
         form.addRow(_("Starting values"), self.parameters)
         column.addLayout(form)
 
@@ -116,6 +250,13 @@ class FitFunctionForm(QWidget):
 
         row = QHBoxLayout()
         row.addStretch(1)
+        self.file_list = PickList(self, _("File"), _("Save the function to a Python file, or import one"))
+        self.file_list.add(_("Save to file..."), lambda: self.save_file(),
+                           _("The formula, its parameters and their values, in a .py file"))
+        self.file_list.add(_("Import from file..."), lambda: self.import_file(),
+                           _("A function saved to a .py file: it fills the form, Save keeps it in the project"))
+        self._toolbar.addWidget(self.file_list)
+        self._toolbar.addStretch(1)
         self.save_button = QPushButton(_("Save in the project"), self)
         self.save_button.setToolTip(_("Fit Curve lists it among the project's functions"))
         self.save_button.clicked.connect(lambda: self.save())
@@ -131,22 +272,144 @@ class FitFunctionForm(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(250)
         self._timer.timeout.connect(self._draw)
-        self.model.currentIndexChanged.connect(self._model_chosen)
         self.formula.textChanged.connect(self._formula_changed)
+        self.code.textChanged.connect(self._formula_changed)
+        self.kind.currentIndexChanged.connect(self._kind_changed)
+        self._kind_changed()
         self.parameters.textChanged.connect(lambda: self._timer.start())
-        self.model.setCurrentIndex(next(i for i, m in enumerate(MODELS) if m[0] == "exp_decay"))
+        self.refresh_models((COMMON, "exp_decay"))
+        self.model.currentIndexChanged.connect(self._model_chosen)
         self._model_chosen()
 
     # -- Filling -------------------------------------------------------------
 
-    def _model_chosen(self, *_args: Any) -> None:
-        """The model's formula and values in the form, under a name no function of the project has."""
-        key, _shown, formula, values = MODELS[self.model.currentIndex()]
-        self.name.setText(self._free_name(key if key != "custom" else "my_function"))
-        self.parameters.setText(format_assignments(values))
-        self.formula.setText(formula)
-        self.formula.setFocus()
+    @staticmethod
+    def _monospace():
+        from PySide6.QtGui import QFontDatabase
+
+        return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+
+    def kind_of(self) -> str:
+        return str(self.kind.currentData())
+
+    def source(self) -> str:
+        """The formula, or the code: what the function runs."""
+        return self.formula.text().strip() if self.kind_of() == FORMULA else self.code.toPlainText()
+
+    def _kind_changed(self, *_args: Any) -> None:
+        """The formula's row or the code's; a code function starts from an example."""
+        code = self.kind_of() == CODE
+        self._form.setRowVisible(self.formula, not code)
+        self._form.setRowVisible(self.code, code)
+        if code and not self.code.toPlainText().strip():
+            self.code.setPlainText(CODE_TEMPLATE.replace("my_function", self.name.text().strip() or "my_function"))
         self._formula_changed()
+
+    def refresh_models(self, select: tuple[str, str] | None = None) -> None:
+        """The Model list again, the project's functions as they are now; *select* (kind, key), else the item
+        chosen before. Choosing again does not refill the form."""
+        from app.functions import library
+
+        current = select or self.model.currentData() or (CUSTOM, "")
+        self.model.blockSignals(True)
+        self.model.clear()
+        self._add_model(_("Empty: I write it"), (CUSTOM, ""))
+        project = [row for row in self._rows() if str(row.get("source_type")) in (FORMULA, CODE)]
+        if project:
+            self._add_header(_("The project's functions"))
+            for row in sorted(project, key=lambda r: str(r["function_name"]).lower()):
+                self._add_model(str(row["function_name"]), (PROJECT, str(row["function_name"])),
+                                str(row.get("code_string", "")))
+        self._add_header(_("Common"))
+        for key, shown, formula, _values in MODELS:
+            if key != "custom":
+                self._add_model(_(shown), (COMMON, key), formula)
+        by_category: dict[str, list[dict]] = {}
+        for entry in library.entries():
+            if entry.get("kind") == "expression":
+                by_category.setdefault(str(entry["category"]), []).append(entry)
+        for category in sorted(by_category):
+            self._add_header(_(category))
+            for entry in by_category[category]:
+                self._add_model(_(str(entry["name"])), (LIBRARY, str(entry["name"])),
+                                f"{_(str(entry.get('description', '')))}\n{entry['code']}")
+        index = next((i for i in range(self.model.count()) if self.model.itemData(i) == tuple(current)), 0)
+        self.model.setCurrentIndex(index)
+        self.model.blockSignals(False)
+
+    def _add_model(self, shown: str, key: tuple[str, str], tooltip: str = "") -> None:
+        self.model.addItem(shown, key)
+        if tooltip:
+            self.model.setItemData(self.model.count() - 1, tooltip, Qt.ItemDataRole.ToolTipRole)
+
+    def _add_header(self, shown: str) -> None:
+        """A group's title in the Model list: not chosen."""
+        from PySide6.QtGui import QStandardItemModel
+
+        self.model.insertSeparator(self.model.count())
+        self.model.addItem(shown)
+        model = self.model.model()
+        if isinstance(model, QStandardItemModel):
+            item = model.item(self.model.count() - 1)
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable & ~Qt.ItemFlag.ItemIsEnabled)
+            font = item.font()
+            font.setBold(True)
+            item.setFont(font)
+
+    def select_model(self, kind: str, key: str = "") -> None:
+        """Choose (kind, key) in the Model list, filling the form as a click does."""
+        index = next(i for i in range(self.model.count()) if self.model.itemData(i) == (kind, key))
+        if index == self.model.currentIndex():
+            self._model_chosen()
+        else:
+            self.model.setCurrentIndex(index)
+
+    def new_function(self) -> None:
+        """An empty function under a free name, ready to write."""
+        self.select_model(CUSTOM)
+
+    def _model_chosen(self, *_args: Any) -> None:
+        """The model's formula and values in the form: a function of the project under its own name (Save
+        replaces it, asking), any other under a name no function of the project has."""
+        from app.data_operations import sympy_store
+        from app.functions import library
+
+        kind, key = self.model.currentData() or (CUSTOM, "")
+        source_type = FORMULA
+        if kind == PROJECT and (row := sympy_store.get(self._repo(), key)) is not None:
+            name, formula = key, str(row.get("code_string", ""))
+            source_type = CODE if str(row.get("source_type")) == CODE else FORMULA
+            values = sympy_store.stored_values(row)
+            self._description = str(row.get("description", ""))
+        elif kind == LIBRARY and (entry := library.get(key)) is not None:
+            name, formula = self._free_name(library.identifier(str(entry.get("class_name") or key))), str(entry["code"])
+            values = dict(zip(entry["params"], (float(v) for v in entry["values"])))
+            self._description = _(key)
+        elif kind == COMMON:
+            _key, shown, formula, values = next(m for m in MODELS if m[0] == key)
+            name, self._description = self._free_name(key), _(shown)
+        else:
+            name, formula, values, self._description = self._free_name("my_function"), "", {}, ""
+            source_type = self.kind_of()  # New keeps the kind chosen
+            if source_type == CODE:
+                formula = CODE_TEMPLATE.replace("my_function", name)
+        self.fill(name, formula, values, source_type)
+
+    def fill(self, name: str, text: str, values: Mapping[str, float], kind: str = FORMULA) -> None:
+        """The form holding this function: *text* its formula, or its code."""
+        self.name.setText(name)
+        self.parameters.setText(format_assignments(dict(values)))
+        self.kind.blockSignals(True)
+        self.kind.setCurrentIndex(self.kind.findData(kind))
+        self.kind.blockSignals(False)
+        self.formula.blockSignals(True)
+        self.code.blockSignals(True)
+        self.formula.setText(text if kind == FORMULA else "")
+        self.code.setPlainText(text if kind == CODE else "")
+        self.formula.blockSignals(False)
+        self.code.blockSignals(False)
+        self._kind_changed()
+        (self.formula if kind == FORMULA else self.code).setFocus()
 
     def _free_name(self, base: str) -> str:
         taken = self._taken()
@@ -156,18 +419,37 @@ class FitFunctionForm(QWidget):
             name = f"{base}_{n}"
         return name
 
-    def _taken(self) -> set[str]:
+    def _rows(self) -> list[dict[str, str]]:
         from app.data_operations import sympy_store
 
         try:
-            return {row["function_name"] for row in sympy_store.rows(self._repo())}
+            return sympy_store.rows(self._repo())
         except Exception:
-            return set()
+            return []
+
+    def _taken(self) -> set[str]:
+        return {row["function_name"] for row in self._rows()}
+
+    def showEvent(self, event: Any) -> None:
+        """The project's functions as they are now: made or removed elsewhere since."""
+        self.refresh_models()
+        super().showEvent(event)
+
+    def parameter_names(self) -> list[str]:
+        """The parameters: the formula's names, or the def's arguments. ValueError when it cannot be read."""
+        if self.kind_of() == CODE:
+            return code_parameters(self.source())[1]
+        return formula_parameters(self.source() or "0")
 
     def _formula_changed(self, *_args: Any) -> None:
-        """The parameters follow the formula: a new name comes in at 1, a value written stays."""
+        """The parameters follow the formula or the def: a new name comes in at 1, a value written stays; the
+        formula's label says y = or z =, a surface."""
+        surface = uses_y(self.kind_of(), self.source())
+        label = self._form.labelForField(self.formula)
+        if label is not None:
+            label.setText("z =" if surface else "y =")
         try:
-            names = formula_parameters(self.formula.text() or "0")
+            names = self.parameter_names()
         except ValueError:
             self._timer.start()
             return
@@ -186,25 +468,34 @@ class FitFunctionForm(QWidget):
         name = self.name.text().strip()
         if not name.isidentifier():
             return _("The name: letters, digits and _, not starting with a digit.")
-        if not self.formula.text().strip():
-            return _("Write the formula, y as a function of x.")
+        if not self.source().strip():
+            return _("Write the formula, y as a function of x.") if self.kind_of() == FORMULA else \
+                _("Write the code: def name(a, b): ... return ...")
         try:
-            names = formula_parameters(self.formula.text())
+            names = self.parameter_names()
         except ValueError as error:
             return str(error)
+        if self.kind_of() == FORMULA and "z" in _names_in(self.source()):
+            return _("A function of x and y gives z: z cannot be in it. Three variables are not supported.")
         if not names:
-            return _("The formula has no parameters for the fit to find (a, b...).")
+            return _("The formula has no parameters for the fit to find (a, b...).") if self.kind_of() == FORMULA \
+                else _("The def has no parameters for the fit to find: def name(a, b): ...")
         _values, problem = parse_assignments(self.parameters.text())
         return problem
 
     def data(self) -> dict[str, Any]:
-        """The function as sympy_store.save takes it."""
-        names = formula_parameters(self.formula.text())
+        """The function as sympy_store.save takes it; a def renamed to the function's name, as the store runs it."""
+        name = self.name.text().strip()
+        names = self.parameter_names()
         written, _problem = parse_assignments(self.parameters.text())
+        text = self.source().strip()
+        if self.kind_of() == CODE:
+            text = re.sub(r"\bdef\s+\w+\s*\(", f"def {name}(", self.source(), count=1).rstrip() + "\n"
         return {
-            "function_name": self.name.text().strip(), "source_type": "expression", "symbols": ",".join(names),
-            "code_string": self.formula.text().strip(), "description": self.model.currentText(),
+            "function_name": name, "source_type": self.kind_of(), "symbols": ",".join(names),
+            "code_string": text, "description": self._description,
             "from": str(X_FROM), "to": str(X_TO), "points": "200",
+            "y_from": str(X_FROM), "y_to": str(X_TO), "y_points": "50",
             "values": {name: written.get(name, 1.0) for name in names},
         }
 
@@ -230,8 +521,52 @@ class FitFunctionForm(QWidget):
             self._say(str(error), error=True)
             return None
         self._say(_("Saved: Fit Curve lists {name} among the project's functions.").format(name=name))
+        self.refresh_models((PROJECT, name))
         self.saved.emit(name)
         return name
+
+    # -- Files ---------------------------------------------------------------
+
+    def save_file(self, path: str | None = None) -> str | None:
+        """The function to a Python file; the path, or None (a problem, or no file chosen)."""
+        if problem := self.problem():
+            self._say(problem, error=True)
+            return None
+        data = self.data()
+        if path is None:
+            path, _filter = QFileDialog.getSaveFileName(self, _("Save the function"), f"{data['function_name']}.py",
+                                                        "Python (*.py)")
+            if not path:
+                return None
+        try:
+            write_file(path, data)
+        except OSError as error:
+            self._say(str(error), error=True)
+            return None
+        self._say(_("Saved to {path}.").format(path=path))
+        return path
+
+    def import_file(self, path: str | None = None) -> bool:
+        """A function from a Python file into the form, not saved yet; whether it was read."""
+        if path is None:
+            path, _filter = QFileDialog.getOpenFileName(self, _("Import a function"), "", "Python (*.py);;"
+                                                        + _("All files") + " (*)")
+            if not path:
+                return False
+        try:
+            found = read_file(path)
+        except (OSError, ValueError) as error:
+            self._say(str(error), error=True)
+            return False
+        name = found["name"] if found["name"].isidentifier() else "my_function"
+        self.model.blockSignals(True)
+        self.model.setCurrentIndex(0)  # Empty: the form is the file's, no model of the list
+        self.model.blockSignals(False)
+        self._description = found["description"]
+        self.fill(name, found["formula"], found["values"], found["kind"])
+        self._say(_("Imported: Save in the project keeps it.") if name not in self._taken() else
+                  _("Imported: Save in the project replaces the function {name}.").format(name=name))
+        return True
 
     def save_and_fit(self) -> None:
         if name := self.save():
@@ -244,9 +579,16 @@ class FitFunctionForm(QWidget):
         self.message.setStyleSheet("color:#dc2626;" if error else "")
 
     def _draw(self) -> None:
-        """The formula written as maths and its curve over X_FROM..X_TO at the starting values."""
-        problem = self.problem() if self.formula.text().strip() else ""
+        """The formula written as maths and its curve over X_FROM..X_TO at the starting values - a surface as a
+        map of colours. Code is not run while it is written: Fit Curve and Function draw it."""
+        problem = self.problem() if self.source().strip() else ""
         self._say(problem, error=bool(problem))
+        if self.kind_of() == CODE:
+            self.preview.clear()
+            self.preview.setText(_("Code is run when it is fitted or drawn, not while it is written: Save, then "
+                                   "Fit Curve or Function shows it."))
+            self.preview.setWordWrap(True)
+            return
         try:
             image = _render(self.formula.text(), parse_assignments(self.parameters.text())[0],
                             self.devicePixelRatioF(), self.palette().window().color().name(),
@@ -269,28 +611,43 @@ def _render(formula: str, values: dict[str, float], ratio: float, background: st
 
     if not formula.strip():
         return None
-    x = sympy.Symbol("x")
+    from app.functions import library
+
+    x, y = sympy.symbols("x y")
     names = formula_parameters(formula)
-    expression = sympy.sympify(formula.replace("^", "**"), locals={name: sympy.Symbol(name) for name in names})
-    curve = sympy.lambdify(x, expression.subs({sympy.Symbol(k): v for k, v in values.items()}), "numpy")
-    xs = np.linspace(X_FROM, X_TO, 200)
-    with np.errstate(all="ignore"):
-        ys = np.asarray(curve(xs), dtype=float) * np.ones_like(xs)
+    text = formula.replace("^", "**")
+    # The guards (pos, nz...) and the library's functions are read as the fit reads them.
+    expression = sympy.sympify(text, locals=library.sympy_locals(names, code=text))
+    fixed = expression.subs({sympy.Symbol(k): v for k, v in values.items()})
+    surface = y in expression.free_symbols
     figure = Figure(figsize=(3.6, 1.9), dpi=100 * ratio, facecolor=background)
     FigureCanvasAgg(figure)
     axes = figure.add_subplot()
     axes.set_facecolor(background)
-    axes.plot(xs, ys, color="#2563eb", linewidth=1.6)
+    if surface:  # z = f(x, y): a map of colours over the square
+        grid = np.linspace(X_FROM, X_TO, 80)
+        xs, ys = np.meshgrid(grid, grid)
+        with np.errstate(all="ignore"):
+            zs = np.asarray(sympy.lambdify((x, y), fixed, modules=library.NUMPY_MODULES)(xs, ys),
+                            dtype=float) * np.ones_like(xs)
+        mesh = axes.pcolormesh(xs, ys, zs, cmap="viridis", shading="auto")
+        figure.colorbar(mesh, ax=axes).ax.tick_params(labelsize=6, colors=ink)
+    else:
+        curve = sympy.lambdify(x, fixed, modules=library.NUMPY_MODULES)
+        xs = np.linspace(X_FROM, X_TO, 200)
+        with np.errstate(all="ignore"):
+            ys = np.asarray(curve(xs), dtype=float) * np.ones_like(xs)
+        axes.plot(xs, ys, color="#2563eb", linewidth=1.6)
     axes.tick_params(labelsize=7, colors=ink)
     for spine in axes.spines.values():
         spine.set_color(ink)
         spine.set_alpha(0.3)
     try:
-        axes.set_title(f"$y = {sympy.latex(expression)}$", fontsize=10, color=ink)
+        axes.set_title(f"${'z' if surface else 'y'} = {sympy.latex(expression)}$", fontsize=10, color=ink)
         figure.tight_layout(pad=0.4)
         figure.canvas.draw()
     except Exception:  # mathtext cannot write it: the formula as typed
-        axes.set_title(f"y = {formula}", fontsize=9, color=ink)
+        axes.set_title(f"{'z' if surface else 'y'} = {formula}", fontsize=9, color=ink)
         figure.tight_layout(pad=0.4)
         figure.canvas.draw()
     width, height = figure.canvas.get_width_height(physical=True)

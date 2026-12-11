@@ -15,16 +15,14 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QTextBrowser,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
-from app.styles.style import TidyMenu
 from app.utils.i18n import _
 from app.widgets.fit_function_form import FitFunctionForm
 from app.widgets.inspector import SegmentedControl
-from app.widgets.insert_helper import Function, InsertHelper
+from app.widgets.insert_helper import Function, InsertHelper, PickList
 from app.widgets.nav_bar import NavPanel
 from app.utils.workpad import UnsafeCommand, Workpad
 
@@ -170,21 +168,17 @@ class WorkpadPanel(NavPanel):
         column.addWidget(self._command)
         QShortcut(QKeySequence("Ctrl+Return"), self._command).activated.connect(self.run)
         row = QHBoxLayout()
-        self._more_button = QToolButton(box)
-        self._more_button.setText(_("More"))
-        self._more_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        self._more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        more = TidyMenu(self._more_button)
-        more.addAction(_("Function..."), self.open_function_helper).setToolTip(
-            _("From a formula, the analyses and charts that suit it"))
-        more.addAction(_("Equation..."), lambda: self.open_function_helper(equations=True)).setToolTip(
-            _("From equations, a system, an inequality or a differential equation: ways to solve and draw"))
-        more.addSeparator()
-        self._save_action = more.addAction(_("Save the session as Python..."), lambda: self.save_script())
-        more.addAction(_("New session"), self.new_session)
-        more.setToolTipsVisible(True)
-        self._more_button.setMenu(more)
-        row.addWidget(self._more_button)
+        # The less used commands: a drop-down list, as Tables, Columns and Functions above.
+        self._more = PickList(box, _("More"), _("The function helper, the equation helper, Save, New session"))
+        self._more.add(_("Function..."), self.open_function_helper,
+                       _("From a formula, the analyses and charts that suit it"))
+        self._more.add(_("Equation..."), lambda: self.open_function_helper(equations=True),
+                       _("From equations, a system, an inequality or a differential equation: ways to solve and draw"))
+        self._more.add_separator()
+        self._save_index = self._more.count()
+        self._more.add(_("Save the session as Python..."), lambda: self.save_script())
+        self._more.add(_("New session"), self.new_session)
+        row.addWidget(self._more)
         row.addStretch(1)
         self._run_button = QPushButton(_("Run"), box)
         self._run_button.setToolTip(_("Ctrl+Return"))
@@ -304,7 +298,7 @@ class WorkpadPanel(NavPanel):
         self._names.setHtml(f"<table>{rows}</table>" if rows else f"<i>{_('No names yet.')}</i>")
         # The names show once there are some.
         self._names_card.parentWidget().setVisible(bool(rows) and self._mode.current_index() == CALCULATE)
-        self._save_action.setEnabled(bool(self._script))
+        self._more.set_item_enabled(self._save_index, bool(self._script))
 
     def _render_transcript(self) -> None:
         """The session; its help while it is empty and nothing is being written."""
