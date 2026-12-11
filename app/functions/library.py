@@ -16,7 +16,7 @@ computed by the classes' numpy helpers and differentiated as each says:
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -203,15 +203,55 @@ def numeric(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
     ndim = int(entry.get("ndim", 1))
     variables = (sp.Symbol("x"),) if ndim == 1 else (sp.Symbol("x"), sp.Symbol("y"))
     if entry.get("kind") == "expression":
-        function = sp.lambdify((*variables, *params), expression(entry), modules=NUMPY_MODULES)
+        formula = expression(entry)
+        function = sp.lambdify((*variables, *params), formula, modules=NUMPY_MODULES)
 
         def evaluate(*args: Any) -> np.ndarray:
             *coordinates, p = args
             arrays = [np.asarray(value, dtype=float) for value in coordinates]
             value = function(*arrays, *np.asarray(p, dtype=float))
             return np.broadcast_to(np.asarray(value, dtype=float), np.broadcast(*arrays).shape).copy()
+        evaluate.jacobian = analytic_jacobian(formula, variables, params)  # type: ignore[attr-defined]
         return evaluate
     return _code_function(entry)
+
+
+def analytic_jacobian(formula: sp.Expr, variables: Sequence[sp.Symbol], params: Sequence[sp.Symbol],
+                      ) -> Callable[..., np.ndarray | None]:
+    """The derivatives of *formula* with respect to each parameter, as numpy: J(x, p) - J(x, y, p) for a surface.
+
+    J gives one row per point and one column per parameter, or None where SymPy cannot differentiate the
+    formula or numpy cannot evaluate the derivatives (voigt has no derivative here): the fit then takes finite
+    differences, as for a code function. Differentiated and compiled on the first call, not with the model:
+    a function only drawn never pays for it.
+    """
+    compiled: list[Any] = []
+
+    def jacobian(*args: Any) -> np.ndarray | None:
+        if not compiled:
+            try:
+                derivatives = [sp.diff(formula, symbol) for symbol in params]
+                if any(term.has(sp.Derivative, sp.Subs) for term in derivatives):
+                    compiled.append(None)
+                else:
+                    compiled.append(sp.lambdify((*variables, *params), derivatives, modules=NUMPY_MODULES))
+            except Exception:
+                compiled.append(None)
+        if compiled[0] is None:
+            return None
+        *coordinates, p = args
+        arrays = [np.asarray(value, dtype=float) for value in coordinates]
+        shape = np.broadcast(*arrays).shape
+        try:
+            with np.errstate(all="ignore"):
+                columns = compiled[0](*arrays, *np.asarray(p, dtype=float))
+            matrix = np.empty((int(np.prod(shape)), len(params)), dtype=float)
+            for index, column in enumerate(columns):
+                matrix[:, index] = np.broadcast_to(np.asarray(column, dtype=float), shape).ravel()
+        except Exception:
+            return None
+        return matrix if np.all(np.isfinite(matrix)) else None
+    return jacobian
 
 
 def _code_function(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:

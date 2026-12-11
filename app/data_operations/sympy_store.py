@@ -273,6 +273,12 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
             arr = np.asarray(independent, dtype=float)
             value = numeric(arr[:, 0], arr[:, 1], *p) if ndim == 2 else numeric(arr, *p)
             return np.asarray(value, dtype=float)
+        derivatives = library.analytic_jacobian(expr, (x, y) if ndim == 2 else (x,), p_symbols)
+
+        def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+            arr = np.asarray(independent, dtype=float)
+            return derivatives(arr[:, 0], arr[:, 1], theta) if ndim == 2 else derivatives(arr, theta)
+        model.jacobian = jacobian  # type: ignore[attr-defined]
         return model
 
     _node, signature_params, _ndim = _code_info(code, name)

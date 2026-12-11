@@ -41,7 +41,7 @@ from app.functions.library import function_class
 from app.plugin_api.functions.optimizers import LEVENBERG, TRUST_REGION
 from dev.tests import _nist_strd as nist
 from dev.tests._cases import check_all
-from dev.tests._nist_models import LOG_RESPONSE, MODELS
+from dev.tests._nist_models import EXPRESSIONS, LOG_RESPONSE, MODELS, expression_model
 
 # ----------------------------------------------------------------------
 # Nonlinear regression: the Fit engine
@@ -75,7 +75,8 @@ NONLINEAR_CASES: list[tuple[str, int, str]] = [
 ]
 
 
-def _the_fit_engine_reproduces_the_certified_nonlinear_results(name: str, start: int, optimizer: str) -> None:
+def _the_fit_engine_reproduces_the_certified_nonlinear_results(name: str, start: int, optimizer: str,
+                                                                expression: bool = False) -> None:
     data = nist.nonlinear(name)
     target = np.log(data.y) if name in LOG_RESPONSE else data.y
     with warnings.catch_warnings(), np.errstate(all="ignore"):
@@ -83,7 +84,7 @@ def _the_fit_engine_reproduces_the_certified_nonlinear_results(name: str, start:
         # its way in; that is the point of them.
         warnings.simplefilter("ignore")
         fit = fit_curve(
-            MODELS[name],
+            expression_model(name) if expression else MODELS[name],
             data.x,
             target,
             data.start1 if start == 1 else data.start2,
@@ -103,6 +104,16 @@ def _the_fit_engine_reproduces_the_certified_nonlinear_results(name: str, start:
 
 def test_the_fit_engine_reproduces_the_certified_nonlinear_results() -> None:
     check_all(_the_fit_engine_reproduces_the_certified_nonlinear_results, NONLINEAR_CASES)
+
+
+def test_the_certified_results_with_the_analytic_jacobian_of_a_sympy_formula() -> None:
+    """The same problems written as formulas (EXPRESSIONS): the optimiser and
+    the standard errors use SymPy's derivatives, not finite differences. On
+    2026-12-11 the worst parameter stayed at 6.4 digits and the worst error
+    rose from 6.0 to 6.4; Hahn1 7.9/8.6 (6.7/7.5 by differences), MGH09
+    7.5/7.6 (7.1/7.2), Thurber 7.7/7.0 (7.4/6.7), Bennett5 9.7/9.6 (6.6/6.7)."""
+    check_all(lambda *case: _the_fit_engine_reproduces_the_certified_nonlinear_results(*case, expression=True),
+              [case for case in NONLINEAR_CASES if case[0] in EXPRESSIONS])
 
 
 def test_the_known_divergence_still_diverges() -> None:

@@ -148,3 +148,39 @@ def test_an_unknown_optimizer_is_an_error_even_for_a_linear_model() -> None:
     """A line is solved exactly without an optimiser; a misspelt one is still caught."""
     with pytest.raises(ValueError, match="Unknown optimizer"):
         fit.fit_curve(lambda x, p: p[0] * x, MISRA1A_X, MISRA1A_Y, np.array([1.0]), optimizer="levenberg-marquardt")
+
+
+def test_an_expression_model_brings_its_analytic_jacobian() -> None:
+    """SymPy's derivative, broadcast to the data: it agrees with central
+    differences, steers the optimiser, and gives way to them where it fails."""
+    from app.functions import library
+    from app.plugin_api.functions import optimizers
+
+    x = np.linspace(0.5, 4.0, 30)
+    p = np.array([2.0, 0.7, 0.3])
+    model = library.numeric({"name": "t", "kind": "expression", "code": "a*exp(-b*x) + c",
+                             "params": ["a", "b", "c"], "ndim": 1})
+    exact = fit.analytic_jacobian(model, x, p, x.size)
+    assert exact is not None and exact.shape == (30, 3)
+    assert np.allclose(exact[:, 2], 1.0)  # a constant derivative, broadcast
+    assert np.allclose(fit.model_jacobian(model, x, p), exact)
+    assert np.allclose(exact, fit.model_jacobian(lambda xs, ps: model(xs, ps), x, p), rtol=1e-6, atol=1e-9)
+
+    calls = []
+    original = optimizers.central_jacobian
+    optimizers.central_jacobian = lambda *a, **k: calls.append(1) or original(*a, **k)
+    try:
+        target = model(x, p)
+        result = fit.fit_curve(model, x, target, np.array([1.0, 1.0, 0.0]))
+        assert np.allclose(result.params, p, atol=1e-8) and not calls
+        # No derivative of voigt: differences, and the fit still runs.
+        voigt = library.numeric({"name": "v", "kind": "expression", "code": "a*voigt(x - c, 1, 0.5)",
+                                 "params": ["a", "c"], "ndim": 1})
+        assert fit.analytic_jacobian(voigt, x, np.array([1.0, 2.0])) is None
+        fit.fit_curve(voigt, x, voigt(x, np.array([1.0, 2.0])), np.array([0.8, 1.9]))
+        assert calls
+    finally:
+        optimizers.central_jacobian = original
+    # Not finite (log at 0): None, so the caller takes differences.
+    log = library.numeric({"name": "l", "kind": "expression", "code": "log(a*x)", "params": ["a"], "ndim": 1})
+    assert fit.analytic_jacobian(log, np.array([0.0, 1.0]), np.array([0.0])) is None
