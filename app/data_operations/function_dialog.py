@@ -8,7 +8,6 @@ imported/exported as text files.
 from __future__ import annotations
 
 from app import SVG
-from app.styles.style import TidyMenu
 
 from app.styles.style import field_label
 import ast
@@ -28,7 +27,6 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
     QHeaderView,
-    QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -61,9 +59,6 @@ from app.data_operations.sympy_store import (
 )
 from app.data_operations.sympy_store import (
     get as get_stored,
-)
-from app.data_operations.sympy_store import (
-    payload as stored_payload,
 )
 from app.data_operations.sympy_store import (
     rows as stored_rows,
@@ -238,8 +233,6 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         self._stored_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self._stored_combo.setMinimumContentsLength(8)
         self._stored_combo.currentIndexChanged.connect(self._stored_selected)
-        #: The function the window made at opening, not stored yet: removed on leaving if it is empty or wrong.
-        self._new_name = ""
         #: The number of points last agreed to past POINTS_WARNING: not asked again for the same.
         self._points_confirmed = 0
 
@@ -274,18 +267,18 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         self._stored_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         stored.addWidget(self._stored_combo, 1)
         bar.addLayout(stored)
+        # Functions are made and changed in Functions and scripts: here one is chosen and drawn, over a range.
+        note = QLabel(_("To create or change a function, use Functions and scripts."), self._stored_bar)
+        note.setWordWrap(True)
+        note.setProperty("muted", True)
+        bar.addWidget(note)
         buttons = QHBoxLayout()
-        for text, slot in ((_("New"), self._new_function), (_("Save"), self._save_current)):
-            btn = QPushButton(text, self._stored_bar); btn.clicked.connect(slot); buttons.addWidget(btn)
-        # Import and Export, less often: in a menu, so the row fits a narrow panel.
-        more = QPushButton(_("More"), self._stored_bar)
-        menu = TidyMenu(more)
-        menu.addAction(_("Import..."), self._import_text)
-        menu.addAction(_("Export..."), self._export_text)
-        more.setMenu(menu)
-        buttons.addWidget(more)
+        export = QPushButton(_("Export..."), self._stored_bar)
+        export.clicked.connect(self._export_text)
+        buttons.addWidget(export)
         buttons.addStretch(1); bar.addLayout(buttons)
         page.addWidget(self._stored_bar)
+        self._editor.set_read_only(True)
         page.addWidget(self._editor, 1)
 
         self._model_tabs.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -297,21 +290,16 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         layout.addWidget(self._model_tabs, 1)
         self._refresh_stored_combo()
         if not self._current_function_name:
-            # A new function from the start: ready to type into, no New first.
-            self._new_name = self._free_function_name()
-            self._start_function(self._new_name)
+            self._open_first_stored()
         return root
 
-    def _free_function_name(self) -> str:
-        """Function1, Function2...: the first no table, query or function has."""
-        return self._repo.next_source_name("Function", separator="")
-
-    def _start_function(self, name: str) -> None:
-        """*name* as a new, empty function: what the editor edits, stored at Save, Preview or OK."""
-        self._current_function_name = name
-        self._editor.load({"function_name": name, "source_type": "expression", "symbols": "", "code_string": ""})
-        self._refresh_stored_combo()
-        self._custom_model_changed()
+    def _open_first_stored(self) -> None:
+        """The project's first stored function in the Function tab; an empty one when there is none."""
+        if self._stored_combo.count() > 1:
+            self._stored_combo.setCurrentIndex(1)  # loads it (_stored_selected)
+        else:
+            self._current_function_name = ""
+            self._editor.load({"function_name": "", "source_type": "expression", "symbols": "", "code_string": ""})
 
     def restore_state_extra(self, stored: Mapping[str, Any]) -> None:
         """After the remembered entries came back: the function they name, and its parameters with it.
@@ -326,31 +314,8 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         if data is not None:
             self._apply_serialised(data)
         else:
-            self._start_function(self._current_function_name or self._free_function_name())
+            self._open_first_stored()
         self._source_changed(self._model_tabs.currentIndex())
-
-    def discard_unapplied(self) -> None:
-        """Take back what a Preview wrote; and the function made at opening, if it was left empty or wrong."""
-        super().discard_unapplied()
-        name = self._new_name
-        stored = get_stored(self._repo, name) if name else None
-        if stored is not None and not self._usable(stored):
-            self._repo.delete_sympy_function(name)
-            applogger.info("Function: %s removed, empty or not valid.", name)
-
-    @staticmethod
-    def _usable(data: Mapping[str, Any]) -> bool:
-        """A stored function that can be drawn: some code, which reads as an expression or a def of its name."""
-        code = str(data.get("code_string", "")).strip()
-        if not code:
-            return False
-        try:
-            if str(data.get("source_type", "")).lower() == "expression":
-                ast.parse(code.replace("^", "**"), mode="eval")
-            stored_payload(data)
-        except (ValueError, SyntaxError):
-            return False
-        return True
 
     def build_parameter_selector(self) -> QWidget:
         """Only function parameters live on Parameters now."""
@@ -645,7 +610,7 @@ class SeriesFunctionDialog(DataOperationDialogBase):
 
     # ---------- persistence ----------
     def edit_stored(self, name: str) -> bool:
-        """Open on the stored function *name*, in the Function tab, to edit it; False when there is none."""
+        """Open on the stored function *name*, in the Function tab, to draw it; False when there is none."""
         index = self._stored_combo.findData(name)
         if index < 0:
             return False
@@ -685,25 +650,10 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         if data is not None:
             self._apply_serialised(data)
 
-    def _new_function(self) -> None:
-        name, ok = QInputDialog.getText(self, _("New function"), field_label(_("Function name")))
-        name = name.strip()
-        if not ok or not name:
-            return
-        if not name.isidentifier():
-            self._show_error(_("New function"), ValueError("Function name must be a valid Python identifier."))
-            return
-        if get_stored(self._repo, name) is not None:
-            self._show_error(_("New function"), ValueError("A function with this name already exists. Select it from Stored."))
-            return
-        if self._model_tabs.currentIndex() == 0:
-            self._model_tabs.setCurrentIndex(1)
-        self._start_function(name)
-
     def _current_serialised(self) -> dict[str, Any]:
         name = self._current_function_name.strip()
         if not name:
-            raise ValueError("Create a new function or select a stored function first.")
+            raise ValueError("Select a stored function first: Functions and scripts makes them.")
         if self._model_tabs.currentIndex() != 1:
             raise ValueError("Library functions are read-only. Use New to create a stored function.")
         data = self._editor.function_data()
@@ -711,24 +661,6 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         if data["source_type"] == "code":
             data["symbols"] = ",".join(self._validated_code_signature()[1])
         return data
-
-    def _save_current(self) -> None:
-        try:
-            data = self._current_serialised(); self._custom_callable()
-            exists = get_stored(self._repo, data["function_name"]) is not None
-            if exists:
-                answer = QMessageBox.question(
-                    self, _("Modify stored function"),
-                    _("Function already exists. Confirm modifications?"),
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.No,
-                )
-                if answer != QMessageBox.StandardButton.Yes:
-                    return
-            save_stored(self._repo, data)
-            self._refresh_stored_combo()
-        except Exception as exc:
-            self._show_error(_("Save function"), exc)
 
     def _apply_serialised(self, data: Mapping[str, Any]) -> None:
         """*data* (a stored function, or an imported one) in the editor: its formula, values and range."""
@@ -748,16 +680,6 @@ class SeriesFunctionDialog(DataOperationDialogBase):
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write("PYSYM/1\n" + json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         except Exception as exc: self._show_error(_("Export function"), exc)
-
-    def _import_text(self) -> None:
-        try:
-            path, selected_filter = QFileDialog.getOpenFileName(self, _("Import function"), "", "PySym text (*.pysym.txt *.txt);;All files (*)")
-            if not path: return
-            with open(path, encoding="utf-8") as fh: raw = fh.read()
-            if not raw.startswith("PYSYM/1\n"): raise ValueError("Not a PYSYM/1 text file.")
-            self._apply_serialised(json.loads(raw.split("\n", 1)[1]))
-            self._check_without_running()  # validate, but deliberately do not auto-save
-        except Exception as exc: self._show_error(_("Import function"), exc)
 
     def _show_error(self, title: str, exc: Exception) -> None:
         QMessageBox.critical(self, title, str(exc))

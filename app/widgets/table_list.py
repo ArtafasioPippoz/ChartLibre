@@ -716,8 +716,8 @@ class TableListPanel(QWidget):
         elif self._single_selected_function() is not None and callable(getattr(parent, "edit_stored_function", None)):
             items.append(
                 MenuItem(
-                    text=_("Edit function…"),
-                    tooltip=_("Open this stored function in Functions: its formula, parameters and range"),
+                    text=_("Draw function…"),
+                    tooltip=_("Open this stored function in Functions, to draw it over a range"),
                     callback=lambda: parent.edit_stored_function(self._single_selected_function() or ""),
                     icon="document-edit",
                 )
