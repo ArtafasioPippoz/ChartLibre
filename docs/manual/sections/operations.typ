@@ -128,7 +128,7 @@ Fits a curve through a series with models that do not assume an algebraic formul
 #use[A trend through outlier-heavy data (RANSAC, Huber), a calibration that must be monotone (Isotonic), a flexible non-parametric trend when no formula is known.]
 
 === Fit Curve — fit a model to data
-Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. It is the most complete operation in ChartLibre.
+Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. The curve is the model itself, a function of the project with the fitted parameters (see the *Function* section of Series properties), drawn over the data's x range - not a table of points. It is the most complete operation in ChartLibre.
 
 *The model.* The model tree lists the function library by family, with a search box:
 
@@ -147,7 +147,7 @@ Fits a mathematical model y = f(x; parameters) to a series by least squares and 
   [*User functions / User surfaces*], [Your own, written with the Function Creator (see @advanced).],
 )
 
-The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset, optionally with one *shared width* (and shared η) for all peaks — for overlapping peaks in a spectrum.
+The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset, optionally with one *shared width* (and shared η) for all peaks — for overlapping peaks in a spectrum. The sum is written as one expression and kept as a function of the project, named after it (`Multi_Gaussian_2` for two Gaussians).
 
 *The parameters.* The table lists each parameter with its *initial value*, *lower and upper bounds* and a *fixed* flag. *Estimate* fills the initial values from the data — with the function's own estimator when it has one, or a random search of the parameter space when it does not. A good starting point matters: a least-squares fit started in the wrong place converges confidently to the wrong answer.
 
@@ -167,7 +167,7 @@ The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voi
 
 *The report* gives the fitted expression, each parameter with its standard error, t value, p value and 95% confidence interval, the parameter correlation matrix, and goodness of fit (R², RMSE, residual sum of squares, reduced chi-squared, AIC and BIC). Parameters can be copied, saved as CSV, or reused as the starting point of the next fit.
 
-*Extra output:* *95% confidence band* (where the true curve lies, given the parameter uncertainty), *95% prediction band* (where a new measurement would fall), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to the *output table*.
+*Extra output:* *95% confidence band* (where the true curve lies, given the parameter uncertainty), *95% prediction band* (where a new measurement would fall), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to an *output table* when something needs one: the bands, the residual charts, a 2D, global or multi-peak fit, a model written as code, or dates on x.
 
 #refs("scipy.optimize.least_squares", "scipy.optimize.minimize", "scipy.optimize.differential_evolution", "scipy.optimize.dual_annealing", "scipy.optimize.basinhopping", "scipy.optimize.shgo")
 #example("op_fit")
