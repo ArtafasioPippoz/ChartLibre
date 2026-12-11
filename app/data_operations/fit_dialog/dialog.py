@@ -799,7 +799,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
 
                 source = DataSource.function(str((result.stored or {}).get("function_name", result.model_name)),
                                              result.source_sql).from_clause()
-                sql_query = f'SELECT "x" AS "x", "y" AS "y" FROM {source}'
+                # Dated x: the function runs on seconds since the epoch, as the fit did; drawn at the dates.
+                x_column = ('datetime("x", \'unixepoch\')' if self._temporal_x_sources.get(result.source_table)
+                            else '"x"')
+                sql_query = f'SELECT {x_column} AS "x", "y" AS "y" FROM {source}'
             else:
                 sql_query = f'SELECT x, y_fit AS y FROM "{table_name}" ORDER BY x'
             roles = {"x": "x", "y": "y"}
@@ -1082,7 +1085,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                          params: np.ndarray) -> tuple[dict[str, Any] | None, str]:
         """The curve as the chosen function with *params* (issue #44): the project's function - the stored one, or
         the library's to copy in - and its query over the data's x range, as Fitted curve > Points and Extend
-        ask. None and "" when it cannot be: a 2D or a global fit, several peaks, dated x, a code function."""
+        ask. None and "" when it cannot be: a 2D or a global fit, a code function. Dated x is in seconds since the
+        epoch here, as the fit had it; the series turns it back into dates (result_series_spec)."""
         from app.data.repo.function_sql import GridRange
         from app.data_operations.sympy_store import library_row, payload, source_sql
 
@@ -1090,8 +1094,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         # The model's own name: job.model_name is the list's label, translated ("Decadimento esponenziale").
         name = str(model.get("name", ""))
         if (job.is_2d or job.global_parts is not None or not len(frame) or not name
-                or (job.model_name not in (name, _(name)) and not model.get("_multi_peak"))
-                or self._temporal_x_sources.get(job.source_table)):
+                or (job.model_name not in (name, _(name)) and not model.get("_multi_peak"))):
             return None, ""
         try:
             x = frame["x"].to_numpy(float)
@@ -2080,6 +2083,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 function_class=self._selected_function_class(),
                 fixed=fixed,
             )
+        except ValueError as exc:  # the data asked for is not there: no series checked, too few points
+            applogger.warning("Could not estimate initial values: %s", exc)
+            show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)
+            return
         except Exception as exc:
             applogger.exception("Could not estimate initial values")
             show_message(
@@ -2128,6 +2135,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 )
                 for number, (x, y) in enumerate(series)
             ]
+        except ValueError as exc:  # the data asked for is not there
+            applogger.warning("Could not estimate initial values: %s", exc)
+            show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)
+            return
         except Exception as exc:
             applogger.exception("Could not estimate initial values")
             show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)

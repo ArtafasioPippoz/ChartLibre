@@ -2574,7 +2574,7 @@ class DataOperationDialogBase(QDialog):
 
         if not rows:
             message = "Select one source series in the Data panel."
-            applogger.error(message)
+            applogger.warning(message)  # the user's to do, not a fault
             raise ValueError(message)
 
         if len(rows) > 1:

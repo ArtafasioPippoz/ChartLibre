@@ -116,3 +116,61 @@ def test_the_models_are_sympy_functions_only(setting) -> None:
     names = [model["name"] for models in dialog._catalog_data().values() for model in models]
     assert "Voigt peak" in names and "Sample user linear" not in names and "Sample user plane" not in names
     assert all(library.get(name)["kind"] == "expression" for name in names)
+
+
+def test_a_dated_x_is_still_a_function_drawn_at_its_dates(qapp, tmp_db_path: Path) -> None:
+    """Stock prices over dates: the fit runs on seconds since the epoch, the function too, and the series turns
+    its x back into dates - it was a table (_curva)."""
+    for suffix in (".dhub", ".dhub-wal", ".dhub-shm"):
+        tmp_db_path.with_suffix(suffix).unlink(missing_ok=True)
+    repo = SqliteRepo(db_path=tmp_db_path)
+    dates = pd.date_range("2015-01-01", periods=60, freq="D")
+    days = np.arange(60.0)
+    frame = pd.DataFrame({"date": dates.strftime("%Y-%m-%d"), "close": 100.0 + 0.5 * days})
+    repo.import_dataframe(frame, table_name="prices", normalize_columns=False)
+    figure_id = repo.create_figure_descriptor(name="Stock")
+    axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=0, chart_type="Time Series",
+                                          title="prices", x_label="date", y_label="close", options={})
+    repo.create_series_descriptor(axis_id=axis_id, series_index=0, name="AAPL",
+                                  sql_query='SELECT "date" AS x, "close" AS y FROM "prices"',
+                                  roles={"x": "x", "y": "y"}, style={})
+    dialog = SeriesFitDialog(repo=repo, figure_id=figure_id, parent=None)
+    try:
+        dialog.series_selector.reload(select_all_series=True)
+        assert dialog.select_model("Linear")
+        dialog.chart_form.set_values({chart: False for chart in ("residual_chart", "fit_vs_measured_chart",
+                                                                  "prediction_band", "confidence_band")})
+        dialog.on_estimate_initial_values()
+        dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+        tables_before = set(repo.list_user_tables(include_internal=True)["Table"])
+        result = dialog.compute_results()[0]
+        assert result.source_sql
+        result.apply(dialog, axis_id)
+        assert set(repo.list_user_tables(include_internal=True)["Table"]) == tables_before
+        curve = [s for s in repo.get_series(axis_id) if "chartlibre_function" in str(s["sql_query"])]
+        drawn = repo.query_df(curve[-1]["sql_query"])
+        x = pd.to_datetime(drawn["x"])
+        assert x.min() == dates.min() and x.max() == dates.max()
+        expected = 100.0 + 0.5 * ((x - dates.min()) / pd.Timedelta(days=1)).to_numpy(float)
+        np.testing.assert_allclose(drawn["y"].to_numpy(float), expected, rtol=1e-6)
+    finally:
+        dialog.close()
+        repo.close()
+        applogger.set_status_bar(None)
+
+
+def test_estimating_with_no_series_checked_says_so_without_a_traceback(setting, monkeypatch, caplog) -> None:
+    import logging
+
+    import app.data_operations.fit_dialog.dialog as module
+
+    _repo, _axis_id, dialog = setting
+    assert dialog.select_model("Exponential decay")
+    dialog.series_selector.reload(select_all_series=False)
+    assert not dialog.series_selector.selected_series()
+    shown = []
+    monkeypatch.setattr(module, "show_message", lambda _parent, key, **kwargs: shown.append((key, str(kwargs["error"]))))
+    with caplog.at_level(logging.WARNING, logger="chartlibre"):
+        dialog.on_estimate_initial_values()
+    assert shown == [("series.estimate_failed", "Select one source series in the Data panel.")]
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR or record.exc_info]
