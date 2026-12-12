@@ -16,11 +16,30 @@ from app.utils.config import get_value, set_value
 
 
 def _scientific_import(name: str, globals: Any = None, locals: Any = None, fromlist: tuple[str, ...] = (), level: int = 0) -> Any:
-    """Allow imports only from NumPy and SymPy inside stored Code models."""
+    """Allow imports only from NumPy, SciPy and SymPy inside stored Code models (math, cmath: the standard
+    library's numbers)."""
     root = str(name).split(".", 1)[0]
-    if root not in {"numpy", "sympy"}:
-        raise ImportError("Stored function code may import only numpy and sympy.")
+    if root not in {"numpy", "scipy", "sympy", "math", "cmath"}:
+        raise ImportError("Stored function code may import only numpy, scipy, sympy, math and cmath.")
     return __import__(name, globals, locals, fromlist, level)
+
+
+#: The built-ins stored code may use: numbers, sequences and what a class needs - no files, no eval.
+_SAFE_BUILTINS: dict[str, Any] = {
+    name: __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
+    for name in ("abs", "all", "any", "bool", "dict", "enumerate", "float", "int", "isinstance", "len", "list",
+                 "map", "max", "min", "pow", "range", "reversed", "round", "sorted", "sum", "tuple", "zip",
+                 "staticmethod", "classmethod", "property", "object", "super", "__build_class__",
+                 "ValueError", "ZeroDivisionError", "ArithmeticError", "Exception", "None", "True", "False")
+    if (name in __builtins__ if isinstance(__builtins__, dict) else hasattr(__builtins__, name))
+}
+_SAFE_BUILTINS["__import__"] = _scientific_import
+
+
+def _code_env() -> dict[str, Any]:
+    """Where stored code runs: NumPy and SymPy, the safe built-ins."""
+    return {"np": np, "numpy": np, "sp": sp, "sympy": sp, "__builtins__": dict(_SAFE_BUILTINS),
+            "__name__": "stored_function"}
 
 TABLE = "__sympy__"
 IMPLICIT = ("x", "y", "z")
@@ -81,6 +100,7 @@ def save(repo: Any, data: Mapping[str, str]) -> None:
         int(float(data.get("points", "200"))), str(data.get("description", "")),
         float(data.get("y_from", "0")), float(data.get("y_to", "10")), int(float(data.get("y_points", "200"))),
         json.dumps(values, sort_keys=True) if (values := stored_values(data)) else "",
+        str(data.get("reference", "")),
     )
     trust([data])  # made on this computer
 
@@ -150,11 +170,39 @@ def parameter_names(text: str) -> list[str]:
     return [name for name in names if name not in IMPLICIT]
 
 
-def _code_info(code: str, wanted: str) -> tuple[ast.FunctionDef, list[str], int]:
+def class_info(code: str, wanted: str) -> tuple[list[str], int] | None:
+    """The class *wanted* of *code*, as a fit function class: its ``params`` (a list of names, read as a literal,
+    nothing run) and its dimension (execute(x, p): 1; execute(x, y, p): 2). None when *code* has no such class;
+    ValueError when it has one without params or execute."""
     tree = ast.parse(code, mode="exec")
+    node = next((item for item in tree.body if isinstance(item, ast.ClassDef) and item.name == wanted), None)
+    if node is None:
+        return None
+    params: list[str] | None = None
+    ndim = 0
+    for item in node.body:
+        if isinstance(item, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "params" for t in item.targets):
+            try:
+                params = [str(name) for name in ast.literal_eval(item.value)]
+            except ValueError:
+                raise ValueError(f"class {wanted}: params must be a list of names, as ['a', 'b'].") from None
+        if isinstance(item, ast.FunctionDef) and item.name == "execute":
+            arguments = [arg.arg for arg in item.args.args if arg.arg not in ("self", "cls")]
+            ndim = 2 if len(arguments) >= 3 else 1
+    if params is None:
+        raise ValueError(f"class {wanted} needs params = ['a', 'b', ...]: the names of its parameters.")
+    if not ndim:
+        raise ValueError(f"class {wanted} needs execute(x, p): the model, p the parameters' values.")
+    return params, ndim
+
+
+def _code_info(code: str, wanted: str) -> tuple[ast.AST, list[str], int]:
+    tree = ast.parse(code, mode="exec")
+    if (info := class_info(code, wanted)) is not None:
+        return tree, info[0], info[1]
     node = next((item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name == wanted), None)
     if node is None:
-        raise ValueError(f"Code must define def {wanted}(...).")
+        raise ValueError(f"Code must define def {wanted}(...) or class {wanted}.")
     params = [arg.arg for arg in node.args.args if arg.arg not in IMPLICIT]
     names = {item.id for item in ast.walk(node) if isinstance(item, ast.Name)}
     ndim = 2 if "y" in names else 1
@@ -188,7 +236,7 @@ def payload(data: Mapping[str, str]) -> dict[str, Any]:
         "name": name, "description": str(data.get("description", "")) or "Stored SymPy function", "expression": code,
         "params": params, "p0": [stored_values(data).get(param, 1.0) for param in params], "ndim": ndim,
         "_sympy_stored": True, "source_type": kind, "symbols": ",".join(params), "code_string": code,
-        "keywords": f"stored sympy {name}",
+        "keywords": f"stored sympy {name}", "reference": str(data.get("reference", "")),
     }
 
 
@@ -284,8 +332,10 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
     _node, signature_params, _ndim = _code_info(code, name)
     if not params:
         params = signature_params
-    env: dict[str, Any] = {"np": np, "numpy": np, "sp": sp, "sympy": sp, "__builtins__": {"__import__": _scientific_import}}
+    env = _code_env()
     exec(compile(code, "<stored-sympy>", "exec"), env, env)
+    if isinstance(env.get(name), type):
+        return _class_model(env[name], ndim, len(params))
     func = env[name]
 
     def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
@@ -296,4 +346,45 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
             env["x"] = arr
         p = np.asarray(theta, dtype=float)
         return np.asarray(func(*p), dtype=float)
+    return model
+
+
+def _class_model(cls: type, ndim: int, count: int) -> Callable[[np.ndarray, np.ndarray], np.ndarray]:
+    """A fit function class as a model: execute(x, p) - execute(x, y, p) for a surface - and, when the class has
+    them, its initial_guess (model.initial_guess(x, y), or (x, y, z)) and its jacobian (model.jacobian, one
+    column per parameter; finite differences where it is missing or gives the wrong shape)."""
+    instance = cls()
+
+    def split(independent: np.ndarray) -> tuple[np.ndarray, ...]:
+        arr = np.asarray(independent, dtype=float)
+        return (arr[:, 0], arr[:, 1]) if ndim == 2 else (arr,)
+
+    def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
+        coordinates = split(independent)
+        value = np.asarray(instance.execute(*coordinates, np.asarray(theta, dtype=float)), dtype=float)
+        return np.broadcast_to(value, coordinates[0].shape).copy()
+
+    if callable(getattr(instance, "jacobian", None)):
+        def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+            coordinates = split(independent)
+            try:
+                value = np.asarray(instance.jacobian(*coordinates, np.asarray(theta, dtype=float)), dtype=float)
+            except Exception:
+                return None
+            n = coordinates[0].shape[0]
+            if value.shape == (count, n) and count != n:
+                value = value.T  # a row per parameter: turned
+            return value if value.shape == (n, count) and np.all(np.isfinite(value)) else None
+        model.jacobian = jacobian  # type: ignore[attr-defined]
+    if callable(getattr(instance, "initial_guess", None)):
+        def initial_guess(*data: np.ndarray) -> list[float] | None:
+            try:
+                guess = instance.initial_guess(*(np.asarray(value, dtype=float) for value in data))
+            except Exception:
+                return None
+            if guess is None:
+                return None
+            values = [float(value) for value in np.asarray(guess, dtype=float).ravel()]
+            return values if len(values) == count and all(np.isfinite(values)) else None
+        model.initial_guess = initial_guess  # type: ignore[attr-defined]
     return model

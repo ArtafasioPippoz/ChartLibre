@@ -157,6 +157,22 @@ def _callable(name: str, params: list[str], ndim: int, code: str, kind: str, fun
     return implemented_function(sp.Function(name), implementation)
 
 
+def _stored_code_callable(name: str, info: Mapping[str, Any], functions: Mapping[str, Mapping]) -> Any:
+    """A project's code function as an expression calls it: numeric (no exact derivative), through the model
+    the store makes of it."""
+    from sympy.utilities.lambdify import implemented_function
+
+    from app.data_operations import sympy_store
+
+    model = sympy_store.make_model({**info, "name": name}, functions)
+    if int(info["ndim"]) == 2:
+        implementation = lambda x, y, *p: model(np.column_stack(np.broadcast_arrays(  # noqa: E731
+            np.asarray(x, dtype=float), np.asarray(y, dtype=float))), np.asarray(p, dtype=float))
+    else:
+        implementation = lambda x, *p: model(np.asarray(x, dtype=float), np.asarray(p, dtype=float))  # noqa: E731
+    return implemented_function(sp.Function(name), implementation)
+
+
 def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
                  functions: Mapping[str, Mapping] | None = None, chain: tuple[str, ...] = ()) -> dict[str, Any]:
     """The names an expression is read with: x (and y), its parameters, the guards - and the functions *code*
@@ -175,6 +191,9 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
             if not sympy_store.is_trusted(row):
                 raise CallError(f"'{name}' is not trusted on this computer: it cannot be called.")
             info = sympy_store.payload(row)
+            if str(info["source_type"]) == "code":  # a class or a def: run as Fit Curve runs it
+                names[name] = _stored_code_callable(name, info, functions or {})
+                continue
             names[name] = _callable(name, list(info["params"]), int(info["ndim"]), str(info["code_string"]),
                                     str(info["source_type"]), functions or {}, (*chain, name))
             continue

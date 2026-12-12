@@ -138,17 +138,29 @@ def _one_y_per_x(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 class _StoredFunctionGuess:
-    """A stored SymPy function's initial_guess, as a fit class has one: app.analysis.initial_guess's estimator."""
+    """A stored function's initial_guess, as a fit class has one: a code class's own initial_guess method, else
+    for a formula app.analysis.initial_guess's estimator."""
 
     def __init__(self, payload: dict, functions: dict | None = None) -> None:
         self._payload, self._functions = payload, functions
 
-    def initial_guess(self, x: Any, y: Any) -> list[float] | None:
+    def _own(self) -> Any:
+        """The class's initial_guess, when the function is a trusted class that has one; else None."""
+        if str(self._payload.get("source_type", "")).lower() != "code":
+            return None
+        try:
+            return getattr(make_stored_sympy_model(self._payload, self._functions), "initial_guess", None)
+        except Exception:  # not trusted here, or the code does not run: no estimate
+            return None
+
+    def initial_guess(self, x: Any, y: Any, *more: Any) -> list[float] | None:
         from app.analysis.initial_guess import generic_guess
 
         payload = self._payload
-        if str(payload.get("source_type", "")).lower() != "expression":
-            return None  # code: nothing to read the parameters' roles from
+        if (own := self._own()) is not None:
+            return own(x, y, *more)
+        if str(payload.get("source_type", "")).lower() != "expression" or more:
+            return None  # code without initial_guess, or a surface: nothing to read the parameters' roles from
         return generic_guess(str(payload["code_string"]), list(payload["params"]), list(payload["p0"]), x, y,
                              functions=self._functions)
 
@@ -1640,10 +1652,19 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._fill_initial_from_estimator()
 
         expression_html = str(payload.get("expression", "")).strip()
+        if payload.get("_sympy_stored") and str(payload.get("source_type", "")).lower() == "code":
+            # A project's Python code: its name, not its source run together as rich text.
+            expression_html = f"<b>{html_escape(str(payload.get('name', '')))}</b> ({_('Python code')})"
         description = _(str(payload.get("description", "")).strip())
         if description:
             description_html = f'<div style="color:#666; margin-top:6px;">{html_escape(description)}</div>'
             expression_html = f"{expression_html}{description_html}" if expression_html else description_html
+        if reference := str(payload.get("reference", "")).strip():
+            # Where the function comes from: a link when it is one.
+            shown = (f'<a href="{html_escape(reference)}">{html_escape(reference)}</a>'
+                     if reference.startswith(("http://", "https://")) else html_escape(reference))
+            expression_html += f'<div style="color:#666; margin-top:4px;">{html_escape(_("Reference"))}: {shown}</div>'
+            self._function_expression_html.setOpenExternalLinks(True)
 
         if expression_html:
             self._function_expression_html.setText(expression_html)
@@ -2010,8 +2031,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         """
         if self._selected_model and self._selected_model.get("_sympy_stored"):
             # A project's own function: the generic estimator reads its starting values off the data.
-            return (_StoredFunctionGuess(self._selected_model, functions_by_name(self._repo))
-                    if not self._is_2d_fit() else None)
+            guess = _StoredFunctionGuess(self._selected_model, functions_by_name(self._repo))
+            # A surface: the class's initial_guess(x, y, z), when it has one.
+            return _SurfaceInitialGuessAdapter(guess) if self._is_2d_fit() else guess
         if not self._selected_model or self._selected_model.get("_multi_peak"):
             return None
         scanner = self._surface_scanner if self._is_2d_fit() else self._function_scanner

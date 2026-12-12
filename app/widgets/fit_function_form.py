@@ -62,13 +62,24 @@ CUSTOM, COMMON, PROJECT, LIBRARY = "custom", "common", "project", "library"
 #: The function's kinds, as sympy_store keeps them.
 FORMULA, CODE = "expression", "code"
 
-#: The code a new Python function starts from.
-CODE_TEMPLATE = (
-    "def my_function(a, b, c):\n"
-    "    # x (and y, for a surface z = f(x, y)) are the data, NumPy arrays; np is NumPy\n"
-    "    result = a * np.exp(-b * x)\n"
-    "    return result + c\n"
-)
+#: The code a new Python function starts from: a class as a fit function plug-in is written (base_function).
+CODE_TEMPLATE = '''class my_function:
+    # Parameter names: execute gets their values as p, in this order.
+    params = ["a", "b", "c"]
+
+    @staticmethod
+    def execute(x, p):
+        # x: NumPy array (surface: execute(x, y, p)); np is NumPy.
+        a, b, c = p
+        return a * np.exp(-b * x) + c
+
+    @staticmethod
+    def initial_guess(x, y):
+        # Optional: starting values from the data, or None.
+        return [float(np.ptp(y)), 1.0 / float(np.ptp(x) or 1.0), float(np.min(y))]
+
+    # Optional: jacobian(x, p). Symbolic derivatives writes it.
+'''
 
 #: The first line of a function's Python file.
 FILE_HEADER = '"""A ChartLibre function for Fit Curve: Functions and scripts > Import reads it (without running it)."""'
@@ -94,22 +105,45 @@ def formula_parameters(formula: str) -> list[str]:
     return sorted(names, key=lambda name: _first_position(tree, name))
 
 
-def code_parameters(code: str) -> tuple[str, list[str]]:
-    """The first def of *code*: its name and its arguments that are not coordinates (the parameters).
-    ValueError when there is none or it is not Python."""
+def _definition(code: str) -> ast.ClassDef | ast.FunctionDef:
+    """The first class or def of *code*; ValueError when there is none or it is not Python."""
     try:
         tree = ast.parse(code)
     except SyntaxError as error:
         raise ValueError(_("The code is not Python written correctly (line {line}).").format(
             line=error.lineno or 1)) from error
-    node = next((item for item in tree.body if isinstance(item, ast.FunctionDef)), None)
+    node = next((item for item in tree.body if isinstance(item, (ast.ClassDef, ast.FunctionDef))), None)
     if node is None:
-        raise ValueError(_("The code needs a function: def name(a, b): ... return ..."))
+        raise ValueError(_("The code needs a class: class name: params = [...], def execute(x, p): ..."))
+    return node
+
+
+def code_parameters(code: str) -> tuple[str, list[str]]:
+    """The first class of *code* - or def, as older functions are written: its name and its parameters (the
+    class's params; the def's arguments that are not coordinates). ValueError when it cannot be read."""
+    from app.data_operations.sympy_store import class_info
+
+    node = _definition(code)
+    if isinstance(node, ast.ClassDef):
+        info = class_info(code, node.name)
+        assert info is not None
+        return node.name, info[0]
     return node.name, [arg.arg for arg in node.args.args if arg.arg not in _COORDINATES]
 
 
 def uses_y(kind: str, text: str) -> bool:
-    """Whether the function is a surface, z = f(x, y): its formula or its code reads y."""
+    """Whether the function is a surface, z = f(x, y): its formula or its def reads y, its class's execute
+    takes (x, y, p)."""
+    if kind == CODE:
+        from app.data_operations.sympy_store import class_info
+
+        try:
+            node = _definition(text)
+            if isinstance(node, ast.ClassDef):
+                info = class_info(text, node.name)
+                return bool(info and info[1] == 2)
+        except ValueError:
+            return False
     try:
         tree = ast.parse(text.replace("^", "**") if kind == FORMULA else text, mode="eval" if kind == FORMULA
                          else "exec")
@@ -137,7 +171,8 @@ def write_file(path: str, data: Mapping[str, Any]) -> None:
     code = str(data.get("source_type")) == CODE
     lines = [FILE_HEADER, "",
              f"name = {str(data['function_name'])!r}",
-             f"description = {str(data.get('description', ''))!r}"]
+             f"description = {str(data.get('description', ''))!r}",
+             f"reference = {str(data.get('reference', ''))!r}"]
     if not code:
         lines.append(f"formula = {str(data['code_string'])!r}")
     lines += [f"values = {values!r}",
@@ -165,7 +200,7 @@ def read_file(path: str) -> dict[str, Any]:
             except ValueError:
                 continue  # not a literal: not one of ours
     formula = found.get("formula")
-    definition = next((node for node in tree.body if isinstance(node, ast.FunctionDef)), None)
+    definition = next((node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))), None)
     if isinstance(formula, str) and formula.strip():
         kind, text = FORMULA, formula.strip()
     elif definition is not None:
@@ -174,8 +209,96 @@ def read_file(path: str) -> dict[str, Any]:
         raise ValueError(_("The file has no function: it needs formula = '...' or a def."))
     values = found.get("values") if isinstance(found.get("values"), dict) else {}
     return {"name": str(found.get("name") or (definition.name if definition else "")),
-            "description": str(found.get("description") or ""), "kind": kind, "formula": text,
+            "description": str(found.get("description") or ""), "reference": str(found.get("reference") or ""),
+            "kind": kind, "formula": text,
             "values": {str(k): float(v) for k, v in values.items()}}
+
+
+def formula_derivatives(formula: str) -> dict[str, Any]:
+    """d formula / d parameter, each a SymPy expression, by parameter; ValueError when it cannot be read."""
+    import sympy
+
+    from app.functions import library
+
+    names = formula_parameters(formula)
+    text = formula.replace("^", "**")
+    try:
+        expression = sympy.sympify(text, locals=library.sympy_locals(names, code=text))
+    except Exception as error:
+        raise ValueError(_("SymPy cannot read the formula: {error}").format(error=error)) from error
+    return {name: sympy.simplify(sympy.diff(expression, sympy.Symbol(name))) for name in names}
+
+
+class _SymbolicNumpy:
+    """np for execute read by SymPy: its functions as SymPy's, so the model comes out as a formula. A name it
+    does not know is an AttributeError: that model cannot be differentiated symbolically."""
+
+    def __getattr__(self, name: str) -> Any:
+        import sympy
+
+        known = {
+            "exp": sympy.exp, "log": sympy.log, "log10": lambda v: sympy.log(v, 10), "log2": lambda v: sympy.log(v, 2),
+            "sqrt": sympy.sqrt, "sin": sympy.sin, "cos": sympy.cos, "tan": sympy.tan, "arcsin": sympy.asin,
+            "arccos": sympy.acos, "arctan": sympy.atan, "arctan2": sympy.atan2, "sinh": sympy.sinh,
+            "cosh": sympy.cosh, "tanh": sympy.tanh, "abs": sympy.Abs, "absolute": sympy.Abs,
+            "power": sympy.Pow, "square": lambda v: v ** 2, "pi": sympy.pi, "e": sympy.E, "inf": sympy.oo,
+            "maximum": sympy.Max, "minimum": sympy.Min, "sign": sympy.sign, "heaviside": lambda v, *_: sympy.Heaviside(v),
+            "where": lambda c, a, b: sympy.Piecewise((a, c), (b, True)), "asarray": lambda v, *a, **k: v,
+            "array": lambda v, *a, **k: v, "float64": lambda v: v, "ones_like": lambda v, *a, **k: sympy.Integer(1),
+            "zeros_like": lambda v, *a, **k: sympy.Integer(0), "erf": sympy.erf,
+        }
+        if name not in known:
+            raise AttributeError(name)
+        return known[name]
+
+
+def class_jacobian(code: str) -> str:
+    """*code* with its class's jacobian written by SymPy from its execute: execute run on symbols, each
+    parameter's derivative printed as NumPy. ValueError, saying why, when execute is not a formula SymPy can
+    follow (a loop over the data, scipy, a NumPy function SymPy has not)."""
+    import sympy
+    from sympy.printing.numpy import NumPyPrinter
+
+    from app.data_operations.sympy_store import _code_env, class_info
+
+    node = _definition(code)
+    if not isinstance(node, ast.ClassDef):
+        raise ValueError(_("Symbolic derivatives need a class with execute(x, p)."))
+    params, ndim = class_info(code, node.name) or ([], 1)
+    env = _code_env()
+    env["np"] = env["numpy"] = _SymbolicNumpy()
+    variables = sympy.symbols("x y")[:ndim]
+    symbols = [sympy.Symbol(name) for name in params]
+    try:
+        exec(compile(code, "<symbolic>", "exec"), env, env)
+        expression = sympy.sympify(env[node.name]().execute(*variables, symbols))
+    except Exception as error:
+        raise ValueError(_("SymPy cannot follow execute ({error}): write jacobian by hand, or leave it out for "
+                           "finite differences.").format(error=error or type(error).__name__)) from error
+    printer = NumPyPrinter()  # numpy.exp...: written as np.exp below
+    columns = [printer.doprint(sympy.simplify(sympy.diff(expression, symbol))).replace("numpy.", "np.")
+               for symbol in symbols]
+    indent = " " * (node.body[0].col_offset if node.body else 4)
+    arguments = "x, y, p" if ndim == 2 else "x, p"
+    unpack = f"{', '.join(params)}{',' if len(params) == 1 else ''} = p"
+    method = [f"{indent}@staticmethod", f"{indent}def jacobian({arguments}):",
+              f"{indent}    # Written by SymPy: d execute / d parameter, a column each.",
+              f"{indent}    {unpack}",
+              f"{indent}    derivatives = [{', '.join(columns)}]",
+              f"{indent}    return np.column_stack([np.broadcast_to(np.asarray(d_, dtype=float), np.shape(x)) "
+              f"for d_ in derivatives])"]
+    # The template's note that jacobian may be written goes once it is.
+    lines = [line for line in code.rstrip("\n").split("\n") if not line.strip().startswith("# Optional: jacobian")]
+    code = "\n".join(lines)
+    node = _definition(code)
+    old = next((item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "jacobian"), None)
+    if old is not None:  # replaced, its decorators with it
+        first = min([old.lineno] + [d.lineno for d in old.decorator_list]) - 1
+        lines[first:old.end_lineno] = method
+    else:
+        end = node.end_lineno or len(lines)
+        lines[end:end] = [""] + method
+    return "\n".join(lines) + "\n"
 
 
 class _FormulaBox(QPlainTextEdit):
@@ -228,7 +351,6 @@ class FitFunctionForm(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        self._description = ""
         self.model = QComboBox(self)
         self.model.setMaxVisibleItems(24)
         self.model.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -249,6 +371,11 @@ class FitFunctionForm(QWidget):
                                "cannot say"))
         self.name = QLineEdit(self)
         self.name.setToolTip(_("The name Fit Curve lists it under: letters, digits and _"))
+        self.description = QLineEdit(self)
+        self.description.setToolTip(_("What the function is, in a few words: Fit Curve shows it"))
+        self.reference = QLineEdit(self)
+        self.reference.setPlaceholderText("https://en.wikipedia.org/wiki/...")
+        self.reference.setToolTip(_("Where it comes from: a book, a paper, a page (Wikipedia, Wolfram MathWorld)"))
         self.formula = _FormulaBox(self)
         self.formula.setPlaceholderText("a*exp(-b*x) + c")
         self.formula.setToolTip(_("y as a function of x - or z of x and y, a surface; sin, exp, log, sqrt, pi... "
@@ -256,6 +383,8 @@ class FitFunctionForm(QWidget):
         form.addRow(_("Model"), model_row)
         form.addRow(_("Type"), self.kind)
         form.addRow(_("Name"), self.name)
+        form.addRow(_("Description"), self.description)
+        form.addRow(_("Reference"), self.reference)
         form.addRow("y =", self.formula)
         self._form = form
         column.addLayout(form)
@@ -284,6 +413,12 @@ class FitFunctionForm(QWidget):
         self.message.setProperty("muted", True)
         column.addWidget(self.message)
         row = QHBoxLayout()
+        self.derivatives_button = QPushButton(_("Symbolic derivatives"), self)
+        self.derivatives_button.setToolTip(_("SymPy differentiates the model by each parameter: for a formula they "
+                                             "are shown (Fit Curve uses them by itself); for a class they are "
+                                             "written as its jacobian method, when SymPy can follow execute"))
+        self.derivatives_button.clicked.connect(self.symbolic_derivatives)
+        row.addWidget(self.derivatives_button)
         row.addStretch(1)
         self.save_button = QPushButton(_("Save in the project"), self)
         self.save_button.setToolTip(_("Fit Curve lists it among the project's functions"))
@@ -304,6 +439,12 @@ class FitFunctionForm(QWidget):
         self.preview.setStyleSheet("#fitFunctionPreview { background: #ffffff; color: #4b5563; "
                                    "border-radius: 4px; }")
         preview_column.addWidget(self.preview)
+        # The derivatives SymPy found, under the curve: shown once asked, for a formula.
+        self.derivatives = QLabel(self.preview_box)
+        self.derivatives.setWordWrap(True)
+        self.derivatives.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.derivatives.setVisible(False)
+        preview_column.addWidget(self.derivatives)
 
         # Import and Export: two buttons in a frame of their own.
         self.file_box = QWidget(self)
@@ -432,20 +573,22 @@ class FitFunctionForm(QWidget):
             name, formula = key, str(row.get("code_string", ""))
             source_type = CODE if str(row.get("source_type")) == CODE else FORMULA
             values = sympy_store.stored_values(row)
-            self._description = str(row.get("description", ""))
+            description, reference = str(row.get("description", "")), str(row.get("reference", ""))
         elif kind == LIBRARY and (entry := library.get(key)) is not None:
             name, formula = self._free_name(library.identifier(str(entry.get("class_name") or key))), str(entry["code"])
             values = dict(zip(entry["params"], (float(v) for v in entry["values"])))
-            self._description = _(key)
+            description, reference = _(str(entry.get("description") or key)), ""
         elif kind == COMMON:
             _key, shown, formula, values = next(m for m in MODELS if m[0] == key)
-            name, self._description = self._free_name(key), _(shown)
+            name, description, reference = self._free_name(key), _(shown), ""
         else:
-            name, formula, values, self._description = self._free_name("my_function"), "", {}, ""
+            name, formula, values, description, reference = self._free_name("my_function"), "", {}, "", ""
             source_type = self.kind_of()  # New keeps the kind chosen
             if source_type == CODE:
                 formula = CODE_TEMPLATE.replace("my_function", name)
         self.fill(name, formula, values, source_type)
+        self.description.setText(description)
+        self.reference.setText(reference)
 
     def fill(self, name: str, text: str, values: Mapping[str, float], kind: str = FORMULA) -> None:
         """The form holding this function: *text* its formula, or its code."""
@@ -496,6 +639,7 @@ class FitFunctionForm(QWidget):
     def _formula_changed(self, *_args: Any) -> None:
         """The parameters follow the formula or the def: a new name comes in at 1, a value written stays; the
         formula's label says y = or z =, a surface."""
+        self.derivatives.setVisible(False)  # asked again for the function as it is now
         surface = uses_y(self.kind_of(), self.source())
         label = self._form.labelForField(self.formula)
         if label is not None:
@@ -542,14 +686,42 @@ class FitFunctionForm(QWidget):
         written, _problem = parse_assignments(self.parameters.text())
         text = self.source().strip()
         if self.kind_of() == CODE:
-            text = re.sub(r"\bdef\s+\w+\s*\(", f"def {name}(", self.source(), count=1).rstrip() + "\n"
+            # The first class (or def) under the function's name: the store runs it by that name.
+            text = re.sub(r"^(class|def)\s+\w+", rf"\1 {name}", self.source(), count=1, flags=re.M).rstrip() + "\n"
         return {
             "function_name": name, "source_type": self.kind_of(), "symbols": ",".join(names),
-            "code_string": text, "description": self._description,
+            "code_string": text, "description": self.description.text().strip(),
+            "reference": self.reference.text().strip(),
             "from": str(X_FROM), "to": str(X_TO), "points": "200",
             "y_from": str(X_FROM), "y_to": str(X_TO), "y_points": "50",
             "values": {name: written.get(name, 1.0) for name in names},
         }
+
+    # -- Derivatives ---------------------------------------------------------
+
+    def symbolic_derivatives(self) -> bool:
+        """SymPy's derivative by each parameter: shown under the curve for a formula, written into a class as its
+        jacobian; whether SymPy could."""
+        import html
+
+        import sympy
+
+        try:
+            if self.kind_of() == FORMULA:
+                found = formula_derivatives(self.source())
+                rows = "".join(f"<tr><td>∂/∂{html.escape(name)}&nbsp;=&nbsp;</td><td><code>"
+                               f"{html.escape(sympy.sstr(value))}</code></td></tr>" for name, value in found.items())
+                self.derivatives.setText(f"<table>{rows}</table><i>" + html.escape(
+                    _("Fit Curve uses these by itself, for a formula.")) + "</i>")
+                self.derivatives.setVisible(True)
+                return True
+            code = class_jacobian(self.source())
+        except ValueError as error:
+            self._say(str(error), error=True)
+            return False
+        self.code.setPlainText(code)
+        self._say(_("SymPy wrote the class's jacobian: Fit Curve uses it."))
+        return True
 
     # -- Saving --------------------------------------------------------------
 
@@ -614,8 +786,9 @@ class FitFunctionForm(QWidget):
         self.model.blockSignals(True)
         self.model.setCurrentIndex(0)  # Empty: the form is the file's, no model of the list
         self.model.blockSignals(False)
-        self._description = found["description"]
         self.fill(name, found["formula"], found["values"], found["kind"])
+        self.description.setText(found["description"])
+        self.reference.setText(found["reference"])
         self._say(_("Imported: Save in the project keeps it.") if name not in self._taken() else
                   _("Imported: Save in the project replaces the function {name}.").format(name=name))
         return True
@@ -624,13 +797,15 @@ class FitFunctionForm(QWidget):
 
     def _say(self, text: str, *, error: bool = False) -> None:
         self.message.setText(text)
+        self.message.setProperty("error", error)
         self.message.setStyleSheet("color:#dc2626;" if error else "")
 
     def _draw(self) -> None:
         """The formula written as maths and its curve over X_FROM..X_TO at the starting values - a surface as a
         map of colours. Code is not run while it is written: Fit Curve and Function draw it."""
         problem = self.problem() if self.source().strip() else ""
-        self._say(problem, error=bool(problem))
+        if problem or self.message.property("error"):  # a note (Saved...) stays until the next problem
+            self._say(problem, error=bool(problem))
         if self.kind_of() == CODE:
             self.preview.clear()
             self.preview.setText(_("Code is run when it is fitted or drawn, not while it is written: Save, then "

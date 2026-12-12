@@ -251,3 +251,56 @@ def test_the_fit_form_makes_surfaces_and_python_code(qapp, repo, tmp_path) -> No
     form.new_function()
     assert form.import_file(path) and form.kind.currentData() == CODE and form.name.text() == "piecewise"
     form.deleteLater()
+
+
+def test_a_class_carries_its_guess_and_jacobian_and_sympy_writes_the_jacobian(qapp, repo, tmp_path) -> None:
+    import numpy as np
+
+    from app.analysis.fit import analytic_jacobian
+    from app.data_operations import sympy_store
+    from app.data_operations.fit_dialog.dialog import _StoredFunctionGuess
+    from app.widgets.fit_function_form import CODE, FitFunctionForm, read_file
+
+    form = FitFunctionForm(None, repo=lambda: repo)
+    form.kind.setCurrentIndex(form.kind.findData(CODE))
+    assert form.code.toPlainText().startswith("class ") and form.parameters.text().startswith("a=")
+    form.name.setText("decay")
+    form.description.setText("Exponential decay with an offset")
+    form.reference.setText("https://en.wikipedia.org/wiki/Exponential_decay")
+    assert form.problem() == ""
+    assert form.symbolic_derivatives()  # SymPy followed execute: the jacobian is written into the class
+    assert "def jacobian(x, p):" in form.code.toPlainText() and "Written by SymPy" in form.code.toPlainText()
+    assert form.symbolic_derivatives() and form.code.toPlainText().count("def jacobian") == 1  # replaced, not added
+    assert form.save(ask=False) == "decay"
+
+    row = sympy_store.get(repo, "decay")
+    assert row["reference"] == "https://en.wikipedia.org/wiki/Exponential_decay"
+    assert row["description"] == "Exponential decay with an offset" and row["code_string"].startswith("class decay:")
+    payload = sympy_store.payload(row)
+    model = sympy_store.make_model(payload | {"name": "decay"})
+    x = np.linspace(0.0, 5.0, 30)
+    p = np.array([2.0, 0.7, 0.3])
+    y = model(x, p)
+    assert np.allclose(y, 2.0 * np.exp(-0.7 * x) + 0.3)
+    exact = analytic_jacobian(model, x, p, rows=x.size)
+    assert exact is not None and np.allclose(exact[:, 1], -2.0 * x * np.exp(-0.7 * x))
+    guess = _StoredFunctionGuess(payload).initial_guess(x, y)  # the class's own initial_guess, as Fit Curve asks
+    assert guess is not None and len(guess) == 3
+
+    path = form.save_file(str(tmp_path / "decay.py"))
+    found = read_file(path)
+    assert found["kind"] == CODE and found["reference"].endswith("Exponential_decay")
+    form.new_function()
+    assert form.import_file(path) and form.reference.text().endswith("Exponential_decay")
+
+    # A model SymPy cannot follow: said, the code left as it was.
+    form.code.setPlainText("class odd:\n    params = ['a']\n\n    @staticmethod\n    def execute(x, p):\n"
+                           "        return np.cumsum(x) * p[0]\n")
+    before = form.code.toPlainText()
+    assert not form.symbolic_derivatives() and form.message.text() and form.code.toPlainText() == before
+
+    form.kind.setCurrentIndex(0)
+    form.formula.setText("a*exp(-b*x)")
+    assert form.symbolic_derivatives() and form.derivatives.isVisibleTo(form)
+    assert "exp(-b*x)" in form.derivatives.text() and "∂/∂b" in form.derivatives.text()
+    form.deleteLater()
