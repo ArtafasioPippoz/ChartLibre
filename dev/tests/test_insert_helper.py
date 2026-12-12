@@ -162,10 +162,7 @@ def test_the_workpad_makes_a_function_for_the_fit(qapp, repo) -> None:
     assert form.formula.text() == "a*exp(-b*x) + c" and form.problem() == ""  # filled from a model
     form.formula.setText("a*exp(-b*x) + c + d*x")
     assert form.parameters.text() == "a=1, b=0.5, c=0, d=1"  # a new parameter comes in, the values stay
-    asked = []
-    panel.fit_requested.connect(asked.append)
-    form.save_and_fit()
-    stored = sympy_store.get(repo, asked[0])
+    stored = sympy_store.get(repo, form.save(ask=False))
     assert stored["code_string"] == "a*exp(-b*x) + c + d*x" and stored["symbols"] == "a,b,c,d"
     assert form._free_name("exp_decay") == "exp_decay_2"
     form.name.setText("2bad")

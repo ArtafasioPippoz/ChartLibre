@@ -37,7 +37,6 @@ from PySide6.QtWidgets import (
 
 from app.utils.i18n import _
 from app.widgets.function_editor import format_assignments, parse_assignments
-from app.widgets.insert_helper import PickList
 
 #: The coordinates: never parameters.
 _COORDINATES = ("x", "y", "z")
@@ -179,11 +178,46 @@ def read_file(path: str) -> dict[str, Any]:
             "values": {str(k): float(v) for k, v in values.items()}}
 
 
-class FitFunctionForm(QWidget):
-    """A model, its name, formula and parameters, a preview, and Save; *repo()* is the open project."""
+class _FormulaBox(QPlainTextEdit):
+    """The formula: one line of text, wrapped over a box of three lines so a long one is read whole. Return
+    writes no line break; text() and setText() as a line edit's."""
 
-    #: Saved and Fit Curve wanted: the function's name.
-    fit_requested = Signal(str)
+    def __init__(self, parent: QWidget | None) -> None:
+        super().__init__(parent)
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.setTabChangesFocus(True)
+        font = FitFunctionForm._monospace()
+        font.setPointSizeF(font.pointSizeF() * 1.15)
+        self.setFont(font)
+        self.setFixedHeight(self.fontMetrics().lineSpacing() * 3 + 14)
+
+    def keyPressEvent(self, event: Any) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.ignore()  # the dialog's default button, not a line break
+            return
+        super().keyPressEvent(event)
+
+    def insertFromMimeData(self, source: Any) -> None:
+        if source.hasText():  # pasted on one line
+            self.insertPlainText(" ".join(source.text().split()))
+            return
+        super().insertFromMimeData(source)
+
+    def text(self) -> str:
+        return self.toPlainText()
+
+    def setText(self, text: str) -> None:
+        self.setPlainText(text)
+        self.moveCursor(self.textCursor().MoveOperation.End)
+
+
+class FitFunctionForm(QWidget):
+    """A model, its name, formula or code and parameters, and Save; *repo()* is the open project.
+
+    Two more parts, for the panel to put in frames of their own: *preview_box*, the formula and its curve, and
+    *file_box*, Import and Export.
+    """
+
     #: Saved: the function's name.
     saved = Signal(str)
 
@@ -204,11 +238,10 @@ class FitFunctionForm(QWidget):
         self.new_button = QPushButton(_("New"), self)
         self.new_button.setToolTip(_("A new function, empty: write its formula"))
         self.new_button.clicked.connect(self.new_function)
-        # New and File over the form, as a toolbar: the ways a function starts besides a model.
-        self._toolbar = QHBoxLayout()
-        self._toolbar.setContentsMargins(0, 0, 0, 0)
-        self._toolbar.addWidget(self.new_button)
-        column.addLayout(self._toolbar)
+        model_row = QHBoxLayout()
+        model_row.setContentsMargins(0, 0, 0, 0)
+        model_row.addWidget(self.model, 1)
+        model_row.addWidget(self.new_button)
         self.kind = QComboBox(self)
         self.kind.addItem(_("Formula"), FORMULA)
         self.kind.addItem(_("Python code"), CODE)
@@ -216,57 +249,76 @@ class FitFunctionForm(QWidget):
                                "cannot say"))
         self.name = QLineEdit(self)
         self.name.setToolTip(_("The name Fit Curve lists it under: letters, digits and _"))
-        self.formula = QLineEdit(self)
+        self.formula = _FormulaBox(self)
         self.formula.setPlaceholderText("a*exp(-b*x) + c")
         self.formula.setToolTip(_("y as a function of x - or z of x and y, a surface; sin, exp, log, sqrt, pi... "
                                   "are SymPy's"))
-        self.code = QPlainTextEdit(self)
-        self.code.setFont(self._monospace())
-        self.code.setTabChangesFocus(False)
-        self.code.setMinimumHeight(self.code.fontMetrics().lineSpacing() * 7 + 12)
-        self.code.setPlaceholderText(CODE_TEMPLATE)
-        self.code.setToolTip(_("A def: its arguments are the parameters; x (and y) are the data, NumPy arrays; "
-                               "it may import from NumPy and SymPy only"))
-        self.parameters = QLineEdit(self)
-        self.parameters.setToolTip(_("The starting values of the fit: found in the formula, change them here"))
-        form.addRow(_("Model"), self.model)
+        form.addRow(_("Model"), model_row)
         form.addRow(_("Type"), self.kind)
         form.addRow(_("Name"), self.name)
         form.addRow("y =", self.formula)
-        form.addRow(_("Code"), self.code)
         self._form = form
-        form.addRow(_("Starting values"), self.parameters)
         column.addLayout(form)
 
-        self.preview = QLabel(self)
-        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview.setMinimumHeight(150)
-        self.preview.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        column.addWidget(self.preview)
+        # The code: below the form, as wide as the frame, taking the height there is.
+        self.code = QPlainTextEdit(self)
+        self.code.setFont(self._monospace())
+        self.code.setTabChangesFocus(False)
+        self.code.setTabStopDistance(self.code.fontMetrics().horizontalAdvance(" ") * 4)
+        self.code.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.code.setFixedHeight(self.code.fontMetrics().lineSpacing() * 14 + 12)
+        self.code.setPlaceholderText(CODE_TEMPLATE)
+        self.code.setToolTip(_("A def: its arguments are the parameters; x (and y) are the data, NumPy arrays; "
+                               "it may import from NumPy and SymPy only"))
+        column.addWidget(self.code)
+
+        values_form = QFormLayout()
+        values_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.parameters = QLineEdit(self)
+        self.parameters.setToolTip(_("The starting values of the fit: found in the formula, change them here"))
+        values_form.addRow(_("Starting values"), self.parameters)
+        column.addLayout(values_form)
+
         self.message = QLabel(self)
         self.message.setWordWrap(True)
         self.message.setProperty("muted", True)
         column.addWidget(self.message)
-
         row = QHBoxLayout()
         row.addStretch(1)
-        self.file_list = PickList(self, _("File"), _("Save the function to a Python file, or import one"))
-        self.file_list.add(_("Save to file..."), lambda: self.save_file(),
-                           _("The formula, its parameters and their values, in a .py file"))
-        self.file_list.add(_("Import from file..."), lambda: self.import_file(),
-                           _("A function saved to a .py file: it fills the form, Save keeps it in the project"))
-        self._toolbar.addWidget(self.file_list)
-        self._toolbar.addStretch(1)
         self.save_button = QPushButton(_("Save in the project"), self)
         self.save_button.setToolTip(_("Fit Curve lists it among the project's functions"))
+        self.save_button.setDefault(True)
         self.save_button.clicked.connect(lambda: self.save())
         row.addWidget(self.save_button)
-        self.fit_button = QPushButton(_("Save and open Fit Curve"), self)
-        self.fit_button.setDefault(True)
-        self.fit_button.clicked.connect(self.save_and_fit)
-        row.addWidget(self.fit_button)
         column.addLayout(row)
-        column.addStretch(1)
+
+        # The formula as maths over its curve, on white as a chart is printed.
+        self.preview_box = QWidget(self)
+        preview_column = QVBoxLayout(self.preview_box)
+        preview_column.setContentsMargins(0, 0, 0, 0)
+        self.preview = QLabel(self.preview_box)
+        self.preview.setObjectName("fitFunctionPreview")
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview.setMinimumHeight(170)
+        self.preview.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.preview.setStyleSheet("#fitFunctionPreview { background: #ffffff; color: #4b5563; "
+                                   "border-radius: 4px; }")
+        preview_column.addWidget(self.preview)
+
+        # Import and Export: two buttons in a frame of their own.
+        self.file_box = QWidget(self)
+        file_row = QHBoxLayout(self.file_box)
+        file_row.setContentsMargins(0, 0, 0, 0)
+        self.import_button = QPushButton(_("Import..."), self.file_box)
+        self.import_button.setToolTip(_("A function saved to a .py file: it fills the form, Save keeps it in the "
+                                        "project"))
+        self.import_button.clicked.connect(lambda: self.import_file())
+        self.export_button = QPushButton(_("Export..."), self.file_box)
+        self.export_button.setToolTip(_("The formula or the code, its parameters and their values, in a .py file"))
+        self.export_button.clicked.connect(lambda: self.save_file())
+        file_row.addWidget(self.import_button)
+        file_row.addWidget(self.export_button)
+        file_row.addStretch(1)
 
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -300,7 +352,7 @@ class FitFunctionForm(QWidget):
         """The formula's row or the code's; a code function starts from an example."""
         code = self.kind_of() == CODE
         self._form.setRowVisible(self.formula, not code)
-        self._form.setRowVisible(self.code, code)
+        self.code.setVisible(code)
         if code and not self.code.toPlainText().strip():
             self.code.setPlainText(CODE_TEMPLATE.replace("my_function", self.name.text().strip() or "my_function"))
         self._formula_changed()
@@ -568,10 +620,6 @@ class FitFunctionForm(QWidget):
                   _("Imported: Save in the project replaces the function {name}.").format(name=name))
         return True
 
-    def save_and_fit(self) -> None:
-        if name := self.save():
-            self.fit_requested.emit(name)
-
     # -- Preview -------------------------------------------------------------
 
     def _say(self, text: str, *, error: bool = False) -> None:
@@ -591,15 +639,23 @@ class FitFunctionForm(QWidget):
             return
         try:
             image = _render(self.formula.text(), parse_assignments(self.parameters.text())[0],
-                            self.devicePixelRatioF(), self.palette().window().color().name(),
-                            self.palette().windowText().color().name())
+                            self.devicePixelRatioF(), "#ffffff", "#1f2937")
         except Exception:
             image = None
         if image is None:
             self.preview.clear()
             self.preview.setText(_("The preview shows here when the formula is right."))
             return
-        self.preview.setPixmap(QPixmap.fromImage(image))
+        self.preview.setWordWrap(False)  # a wrapping label sizes itself by its text, cutting a picture
+        pixmap = QPixmap.fromImage(image)
+        room = self.preview.width() - 8
+        if self.preview.isVisible() and 0 < room < pixmap.width() / pixmap.devicePixelRatio():
+            # A narrow panel: the whole chart, smaller, rather than its edges cut.
+            pixmap = pixmap.scaledToWidth(round(room * pixmap.devicePixelRatio()),
+                                          Qt.TransformationMode.SmoothTransformation)
+            pixmap.setDevicePixelRatio(image.devicePixelRatio())
+        self.preview.setMinimumHeight(round(pixmap.height() / pixmap.devicePixelRatio()) + 8)  # never cut
+        self.preview.setPixmap(pixmap)
 
 
 def _render(formula: str, values: dict[str, float], ratio: float, background: str, ink: str) -> QImage | None:

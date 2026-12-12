@@ -125,8 +125,6 @@ class WorkpadPanel(NavPanel):
 
     #: The project changed (a table or a chart): the figures made, to show.
     project_changed = Signal(list)
-    #: A function saved for the fit, and Fit Curve wanted: its name.
-    fit_requested = Signal(str)
 
     def __init__(self, parent: QWidget | None, *, repo: Callable[[], Any],
                  current_table: Callable[[], str | None] | None = None) -> None:
@@ -143,9 +141,14 @@ class WorkpadPanel(NavPanel):
         self.add_widget(self._mode)
 
         self._fit_form = FitFunctionForm(self, repo=repo)
-        self._fit_form.fit_requested.connect(self.fit_requested.emit)
-        self._fit_card = self.add_frame(_("Function for the fit"), self._fit_form, object_name="workpadFitCard",
-                                        stretch=1)
+        self._fit_card = self.add_frame(_("Function for the fit"), self._fit_form, object_name="workpadFitCard")
+        self._preview_card = self.add_frame(_("Preview"), self._fit_form.preview_box,
+                                            object_name="workpadPreviewCard")
+        self._file_card = self.add_frame(_("File"), self._fit_form.file_box, object_name="workpadFileCard")
+        # The spare height under the function's frames: the session's frame took the page's trailing stretch.
+        self._fit_spacer = QWidget(self)
+        self._fit_spacer.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
+        self.add_widget(self._fit_spacer, stretch=1)
 
         self._transcript = QTextBrowser(self)
         self._transcript.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
@@ -199,7 +202,9 @@ class WorkpadPanel(NavPanel):
         """FIT: the function for the fit alone; CALCULATE: the session, its command and its names."""
         if self._mode.current_index() != mode:
             self._mode.set_current_index(mode)
-        self._fit_card.parentWidget().setVisible(mode == FIT)
+        for card in (self._fit_card, self._preview_card, self._file_card):
+            card.parentWidget().setVisible(mode == FIT)
+        self._fit_spacer.setVisible(mode == FIT)
         for card in (self._session_card, self._command_card):
             card.parentWidget().setVisible(mode == CALCULATE)
         self._names_card.parentWidget().setVisible(mode == CALCULATE and bool(self._pad.names()))
