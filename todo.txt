@@ -31,3 +31,4 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 17. [Neural models](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn, ONNX models from TensorFlow or PyTorch for predicting, training with them as a pack only if wanted. Planned; open questions for the owner.
 18. Ticked lines (no plan yet): matplotlib's `path_effects=[patheffects.withTickedStroke()]` - a line or a contour drawn with ticks on one side (a boundary, a constraint), offered as a series' line effect with its angle, spacing and length.
 19. Barlines with label (no plan yet): the owner's words; to settle what it means first - perhaps bars with their values written on them (matplotlib's `ax.bar_label`).
+20. Event collections (no plan yet): matplotlib's `EventCollection` - a short tick for each value along an axis (a rug of the x or y values), offered for a series.
