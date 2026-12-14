@@ -78,7 +78,7 @@ CODE_TEMPLATE = '''class my_function:
         # Optional: starting values from the data, or None.
         return [float(np.ptp(y)), 1.0 / float(np.ptp(x) or 1.0), float(np.min(y))]
 
-    # Optional: jacobian(x, p). Symbolic derivatives writes it.
+    # Optional: jacobian(x, p), d execute / d parameter, a column each.
 '''
 
 #: The first line of a function's Python file.
@@ -214,19 +214,53 @@ def read_file(path: str) -> dict[str, Any]:
             "values": {str(k): float(v) for k, v in values.items()}}
 
 
-def formula_derivatives(formula: str) -> dict[str, Any]:
-    """d formula / d parameter, each a SymPy expression, by parameter; ValueError when it cannot be read."""
+def _formula_expression(formula: str) -> Any:
+    """The formula as SymPy; ValueError when it cannot be read."""
     import sympy
 
     from app.functions import library
 
-    names = formula_parameters(formula)
     text = formula.replace("^", "**")
     try:
-        expression = sympy.sympify(text, locals=library.sympy_locals(names, code=text))
+        return sympy.sympify(text, locals=library.sympy_locals(formula_parameters(formula), code=text))
     except Exception as error:
         raise ValueError(_("SymPy cannot read the formula: {error}").format(error=error)) from error
-    return {name: sympy.simplify(sympy.diff(expression, sympy.Symbol(name))) for name in names}
+
+
+def _class_expression(code: str) -> tuple[Any, int]:
+    """A class's execute run on symbols - the model as a SymPy formula - and its dimension; ValueError, saying
+    why, when execute is not a formula SymPy can follow (a loop over the data, scipy, a NumPy function SymPy has
+    not)."""
+    import sympy
+
+    from app.data_operations.sympy_store import _code_env, class_info
+
+    node = _definition(code)
+    if not isinstance(node, ast.ClassDef):
+        raise ValueError(_("Symbolic derivatives need a class with execute(x, p)."))
+    params, ndim = class_info(code, node.name) or ([], 1)
+    env = _code_env()
+    env["np"] = env["numpy"] = _SymbolicNumpy()
+    try:
+        exec(compile(code, "<symbolic>", "exec"), env, env)
+        expression = sympy.sympify(env[node.name]().execute(*sympy.symbols("x y")[:ndim],
+                                                             [sympy.Symbol(name) for name in params]))
+    except Exception as error:
+        raise ValueError(_("SymPy cannot follow execute ({error}).").format(
+            error=error or type(error).__name__)) from error
+    return expression, ndim
+
+
+def variable_derivatives(kind: str, text: str) -> dict[str, Any]:
+    """The function's derivatives by its variables, simplified: {"x": dy/dx} for a curve, {"x": dz/dx,
+    "y": dz/dy} for a surface; ValueError, saying why, when SymPy cannot read it."""
+    import sympy
+
+    if kind == FORMULA:
+        expression, ndim = _formula_expression(text), 2 if uses_y(FORMULA, text) else 1
+    else:
+        expression, ndim = _class_expression(text)
+    return {name: sympy.simplify(sympy.diff(expression, sympy.Symbol(name))) for name in ("x", "y")[:ndim]}
 
 
 class _SymbolicNumpy:
@@ -250,55 +284,6 @@ class _SymbolicNumpy:
         if name not in known:
             raise AttributeError(name)
         return known[name]
-
-
-def class_jacobian(code: str) -> str:
-    """*code* with its class's jacobian written by SymPy from its execute: execute run on symbols, each
-    parameter's derivative printed as NumPy. ValueError, saying why, when execute is not a formula SymPy can
-    follow (a loop over the data, scipy, a NumPy function SymPy has not)."""
-    import sympy
-    from sympy.printing.numpy import NumPyPrinter
-
-    from app.data_operations.sympy_store import _code_env, class_info
-
-    node = _definition(code)
-    if not isinstance(node, ast.ClassDef):
-        raise ValueError(_("Symbolic derivatives need a class with execute(x, p)."))
-    params, ndim = class_info(code, node.name) or ([], 1)
-    env = _code_env()
-    env["np"] = env["numpy"] = _SymbolicNumpy()
-    variables = sympy.symbols("x y")[:ndim]
-    symbols = [sympy.Symbol(name) for name in params]
-    try:
-        exec(compile(code, "<symbolic>", "exec"), env, env)
-        expression = sympy.sympify(env[node.name]().execute(*variables, symbols))
-    except Exception as error:
-        raise ValueError(_("SymPy cannot follow execute ({error}): write jacobian by hand, or leave it out for "
-                           "finite differences.").format(error=error or type(error).__name__)) from error
-    printer = NumPyPrinter()  # numpy.exp...: written as np.exp below
-    columns = [printer.doprint(sympy.simplify(sympy.diff(expression, symbol))).replace("numpy.", "np.")
-               for symbol in symbols]
-    indent = " " * (node.body[0].col_offset if node.body else 4)
-    arguments = "x, y, p" if ndim == 2 else "x, p"
-    unpack = f"{', '.join(params)}{',' if len(params) == 1 else ''} = p"
-    method = [f"{indent}@staticmethod", f"{indent}def jacobian({arguments}):",
-              f"{indent}    # Written by SymPy: d execute / d parameter, a column each.",
-              f"{indent}    {unpack}",
-              f"{indent}    derivatives = [{', '.join(columns)}]",
-              f"{indent}    return np.column_stack([np.broadcast_to(np.asarray(d_, dtype=float), np.shape(x)) "
-              f"for d_ in derivatives])"]
-    # The template's note that jacobian may be written goes once it is.
-    lines = [line for line in code.rstrip("\n").split("\n") if not line.strip().startswith("# Optional: jacobian")]
-    code = "\n".join(lines)
-    node = _definition(code)
-    old = next((item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "jacobian"), None)
-    if old is not None:  # replaced, its decorators with it
-        first = min([old.lineno] + [d.lineno for d in old.decorator_list]) - 1
-        lines[first:old.end_lineno] = method
-    else:
-        end = node.end_lineno or len(lines)
-        lines[end:end] = [""] + method
-    return "\n".join(lines) + "\n"
 
 
 class _FormulaBox(QPlainTextEdit):
@@ -414,9 +399,8 @@ class FitFunctionForm(QWidget):
         column.addWidget(self.message)
         row = QHBoxLayout()
         self.derivatives_button = QPushButton(_("Symbolic derivatives"), self)
-        self.derivatives_button.setToolTip(_("SymPy differentiates the model by each parameter: for a formula they "
-                                             "are shown (Fit Curve uses them by itself); for a class they are "
-                                             "written as its jacobian method, when SymPy can follow execute"))
+        self.derivatives_button.setToolTip(_("SymPy's derivative of the function by x - by x and by y for a "
+                                             "surface - shown under the curve"))
         self.derivatives_button.clicked.connect(self.symbolic_derivatives)
         row.addWidget(self.derivatives_button)
         row.addStretch(1)
@@ -700,27 +684,22 @@ class FitFunctionForm(QWidget):
     # -- Derivatives ---------------------------------------------------------
 
     def symbolic_derivatives(self) -> bool:
-        """SymPy's derivative by each parameter: shown under the curve for a formula, written into a class as its
-        jacobian; whether SymPy could."""
+        """SymPy's dy/dx - dz/dx and dz/dy for a surface - shown under the curve; whether SymPy could."""
         import html
 
         import sympy
 
         try:
-            if self.kind_of() == FORMULA:
-                found = formula_derivatives(self.source())
-                rows = "".join(f"<tr><td>∂/∂{html.escape(name)}&nbsp;=&nbsp;</td><td><code>"
-                               f"{html.escape(sympy.sstr(value))}</code></td></tr>" for name, value in found.items())
-                self.derivatives.setText(f"<table>{rows}</table><i>" + html.escape(
-                    _("Fit Curve uses these by itself, for a formula.")) + "</i>")
-                self.derivatives.setVisible(True)
-                return True
-            code = class_jacobian(self.source())
+            found = variable_derivatives(self.kind_of(), self.source())
         except ValueError as error:
             self._say(str(error), error=True)
             return False
-        self.code.setPlainText(code)
-        self._say(_("SymPy wrote the class's jacobian: Fit Curve uses it."))
+        top = "z" if len(found) == 2 else "y"
+        mark = "∂" if len(found) == 2 else "d"
+        rows = "".join(f"<tr><td>{mark}{top}/{mark}{name}&nbsp;=&nbsp;</td><td><code>"
+                       f"{html.escape(sympy.sstr(value))}</code></td></tr>" for name, value in found.items())
+        self.derivatives.setText(f"<table>{rows}</table>")
+        self.derivatives.setVisible(True)
         return True
 
     # -- Saving --------------------------------------------------------------

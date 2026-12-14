@@ -253,7 +253,7 @@ def test_the_fit_form_makes_surfaces_and_python_code(qapp, repo, tmp_path) -> No
     form.deleteLater()
 
 
-def test_a_class_carries_its_guess_and_jacobian_and_sympy_writes_the_jacobian(qapp, repo, tmp_path) -> None:
+def test_a_class_carries_its_guess_and_jacobian_and_sympy_gives_its_derivative(qapp, repo, tmp_path) -> None:
     import numpy as np
 
     from app.analysis.fit import analytic_jacobian
@@ -268,9 +268,13 @@ def test_a_class_carries_its_guess_and_jacobian_and_sympy_writes_the_jacobian(qa
     form.description.setText("Exponential decay with an offset")
     form.reference.setText("https://en.wikipedia.org/wiki/Exponential_decay")
     assert form.problem() == ""
-    assert form.symbolic_derivatives()  # SymPy followed execute: the jacobian is written into the class
-    assert "def jacobian(x, p):" in form.code.toPlainText() and "Written by SymPy" in form.code.toPlainText()
-    assert form.symbolic_derivatives() and form.code.toPlainText().count("def jacobian") == 1  # replaced, not added
+    before = form.code.toPlainText()
+    assert form.symbolic_derivatives() and form.code.toPlainText() == before  # SymPy followed execute: dy/dx shown
+    assert "dy/dx" in form.derivatives.text() and "∂/∂" not in form.derivatives.text()
+    form.code.setPlainText(before.replace("    # Optional: jacobian(x, p), d execute / d parameter, a column each.\n",
+                                          "    @staticmethod\n    def jacobian(x, p):\n        a, b, c = p\n"
+                                          "        return np.column_stack([np.exp(-b * x), -a * x * np.exp(-b * x),"
+                                          " np.ones_like(x)])\n"))
     assert form.save(ask=False) == "decay"
 
     row = sympy_store.get(repo, "decay")
@@ -302,5 +306,9 @@ def test_a_class_carries_its_guess_and_jacobian_and_sympy_writes_the_jacobian(qa
     form.kind.setCurrentIndex(0)
     form.formula.setText("a*exp(-b*x)")
     assert form.symbolic_derivatives() and form.derivatives.isVisibleTo(form)
-    assert "exp(-b*x)" in form.derivatives.text() and "∂/∂b" in form.derivatives.text()
+    assert "dy/dx" in form.derivatives.text() and "-a*b*exp(-b*x)" in form.derivatives.text()
+    assert "/db" not in form.derivatives.text()
+    form.formula.setText("a*x**2 + b*x*y")  # a surface: by x and by y
+    assert form.symbolic_derivatives()
+    assert "∂z/∂x" in form.derivatives.text() and "∂z/∂y" in form.derivatives.text() and "b*x" in form.derivatives.text()
     form.deleteLater()
