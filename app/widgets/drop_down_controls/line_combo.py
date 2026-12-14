@@ -44,6 +44,20 @@ _ENTRIES: tuple[ComboEntry, ...] = (
     ("Dashed", "--"),
     ("Dash-dot", "-."),
     ("Dotted", ":"),
+    # matplotlib's named dash patterns (its linestyles gallery), as (offset, (on, off, ...)) in line widths.
+    ("Loosely dotted", "(0, (1, 10))"),
+    ("Dotted (spaced)", "(0, (1, 5))"),
+    ("Densely dotted", "(0, (1, 1))"),
+    ("Long dash with offset", "(5, (10, 3))"),
+    ("Loosely dashed", "(0, (5, 10))"),
+    ("Dashed (even)", "(0, (5, 5))"),
+    ("Densely dashed", "(0, (5, 1))"),
+    ("Loosely dash-dotted", "(0, (3, 10, 1, 10))"),
+    ("Dash-dotted", "(0, (3, 5, 1, 5))"),
+    ("Densely dash-dotted", "(0, (3, 1, 1, 1))"),
+    ("Dash-dot-dotted", "(0, (3, 5, 1, 5, 1, 5))"),
+    ("Loosely dash-dot-dotted", "(0, (3, 10, 1, 10, 1, 10))"),
+    ("Densely dash-dot-dotted", "(0, (3, 1, 1, 1, 1, 1))"),
     ("None", "none"),
     ("Custom…", "__custom__"),
 )
@@ -108,6 +122,12 @@ def _resolved_line_icon(linestyle: str, *, faint: bool) -> QIcon:
             if pattern is not None:
                 # A pattern of its own: drawn as it will be, in line widths as matplotlib draws it.
                 pen.setDashPattern([max(0.1, float(step)) for step in pattern[1]])
+                pen.setDashOffset(pattern[0])
+                # Square ends grow each dash by the pen's width: a dense pattern drew as a solid line.
+                pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+                if sum(pattern[1]) * _LINE_WIDTH > _ICON_W - 4:
+                    pen.setWidth(1)  # a loose pattern: thin, so the icon holds one whole period of it
+                    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)  # crisp, not a grey blur
             if faint:
                 # It used to be drawn dashed regardless, which made the
                 # entry read as a second, washed-out "Dashed" - the
@@ -159,7 +179,14 @@ class LineStyleCombo(IconComboBox):
         """Select the entry matching *linestyle* (e.g. ``"--"``); a pattern of its own gets an entry of its own."""
         text = (linestyle or "").rstrip()
         if self.findData(text, self.ROLE_VALUE) < 0 and is_custom(text):
-            self._add_custom(text)
+            # The same pattern written otherwise ("(0,(1,10))") is the listed entry, not one more.
+            drawn = to_matplotlib(text)
+            listed = next((value for _label, value in _ENTRIES if is_custom(value) and to_matplotlib(value) == drawn),
+                          None)
+            if listed is not None:
+                text = listed
+            else:
+                self._add_custom(text)
         found = self.set_current_value(text)
         if found:
             self._previous = text
