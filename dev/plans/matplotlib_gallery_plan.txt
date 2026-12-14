@@ -24,8 +24,7 @@ B. A test per covered example: the ChartLibre figure drawn from a small table li
    comparison of the kinds of artists it draws (lines, patches, collections), not pixels.
 C. The missing ones in order: those of the statistics and the lines-bars-markers sections first (they are what
    people come for), each a renderer or an option of one; the rest decided case by case.
-D. "Copy as Python": a chart written as a short matplotlib script (data read from the project's table, the same
-   calls the renderer makes) - for the person who wants to go on in code. Optional, and a larger piece of its own.
+("Copy as Python", a chart written as a matplotlib script, was proposed as D and dropped: not wanted, 2026-12-15.)
 
 Steps (a commit each)
 ---------------------
@@ -33,9 +32,33 @@ Steps (a commit each)
 2. The same for seaborn's gallery.
 3. The tests of B for what is covered.
 4. The first missing charts, a commit each, in the order the table gives.
-5. Optional: "Copy as Python" (D).
 
 Open questions
 --------------
-1. Is "the same charts" about covering the gallery (A-C), about getting the code of a chart (D), or both?
-2. Other galleries: plotly's, R's ggplot2?
+1. Other galleries: plotly's, R's ggplot2?
+
+Step 1, done 2026-12-15 (matplotlib 3.11 gallery)
+--------------------------------------------------
+dev/plans/matplotlib_gallery_coverage.csv: 255 examples of nine sections, 25 left out (they show the API or
+typography only). Of the other 230: 105 covered, 56 partly, 69 missing. Judged from the examples' titles and the
+renderers' code - no chart was drawn and compared; step 3 is what confirms "covered".
+
+section                       covered  partly  missing  left out
+lines, bars and markers            24      13        4         0
+images, contours and fields        19      10       12         7
+statistics                         14       7        7         0
+pie and polar                       5       3        2         0
+scales                              4       1        3         0
+text and annotations               16      10        7        10
+shapes and collections              3       4        6         5
+3D                                 12       4       28         3
+specialty plots                     8       4        0         0
+
+Order proposed for step 4 (statistics and lines-bars-markers first, as C says):
+a. Value labels on bars (also pie/bar examples).            todo item 19
+b. Fill between where a condition holds, and between two curves of y.   todo item 21
+c. Error bars: every N points, upper and lower limits.
+d. Histograms: weights, mirrored (bihistogram), side by side.
+e. A colour normalisation (log, symlog, power) on images and contours.
+f. 3D: wireframe, contours in 3D, 3D error bars and stems; voxels last.
+g. Spy (item 24), watermark (item 23), rug of ticks (item 20).
