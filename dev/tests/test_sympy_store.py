@@ -50,6 +50,24 @@ def test_code_is_a_function_of_its_parameters_with_x_given(repo: SqliteRepo) -> 
         sympy_store.make_model(sympy_store.payload(bad))(np.array([1.0]), np.array([1.0]))
 
 
+def test_a_class_without_jacobian_gets_sympys_from_execute(repo: SqliteRepo) -> None:
+    from app.analysis.fit import analytic_jacobian
+
+    code = ("class Decay:\n    params = ['a', 'b']\n\n    @staticmethod\n    def execute(x, p):\n"
+            "        a, b = p\n        return a * np.exp(-b * x)\n")
+    sympy_store.save(repo, {"function_name": "Decay", "source_type": "code", "symbols": "", "code_string": code})
+    model = sympy_store.make_model(sympy_store.payload(sympy_store.get(repo, "Decay")))
+    x, p = np.linspace(0.0, 3.0, 12), np.array([2.0, 0.5])
+    exact = analytic_jacobian(model, x, p, x.size)
+    assert exact is not None
+    np.testing.assert_allclose(exact, np.column_stack([np.exp(-0.5 * x), -2.0 * x * np.exp(-0.5 * x)]))
+    # execute SymPy cannot follow: no analytic one, so finite differences.
+    odd = code.replace("Decay", "Odd").replace("a * np.exp(-b * x)", "a * np.cumsum(x) * b")
+    sympy_store.save(repo, {"function_name": "Odd", "source_type": "code", "symbols": "", "code_string": odd})
+    model = sympy_store.make_model(sympy_store.payload(sympy_store.get(repo, "Odd")))
+    assert analytic_jacobian(model, x, p, x.size) is None
+
+
 def test_fit_curve_offers_the_stored_functions_and_fits_one(qapp, repo: SqliteRepo) -> None:
     from app.data_operations.fit_dialog import SeriesFitDialog
 

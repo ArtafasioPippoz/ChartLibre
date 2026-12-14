@@ -335,7 +335,11 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
     env = _code_env()
     exec(compile(code, "<stored-sympy>", "exec"), env, env)
     if isinstance(env.get(name), type):
-        return _class_model(env[name], ndim, len(params))
+        model = _class_model(env[name], ndim, len(params))
+        if not hasattr(model, "jacobian"):
+            # No jacobian written: SymPy's, from execute, when it can follow it.
+            model.jacobian = _symbolic_jacobian(code, name)  # type: ignore[attr-defined]
+        return model
     func = env[name]
 
     def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
@@ -347,6 +351,66 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
         p = np.asarray(theta, dtype=float)
         return np.asarray(func(*p), dtype=float)
     return model
+
+
+class _SymbolicNumpy:
+    """np for execute read by SymPy: its functions as SymPy's, so the model comes out as a formula. A name it
+    does not know is an AttributeError: that model cannot be differentiated symbolically."""
+
+    def __getattr__(self, name: str) -> Any:
+        known = {
+            "exp": sp.exp, "log": sp.log, "log10": lambda v: sp.log(v, 10), "log2": lambda v: sp.log(v, 2),
+            "sqrt": sp.sqrt, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "arcsin": sp.asin,
+            "arccos": sp.acos, "arctan": sp.atan, "arctan2": sp.atan2, "sinh": sp.sinh,
+            "cosh": sp.cosh, "tanh": sp.tanh, "abs": sp.Abs, "absolute": sp.Abs,
+            "power": sp.Pow, "square": lambda v: v ** 2, "pi": sp.pi, "e": sp.E, "inf": sp.oo,
+            "maximum": sp.Max, "minimum": sp.Min, "sign": sp.sign, "heaviside": lambda v, *_: sp.Heaviside(v),
+            "where": lambda c, a, b: sp.Piecewise((a, c), (b, True)), "asarray": lambda v, *a, **k: v,
+            "array": lambda v, *a, **k: v, "float64": lambda v: v, "ones_like": lambda v, *a, **k: sp.Integer(1),
+            "zeros_like": lambda v, *a, **k: sp.Integer(0), "erf": sp.erf,
+        }
+        if name not in known:
+            raise AttributeError(name)
+        return known[name]
+
+
+def symbolic_execute(code: str, name: str) -> tuple[sp.Expr, int, list[str]]:
+    """The class *name* of *code* with its execute run on SymPy symbols - x (and y), its params - instead of
+    arrays: the model as a formula, its dimension, its parameters. Raises whatever stops it: a loop over the
+    data, scipy, a NumPy function SymPy has not (_SymbolicNumpy)."""
+    info = class_info(code, name)
+    if info is None:
+        raise ValueError(f"No class {name} in the code.")
+    params, ndim = info
+    env = _code_env()
+    env["np"] = env["numpy"] = _SymbolicNumpy()
+    exec(compile(code, "<symbolic>", "exec"), env, env)
+    variables = sp.symbols("x y")[:ndim]
+    return sp.sympify(env[name]().execute(*variables, [sp.Symbol(param) for param in params])), ndim, params
+
+
+def _symbolic_jacobian(code: str, name: str) -> Callable[[np.ndarray, np.ndarray], np.ndarray | None]:
+    """A class's jacobian written by SymPy from its execute, on the first call: J(independent, theta), or
+    None when SymPy cannot follow execute (the fit then takes finite differences)."""
+    from app.functions import library
+
+    found: list[Any] = []
+
+    def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+        if not found:
+            try:
+                expression, ndim, params = symbolic_execute(code, name)
+                variables = sp.symbols("x y")[:ndim]
+                found.append((library.analytic_jacobian(expression, variables, [sp.Symbol(p) for p in params]),
+                              ndim))
+            except Exception:
+                found.append(None)
+        if found[0] is None:
+            return None
+        derivatives, ndim = found[0]
+        arr = np.asarray(independent, dtype=float)
+        return derivatives(arr[:, 0], arr[:, 1], theta) if ndim == 2 else derivatives(arr, theta)
+    return jacobian
 
 
 def _class_model(cls: type, ndim: int, count: int) -> Callable[[np.ndarray, np.ndarray], np.ndarray]:

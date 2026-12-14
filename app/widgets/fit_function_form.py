@@ -78,7 +78,8 @@ CODE_TEMPLATE = '''class my_function:
         # Optional: starting values from the data, or None.
         return [float(np.ptp(y)), 1.0 / float(np.ptp(x) or 1.0), float(np.min(y))]
 
-    # Optional: jacobian(x, p), d execute / d parameter, a column each.
+    # Optional: jacobian(x, p), d execute / d parameter, a column each. Without it
+    # Fit Curve has SymPy differentiate execute, or takes finite differences.
 '''
 
 #: The first line of a function's Python file.
@@ -229,22 +230,14 @@ def _formula_expression(formula: str) -> Any:
 
 def _class_expression(code: str) -> tuple[Any, int]:
     """A class's execute run on symbols - the model as a SymPy formula - and its dimension; ValueError, saying
-    why, when execute is not a formula SymPy can follow (a loop over the data, scipy, a NumPy function SymPy has
-    not)."""
-    import sympy
-
-    from app.data_operations.sympy_store import _code_env, class_info
+    why, when there is no class or SymPy cannot follow execute."""
+    from app.data_operations.sympy_store import symbolic_execute
 
     node = _definition(code)
     if not isinstance(node, ast.ClassDef):
         raise ValueError(_("Symbolic derivatives need a class with execute(x, p)."))
-    params, ndim = class_info(code, node.name) or ([], 1)
-    env = _code_env()
-    env["np"] = env["numpy"] = _SymbolicNumpy()
     try:
-        exec(compile(code, "<symbolic>", "exec"), env, env)
-        expression = sympy.sympify(env[node.name]().execute(*sympy.symbols("x y")[:ndim],
-                                                             [sympy.Symbol(name) for name in params]))
+        expression, ndim, _params = symbolic_execute(code, node.name)
     except Exception as error:
         raise ValueError(_("SymPy cannot follow execute ({error}).").format(
             error=error or type(error).__name__)) from error
@@ -261,29 +254,6 @@ def variable_derivatives(kind: str, text: str) -> dict[str, Any]:
     else:
         expression, ndim = _class_expression(text)
     return {name: sympy.simplify(sympy.diff(expression, sympy.Symbol(name))) for name in ("x", "y")[:ndim]}
-
-
-class _SymbolicNumpy:
-    """np for execute read by SymPy: its functions as SymPy's, so the model comes out as a formula. A name it
-    does not know is an AttributeError: that model cannot be differentiated symbolically."""
-
-    def __getattr__(self, name: str) -> Any:
-        import sympy
-
-        known = {
-            "exp": sympy.exp, "log": sympy.log, "log10": lambda v: sympy.log(v, 10), "log2": lambda v: sympy.log(v, 2),
-            "sqrt": sympy.sqrt, "sin": sympy.sin, "cos": sympy.cos, "tan": sympy.tan, "arcsin": sympy.asin,
-            "arccos": sympy.acos, "arctan": sympy.atan, "arctan2": sympy.atan2, "sinh": sympy.sinh,
-            "cosh": sympy.cosh, "tanh": sympy.tanh, "abs": sympy.Abs, "absolute": sympy.Abs,
-            "power": sympy.Pow, "square": lambda v: v ** 2, "pi": sympy.pi, "e": sympy.E, "inf": sympy.oo,
-            "maximum": sympy.Max, "minimum": sympy.Min, "sign": sympy.sign, "heaviside": lambda v, *_: sympy.Heaviside(v),
-            "where": lambda c, a, b: sympy.Piecewise((a, c), (b, True)), "asarray": lambda v, *a, **k: v,
-            "array": lambda v, *a, **k: v, "float64": lambda v: v, "ones_like": lambda v, *a, **k: sympy.Integer(1),
-            "zeros_like": lambda v, *a, **k: sympy.Integer(0), "erf": sympy.erf,
-        }
-        if name not in known:
-            raise AttributeError(name)
-        return known[name]
 
 
 class _FormulaBox(QPlainTextEdit):
