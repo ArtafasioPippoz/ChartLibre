@@ -190,6 +190,7 @@ def _run_model(features: np.ndarray, params: Mapping[str, Any], clusters: int) -
     return cluster_sklearn(features, sklearn_tool=str(params["scipy_tool"]), clusters=clusters,
         linkage_method=str(params["linkage_method"]), metric=str(params["metric"]),
         eps=float(params.get("sklearn_eps", 0.5)), min_samples=int(params.get("sklearn_min_samples", 5)),
+        min_cluster_size=int(params.get("sklearn_min_cluster_size", 5)),
         timeout_seconds=float(params.get("max_runtime_seconds", 0.0)))
 
 
