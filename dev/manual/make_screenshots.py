@@ -71,7 +71,8 @@ from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
 import app.main_window.main_window as main_window_module
-from app.data.demos import DEMO_PROJECTS, copy_demo_project
+from app.data.demos import copy_demo_project
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from app.utils.logger import applogger
 

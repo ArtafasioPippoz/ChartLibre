@@ -6,7 +6,7 @@
 
 Statistics and charting software is usually the expensive part of a small lab's or a student's toolchain. ChartLibre covers the everyday ground those packages are bought for — import a dataset, query it, test it, model it, fit it, plot it, export it at publication resolution — as a plain MIT-licensed desktop application you install and use for free, on Windows and macOS.¹
 
-Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, **statsmodels**, scikit-learn and SymPy — and the charts are **Matplotlib** charts, with broad support for it: 65 chart types, multi-axis layouts, annotations, the full rcParams style editor and a library of ready-made `.mplstyle` styles. You get the same results a Python script would give you, reached through a GUI, and every analysis can be copied out as the Python call that makes it.
+Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, **statsmodels**, scikit-learn and SymPy — and the charts are **Matplotlib** charts, with broad support for it: 75 chart types, multi-axis layouts, annotations, the full rcParams style editor and a library of ready-made `.mplstyle` styles. You get the same results a Python script would give you, reached through a GUI, and every analysis can be copied out as the Python call that makes it.
 
 ![Importing a file, violin, ridgeline, joint and 3D surface charts, two analyses answered in words, a fitted curve and the export menu](docs/images/demo.gif)
 
@@ -43,8 +43,8 @@ ChartLibre aims at the first of those without the price tag:
 
 - **Free of charge, and free to modify** — MIT licence, no tiers, no seats, no activation, no account.
 - **Real analysis, not just plots** — statistical tests, regression and generalized models, decision trees and forests, clustering, spectral analysis, control charts, design of experiments. [Guided analysis](#start-from-a-question--guided-analysis) picks the right test from the question you ask.
-- **Open numerics** — the calculations run on NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy, not a black box: fits are validated against the NIST StRD certified values, and an analysis can be exported as a Python script and run again.
-- **Broad Matplotlib support** — 65 chart types, several axes per figure, annotations and reference lines, a style editor for every rcParam with `.mplstyle` files you can save and share, the bundled SciencePlots styles, and export to PNG, JPEG, SVG and PDF.
+- **Open numerics** — the calculations run on NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy, not a black box: fits and statistics are [checked against the NIST certified values and against JMP](#checked-against-certified-values-and-against-jmp), and an analysis can be exported as a Python script and run again.
+- **Broad Matplotlib support** — 75 chart types, several axes per figure, annotations and reference lines, a style editor for every rcParam with `.mplstyle` files you can save and share, the bundled SciencePlots styles, and export to PNG, JPEG, SVG and PDF.
 - **No code required** — every chart, fit and transformation is a dialog. The data stays queryable in SQL when you want that power.
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding *both* the data and every chart definition built on it. Copy it, email it, commit it to git. No proprietary container, no cloud, no lock-in: any SQLite tool can read the data back out.
 - **Publication output** — export to PNG, JPEG, **SVG** and **PDF** at a DPI you choose.
@@ -64,27 +64,30 @@ ChartLibre aims at the first of those without the price tag:
 
 | Library | What ChartLibre uses it for |
 |---|---|
-| **Matplotlib** | Every chart. 65 chart types, several axes per figure, annotations, a style editor for rcParams, `.mplstyle` files and bundled styles, SVG and PDF export. |
+| **Matplotlib** | Every chart. 75 chart types, several axes per figure, annotations, a style editor for rcParams, `.mplstyle` files and bundled styles, SVG and PDF export. |
 | **NumPy · pandas** | Tables, columns and every calculation on them. |
 | **SciPy** | Curve fitting, interpolation, smoothing, filtering and spectral analysis, statistical tests. |
 | **statsmodels** | ANOVA and linear models, time-series tests (ADF, KPSS, autocorrelation), smoothing and gauge studies. |
 | **scikit-learn** | Clustering, outlier detection, decision trees, Bootstrap Forest and Boosted Tree, Lasso / Ridge / Elastic Net, Partial Least Squares, Gaussian-process regression, decomposition. |
-| **SymPy** | Your own fit functions as expressions, stored functions, symbolic calculus, and the *SymPy workpad* (Tools; off on a new installation, switched on in Preferences > Advanced) for working with formulas next to the data. |
+| **SymPy** | Your own fit functions as expressions or small classes (the fit's Jacobian worked out symbolically), stored functions, symbolic calculus, and *Functions and scripts* (Tools; off on a new installation, switched on in Preferences > Advanced) for working with formulas next to the data. |
 
-Every analysis the Tables menu offers is also a Python call — `Analysis("Are there differences?", "Birds", roles={...})` — in the workpad or a script. *Project > History* lists each analysis you ran, with **Copy as Python**, **Save as function** and **Export script**, so a result can be run again on other data.
+Every analysis the Tables menu offers is also a Python call — `Analysis("Are there differences?", "Birds", roles={...})` — in *Functions and scripts* or a script. *Project > History* lists each analysis you ran, with **Copy as Python**, **Save as function** and **Export script**, so a result can be run again on other data.
 
-### Charts — 65 types
+### Charts — 75 types
+
+41 come with the application, 34 with the extension packs you switch on in *Preferences > Packages*.
 
 | Family | Types |
 |---|---|
-| **Pairwise (x, y)** | Scatter, Bar, Horizontal Bar, Broken Bar (+ vertical), Time Series, Fill Between, Stack Plot, Stairs, Stem, Lollipop, Dumbbell, Slope, Waterfall, Complex Path |
-| **Statistical distributions** | Histogram, 2D Histogram, Box, Violin, Strip, Ridgeline, Joint, ECDF, Hexbin, Event Plot, Pie |
-| **Gridded data** | Contour, Heatmap, Calendar Heatmap, Cell Plot, Image, Spectrogram, Quiver, Stream Plot, Wind Barbs, Domain Colouring |
+| **Pairwise (x, y)** | Scatter, Bar, Horizontal Bar, Broken Bar (+ vertical), Time Series, Fill Between, Stack Plot, Stairs, Stem, Shapes, Lollipop, Dumbbell, Slope, Waterfall, Complex Path |
+| **Statistical distributions** | Histogram, 2D Histogram, Box (also from statistics), Violin, Strip, Ridgeline, Joint, ECDF, Hexbin, Event Plot, Pie |
+| **Gridded data** | Contour, Heatmap, Calendar Heatmap, Cell Plot, Image, Hillshade, Hinton, Spectrogram, Quiver, Stream Plot, Wind Barbs, Domain Colouring |
 | **Irregularly gridded** | Contour (scattered), Triangular Mesh, Triangular Colour Mesh |
 | **3D and volumetric** | Surface, Surface (scattered), 3D Scatter, 3D Line, 3D Bar, 3D Quiver, Riemann Surface |
 | **Diagnostic** | Q-Q, P-P, Kaplan-Meier, Forest, Interaction, Pareto, Pair Plot, Parallel, Radar, Mosaic, Dendrogram, Fishbone (Ishikawa) |
 | **Quality and process** | Wafer Map, Multi-Vari |
 | **Specialized** | Sankey, Treemap, Ternary, Wind Rose, Timeline, Bullet, Table, Text |
+| **Medicine and meteorology** | Left Ventricle Bullseye, Stacked Traces, Skew-T Log-P |
 
 The first five families follow [Matplotlib's own plot types](https://matplotlib.org/stable/plot_types/). New chart opens on your recent charts and the families, and each chart type shows an example and when to use it.
 
@@ -92,7 +95,9 @@ The first five families follow [Matplotlib's own plot types](https://matplotlib.
 
 ![The Chart builder floating over the main window: columns selected, roles pressed, a scatter plot coloured by species and a violin plot beside it](docs/images/chart_builder.gif)
 
-Multiple axes per figure, multi-axis layout presets (shared scale, main + secondary, overlapping), annotations and reference lines, and an interactive canvas for measuring, annotating and selecting points.
+Much of [Matplotlib's gallery](https://matplotlib.org/stable/gallery/) can be made without code: the demos of *Matplotlib Examples* hold one figure per example, and the manual's appendix says which are covered.
+
+Multiple axes per figure, multi-axis layout presets (shared scale, main + secondary, overlapping), annotations and reference lines, watermarks, and an interactive canvas for measuring, annotating and selecting points.
 
 ### Start from a question — Guided analysis
 
@@ -161,6 +166,40 @@ Highlights:
 - **Extensible without forking** — drop a Python file into `user/charts/`, `user/data_operations/` or `user/functions/` and it appears in the application. GUI scaffolding tools generate a working skeleton for each.
 - **Localisation** — English and Italian complete; French, German and Portuguese mostly done — with a built-in catalogue editor and machine translation for adding more.
 
+### Checked against certified values and against JMP
+
+Every number below is the count of **significant digits ChartLibre gets right** (15 = all of them, 0 = none), measured by the test suite and by two reports in `dev/tools/`.
+
+**NIST Statistical Reference Datasets** — problems with certified answers, published by the US National Institute of Standards and Technology to test statistical software.
+
+| | Datasets | Worst result | Verdict |
+|---|---|---|---|
+| Nonlinear fits — trust region and Levenberg-Marquardt, both NIST starting points | 27 (8 lower, 11 average, 8 higher difficulty) | 6.0 digits of 11 certified (typically 8–9) | ✅ all pass, 3 known exceptions ¹ |
+| Polynomials up to degree 10 (Filip, Wampler1–5, Norris, Pontius) | 8 | 6.2 (Wampler5); Filip, which many packages fail, 7.8 | ✅ |
+| Mean and standard deviation | 9 | mean 15, standard deviation 8.3 | ✅ |
+| One-way ANOVA, F | 11 | 10.2; 4.2 on SmLs07–09 ² | ✅ |
+
+¹ MGH17 from the far start needs more than the default 800 evaluations (8 digits with 5000); BoxBOD from the far start under Levenberg-Marquardt, which ignores bounds, goes to another valley (trust region gets it); Lanczos1 is noise-free, so its standard errors are rounding error — its parameters are right to 10.6 digits. The *dogbox* method, also offered, misses MGH17, MGH09, MGH10 and Rat43 from the far start.
+² The data of SmLs07–09 cannot be stored in double precision to more than about four digits of F: no program does better.
+
+**JMP 17** — the same analyses run in JMP on the Palmer penguins (one case on NIST's Misra1a), 9 platforms and 74 numbers, also checked against the Python reference (SciPy, statsmodels).
+
+| JMP platform | Numbers | Worst agreement with JMP | Verdict |
+|---|---|---|---|
+| Distribution | 13 | 14.7 digits | ✅ one quartile differs by definition ³ |
+| Bivariate (Fit Line) | 8 | 13.5 | ✅ |
+| Oneway (ANOVA, Welch, Brown-Forsythe) | 6 | 13.2 | ✅ |
+| Contingency | 4 | 13.4 | ✅ |
+| Fit Model (standard least squares) | 16 | 11.5 | ✅ |
+| Logistic | 8 | 7.8 | ✅ both iterate to convergence |
+| Nonlinear | 6 | 8.5 | ✅ |
+| Hierarchical Cluster (Ward) | 6 | 15 | ✅ |
+| Partition | 7 | 15 | ✅ |
+
+³ The 75 % quartile: ChartLibre interpolates between the (n−1)p-th values (NumPy's default), JMP takes the (n+1)p-th.
+
+The full tables, every number with its verdict: [NIST report](docs/validation/nist_report.html) and [comparison with JMP](docs/validation/jmp_comparison.html) (HTML pages — download and open them in a browser), or run `python3 dev/tools/nist_report.py` and `python3 dev/tools/compare_results.py python jmp` yourself: they write these pages again.
+
 ---
 
 ## Installation
@@ -218,7 +257,7 @@ Then open *ChartLibre Developer* inside `dev`.
 
 ### Your first steps
 
-The very first start asks which extension packs to enable (you can change that later in *Preferences > Packages*). When ChartLibre opens it asks whether to create a new project, open one, or **load a demo**. Start with one of the fifty-two demos: each opens a project with data and charts already made, which is the quickest way to see what ChartLibre does — *Quick answers* asks three questions of real data and answers them in words. The [user manual](docs/manual/user_manual.pdf) explains every window.
+The very first start asks which extension packs to enable (you can change that later in *Preferences > Packages*). When ChartLibre opens it asks whether to create a new project, open one, or **load a demo**. Start with one of the sixty-one demos: each opens a project with data and charts already made, which is the quickest way to see what ChartLibre does — *Quick answers* asks three questions of real data and answers them in words. The [user manual](docs/manual/user_manual.pdf) explains every window.
 
 <details>
 <summary>Mac with an Intel processor, Linux, or the source code</summary>
@@ -254,6 +293,7 @@ python3 install.py        # creates .venv and installs requirements.txt
 | | |
 |---|---|
 | [**User manual**](docs/manual/user_manual.pdf) | The whole application, chapter by chapter (PDF). |
+| [**Validation**](#checked-against-certified-values-and-against-jmp) | Correct digits against NIST's certified values and against JMP, as [NIST](docs/validation/nist_report.html) and [JMP](docs/validation/jmp_comparison.html) pages. |
 | [**Developer guide**](dev/DEVELOPMENT.md) | Architecture, the render pipeline, and how to add a chart type or an operation. |
 | [`todo.txt`](todo.txt) | The master plan: the open plans in `dev/plans/`, in the order to take them. |
 

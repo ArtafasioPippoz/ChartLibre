@@ -70,6 +70,7 @@ app/
                       figure_metrics.py (§5.2), series_validation.py (§7.2),
                       background.py (running a job off the GUI thread).
   locales/            gettext-style .po catalogues (see §9).
+  packages/           The extension packs that ship, one .clpack each (§7.6).
 mplstyles/            The bundled Matplotlib style library (see §7.3).
 demo/                 The built demo projects "Load demo" copies from.
 docs/manual/          The user manual (see docs/manual/README.md):
@@ -90,6 +91,7 @@ dev/                  Everything a developer needs and an end user never
                       (the windows), make_examples.py (a chart per chart
                       type, operation and analysis), make_equivalents.py
                       (sections/equivalents.typ).
+  packs/              The source of those packs, one folder each (§7.6).
   tests/              The test suite (`python -m pytest dev/tests -q`);
                       results and artefacts go to dev/test_results/.
   tools/              make_launcher.py, the double-clickable launchers;
@@ -675,6 +677,128 @@ and `notes`. `dataset == ALL_DATASETS` asks for every one in one table:
 `combine()` adds the Dataset column. The plan for sniffing generic suffixes and
 an Importer Builder is `dev/plans/importer_plugins_plan.txt`.
 
+### 7.6 Writing a pack
+
+An extension pack is a zip renamed `.clpack` that adds plugins - chart types,
+data operations, importers, assistant providers - which the user switches on
+or off in Settings > Packages. It is the plugins of §7.1, §7.2 and §7.5 in one
+file: nothing in them is particular to a pack except where their helper
+modules live. The loader is `app/utils/packs.py`, the builder
+`dev/tools/make_pack.py`.
+
+```bash
+python dev/tools/make_pack.py --new my_pack/ --id lab --name "My lab"   # an empty one to fill
+python dev/tools/make_pack.py --check my_pack/                          # what is wrong, nothing written
+python dev/tools/make_pack.py my_pack/ user/packages/                   # writes user/packages/lab.clpack
+```
+
+#### The folder
+
+```
+my_pack/
+  pack.json                 the manifest (required, at the root)
+  preview.png               optional picture shown in Settings > Packages (2 MB at most)
+  charts/*.py               one folder per plugin family, named as under app/
+  data_operations/*.py
+  importers/*.py
+  ai_providers/*.py
+  functions/*.py            old-style base_function classes; new fit functions are SymPy ones
+  lib/lab/*.py              the pack's own modules, in one folder named as its id
+  locales/<lang>/pack.po    its translations
+  demo/, docs/              packed, but the application does not show them yet
+```
+
+`pack.json`:
+
+| Key | Meaning |
+| --- | --- |
+| `id` | Small letters, digits and underscores, starting with a letter. Names the file, `lib/<id>/` and the installed folders, so it must not be the name of a folder of the application. |
+| `name`, `version`, `description` | Shown in Settings > Packages; all three are required. |
+| `author` | Shown when the user is asked to trust the pack. |
+| `needs_app` | The oldest ChartLibre it runs on; empty for any. |
+| `packages` | pip names beyond `requirements.txt`. The ones missing are installed when the application starts, before the plugins are scanned. |
+| `default` | On until switched off. Read only for the packs in `app/packages/`. |
+
+A `.zip` made by hand with the same layout works too; `make_pack.py` adds the
+checks: every plugin file parses and declares a class with a `Name` (`name`
+for a fit function), and no name is one a built-in plugin already has.
+
+#### An example
+
+A reader for the files of a lab's own program, with its parsing in `lib/`.
+
+`lib/lab/__init__.py` is empty; `lib/lab/parse.py`:
+
+```python
+import pandas as pd
+
+
+def read_log(path: str) -> pd.DataFrame:
+    """'time;value' lines, '#' for comments."""
+    return pd.read_csv(path, sep=";", comment="#", names=["time", "value"])
+```
+
+`importers/lab_log.py`:
+
+```python
+from typing import ClassVar
+
+from app.plugin_api.importers import FileImporter, ImportedData
+from lab.parse import read_log
+
+
+class LabLogImporter(FileImporter):
+    Name: str = "Lab log"
+    Description: str = "Time and value pairs written by the lab's acquisition program."
+    Suffixes: ClassVar[list[str]] = [".lablog"]
+    Category: str = "Instruments"
+
+    def read(self, path: str, dataset: str | None = None) -> ImportedData:
+        return ImportedData(read_log(path), units={"time": "s"})
+```
+
+#### What to know when writing one
+
+- Import the application's plugin interface from `app.plugin_api`, and the
+  pack's own modules as `from <id> import ...`. A relative import
+  (`from .helper import x`) does not work: a plugin file is loaded by itself.
+- A pack may need only the application, never another pack, and nothing
+  built into the application may need a pack.
+- The class attributes (`Name`, `Suffixes`, `Category`...) are literals: they
+  are read from the source without importing it, also while the pack is off,
+  to say which pack a missing chart type or file suffix is in.
+- A switch applies at the next start. An enabled pack is *installed*: its
+  plugins are copied to `app/<family>/<id>/`, the rest to
+  `app/packages/installed/<id>/`. These copies are replaced or removed by
+  the application and ignored by git - never edit them.
+- A pack added by the user runs only once its file has been trusted, and
+  trust is of that exact file: after rebuilding it, tick it again in
+  Settings > Packages and restart. While developing, `CHARTLIBRE_ALL_PACKS=1`
+  in the environment loads every readable pack without asking.
+- A pack that cannot be read or installed is listed or logged with the reason
+  and left out. The log is where an import error of its plugins shows too.
+
+#### Translations
+
+A string the pack's plugins pass to `_()` or `tr()`, and the manifest's `name`
+and `description`, are translated by `locales/<lang>/pack.po`, an ordinary
+`.po` file. For a pack in `dev/packs/`, Developer > Edit Localization lists it
+among its catalogues and writes that file.
+
+#### Packs that ship with the application
+
+Their source is `dev/packs/<id>/`; the committed `app/packages/<id>.clpack` is
+built from it and `dev/tests/test_shipped_packs.py` fails when the two differ:
+
+```bash
+python dev/tools/make_pack.py dev/packs/<id> app/packages
+```
+
+Set `"default": true` so that nothing disappears for a user who never opens
+Settings, and name the pack's libraries in its `packages`. Tests import the
+source (`dev.packs.<id>.data_operations.x`); the application runs the
+installed copy.
+
 ### 7.4 ChartPanel interaction
 
 Everything the chart does under the pointer is wired in
@@ -729,6 +853,16 @@ series are skipped by the hover hit test.
 
 Tests: `dev/tests/test_chart_panel_selection.py`,
 `dev/tests/test_chart_panel_buffer.py`.
+
+### Advanced SPC
+
+The window is `dev/packs/quality/data_operations/spc_study_dialog.py` (rebuild the pack after any change); the
+calculations have no Qt and are in `app/analysis/`: `spc_study.py` (sources, limits, outliers, saved limits),
+`spc_groups.py` (machines as subgroups), `spc_compare.py` (ranking), `spc_partition.py`, `spc_patterns.py`
+(tests in time), `spc_process.py` (season, residuals, the data). Findings are returned as templates with their
+values and translated by the window. The plan, with what is not built, is `dev/plans/advanced_spc_plan.txt`.
+The demo is written by `python -m dev.demo.demo_quality`, which also rewrites the other quality demo: restore
+that one unless it changed on purpose.
 
 ## 8. Styling (`app/styles/`)
 

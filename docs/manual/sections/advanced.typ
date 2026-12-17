@@ -15,7 +15,7 @@ Every scaffolded file from the first three goes under `user/` at the project roo
 
 == Writing a custom chart renderer <advanced-renderer>
 
-A chart type lives entirely in one file under `app/charts/`, as a class that subclasses `BaseAxisRenderer` (from `app.charts.base`) *directly* — the discovery scanner in `app/scanners/axis_renderer_scanner.py` matches that exact base-class name in the source, even when the class also inherits behaviour from another renderer.
+A chart type lives entirely in one file under `app/charts/`, as a class that subclasses `BaseAxisRenderer` (from `app.plugin_api.charts.base`) *directly* — the discovery scanner in `app/scanners/axis_renderer_scanner.py` matches that exact base-class name in the source, even when the class also inherits behaviour from another renderer.
 
 The class is described entirely through its own attributes:
 
@@ -46,7 +46,7 @@ which receives one `SeriesData` per series — already queried, with its columns
 *Practical steps:*
 
 + Create `app/charts/my_chart.py`.
-+ Import `BaseAxisRenderer` and, if useful, `SeriesData` from `app.charts.base`.
++ Import `BaseAxisRenderer` and, if useful, `SeriesData` from `app.plugin_api.charts.base`.
 + Define a class, e.g. `MyChartAxisRenderer(BaseAxisRenderer)`, setting `Name`, `Category`, `Description`, `RequiredRoles`/`OptionalRoles`, and optionally `Kwargs`/`Options`.
 + Implement `render_axis` using ordinary Matplotlib calls on `ax`.
 + Restart the application (or reopen the chart-creation window) — the new type appears in the picker with no further wiring.
@@ -55,7 +55,7 @@ which receives one `SeriesData` per series — already queried, with its columns
 
 == Writing a custom data operation <advanced-operation>
 
-A data operation lives in `app/data_operations/`, as a class that subclasses `DataOperationDialogBase` (from `app.data_operations.dialog_base`) *directly* — discovered the same way, by `app/scanners/data_operation_scanner.py`.
+A data operation lives in `app/data_operations/`, as a class that subclasses `DataOperationDialogBase` (from `app.plugin_api.data_operations.dialog_base`) *directly* — discovered the same way, by `app/scanners/data_operation_scanner.py`.
 
 The base class supplies the whole dialog shell (series picker, parameter form, preview pane, action buttons) and the plumbing that turns a result into a new series or table on the chart. A subclass sets a few class attributes —
 
@@ -74,7 +74,7 @@ The base class supplies the whole dialog shell (series picker, parameter form, p
   columns: (auto, 1fr),
   stroke: none,
   inset: 6pt,
-  [`build_parameter_selector()`], [Build the parameter form. Simple operations describe their parameters declaratively with the helpers in `app.data_operations.parameter_spec` (`FloatParam`, `IntParam`, `ChoiceParam`, ...) rather than laying out widgets by hand.],
+  [`build_parameter_selector()`], [Build the parameter form. Simple operations describe their parameters declaratively with the helpers in `app.plugin_api.data_operations.parameter_spec` (`FloatParam`, `IntParam`, `ChoiceParam`, ...) rather than laying out widgets by hand.],
   [`prepare_job()` / `finish_job()`], [Read the widgets into a *job* whose `run()` does the calculation without touching the window, and turn its outcome into results. With these two, *Preview* and *OK* work unchanged, and `evaluate(..., background=True)` runs the job on a worker thread with the shared *Stop* button — see the developer guide. An operation that does not need that can override `compute_results()` instead.],
   [`result_series_spec(s)()`], [The series metadata (name, roles, style) the base class writes to the chart. The DataFrame comes from the result's own `to_df()`, and the table name from the `RESULT_TABLE_PREFIX` class attribute, unless you override them.],
   [`format_results()`], [Render the results as the text/HTML shown in the preview pane.],

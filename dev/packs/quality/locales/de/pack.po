@@ -4,17 +4,86 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "(none)"
+msgstr "(keine)"
+
 msgid "1 and 2 sigma lines"
 msgstr "1- und 2-Sigma-Linien"
 
 msgid "3 is the Shewhart convention: on a stable normal process it gives about one false alarm per 370 points, which balances missed signals against chasing noise."
 msgstr "3 ist die Shewhart-Konvention: Bei einem stabilen Normalprozess ergibt sie etwa einen Fehlalarm pro 370 Punkten, wodurch ein Gleichgewicht zwischen übersehenen Signalen und der Verfolgung von Rauschen hergestellt wird."
 
+msgid "A log of what happened (maintenance, new lot, setting changed...): a table with a date, a machine and a kind of event. Its events are set against the charts."
+msgstr "Ein Protokoll der Ereignisse (Wartung, neue Charge, geänderte Einstellung …): eine Tabelle mit einem Datum, einer Maschine und einer Art von Ereignis. Seine Ereignisse werden den Diagrammen gegenübergestellt."
+
+msgid "Act on the cause, then watch the next points. Do not adjust a process that shows no signal."
+msgstr "Gehen Sie gegen die Ursache vor und beachten Sie dann die nächsten Punkte. Passen Sie keinen Prozess an, der kein Signal anzeigt."
+
+msgid "Activity"
+msgstr "Aktivität"
+
+msgid "Advanced SPC"
+msgstr "Fortgeschrittene SPC"
+
+msgid "All eight Nelson rules"
+msgstr "Alle acht Nelson-Regeln"
+
+msgid "All machines on one axis"
+msgstr "Alle Maschinen auf einer Achse"
+
+msgid "All machines, pooled limits"
+msgstr "Alle Maschinen, gepoolte Grenzwerte"
+
+msgid "Also propose the points that break the chosen run rules"
+msgstr "Schlagen Sie auch die Punkte vor, die gegen die gewählten Laufregeln verstoßen"
+
+msgid "An X-bar chart needs subgroups: cast a column as Subgroup."
+msgstr "Ein X-Balkendiagramm benötigt Untergruppen: Weisen Sie einer Spalte die Rolle „Untergruppe“ zu."
+
+msgid "An individuals chart has no subgroups: leave the Subgroup role empty."
+msgstr "Ein Einzelwertediagramm hat keine Untergruppen: Lassen Sie die Rolle „Untergruppe“ leer."
+
+msgid "An order of attention, not a verdict on any machine."
+msgstr "Eine Reihenfolge der Aufmerksamkeit, kein Urteil über eine Maschine."
+
+msgid "Analysis of means (off the dashed line: different)"
+msgstr "Analyse der Mittelwerte (außerhalb der gestrichelten Linie: unterschiedlich)"
+
+msgid "Analysis of means: no machine differs from the mean of all."
+msgstr "Analyse der Mittelwerte: Keine Maschine unterscheidet sich vom Mittelwert aller."
+
+msgid "Analysis of means: {machines} differ from the mean of all."
+msgstr "Analyse der Mittelwerte: {machines} weichen vom Mittelwert aller ab."
+
 msgid "Analysis of variance"
 msgstr "Varianzanalyse"
 
+msgid "At a signal"
+msgstr "Bei einem Signal"
+
+msgid "Autocorrelation by lag"
+msgstr "Autokorrelation nach Verzögerung"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Automatic: individuals without a subgroup; X-bar and R up to 8 values in a subgroup, X-bar and S from 9 or with unequal subgroups."
+msgstr "Automatisch: Einzelwerte ohne Untergruppe; X-Balken und R bis zu 8 Werten in einer Untergruppe, X-Balken und S ab 9 Werten oder mit ungleichen Untergruppen."
+
+msgid "Behind the record"
+msgstr "Hinter dem Datensatz"
+
 msgid "Best fit (AIC)"
 msgstr "Beste Anpassung (AIC)"
+
+msgid "Beyond the chart's limits"
+msgstr "Außerhalb der Grenzen der Karte"
+
+msgid "Beyond the limits only"
+msgstr "Nur außerhalb der Grenzwerte"
+
+msgid "Beyond the limits, or nine on one side"
+msgstr "Jenseits der Grenzen oder neun auf einer Seite"
 
 msgid "Bias (mean difference)"
 msgstr "Verzerrung (mittlere Differenz)"
@@ -34,11 +103,47 @@ msgstr "CUSUM h (Sigma)"
 msgid "CUSUM k (sigma)"
 msgstr "CUSUM k (Sigma)"
 
+msgid "CUSUM: a change of slope is a change of level"
+msgstr "CUSUM: Eine Änderung der Steigung ist eine Änderung des Niveaus"
+
+msgid "Calculate limits"
+msgstr "Grenzwerte berechnen"
+
+msgid "Calculate limits keeps them in the project; troubleshooting compares the machines and says which to look at first, and saves no limits."
+msgstr "Die Berechnung von Grenzwerten behält sie im Projekt bei; die Fehlerbehebung vergleicht die Maschinen und gibt an, welche zuerst zu prüfen sind, und speichert keine Grenzwerte."
+
+msgid "Capability is only a description for {machines}: their charts still signal, and an unstable process has no capability to predict."
+msgstr "Die Fähigkeit ist nur eine Beschreibung für {machines}: Die zugehörigen Diagramme signalisieren weiterhin, und ein instabiler Prozess hat keine Fähigkeit zur Vorhersage."
+
+msgid "Centre and limits"
+msgstr "Mittelwert und Grenzwerte"
+
 msgid "Centre line"
 msgstr "Mittellinie"
 
 msgid "Chart"
 msgstr "Diagramm"
+
+msgid "Chart: {chart}"
+msgstr "Diagramm: {chart}"
+
+msgid "Check the data first"
+msgstr "Überprüfen Sie zuerst die Daten"
+
+msgid "Check the gauge: calibrated, and able to see this variation? The Gage R&R analysis says how much of it the measuring system adds."
+msgstr "Überprüfen Sie das Messgerät: Ist es kalibriert und kann es diese Abweichung erkennen? Die Gage-R&R-Analyse gibt an, wie viel davon das Messsystem beiträgt."
+
+msgid "Check the reading: typed, copied and timed right?"
+msgstr "Überprüfen Sie den Messwert: Richtig eingegeben, kopiert und zeitlich erfasst?"
+
+msgid "Choose before looking: the more rules, the more false alarms on a stable process."
+msgstr "Wählen Sie, bevor Sie nachsehen: Je mehr Regeln, desto mehr Fehlalarme bei einem stabilen Prozess."
+
+msgid "Comparison of the machines"
+msgstr "Vergleich der Maschinen"
+
+msgid "Computed from these data"
+msgstr "Aus diesen Daten berechnet"
 
 msgid "Confidence"
 msgstr "Konfidenz"
@@ -55,6 +160,15 @@ msgstr "Regelkarten, Messsystemanalyse (Gage R&R) und Methodenvergleich mit Mul
 msgid "Control limits"
 msgstr "Kontrollgrenzen"
 
+msgid "Control limits of one measurement on one or several machines: the chart proposed, outliers left out with their cause, each machine's limits beside the global ones, kept in the project."
+msgstr "Kontrollgrenzen einer Messung an einer oder mehreren Maschinen: Das vorgeschlagene Diagramm, Ausreißer mit ihrer Ursache ausgelassen, die Grenzen jeder Maschine neben den globalen Grenzen, die im Projekt beibehalten werden."
+
+msgid "Date column"
+msgstr "Spalte „Datum“"
+
+msgid "Day"
+msgstr "Tag"
+
 msgid "Deming: the method tested's error variance over the reference's - 1 when they are alike (each one's repeatability, squared)."
 msgstr "Deming: Die Fehlerabweichung der getesteten Methode im Vergleich zur Referenz – 1, wenn sie gleich sind (die Wiederholbarkeit jeder Methode, quadriert)."
 
@@ -66,6 +180,12 @@ msgstr "Unterschiedliche Kategorien"
 
 msgid "Distribution"
 msgstr "Verteilung"
+
+msgid "Distribution by machine"
+msgstr "Verteilung nach Maschine"
+
+msgid "Distributions and multi-vari (troubleshooting)"
+msgstr "Verteilungen und Multi-Vari (Fehlerbehebung)"
 
 msgid "Do two methods agree on the same samples? Bland-Altman bias and limits of agreement, Deming and Passing-Bablok regression with their intervals."
 msgstr "Stimmen zwei Methoden bei denselben Proben überein? Bland-Altman-Bias und Übereinstimmungsgrenzen, Deming- und Passing-Bablok-Regression mit ihren Intervallen."
@@ -82,17 +202,53 @@ msgstr "EWMA und CUSUM: der Zielwert, den der Prozess beibehalten sollte. Levey-
 msgid "EWMA weight (lambda)"
 msgstr "EWMA-Gewichtung (Lambda)"
 
+msgid "Each kind of event acts for as long as chosen; what follows it is compared with as much before it. The p values compare with the same number of events at moments drawn at random; those below {alpha} are said. An event that goes with a change is not thereby its cause."
+msgstr "Jede Art von Ereignis wirkt so lange, wie es ausgewählt wurde; was darauf folgt, wird mit dem verglichen, was ihm vorausging. Die p-Werte werden mit der gleichen Anzahl von Ereignissen zu zufällig ausgewählten Zeitpunkten verglichen; diejenigen unter {alpha} werden angegeben. Ein Ereignis, das mit einer Änderung einhergeht, ist dadurch nicht deren Ursache."
+
+msgid "Each machine against its own limits"
+msgstr "Jede Maschine im Vergleich zu ihren eigenen Grenzwerten"
+
+msgid "Each new signal is added to the SPC signal log table, where the data checked, the cause and the action are written. Rows already there are not changed."
+msgstr "Jedes neue Signal wird der SPC-Signalprotokolltabelle hinzugefügt, in der die geprüften Daten, die Ursache und die Maßnahme vermerkt werden. Bereits vorhandene Zeilen werden nicht geändert."
+
+msgid "Each test on each machine; only results with p below {alpha} are said, since many are run. A trend or a step also makes the randomness tests fail."
+msgstr "Jeder Test auf jeder Maschine; nur Ergebnisse mit p unter {alpha} werden angegeben, da viele ausgeführt werden. Ein Trend oder ein Schritt führt ebenfalls dazu, dass die Zufallsprüfungen fehlschlagen."
+
+msgid "Each time value"
+msgstr "Jeder Zeitwert"
+
 msgid "Error variance ratio"
 msgstr "Fehlervarianzverhältnis"
 
 msgid "Estimator"
 msgstr "Schätzfunktion"
 
+msgid "Event"
+msgstr "Ereignis"
+
+msgid "Event column"
+msgstr "Ereignisspalte"
+
+msgid "Events"
+msgstr "Ereignisse"
+
+msgid "Events and the charts"
+msgstr "Ereignisse und die Diagramme"
+
+msgid "Events on the charts (when a table is chosen)"
+msgstr "Ereignisse in den Diagrammen (wenn eine Tabelle ausgewählt ist)"
+
+msgid "Events table"
+msgstr "Ereignistabelle"
+
 msgid "Exclude flagged points"
 msgstr "Markierte Punkte ausschließen"
 
 msgid "Fewer than 30 points: the capability indices are rough estimates."
 msgstr "Weniger als 30 Punkte: Die Fähigkeitsindizes sind grobe Schätzungen."
+
+msgid "Find outliers"
+msgstr "Ausreißer finden"
 
 msgid "Flags runs, trends and other patterns that stay inside the limits - the signals a limits-only chart misses. The zone rules switch themselves off on a chart whose limits move."
 msgstr "Markiert Läufe, Trends und andere Muster, die innerhalb der Grenzen bleiben – die Signale, die ein reines Grenzendiagramm nicht erfasst. Die Zonenregeln schalten sich in einem Diagramm, dessen Grenzen sich verschieben, selbst aus."
@@ -106,11 +262,20 @@ msgstr "Messsystemanalyse"
 msgid "Gamma"
 msgstr "Gamma"
 
+msgid "Gross errors: interquartile range"
+msgstr "Grobe Fehler: Interquartilsabstand"
+
+msgid "Gross errors: median absolute deviation"
+msgstr "Grobe Fehler: mittlere absolute Abweichung"
+
 msgid "Half the shift to detect, in sigmas: 0.5 for a shift of one sigma."
 msgstr "Die Hälfte der zu erkennenden Verschiebung, in Sigma: 0,5 für eine Verschiebung von einem Sigma."
 
 msgid "Highlight flagged"
 msgstr "Markierte hervorheben"
+
+msgid "How long each kind of event acts: a while (maintenance, a stop) or until the next one of its kind (a new lot, a new setting)."
+msgstr "Wie lange jede Art von Ereignis wirkt: eine Weile (Wartung, ein Stopp) oder bis zum nächsten Ereignis derselben Art (eine neue Charge, eine neue Einstellung)."
 
 msgid "How much of the variation the measuring system adds: repeatability and reproducibility by the ANOVA method, % of the study variation and of the tolerance, distinct categories."
 msgstr "Wie viel Variation das Messsystem hinzufügt: Wiederholbarkeit und Reproduzierbarkeit nach der ANOVA-Methode, % der Studienvariation und der Toleranz, unterschiedliche Kategorien."
@@ -118,11 +283,59 @@ msgstr "Wie viel Variation das Messsystem hinzufügt: Wiederholbarkeit und Repro
 msgid "Identity"
 msgstr "Identität"
 
+msgid "Judged against limits computed from these same data."
+msgstr "Beurteilt anhand von Grenzwerten, die aus denselben Daten berechnet wurden."
+
+msgid "Judged against the limits saved in the project."
+msgstr "Beurteilt anhand der im Projekt gespeicherten Grenzwerte."
+
+msgid "Kept with the limits: the process change that justifies replacing the earlier ones."
+msgstr "Innerhalb der Grenzwerte gehalten: die Prozessänderung, die den Ersatz der früheren Grenzwerte rechtfertigt."
+
+msgid "Lag"
+msgstr "Verzögerung"
+
+msgid "Lasts"
+msgstr "Dauer"
+
+msgid "Leaf"
+msgstr "Blatt"
+
+msgid "Leaf {leaf}"
+msgstr "Blatt {leaf}"
+
+msgid "Left out"
+msgstr "Ausgelassen"
+
+msgid "Left out of the limits"
+msgstr "Außerhalb der Grenzwerte"
+
+msgid "Level (Welch ANOVA)"
+msgstr "Niveau (Welch-ANOVA)"
+
+msgid "Limits"
+msgstr "Grenzwerte"
+
+msgid "Limits at (sigmas)"
+msgstr "Grenzwerte bei (Sigmas)"
+
 msgid "Limits at sigma"
 msgstr "Grenzwerte bei Sigma"
 
+msgid "Limits compared"
+msgstr "Gegeneinander abgeglichene Grenzwerte"
+
+msgid "Limits describe what the process does, not what it should do: the specification is judged by Cpk and Ppk."
+msgstr "Grenzwerte beschreiben, was der Prozess tut, nicht, was er tun sollte: Die Spezifikation wird anhand von Cpk und Ppk beurteilt."
+
+msgid "Log the signals in the project"
+msgstr "Protokollieren Sie die Signale im Projekt"
+
 msgid "Lognormal"
 msgstr "Lognormal"
+
+msgid "Look for what changed at that moment on that machine: material, setting, person, maintenance."
+msgstr "Suchen Sie nach dem, was sich zu diesem Zeitpunkt an dieser Maschine geändert hat: Material, Einstellung, Person, Wartung."
 
 msgid "Lower control limit"
 msgstr "Untere Kontrollgrenze"
@@ -132,6 +345,24 @@ msgstr "Untere Übereinstimmungsgrenze"
 
 msgid "Lower spec (LSL)"
 msgstr "Untere Spezifikation (LSL)"
+
+msgid "Lower specification (LSL)"
+msgstr "Untere Spezifikation (LSL)"
+
+msgid "Machine"
+msgstr "Maschine"
+
+msgid "Machine column"
+msgstr "Maschinenspalte"
+
+msgid "Machines"
+msgstr "Maschinen"
+
+msgid "Machines as subgroups"
+msgstr "Maschinen als Untergruppen"
+
+msgid "Machines within each period"
+msgstr "Maschinen innerhalb jedes Zeitraums"
 
 msgid "Mean"
 msgstr "Mittelwert"
@@ -163,8 +394,14 @@ msgstr "Vergleich von Methoden"
 msgid "Monitor process stability (I-MR, X-bar, p, np, c, u)"
 msgstr "Überwachung der Prozessstabilität (I-MR, X-Balken, p, np, c, u)"
 
+msgid "Month"
+msgstr "Monat"
+
 msgid "Nelson rules"
 msgstr "Nelson-Regeln"
+
+msgid "No limits are saved in this project yet: calculate them first."
+msgstr "In diesem Projekt sind noch keine Grenzwerte gespeichert: Berechnen Sie sie zuerst."
 
 msgid "No points signal. The process is in statistical control - which says it is stable, not that it meets any specification."
 msgstr "Kein Punktesignal. Der Prozess befindet sich in statistischer Kontrolle – was bedeutet, dass er stabil ist, nicht, dass er eine bestimmte Spezifikation erfüllt."
@@ -172,23 +409,68 @@ msgstr "Kein Punktesignal. Der Prozess befindet sich in statistischer Kontrolle�
 msgid "Normal"
 msgstr "Normal"
 
+msgid "One chart per machine"
+msgstr "Ein Diagramm pro Maschine"
+
 msgid "Operator"
 msgstr "Bediener"
 
 msgid "Operators"
 msgstr "Bediener"
 
+msgid "Optional, for troubleshooting: shift, operator, lot or recipe, to see which of them separates the values."
+msgstr "Optional, zur Fehlerbehebung: Schicht, Bediener, Charge oder Rezept, um zu sehen, welcher dieser Faktoren die Werte trennt."
+
+msgid "Optional: the batch, wafer or shift whose values are one point. Without it, each value is a point."
+msgstr "Optional: Die Charge, der Wafer oder die Schicht, deren Werte einen Punkt darstellen. Ohne dies ist jeder Wert ein Punkt."
+
+msgid "Optional: the date or number that orders the values. Without it, the rows' order."
+msgstr "Optional: das Datum oder die Zahl, nach der die Werte sortiert werden. Ohne diese Angabe gilt die Reihenfolge der Zeilen."
+
+msgid "Optional: which machine or source each value comes from. Without it, one machine."
+msgstr "Optional: Von welcher Maschine oder Quelle jeder Wert stammt. Ohne diese Angabe: eine Maschine."
+
 msgid "Optional: who measured. Without it, repeatability alone."
 msgstr "Optional: Wer hat gemessen? Ohne diese Angabe nur Wiederholbarkeit."
+
+msgid "Other factors"
+msgstr "Sonstige Faktoren"
+
+msgid "Outliers"
+msgstr "Ausreißer"
 
 msgid "Part"
 msgstr "Teil"
 
+msgid "Partition"
+msgstr "Partition"
+
+msgid "Partition (troubleshooting)"
+msgstr "Partition (Fehlerbehebung)"
+
 msgid "Parts"
 msgstr "Teile"
 
+msgid "Patterns in time"
+msgstr "Muster im Zeitverlauf"
+
+msgid "Patterns in time (troubleshooting)"
+msgstr "Muster im Zeitverlauf (Fehlerbehebung)"
+
 msgid "Percentile method (ISO 22514-4): the fitted distribution's 0.135% and 99.865% points stand for -/+3 sigma, its median for the mean."
 msgstr "Perzentilmethode (ISO 22514-4): Die Punkte 0,135 % und 99,865 % der angepassten Verteilung stehen für -/+3 Sigma, ihr Median für den Mittelwert."
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "Period (machines as subgroups)"
+msgstr "Periode (Maschinen als Untergruppen)"
+
+msgid "Periods: S"
+msgstr "Perioden: S"
+
+msgid "Periods: X-bar (machines inside)"
+msgstr "Perioden: X-Balken (Maschinen innen)"
 
 msgid "Point"
 msgstr "Punkt"
@@ -196,14 +478,44 @@ msgstr "Punkt"
 msgid "Points plotted"
 msgstr "Aufgetragene Punkte"
 
+msgid "Points proposed: {count}. Untick what stays and write the cause of the others."
+msgstr "Vorgeschlagene Punkte: {count}. Deaktivieren Sie das, was bleibt, und geben Sie die Ursache für die anderen an."
+
+msgid "Pooled CL"
+msgstr "Gepoolte CL"
+
+msgid "Pooled LCL"
+msgstr "Gepoolte LCL"
+
+msgid "Pooled UCL"
+msgstr "Gepoolte UCL"
+
+msgid "Pooled within limits come from the variation inside each machine: a machine far from the others signals. Overall limits include the differences between machines, so they are wider."
+msgstr "Die innerhalb der Grenzen zusammengefassten Werte ergeben sich aus der Variation innerhalb jeder Maschine: Eine Maschine, die weit von den anderen entfernt ist, sendet Signale aus. Die Gesamtgrenzen berücksichtigen die Unterschiede zwischen den Maschinen und sind daher breiter gefasst."
+
+msgid "Portion"
+msgstr "Anteil"
+
+msgid "Press Find outliers: nothing is left out until it is ticked here."
+msgstr "Drücken Sie auf „Ausreißer suchen“: Es wird nichts ausgelassen, bis es hier angekreuzt ist."
+
 msgid "Process capability"
 msgstr "Prozessfähigkeit"
+
+msgid "Put these right, or know why they are so, before reading the charts."
+msgstr "Korrigieren Sie diese oder finden Sie heraus, warum sie so sind, bevor Sie die Diagramme lesen."
 
 msgid "Quality and Process"
 msgstr "Qualität und Prozess"
 
 msgid "Quality and process"
 msgstr "Qualität und Prozess"
+
+msgid "Read the spread first: while it signals, the sigma behind the other limits is not to be trusted. Replaced limits stay in the SPC limits table, marked superseded."
+msgstr "Lesen Sie zuerst die Streuung: Obwohl sie ein Signal gibt, ist das Sigma hinter den anderen Grenzwerten nicht zuverlässig. Ersetzte Grenzwerte verbleiben in der SPC-Grenzwerte-Tabelle und werden als ersetzt gekennzeichnet."
+
+msgid "Reason for new limits"
+msgstr "Grund für neue Grenzwerte"
 
 msgid "Recomputes the limits without the points they flagged - the trial-limits-then-revised-limits pass every SPC text runs. Use only when the flagged points have an assigned cause you have removed; otherwise it hides the problem."
 msgstr "Berechnet die Grenzwerte ohne die von ihnen markierten Punkte neu – die Testgrenzwerte und anschließend die überarbeiteten Grenzwerte bestehen bei jeder Ausführung des SPC-Texts. Nur verwenden, wenn die markierten Punkte eine zugewiesene Ursache haben, die Sie entfernt haben; andernfalls wird das Problem ausgeblendet."
@@ -223,6 +535,21 @@ msgstr "Spalte „Stichprobengröße“"
 msgid "Samples"
 msgstr "Proben"
 
+msgid "Saved in the project"
+msgstr "Im Projekt gespeichert"
+
+msgid "Saved: the limits in force in the SPC limits table, with their chart and signal rules."
+msgstr "Gespeichert: Die in der SPC-Grenzwerte-Tabelle geltenden Grenzwerte mit ihren Diagramm- und Signalregeln."
+
+msgid "Season and residual charts (troubleshooting)"
+msgstr "Saison- und Restdiagramme (Fehlerbehebung)"
+
+msgid "Share of values up to"
+msgstr "Anteil der Werte bis zu"
+
+msgid "Shift of 8 hours"
+msgstr "Schicht von 8 Stunden"
+
 msgid "Sigma"
 msgstr "Sigma"
 
@@ -238,11 +565,35 @@ msgstr "Sigma-Schätzung"
 msgid "Signal"
 msgstr "Signal"
 
+msgid "Signalling points are separated mostly by {factor}."
+msgstr "Die Signalpunkte sind meist durch {factor} getrennt."
+
+msgid "Signals"
+msgstr "Signale"
+
+msgid "Splits"
+msgstr "Aufteilungen"
+
+msgid "Spread (Levene)"
+msgstr "Streuung (Levene)"
+
+msgid "Spread beside it (moving range, R or S)"
+msgstr "Streuung daneben (beweglicher Bereich, R oder S)"
+
+msgid "Standardised (in each machine's sigmas)"
+msgstr "Standardisiert (in den Sigmas jeder Maschine)"
+
 msgid "Study"
 msgstr "Studie"
 
+msgid "Subgroup"
+msgstr "Untergruppe"
+
 msgid "Subgroup size"
 msgstr "Größe der Untergruppe"
+
+msgid "Sum of deviations (sigmas)"
+msgstr "Summe der Abweichungen (Sigmas)"
 
 msgid "Target"
 msgstr "Ziel"
@@ -250,8 +601,17 @@ msgstr "Ziel"
 msgid "The A/B/C zones the run rules are phrased in: \"two of three beyond two sigma\" is a statement about a line worth seeing."
 msgstr "Die A-/B-/C-Zonen, in denen die Laufregeln formuliert sind: „Zwei von drei über zwei Sigma hinaus“ ist eine Aussage über eine Linie, die es wert ist, betrachtet zu werden."
 
+msgid "The chart proposed was {chart}."
+msgstr "Das vorgeschlagene Diagramm war {chart}."
+
 msgid "The column holding the sample size (units inspected) at each point."
 msgstr "Die Spalte mit dem Stichprobenumfang (geprüfte Einheiten) an jedem Punkt."
+
+msgid "The data"
+msgstr "Die Daten"
+
+msgid "The data changed: press Find outliers again."
+msgstr "Die Daten haben sich geändert: Klicken Sie erneut auf „Ausreißer suchen“."
 
 msgid "The decision interval: 4 or 5 sigmas, with k = 0.5."
 msgstr "Das Entscheidungsintervall: 4 oder 5 Sigma, mit k = 0,5."
@@ -265,8 +625,17 @@ msgstr "Die Grenzwerte ändern sich mit dem Stichprobenumfang, sodass die Zonenr
 msgid "The measured values."
 msgstr "Die Messwerte."
 
+msgid "The measurement"
+msgstr "Die Messung"
+
+msgid "The measurement is separated mostly by {factor}."
+msgstr "Die Messung wird hauptsächlich durch {factor} getrennt."
+
 msgid "The newest value's weight: 0.05-0.25 for small shifts (smaller, smaller shifts); 1 is an individuals chart. Limits at the sigma above (2.7-3 with 0.1-0.2)."
 msgstr "Die Gewichtung des neuesten Werts: 0,05–0,25 für kleine Verschiebungen (kleinere, kleinere Verschiebungen); 1 ist ein Einzelwertediagramm. Grenzwerte beim oben genannten Sigma (2,7–3 mit 0,1–0,2)."
+
+msgid "The process"
+msgstr "Der Prozess"
 
 msgid "The process is not in statistical control: capability describes a stable process, so read these indices with care."
 msgstr "Der Prozess befindet sich nicht in statistischer Kontrolle: Die Fähigkeit beschreibt einen stabilen Prozess. Lesen Sie diese Indizes daher sorgfältig."
@@ -289,8 +658,23 @@ msgstr "Die Obergrenze und die Untergrenze. Ohne sie ist das Diagramm ein Verlau
 msgid "The width of the specification: adds each source's share of it (% Tolerance)."
 msgstr "Die Breite der Spezifikation: Fügt den Anteil jeder Quelle hinzu (% Toleranz)."
 
+msgid "Three-way: S inside a period"
+msgstr "Dreifach: S innerhalb eines Zeitraums"
+
+msgid "Three-way: machine means by period"
+msgstr "Dreifach: Maschinenmittelwerte nach Zeitraum"
+
+msgid "Three-way: moving range of the means"
+msgstr "Dreifach: Bewegungsbereich der Mittelwerte"
+
+msgid "Time or order"
+msgstr "Zeit oder Reihenfolge"
+
 msgid "Tolerance (USL - LSL)"
 msgstr "Toleranz (USL – LSL)"
+
+msgid "Troubleshoot the machines"
+msgstr "Fehlerbehebung an den Maschinen"
 
 msgid "Upper control limit"
 msgstr "Obere Kontrollgrenze"
@@ -301,23 +685,71 @@ msgstr "Obere Übereinstimmungsgrenze"
 msgid "Upper spec (USL)"
 msgstr "Obere Spezifikation (USL)"
 
+msgid "Upper specification (USL)"
+msgstr "Obere Spezifikation (USL)"
+
+msgid "Values by leaf"
+msgstr "Werte nach Blatt"
+
 msgid "Variance components"
 msgstr "Varianzkomponenten"
+
+msgid "Week"
+msgstr "Woche"
 
 msgid "Weibull"
 msgstr "Weibull"
 
+msgid "What separates them"
+msgstr "Was sie unterscheidet"
+
+msgid "What the tree separates by machine, the other factors, the calendar and run order."
+msgstr "Was der Baum nach Maschine, den anderen Faktoren, dem Kalender und der Ausführungsreihenfolge trennt."
+
+msgid "Where to look first"
+msgstr "Wo man zuerst suchen sollte"
+
 msgid "Which part each measurement is of."
 msgstr "Zu welchem Teil jede Messung gehört."
 
+msgid "Which points signal"
+msgstr "Welche Punkte signalisieren"
+
 msgid "With a specification limit the report gives the process capability: Cp, Cpk, Pp, Ppk and the share out of specification. Empty when there is none."
 msgstr "Bei einer Spezifikationsgrenze gibt der Bericht die Prozessfähigkeit an: Cp, Cpk, Pp, Ppk und den Anteil außerhalb der Spezifikation. Leer, wenn keine vorhanden sind."
+
+msgid "With the period as the subgroup, the spread inside a subgroup includes the difference between the machines: its limits do not see a machine that is always off."
+msgstr "Wenn der Zeitraum die Untergruppe bildet, umfasst die Streuung innerhalb einer Untergruppe den Unterschied zwischen den Maschinen: Ihre Grenzen berücksichtigen keine Maschine, die immer ausgeschaltet ist."
+
+msgid "With two machines or more, what brings their values together. Automatic: the Subgroup column, else each time value the machines share, else the day."
+msgstr "Bei zwei oder mehr Maschinen: Was führt ihre Werte zusammen? Automatisch: Die Spalte „Untergruppe“, ansonsten jeder Zeitwert, den die Maschinen gemeinsam haben, ansonsten der Tag."
+
+msgid "Write what was checked, the cause and the action in the SPC signal log."
+msgstr "Tragen Sie im SPC-Signalprotokoll ein, was überprüft wurde, sowie die Ursache und die Maßnahme."
 
 msgid "X, reference"
 msgstr "X, Referenz"
 
 msgid "Y, method tested"
 msgstr "Y, getestete Methode"
+
+msgid "not given"
+msgstr "nicht angegeben"
+
+msgid "nothing but random variation found"
+msgstr "Es wurde nichts anderes als eine zufällige Schwankung festgestellt."
+
+msgid "nothing more found"
+msgstr "nichts Weiteres gefunden"
+
+msgid "nothing odd found"
+msgstr "nichts Ungewöhnliches gefunden"
+
+msgid "nothing that stands out"
+msgstr "nichts, was auffällt"
+
+msgid "sigmas"
+msgstr "Sigmas"
 
 msgid "the difference did not change with the level"
 msgstr "Die Differenz hat sich mit dem Level nicht verändert"
@@ -328,11 +760,53 @@ msgstr "Die Differenz nimmt mit dem Niveau zu (eine proportionale Verzerrung)"
 msgid "{count} of {total} points signal. The process is not in statistical control."
 msgstr "{count} von {total} Punkten Signal. Der Prozess befindet sich nicht in statistischer Kontrolle."
 
+msgid "{machine}: residuals of AR(1)"
+msgstr "{machine}: Residuen von AR(1)"
+
+msgid "{machine}: without season and trend"
+msgstr "{machine}: ohne Saison und Trend"
+
+msgid "{measure} and events"
+msgstr "{measure} und Ereignisse"
+
+msgid "{measure} by leaf"
+msgstr "{measure} nach Blatt"
+
+msgid "{measure} by machine"
+msgstr "{measure} nach Maschine"
+
 msgid "{measure} by part and operator"
 msgstr "{measure} nach Teil und Bediener"
+
+msgid "{measure} by period"
+msgstr "{measure} nach Zeitraum"
+
+msgid "{measure} by {factor}"
+msgstr "{measure} nach {factor}"
+
+msgid "{measure} compared"
+msgstr "{measure} verglichen"
+
+msgid "{measure} diagnosed"
+msgstr "{measure} diagnostiziert"
+
+msgid "{measure} in time"
+msgstr "{measure} rechtzeitig"
+
+msgid "{measure} partitioned"
+msgstr "{measure} partitioniert"
+
+msgid "{measure} underneath"
+msgstr "{measure} darunter"
 
 msgid "{y} - {x}"
 msgstr "{y} - {x}"
 
 msgid "{y} against {x}"
 msgstr "{y} gegenüber {x}"
+
+msgid "A point is after an event when it is among the {window} at or after it. The p values compare with the same number of events at moments drawn at random; those below {alpha} are said. An event that goes with a change is not thereby its cause."
+msgstr "Ein Punkt liegt nach einem Ereignis, wenn er sich unter den {window} bei oder nach diesem Ereignis befindet. Die p-Werte werden mit der gleichen Anzahl von Ereignissen zu zufällig ausgewählten Zeitpunkten verglichen; die unter {alpha} liegenden werden angegeben. Ein Ereignis, das mit einer Änderung einhergeht, ist dadurch nicht deren Ursache."
+
+msgid "Points after an event"
+msgstr "Punkte nach einem Ereignis"

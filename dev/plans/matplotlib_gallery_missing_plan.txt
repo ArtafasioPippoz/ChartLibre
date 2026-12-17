@@ -1,0 +1,97 @@
+The gallery's missing examples: the order to build them (2026-12-16)
+===================================================================
+
+The 69 examples of dev/plans/matplotlib_gallery_coverage.csv marked missing, and the faults seen while the
+covered ones were drawn (dev/tools/make_gallery_project.py makes the project with all 161). One commit per
+step or per chart; each adds its figures to that script and moves its rows of the table to covered.
+Sizes: small = one option, medium = a renderer or a panel, large = several commits.
+
+0. Faults the gallery project showed - done 2026-12-16
+----------------------------------------
+- "ticked" over a gap (NaN): ticks on each finite stretch (charts/path_effects.py).
+- Time Series' moving average: off in new charts (chart_draft.default_axis_options); saved ones keep theirs,
+  and so does an axis whose type is changed to Time Series afterwards.
+- Bar series stack: the "Stacked" option (bar.py), vertical and horizontal.
+- Bars on polar axes: X is the angle when its numbers are not all whole, else the categories go round evenly.
+- Image Plot: at most 20 column names under the picture.
+The tests: dev/tests/test_gallery_faults.py.
+
+1. Values written on bars - done 2026-12-16
+----------------------------------------
+Bar Chart and Horizontal Bar Chart: value_labels (end, center), value_format, value_fontsize (ax.bar_label).
+
+2. Fill between: a condition, and two curves of y - done 2026-12-16
+----------------------------------------
+Fill Between: fill_where (above, below, both, spans), color_below, a "condition" column, direction horizontal.
+
+3. Error bars: limits and boxes - done 2026-12-16
+----------------------------------------
+Scatter Plot and Time Series: uplims, lolims, xuplims, xlolims (option, or a column per point), errorbox.
+Fixed on the way: capsize, errorevery and the other error options set on a series were ignored.
+
+4. Histograms: mirrored and side by side - done 2026-12-16
+----------------------------------------
+Histogram: arrangement (grouped, mirrored, side by side). New chart "Box Plot from Statistics" (bxp).
+csd_demo was there already: the Spectrum operation's cross spectral density.
+
+5. Colour normalisation on images and contours - done 2026-12-16
+----------------------------------------
+Image Plot, Heatmap, Contour: color_scale (linear, log, symlog, power, two-slope). Contour: hatches.
+Image Plot: fade_weak (image_transparency_blend stays partly: the opacity cannot come from another table).
+
+6. Scales - done 2026-12-16
+----------------------------------------
+Axis scales: asinh (with "Linear zone"), and Formula: "forward; inverse" in x (charts/scale_formula.py, its own
+small reader rather than SymPy, whose parser runs Python: the text comes with the project).
+
+7. Shapes on an axis - done 2026-12-16
+----------------------------------------
+New chart "Shapes": an ellipse, circle, box or wedge per row (app/charts/shapes.py). Shapes drawn by hand from the
+Overlay panel are not part of it; quad_bezier was there already (paths with smooth nodes).
+
+8. Annotations - done 2026-12-16
+----------------------------------------
+Overlay type "angle" (kwargs start, end, radius in points); text kwargs "slope" (along a line) and "colors" (a colour
+per word); legend "Extra entries" (name, colour, line style or marker). demo_text_path: the outline effect only.
+
+9. Watermark and figure pictures - done 2026-12-16
+----------------------------------------
+Figure properties, "Watermark": a text and/or a picture (kept in the project), placed, sized, turned, faded, over or
+behind the charts (charts/watermark.py).
+
+10. Spy - done 2026-12-16
+----------------------------------------
+Image Plot, "spy" (squares or dots), "spy_precision", "spy_markersize".
+
+11. Pies of two levels - done 2026-12-16
+----------------------------------------
+Pie Chart, role "group": rings of groups and rows, or with "bar_of" a pie of the groups and one broken down in a bar.
+
+12. Images: clip, rotate - done 2026-12-16
+----------------------------------------
+Image Plot: "rotate", "shear", "clip" (circle, ellipse, rounded). Fading by values of their own (a second matrix)
+is not done: fade_weak only.
+
+13. Triangulation: smoothing and interpolation - done 2026-12-16
+----------------------------------------
+Contour Plot (Scattered): "refine", "interpolation", "flat_ratio", "gradient".
+
+14. Decorated bars - done 2026-12-16
+----------------------------------------
+Bar Chart: "gradient", "hat".
+
+15. 3D: contours, wireframe, error bars, stem - done 2026-12-16 (before 12-14, as asked)
+----------------------------------------
+Surface Plot "draw" (wireframe, contour, filled contour), "walls", "levels", "extend3d"; the same, without wireframe,
+on the scattered one; Scatter Plot (3D) roles xerr, yerr, zerr and "stem". wire3d_animation left: a surface's grid
+cannot be played by a column yet.
+
+16. 3D: planes, polygons, text, voxels  [large]
+----------------------------------------
+2D data, shapes and images on planes; voxels last.
+Examples: 2dcollections3d, bars3d, box3d, custom_shaded_3d_surface, fillbetween3d, fillunder3d, imshow3d,
+  intersecting_planes, pathpatch3d, polys3d, surface3d_3, text3d, voxels, voxels_numpy_logo, voxels_rgb,
+  voxels_torus
+
+First part done 2026-12-16: text3d (annotations with "z"), surface3d_3 (checker), custom_shaded_3d_surface
+(hillshade); also projections (proj_type) and scales3d.

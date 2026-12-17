@@ -21,6 +21,7 @@ The chart builder makes a new chart one role at a time, and the chart changes as
 
 + *Chart type.* The chart types by family, as in New Chart but without pictures; the search box matches a name or a family.
 + *Roles.* Select columns in the Data page — click a column's header, Cmd/Ctrl-click for more — and press a role's button: the role takes the selected columns and lights up blue. Pressed again, it gives them back. A role given several columns shows how many (*y (3)*) and makes one series per column, the other roles shared by all. Hover a button to read what the chart does with that role and whether it needs it. The line over the buttons says which table and columns the next press will take.
++ *Group by.* Select one column, such as the species, and press *Group by*: the series is drawn once per value of the column, each with its own colour and legend entry, as New Chart's *Group by*. Pressed again, the series is one again. Chart types with a *group* role of their own have that button instead.
 + *Series.* The list under the table line holds the axis's series; the roles' buttons show the selected one. *Add series*, as in New Chart, adds a series that keeps the x of the one before, so pressing only y draws another line or set of points on the same axis; *Delete* takes the selected series away (the last one is only emptied). Charts of one series per axis, such as a pie, leave Add series off.
 + *Add axis.* Keeps the axis as it is and starts another in the same chart: the roles are empty again. *Position*, shown once the chart has an axis kept, says where the next one goes: *Below*, *Above*, *Left of* or *Right of* the chart's axis selected in Chart properties — its last axis when none is. When the cell there is taken, a row or a column is added.
 
@@ -61,10 +62,10 @@ Most chart types accept any number of series per axis and draw them together (se
 *Chart properties* edits the selected figure, axis and series, each in its own tab - a click on the chart opens the tab of what it landed on:
 
 / Figure: its name (also the tab title) and *notes* (kept with it in the project and printed under it in reports; saved as you type), with the dates it was made and changed; its *Size*, its *Style* and its *Layout* (see @figure-layout); and *downsample* (draw at most N points per series, for very large tables).
-/ Axis: chart type, title, axis labels, ranges (*Min* and *Max*, each with its *Auto*) and the major ticks' *Interval* (a tick every step, in the axis' units — days on a date axis; linear scales only), scales (linear, log with its base, symlog with its threshold) and direction (invert), shared x/y/z with neighbouring axes, grid, ticks, spines, and the chart type's own *options* (number of bins, which distribution to compare with, whether to draw a colour bar, ...).
-/ Series: name, SQL query, colour, line style, marker, legend label, visibility, sort by x, and the *plot arguments* passed to Matplotlib (line width, transparency, hatch, ...). A series that draws a stored function has a *Function* section too, closed until opened: the formula, its *Parameters* with their values (`a=1, b=2`) and its range. *Apply* saves the formula for the project - every chart of the function follows it, and the section says how many others there are - and this series' parameter values and range for this series only; one Undo takes both back. A function this computer does not trust is shown, not run, with *Trust...*.
+/ Axis: chart type, title, axis labels, ranges (*Min* and *Max*, each with its *Auto*) and the major ticks' *Interval* (a tick every step, in the axis' units — days on a date axis; linear scales only), scales (linear, log with its base, symlog and asinh with their linear zone, logit, 1/x, or a *Formula*: two formulas of x, the scale and its inverse, separated by `;`, e.g. `sqrt(x); x^2`) and direction (invert), shared x/y/z with neighbouring axes, grid and ticks (under *Ticks and grid*, with a *Grid color* and a *Tick color* for the major and the minor ones; a colour turns no grid or tick on), spines, and the chart type's own *options* (number of bins, which distribution to compare with, whether to draw a colour bar, ...).
+/ Series: name, SQL query, legend label, visibility, sort by x, and how the series is drawn. *Drawing* holds the series' colour and *Draw as*: *Default* (as the style draws it), *Line*, *Markers*, *Line and markers* or *Nothing* - only the choices the chart type can draw. The *Line* and *Marker* blocks show for what is drawn: the line's style, width, ends and corners; the marker's shape, size, rotation, *Fill* (*Same as the series*, or a colour) and *Edge* (*Same as the fill*, or a colour), and *Mark every* to draw a marker on every n-th point only, the line still joining them all. A field left on *Default* takes the style's value - a line style or marker from the style's property cycle when it has one, at the series' place. The *plot arguments* passed to Matplotlib (transparency, hatch, ...) follow. A series that draws a stored function has a *Function* section too, closed until opened: the formula, its *Parameters* with their values (`a=1, b=2`) and its range. *Apply* saves the formula for the project - every chart of the function follows it, and the section says how many others there are - and this series' parameter values and range for this series only; one Undo takes both back. A function this computer does not trust is shown, not run, with *Trust...*.
 
-A click on an axis' ticks or label opens its *X*, *Y* or *Z* tab, on its title the axis' *Properties*; over these parts the pointer becomes a hand and a tooltip says what a click will edit. *Esc* on the chart goes back to the Figure tab. The other way round, an axis or series chosen in its list flashes on the chart for a moment - a frame round the axis, a halo under the series. *Shift*-click on more series of the same axis to edit them together: a colour, line style or marker set on the series shown applies to all of them (*Clear* under the list ends it). On scatter and time-series charts, a series' colour, line style, marker and marker size change on the chart at once, without redrawing it.
+A click on an axis' ticks or label opens its *X*, *Y* or *Z* tab, on its title the axis' *Properties*; over these parts the pointer becomes a hand and a tooltip says what a click will edit. *Esc* on the chart goes back to the Figure tab. The other way round, an axis or series chosen in its list flashes on the chart for a moment - a frame round the axis, a halo under the series. *Shift*-click on more series of the same axis to edit them together: a colour, line style or marker set on the series shown applies to all of them (*Clear* under the list ends it). *All the series of this axis*, ticked, edits every series of the axis at once. On scatter and time-series charts, a series' colour, line style, marker and marker size change on the chart at once, without redrawing it.
 
 Every setting has a description shown in its tooltip and beside it, so Matplotlib's own documentation is rarely needed. Settings are split into two families:
 
@@ -81,7 +82,8 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 #defs(
   [*Size*], [*View* (how the chart fits its panel), *Width*, *Height* and *DPI*. *Journal column* sets the width a journal asks for — Nature, Science, Cell, PNAS, IEEE, APS or an A4 page — and the height keeps the proportions.],
-  [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); and a *Border* round the figure, with its *Border color* and *Border style*.],
+  [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Fit to the number of axes* (on by default), which makes text and markers smaller as the grid gets more rows or columns; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); and a *Border* round the figure, with its *Border color* and *Border style*.],
+  [*Watermark*], [A text and/or a picture over the whole figure, or behind the charts: position, opacity, angle, size and colour. The picture is stored in the project.],
   [*Layout*], [Where the axes go and the space between them, described below.],
 )
 
@@ -113,7 +115,9 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 *Spacing* is *Automatic* or *Manual*. Under *Automatic* an *Engine* leaves room for titles and labels: *Tight* (the default), *Constrained* (more thorough, for dense grids, figure legends and colour bars) or *Compressed* (for axes of fixed proportions). *Manual* starts from the spacing the chart has at that moment, then lets you drag the four margins and the gaps between columns and rows on the map — Matplotlib keeps one column gap and one row gap for the whole grid. Axes that share a scale and touch are drawn attached; the handle between them opens a gap, under either choice. *Exact values* (closed until opened) has the same numbers to type, as fractions of the figure or of one axes' size.
 
-*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. Under the table, *Style* shows how the selected row looks (colour, font, size, line style, fill, effect) and, closed in *Advanced*, its other keyword arguments as JSON; with several rows selected, a change there applies to all of them.
+*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. An annotation's *Type* is an arrow, a text, a boxed text or an *angle*: an arc at (x, y) from `start` to `end` degrees, `radius` points wide. In the other keyword arguments a text also takes `slope` (written along a line of that slope), `colors` (a colour for each word, e.g. `red, blue`) and, on a 3D axis, `z` and `zdir`. A legend can list entries of your own: *Legend > Extra entries* on the Axis tab, as `name, colour, line style or marker; …`.
+
+Under the table, *Style* shows how the selected row looks (colour, font, size, line style, fill, effect) and, closed in *Advanced*, its other keyword arguments as JSON; with several rows selected, a change there applies to all of them.
 
 === Features shared by several chart types
 
@@ -126,13 +130,15 @@ Some settings appear on many charts and work the same way everywhere:
   [*Distribution fit*], [On Histogram and ECDF: fit continuous distributions to each sample and draw their curves over the data. *best* draws the top-ranked candidate, *top3* or *top5* that many, or name one (`norm`, `lognorm`, `gamma`, `weibull_min`, ...).],
   [*Colour mapping*], [When a `color` role holds numbers, *colormap*, *norm* (linear, log, symlog, logit), *vmin* and *vmax* control how values become colours. Integer colour columns are treated as category ids rather than a continuous scale.],
   [*Colour bar*], [On contour, heatmap, hexbin and mesh charts: add a colour bar with an optional label. It takes space from its own axis, so the *Constrained* or *Compressed* spacing engine (see @figure-layout) places it best.],
-  [*3D view*], [On 3D charts: *elevation*, *azimuth* and *roll* fix the camera angle in degrees; leave them empty to use the angle you set by dragging.],
+  [*3D view*], [On 3D charts: *elevation*, *azimuth* and *roll* fix the camera angle in degrees; leave them empty to use the angle you set by dragging. *Projection type* is `persp` (the far is smaller) or `ortho`.],
+  [*Error limits*], [The roles `uplims`, `lolims`, `xuplims` and `xlolims` (true or false per point) draw a bar as a limit, with an arrow; *errorbox* shades a box of the error around each point.],
+  [*Colour scale*], [On Image Plot, Heatmap and Contour Plot, *colour scale* maps values to colours linearly, by logarithm, symmetric logarithm, a power (*gamma*) or two slopes about a *centre*.],
   [*Rasterized*], [Draw a dense series as pixels inside an otherwise vector export (SVG, PDF), so a million points do not make the file unopenable.],
 )
 
 = Chart types <renderers>
 
-ChartLibre ships *65 chart types*, grouped into eight families in the New plot window. The first five follow the taxonomy of Matplotlib's own documentation; *Diagnostic plots* gathers the charts statisticians use to check assumptions and report models, and *Quality and process* and *Specialized charts* hold those Matplotlib has no family for. This chapter is being brought up to date with those families, so a chart may be described under its earlier one. For each one below: what it shows, when to use it, the roles it reads, the Matplotlib functions that draw it — each linked to its page in Matplotlib's documentation, where every keyword the chart's *Kwargs* accept is explained — and the settings that matter most.
+ChartLibre ships *75 chart types* - 41 in the application and 34 more in the extension packs (*Settings > Packages*; this chapter describes the application's own and some of the packs') -, grouped into eight families in the New plot window. The first five follow the taxonomy of Matplotlib's own documentation; *Diagnostic plots* gathers the charts statisticians use to check assumptions and report models, and *Quality and process* and *Specialized charts* hold those Matplotlib has no family for. This chapter is being brought up to date with those families, so a chart may be described under its earlier one. For each one below: what it shows, when to use it, the roles it reads, the Matplotlib functions that draw it — each linked to its page in Matplotlib's documentation, where every keyword the chart's *Kwargs* accept is explained — and the settings that matter most.
 
 Role names are written as the query must return them. Where a role is shown in capitals (`Y`, `X`, `YError`), that is its exact spelling.
 
@@ -167,6 +173,7 @@ One bar per row, of height `Y`, at category `X` (or at the row number when there
 *Pictures as bars.* In *Series properties > Bar picture*, choose a picture of the project (see *Pictures*): it is stretched over each bar. *One picture =* N makes a pictogram instead - one picture stands for N, as many as the value holds, the last one cut to the fraction (2,500 people at 1,000 a picture: two and a half), and the legend says what one picture stands for. A single-colour icon takes the series' colour; a multicolour one keeps its own. A name the project does not have leaves the plain bars.
 
 Key settings: *width* (or *height*) of each group, *align*, *hatch*, *log* value axis, and three settings for crowded category axes: *max tick labels*, *tick label rotation*, *tick label font size* (each with an automatic mode).
+*Values and decorations.* *Value labels* writes each bar's value at its end or in its middle (*format*, *font size*). *Stacked* piles the series. *Gradient* fades each bar from its base to its end; *Hat* draws a hat graph, where each series shows its difference from the first.
 
 === Broken Bar and Broken Bar (Vertical)
 Gantt-style interval bars: each row is an interval from `start` lasting `duration`, drawn on the band of its `category`. Several intervals in the same category share one band. The vertical version stacks the bands in columns.
@@ -182,6 +189,7 @@ Shades the region between two curves sharing an x: `y` and `y2`, or `y` and a fi
 #mpl("Axes.fill_between")
 #example("chart_fill_between")
 #use[Confidence or tolerance bands, min–max envelopes, the area between two scenarios.]
+Key settings: *fill where* (everywhere, only above, only below, both in two colours, or in spans where the `condition` column is true), *colour below*, and *direction* (along x or along y).
 
 === Stack Plot
 Every series on the axis is stacked into filled bands over a shared x, each band starting where the one below ends, so the top edge is the total.
@@ -222,6 +230,12 @@ Dated events along a horizontal baseline, each on its own vertical stem with its
 #example("chart_timeline")
 #use[Release histories, project milestones, incident lists — anything that is a list of moments.]
 Key settings: *levels* (how many stem heights to cycle through), *annotate*, *annotation font size*, *stem colour*.
+=== Shapes
+An ellipse, circle, box or wedge for each row, centred on (x, y) and sized by `width` and `height`, turned by `angle`; `color` is a number read through a colormap or a colour's name, `label` a text at the centre. Key settings: *shape*, *box style*, *arrow*, *equal aspect*.
+#roles[`x`, `y`, `width`][`height`, `angle`, `sweep`, `color`, `label`]
+#mpl("patches.Ellipse")
+#example("chart_shapes")
+#use[Regions, footprints and confidence ellipses whose size and place are data.]
 
 === Complex Path
 A path $z(t)$ in the complex plane — `x` its real part, `y` its imaginary part — coloured by its parameter `t`, with arrows for its direction, a dot where it starts and a square where it ends. With a *Function* set (written as in Domain Colouring), the image $f(z(t))$ is drawn instead; a pole on the way breaks the path rather than joining it across infinity. The same series on two axes, one without a function and one with it, shows a curve and its image coloured alike, so each point can be followed to where it goes. From the *Complex numbers* pack.
@@ -243,6 +257,7 @@ Counts values into equal-width bins, a number you choose or one a binning rule w
 #example("chart_histogram")
 #use[The first look at the shape of a sample: centre, spread, skew, several peaks.]
 Key settings: *bin method* (*count*: the number in *bins*; or worked out from the data — *auto*, *Freedman-Diaconis* for data with outliers, *Scott* or *Sturges* for near-normal data, *Rice*, *square root*, *Doane* for skewed data, *Stone* — once over every series together, so they still share their bins), *bins*, *range min/max*, *histogram type* (side-by-side bars, stacked bars, step outline, filled step), *density* (normalise to compare samples of different sizes), *cumulative*, *log* count axis, and *distribution fit* to overlay fitted densities.
+With several series, *arrangement* sets them grouped, side by side in panels of bars, or mirrored (two series back to back).
 
 === Box Plot
 The five-number summary of each sample: a box from the first to the third quartile, a line at the median, whiskers reaching 1.5 × IQR (adjustable) and individual points beyond them. A `group` column turns one series into one box per group; without it, each series is a box.
@@ -251,6 +266,12 @@ The five-number summary of each sample: a box from the first to the third quarti
 #example("chart_box_plot")
 #use[Comparing the distribution of several groups at a glance; spotting outliers.]
 Key settings: *whisker reach*, *notch* (a confidence interval around the median: notches that do not overlap suggest different medians), *show means*, *show fliers*, *direction*, and *statistical annotations* (median, mean, n, or a custom format string, placed outside or on the box).
+=== Box Plot from Statistics
+Boxes drawn from quartiles already computed, one row per box, as from a published table.
+#roles[`q1`, `median`, `q3`][`group`, `whislo`, `whishi`, `mean`]
+#mpl("Axes.bxp")
+#example("chart_box_plot_from_statistics")
+#use[When the data are not at hand, only their summaries.]
 
 === Violin Plot
 Like a box plot, but each sample is drawn as its estimated density (a kernel density estimate), mirrored — so two peaks show as two bulges where a box would hide them. Same roles and grouping as Box Plot, so an axis can be switched between the two.
@@ -267,6 +288,12 @@ The empirical cumulative distribution function: for every value, the fraction of
 #example("chart_ecdf")
 #use[Comparing distributions honestly, reading percentiles directly ("90% of parts are below 4.2 mm"), judging a distribution fit.]
 Key settings: *complementary* (draw 1 − F, the fraction above each value — better for upper tails), *as percent*, *distribution fit* (the gap between the steps and the fitted curve is what the Kolmogorov–Smirnov test measures).
+=== Strip Plot
+Every value of each group as a point, jittered or packed as a beeswarm. Key settings: *layout*, *summary*, *horizontal*.
+#roles[`y`][`x`]
+#mpl("Axes.scatter")
+#example("chart_strip_plot")
+#use[Seeing every observation when there are few or moderately many.]
 
 === Stairs
 A step outline: each value is held constant between two edges. With an `x` column, x holds the *edges*, so it has one more row than the values.
@@ -291,6 +318,7 @@ Wedges proportional to `value`, labelled by `label`, with the percentage inside 
 #example("chart_pie_chart")
 #use[Showing parts of a whole when there are few parts (up to five or six). For comparisons between parts, a bar chart reads better.]
 Key settings: *wedge width* (below 1 makes a donut), *colormap*, *start angle*, *percentage format*, *show legend* instead of labels.
+*Two levels.* With a `group` column (the whole each row belongs to) the pie has a ring of groups with their rows around it. *Bar of* naming one group draws a pie of the groups and breaks that one down in a bar beside it.
 
 === Hexbin
 Bins the (x, y) plane into hexagons and colours each by how many points fell into it — or, with a `value` column, by the mean, sum, max, min or count of those values.
@@ -299,6 +327,12 @@ Bins the (x, y) plane into hexagons and colours each by how many points fell int
 #example("chart_hexbin")
 #use[Scatter plots with thousands to millions of points, where markers pile on top of each other and hide where the data really is.]
 Key settings: *grid size*, *minimum count* (blank out sparse hexagons), *count scale* linear or log, *reduce function*, *colour bar*.
+=== 2D Histogram
+(x, y) pairs counted in rectangular bins and shown as colours. Key settings: *bins*, *count scale*, *density*, *colour bar*.
+#roles[`x`, `y`][`weight`]
+#mpl("Axes.hist2d")
+#example("chart_2d_histogram")
+#use[Where two variables concentrate when points would overlap.]
 
 === Event Plot
 One row of short tick marks per series, one tick at each x where an event happened.
@@ -344,6 +378,12 @@ A grid with one row and one column per numeric variable (`column_1` … `column_
 #example("chart_pair_plot")
 #use[The first look at a table with several measurements: which variables move together, which are skewed, which group separates where — before deciding what to model.]
 Key settings: *diagonal* (histogram, density, none), *upper* (correlation, scatter, none), *bins*, *max points* (scatters use a random sample of this many rows; histograms and correlations always use every row).
+=== Joint Plot
+A scatter of x against y with each one's distribution along the top and right margins. Key settings: *margin kind*, *bins*, *margin size*.
+#roles[`x`, `y`][`group`]
+#mpl("Axes.scatter", "Axes.hist")
+#example("chart_joint_plot")
+#use[The relation of two variables and each one's distribution together.]
 
 === Interaction Plot
 The mean of `y` at each level of a factor `x`, with one line per level of a second factor `trace`, and an error bar on every mean. Parallel lines mean the two factors act independently; lines that converge, diverge or cross are an *interaction* — the effect of one factor depends on the other. This is exactly what a two-way ANOVA tests.
@@ -393,6 +433,7 @@ Lines of equal `z` (contours) over the x/y plane, or filled bands between them �
 #example("chart_contour_plot")
 #use[Fields and response surfaces: temperature maps, design-of-experiments responses, potential energy surfaces.]
 Key settings: *levels* (a number of levels, or an explicit list like `0, 5, 10, 20`), *filled*, *line overlay* on top of the bands, *label lines* with their values (with *format*, *font size*, *inline*), *extend* (colour values beyond the outer levels), *colour bar*, *show points* (mark where the samples are).
+*Hatches* fills the bands with patterns, and the shared *colour scale* applies.
 
 === Heatmap
 Each grid cell painted with the colour of its own value, with no smoothing between cells.
@@ -401,6 +442,12 @@ Each grid cell painted with the colour of its own value, with no smoothing betwe
 #example("chart_heatmap")
 #use[Reading the exact value in each cell: correlation matrices, plate readers, confusion matrices, calendars.]
 Key settings: *shading* (`flat`/`nearest` keep each cell one colour — the honest reading of measured data; `gouraud` interpolates), *annotate* each cell with its value (with *format*, *font size*, *colour*; skipped automatically on very large grids), *colour bar*.
+=== Image Plot
+A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture.
+#roles[][`label`]
+#mpl("Axes.imshow")
+#example("chart_image_plot")
+#use[Matrices, plate readers, camera frames stored as a grid.]
 
 === Hinton Diagram
 A matrix drawn as squares: the *area* of each square is the size of its value and its colour is the sign, white for positive and black for negative, on a grey ground. The biggest value fills its cell.
@@ -462,6 +509,7 @@ Contours of `z` over scattered (x, y) samples, computed on their triangulation. 
 #mpl("Axes.tricontour", "Axes.tricontourf")
 #example("chart_contour_plot_scattered")
 #use[Field measurements at irregular positions: boreholes, weather stations, probe points on a part.]
+*Smoothing:* *refine* splits the triangles and interpolates (*cubic* or *linear*), *flat ratio* leaves out the thin triangles at the edge, and *gradient* draws arrows down the slope.
 
 === Triangular Color Mesh
 The triangulated samples, each triangle filled by value — the scattered counterpart of a heatmap.
@@ -490,6 +538,7 @@ A surface over a complete x/y grid, coloured by height.
 #example("chart_surface_plot")
 #use[Response surfaces and functions of two variables, when the shape in depth matters more than exact values (for exact values, use a Contour Plot or Heatmap).]
 Key settings: *circular mask* and *mask radius* (blank the grid outside a circle — a wafer-shaped surface), *row/column stride* (draw every Nth row or column of a large grid), *antialiased*.
+*Draw* shows the surface, a wireframe (a stride of 0 leaves out its lines in that direction), contours or filled contours, with *levels* and *extend 3D*; *walls* projects contours on the floor and the back walls. *Checker* takes two colours for a chequerboard, *hillshade* lights the surface from one side.
 
 === Surface Plot (Scattered)
 A surface over scattered x/y/z points, built from their triangulation.
@@ -497,6 +546,7 @@ A surface over scattered x/y/z points, built from their triangulation.
 #mpl("Axes3D.plot_trisurf")
 #example("chart_surface_plot_scattered")
 #use[As Surface Plot, for measurements not on a grid.]
+*Draw* also shows contours or filled contours over the triangulation, and *walls* projects them.
 
 === Scatter Plot (3D)
 Points in three dimensions, optionally coloured and sized by further columns. Distant points fade (*depth shade*), the main depth cue a still image has.
@@ -504,6 +554,7 @@ Points in three dimensions, optionally coloured and sized by further columns. Di
 #mpl("Axes3D.scatter")
 #example("chart_scatter_plot_3d")
 #use[Point clouds whose shape is the message: clusters, a plane, an outlier in three variables.]
+The roles `xerr`, `yerr` and `zerr` draw error bars; *stem* draws a line from each point to a base plane (*stem bottom*).
 
 === 3D Line Plot
 Points connected in row order through three dimensions.

@@ -89,7 +89,7 @@ Five operations also work on surfaces: *Fit Curve*, *Function*, *Peaks*, *Roots*
 === Function — plot a function <function>
 Evaluates a function from the same library as Fit over a range and draws it, with no data and nothing fitted. Choose the function, type its parameter values, the *start* and *stop* of the range, the number of *points* and the *spacing* (linear, or logarithmic for log axes). For a surface function, the range is a grid in x and y.
 
-Your own functions, a SymPy *Expression* or a Python *Code*, are on the *Function* tab - the stored ones chosen at its top (*New*, *Save*, *Import*, *Export*), each in one form: its kind, its *Parameters* with their values (`a=1, b=2` - a parameter with no value is an error, said under the field), the expression or code, and the x range (and y, for a function of x and y) under it - the library's Parameters and the ranges in Charts are hidden there - and kept in the project with their parameter values and range; Fit offers them under *Stored functions*, and New Chart as a data source. Function draws one as a live series: no table is written, the chart is evaluated from the function each time it is drawn, so saving it with a new formula redraws it. *Preview* and *OK* save the function as it is in the editor; *Cancel* takes that back too. The window opens on a new function, named *Function1* (or the first such name free), ready to type into; left empty or not valid, it is not kept. An expression or a code that uses y is a surface, z = f(x, y), drawn over the x and y ranges of *Charts* as a *Surface Plot*, a *3D Scatter* or a (filled) *Contour*, on a new axis or a new figure - a curve can also go on the current axis. Past 100,000 points (x by y) Preview and OK ask first: a live series is computed again each time it is drawn. They run code on this computer when drawn or fitted, so the functions of a project made on another computer run only once trusted: their code is shown first, and the answer is remembered on this computer until the code changes. Functions saved on this computer are trusted already.
+Your own functions, a SymPy *Expression* or a Python *Code*, are on the *Function* tab - the stored ones chosen at its top (*Export* writes one to a file), each shown in one form, read only: its kind, its *Parameters* with their values (`a=1, b=2` - a parameter with no value is an error, said under the field), the expression or code, and the x range (and y, for a function of x and y), the one part changed here, under it - the library's Parameters and the ranges in Charts are hidden there - and kept in the project with their parameter values and range; Fit offers them under *Stored functions*, and New Chart as a data source. Function draws one as a live series: no table is written, the chart is evaluated from the function each time it is drawn, so a function saved again with a new formula redraws it. Functions are made and changed in *Functions and scripts* (its page *Function for the fit*); the window opens on the project's first one, and the Tables list's *Draw function...* opens it on the one chosen. An expression or a code that uses y is a surface, z = f(x, y), drawn over the x and y ranges of *Charts* as a *Surface Plot*, a *3D Scatter* or a (filled) *Contour*, on a new axis or a new figure - a curve can also go on the current axis. Past 100,000 points (x by y) Preview and OK ask first: a live series is computed again each time it is drawn. They run code on this computer when drawn or fitted, so the functions of a project made on another computer run only once trusted: their code is shown first, and the answer is remembered on this computer until the code changes. Functions saved on this computer are trusted already.
 
 A *Code* function is a Python function named like the stored function. Its arguments are the parameters only: `x` (and `y`, which makes it a surface) are given, not passed. It puts its result in `f_numeric` and returns it; `np` (NumPy) and `sp` (SymPy) are ready to use:
 
@@ -128,7 +128,7 @@ Fits a curve through a series with models that do not assume an algebraic formul
 #use[A trend through outlier-heavy data (RANSAC, Huber), a calibration that must be monotone (Isotonic), a flexible non-parametric trend when no formula is known.]
 
 === Fit Curve — fit a model to data
-Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. It is the most complete operation in ChartLibre.
+Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. The curve is the model itself, a function of the project with the fitted parameters (see the *Function* section of Series properties), drawn over the data's x range - not a table of points. It is the most complete operation in ChartLibre.
 
 *The model.* The model tree lists the function library by family, with a search box:
 
@@ -147,7 +147,7 @@ Fits a mathematical model y = f(x; parameters) to a series by least squares and 
   [*User functions / User surfaces*], [Your own, written with the Function Creator (see @advanced).],
 )
 
-The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset, optionally with one *shared width* (and shared η) for all peaks — for overlapping peaks in a spectrum.
+The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset, optionally with one *shared width* (and shared η) for all peaks — for overlapping peaks in a spectrum. The sum is written as one expression and kept as a function of the project, named after it (`Multi_Gaussian_2` for two Gaussians).
 
 *The parameters.* The table lists each parameter with its *initial value*, *lower and upper bounds* and a *fixed* flag. *Estimate* fills the initial values from the data — with the function's own estimator when it has one, or a random search of the parameter space when it does not. A good starting point matters: a least-squares fit started in the wrong place converges confidently to the wrong answer.
 
@@ -167,7 +167,7 @@ The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voi
 
 *The report* gives the fitted expression, each parameter with its standard error, t value, p value and 95% confidence interval, the parameter correlation matrix, and goodness of fit (R², RMSE, residual sum of squares, reduced chi-squared, AIC and BIC). Parameters can be copied, saved as CSV, or reused as the starting point of the next fit.
 
-*Extra output:* *95% confidence band* (where the true curve lies, given the parameter uncertainty), *95% prediction band* (where a new measurement would fall), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to the *output table*.
+*Extra output:* *95% confidence band* (where the true curve lies, given the parameter uncertainty), *95% prediction band* (where a new measurement would fall), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to an *output table* when something needs one: the bands, the residual charts, a 2D, global or multi-peak fit, a model written as code, or dates on x.
 
 #refs("scipy.optimize.least_squares", "scipy.optimize.minimize", "scipy.optimize.differential_evolution", "scipy.optimize.dual_annealing", "scipy.optimize.basinhopping", "scipy.optimize.shgo")
 #example("op_fit")
@@ -280,6 +280,24 @@ With a specification limit the report adds the *process capability*, from the ch
 
 #use[Manufacturing and laboratory quality control, monitoring any process over time.]
 #example("op_control_chart")
+
+=== Advanced SPC — several machines making the same thing
+An analysis of a table (quality pack) for one measurement taken on one machine or on several. Cast the *Measurement*, and where there are any the *Machine*, the *Time or order*, the *Subgroup* and *Other factors* (shift, operator, lot). The machine is a column of the table: with a table per machine, first join them into one (a Union query) with a column naming each. The chart is chosen for you (I-MR, X-bar and R, X-bar and S) unless you name it.
+
+#defs(
+  [*Calculate limits*], [Limits for each machine, pooled from the variation inside the machines, and overall. _Find outliers_ proposes points; only those you tick are left out, with the cause you write. The limits are kept in the _SPC limits_ table; replaced ones stay there, marked superseded, with date and reason.],
+  [*Spread*], [The moving range, R or S of each machine beside its chart. Read it first: while it signals, the other limits are not to be trusted.],
+  [*Signals*], [Beyond the limits or nine on one side (the default), beyond the limits only, or all eight Nelson rules.],
+  [*Machines as subgroups*], [With the period (time value, shift, day, week, month) as the subgroup: X-bar and S, the analysis of means, the three-way chart and the variance split between machines and periods.],
+  [*Events*], [On the _Events_ page choose a table with a date, a machine (empty: all of them) and a kind of event, and say how long each kind acts: a number of points or a time (maintenance, a stop), or until the next one of its kind (a new lot, a setting). The report says whether signals are commoner while an event acts, whether level or spread change, and which events were acting at each signal; a figure marks them under the charts. With few events of a kind no test is made. What goes with a change is not thereby its cause.],
+  [*Data checks*], [The report opens with what to put right first: missing values or times, double records, coarse rounding, stuck values, gaps, two groups mixed.],
+  [*At a signal*], [Every report ends with the steps to follow. Troubleshooting against the saved limits also adds each new signal to the _SPC signal log_ table: write there the data checked, the cause and the action; a later run leaves those rows as they are.],
+  [*Troubleshoot*], [Saves no limits; judges by these data or by the saved limits. Says which machine to look at first and why, then: a partition tree (machine, other factors, calendar), tests of randomness, trend, changes of level and cycles, season and residual charts, machines that move together, and what is odd in the data.],
+)
+
+The many tests of the troubleshooting say only results with p below 0.01. They point at where to look: a machine ranked first is not thereby at fault.
+
+#use[Setting up and watching the control charts of parallel machines, fillers, moulds or lines.]
 
 // ======================================================================
 == Curves

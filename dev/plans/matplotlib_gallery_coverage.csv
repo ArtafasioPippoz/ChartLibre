@@ -1,0 +1,256 @@
+section,example,status,chartlibre,what is missing
+lines_bars_and_markers,simple_plot,covered,Time Series / Scatter Plot,
+lines_bars_and_markers,linestyles,covered,Line style combo,
+lines_bars_and_markers,line_demo_dash_control,covered,"Line style: Custom pattern, cap style",
+lines_bars_and_markers,markevery_demo,covered,Mark every,
+lines_bars_and_markers,joinstyle,covered,Line join,
+lines_bars_and_markers,capstyle,covered,Line cap,
+lines_bars_and_markers,marker_reference,covered,"Marker combo, custom paths",
+lines_bars_and_markers,axline,partly,"Overlay Lines (vertical, horizontal)",a line with a slope through a point
+lines_bars_and_markers,multicolored_line,partly,"Time Series, color role",colour that varies continuously with a value
+lines_bars_and_markers,lines_with_ticks_demo,covered,"Line effect ticked(angle, length, spacing)",
+lines_bars_and_markers,barchart,covered,"Bar Chart, value labels",
+lines_bars_and_markers,bar_label_demo,covered,"Bar Chart, value labels",
+lines_bars_and_markers,bar_stacked,covered,"Bar Chart, Stacked",
+lines_bars_and_markers,bar_colors,partly,"Bar Chart, one series per colour",a colour per bar from a column
+lines_bars_and_markers,hat_graph,covered,"Bar Chart, hat",
+lines_bars_and_markers,gradient_bar,covered,"Bar Chart, gradient",
+lines_bars_and_markers,barh,covered,Horizontal Bar Chart,
+lines_bars_and_markers,horizontal_barchart_distribution,covered,"Horizontal Bar Chart, Stacked, value labels",
+lines_bars_and_markers,broken_barh,covered,Broken Bar (More charts),
+lines_bars_and_markers,scatter_demo2,covered,"Scatter Plot, size and color roles",
+lines_bars_and_markers,multivariate_marker_plot,covered,"Scatter Plot, size, color and rotation roles",
+lines_bars_and_markers,scatter_star_poly,covered,Marker combo,
+lines_bars_and_markers,scatter_with_legend,covered,Scatter Plot,
+lines_bars_and_markers,scatter_masked,covered,Scatter Plot (missing values skipped),
+lines_bars_and_markers,scatter_hist,covered,Joint Plot,
+lines_bars_and_markers,stairs_demo,covered,Stairs,
+lines_bars_and_markers,step_demo,partly,Stairs,"step before, mid or after on any line"
+lines_bars_and_markers,fill,partly,"Overlay Paths, closed and filled",a polygon from table columns
+lines_bars_and_markers,fill_between_alpha,covered,"Fill Between, alpha",
+lines_bars_and_markers,fill_between_demo,covered,"Fill Between, y2, fill_where or a condition column",
+lines_bars_and_markers,fill_betweenx_demo,covered,"Fill Between, direction horizontal",
+lines_bars_and_markers,stackplot_demo,covered,"Stack Plot, baseline",
+lines_bars_and_markers,eventcollection_demo,partly,Event Plot (More charts),a rug of ticks beside a series (todo 19)
+lines_bars_and_markers,eventplot_demo,covered,Event Plot (More charts),
+lines_bars_and_markers,timeline,covered,Timeline (More charts),
+lines_bars_and_markers,vline_hline_demo,partly,Overlay Lines,"lines of a given length, many from columns"
+lines_bars_and_markers,span_regions,covered,"Fill Between, fill_where spans",
+lines_bars_and_markers,stem_plot,covered,Stem Plot,
+lines_bars_and_markers,categorical_variables,covered,"Bar, Scatter with text x",
+lines_bars_and_markers,masked_demo,covered,missing values leave gaps,
+lines_bars_and_markers,spectrum_demo,partly,Spectrum analysis,magnitude and phase spectrum charts
+images_contours_and_fields,image_demo,covered,Image Plot,
+images_contours_and_fields,image_masked,partly,Image Plot,"colours for masked, under and over values"
+images_contours_and_fields,multi_image,partly,several Image Plot axes,one colour bar shared
+images_contours_and_fields,image_zcoord,left out,,
+images_contours_and_fields,image_antialiasing,left out,,
+images_contours_and_fields,interpolation_methods,covered,"Image Plot, interpolation",
+images_contours_and_fields,layer_images,partly,"Image Plot, alpha",two images on one axis
+images_contours_and_fields,image_transparency_blend,partly,"Image Plot, fade_weak",transparency from a second table
+images_contours_and_fields,shading_example,covered,Hillshade,
+images_contours_and_fields,image_clip_path,covered,"Image Plot, clip",
+images_contours_and_fields,image_exact_placement,left out,,
+images_contours_and_fields,pcolor_demo,covered,Heatmap,
+images_contours_and_fields,pcolormesh_levels,partly,"Heatmap, Contour Plot",discrete colour levels on a mesh
+images_contours_and_fields,pcolormesh_grids,left out,,
+images_contours_and_fields,image_nonuniform,covered,Heatmap,
+images_contours_and_fields,quadmesh_demo,covered,Heatmap,
+images_contours_and_fields,triplot_demo,covered,Triangular Mesh (More charts),
+images_contours_and_fields,tripcolor_demo,covered,Triangular Color Mesh (More charts),
+images_contours_and_fields,tricontour_demo,covered,Contour Plot (Scattered),
+images_contours_and_fields,tricontour_smooth_user,covered,"Contour Plot (Scattered), refine",
+images_contours_and_fields,tricontour_smooth_delaunay,covered,"Contour Plot (Scattered), refine and flat_ratio",
+images_contours_and_fields,trigradient_demo,covered,"Contour Plot (Scattered), gradient",
+images_contours_and_fields,triinterp_demo,covered,"Contour Plot (Scattered), interpolation",
+images_contours_and_fields,irregulardatagrid,covered,Contour Plot (Scattered),
+images_contours_and_fields,contour_demo,covered,Contour Plot,
+images_contours_and_fields,contour_label_demo,covered,"Contour Plot, label lines",
+images_contours_and_fields,contourf_demo,covered,"Contour Plot, filled",
+images_contours_and_fields,contour_image,partly,Contour Plot; Image Plot,contours over an image on one axis
+images_contours_and_fields,contourf_log,covered,"Contour Plot, color_scale log",
+images_contours_and_fields,contourf_hatching,covered,"Contour Plot, hatches",
+images_contours_and_fields,contour_corner_mask,left out,,
+images_contours_and_fields,contours_in_optimization_demo,partly,"Contour Plot, ticked effect on lines","ticked contour lines, not tried"
+images_contours_and_fields,quiver_simple_demo,covered,Quiver,
+images_contours_and_fields,quiver_demo,partly,Quiver,key arrow (quiverkey)
+images_contours_and_fields,barb_demo,covered,Wind Barbs,
+images_contours_and_fields,plot_streamplot,covered,Stream Plot,
+images_contours_and_fields,colormap_interactive_adjustment,left out,,
+images_contours_and_fields,colormap_normalizations,covered,"color_scale on Image Plot, Heatmap, Contour",
+images_contours_and_fields,colormap_normalizations_symlognorm,covered,"color_scale symlog",
+images_contours_and_fields,image_annotated_heatmap,covered,"Heatmap / Image Plot, annotate",
+images_contours_and_fields,affine_image,covered,"Image Plot, rotate and shear",
+images_contours_and_fields,matshow,covered,Image Plot,
+images_contours_and_fields,spy_demos,covered,"Image Plot, spy",
+images_contours_and_fields,specgram_demo,covered,Spectrogram (More charts),
+images_contours_and_fields,barcode_demo,partly,"Image Plot, binary colour map","bars without axes, exact pixels"
+images_contours_and_fields,demo_bboximage,left out,,
+images_contours_and_fields,figimage_demo,covered,"figure: Watermark",
+images_contours_and_fields,watermark_image,covered,"figure: Watermark",
+statistics,errorbar,covered,"Scatter / Time Series, xerr, yerr",
+statistics,errorbar_features,covered,"xerr_low, xerr_high, yerr_low, yerr_high",
+statistics,errorbar_subsample,covered,"Scatter / Time Series, errorevery",
+statistics,errorbar_limits_simple,covered,"uplims / lolims, option or column",
+statistics,errorbar_limits,covered,"uplims, lolims, xuplims, xlolims",
+statistics,errorbars_and_boxes,covered,"Scatter Plot, errorbox",
+statistics,confidence_ellipse,covered,"Scatter Plot, confidence ellipse",
+statistics,curve_error_band,covered,"Fill Between, y2; trend band",
+statistics,hist,covered,Histogram,
+statistics,histogram_histtypes,covered,"Histogram, histtype",
+statistics,histogram_normalization,partly,"Histogram, density",a weights column
+statistics,histogram_multihist,covered,Histogram,
+statistics,multiple_histograms_side_by_side,covered,"Histogram, arrangement side by side",
+statistics,histogram_bihistogram,covered,"Histogram, arrangement mirrored",
+statistics,histogram_cumulative,covered,Histogram cumulative; ECDF,
+statistics,hexbin_demo,covered,Hexbin,
+statistics,time_series_histogram,partly,2D Histogram,many series as one density
+statistics,boxplot_demo,covered,Box Plot,
+statistics,boxplot,partly,Box Plot,"styling each part (whiskers, caps, medians)"
+statistics,boxplot_color,covered,Box Plot,
+statistics,bxp,covered,"Box Plot from Statistics",
+statistics,boxplot_vs_violin,covered,Box Plot and Violin Plot,
+statistics,violinplot,covered,Violin Plot,
+statistics,customized_violin,partly,Violin Plot,quartile marks drawn by hand
+statistics,xcorr_acorr_demo,partly,Time series analysis,cross-correlation chart
+statistics,psd_demo,partly,Spectrum analysis,the PSD options of the example
+statistics,csd_demo,covered,"Spectrum operation, cross spectral density",
+statistics,cohere,covered,"Spectrum analysis, coherence",
+pie_and_polar_charts,pie_features,covered,Pie Chart,
+pie_and_polar_charts,bar_of_pie,covered,"Pie Chart, group and bar_of",
+pie_and_polar_charts,nested_pie,covered,"Pie Chart, group",
+pie_and_polar_charts,pie_and_donut_labels,partly,"Pie Chart, wedge width",labels with leader lines
+pie_and_polar_charts,pie_label,covered,"Pie Chart, autopct and distances",
+pie_and_polar_charts,polar_bar,covered,"polar axis, Bar Chart",
+pie_and_polar_charts,polar_demo,covered,polar axis,
+pie_and_polar_charts,polar_error_caps,partly,"polar axis, error bars",not tried
+pie_and_polar_charts,polar_legend,covered,"polar axis, legend",
+pie_and_polar_charts,polar_scatter,covered,"polar axis, Scatter Plot",
+scales,scales,covered,"linear, log, symlog, asinh, logit, reciprocal, formula",
+scales,asinh_demo,covered,"axis scale asinh",
+scales,aspect_loglog,covered,"log scales, aspect",
+scales,custom_scale,covered,"axis scale Formula: forward; inverse",
+scales,log_demo,covered,log scale,
+scales,logit_demo,covered,logit scale,
+scales,power_norm,covered,"color_scale power",
+scales,symlog_demo,covered,symlog scale,
+text_labels_and_annotations,text_commands,covered,"titles, labels, annotations",
+text_labels_and_annotations,text_fontdict,left out,,
+text_labels_and_annotations,text_alignment,partly,annotations,"alignment options in the panel, not tried"
+text_labels_and_annotations,multiline,covered,multiline text,
+text_labels_and_annotations,autowrap,left out,,
+text_labels_and_annotations,demo_text_rotation_mode,left out,,
+text_labels_and_annotations,text_rotation_relative_to_line,covered,"annotation: slope",
+text_labels_and_annotations,rainbow_text,covered,"annotation: colors",
+text_labels_and_annotations,demo_text_path,covered,"annotation with an outline effect",
+text_labels_and_annotations,annotation_basic,covered,"Overlay annotation, arrow",
+text_labels_and_annotations,annotation_demo,partly,Overlay annotation,arrow and box styles
+text_labels_and_annotations,annotation_polar,partly,annotation on a polar axis,not tried
+text_labels_and_annotations,angles_on_bracket_arrows,covered,"annotations: angle, arrow",
+text_labels_and_annotations,fancyarrow_demo,partly,annotation arrow,the choice of arrow styles
+text_labels_and_annotations,fancytextbox_demo,partly,boxed text,the choice of box styles
+text_labels_and_annotations,placing_text_boxes,covered,boxed text,
+text_labels_and_annotations,label_subplots,covered,panel labels,
+text_labels_and_annotations,demo_annotation_box,partly,picture markers,a picture as an annotation
+text_labels_and_annotations,arrow_demo,partly,annotation arrow,arrows sized by a value
+text_labels_and_annotations,angle_annotation,covered,"annotation: angle",
+text_labels_and_annotations,legend_demo,covered,legend,
+text_labels_and_annotations,legend,covered,legend,
+text_labels_and_annotations,custom_legends,covered,"legend: Extra entries",
+text_labels_and_annotations,figlegend_demo,partly,one legend per axis,a legend for the whole figure
+text_labels_and_annotations,accented_text,covered,Unicode and mathtext,
+text_labels_and_annotations,dfrac_demo,covered,mathtext,
+text_labels_and_annotations,font_family_rc,covered,style editor,
+text_labels_and_annotations,font_file,partly,style editor,a font from a .ttf file
+text_labels_and_annotations,font_table,left out,,
+text_labels_and_annotations,fonts_demo,left out,,
+text_labels_and_annotations,fonts_demo_kw,left out,,
+text_labels_and_annotations,mathtext_asarray,left out,,
+text_labels_and_annotations,mathtext_demo,covered,mathtext in any text,
+text_labels_and_annotations,mathtext_examples,covered,mathtext,
+text_labels_and_annotations,mathtext_fontfamily_example,covered,"style editor, mathtext.fontset",
+text_labels_and_annotations,stix_fonts_demo,covered,"style editor, mathtext.fontset",
+text_labels_and_annotations,tex_demo,covered,"style editor, usetex",
+text_labels_and_annotations,unicode_minus,covered,style setting,
+text_labels_and_annotations,usetex_baseline_test,left out,,
+text_labels_and_annotations,usetex_fonteffects,left out,,
+text_labels_and_annotations,line_with_text,left out,,
+text_labels_and_annotations,titles_demo,partly,axis title,"title left or right, its distance"
+text_labels_and_annotations,watermark_text,covered,"figure: Watermark",
+shapes_and_collections,arrow_guide,left out,,
+shapes_and_collections,artist_reference,left out,,
+shapes_and_collections,collections,left out,,
+shapes_and_collections,compound_path,partly,Overlay Paths,holes in a shape
+shapes_and_collections,dolphin,left out,,
+shapes_and_collections,donut,left out,,
+shapes_and_collections,ellipse_arrow,covered,"Shapes, arrow",
+shapes_and_collections,ellipse_collection,covered,"Shapes",
+shapes_and_collections,ellipse_demo,covered,"Shapes",
+shapes_and_collections,fancybox_demo,covered,"Shapes, box and box_style",
+shapes_and_collections,hatch_demo,covered,hatch on bars,
+shapes_and_collections,hatch_style_reference,covered,hatch option,
+shapes_and_collections,hatchcolor_demo,partly,"hatch, edge colour",hatch colour of its own
+shapes_and_collections,line_collection,partly,several series,many lines from one table
+shapes_and_collections,patch_collection,covered,"Shapes, circle and wedge",
+shapes_and_collections,path_patch,partly,Overlay Paths,
+shapes_and_collections,quad_bezier,covered,"Overlay path with smooth nodes",
+shapes_and_collections,scatter,covered,Scatter Plot,
+mplot3d,2dcollections3d,missing,,2D data on a plane of a 3D axis
+mplot3d,3d_bars,covered,3D Bar Chart (More charts),
+mplot3d,axlim_clip,left out,,
+mplot3d,bars3d,missing,,2D bars in planes
+mplot3d,box3d,missing,,the faces of a box
+mplot3d,contour3d,covered,"Surface Plot, draw contour",
+mplot3d,contour3d_2,covered,"Surface Plot, extend3d",
+mplot3d,contour3d_3,covered,"Surface Plot, walls",
+mplot3d,contourf3d,covered,"Surface Plot, draw filled contour",
+mplot3d,contourf3d_2,covered,"Surface Plot, walls filled",
+mplot3d,custom_shaded_3d_surface,covered,"Surface Plot, hillshade",
+mplot3d,errorbar3d,covered,"Scatter Plot (3D), error roles",
+mplot3d,fillbetween3d,missing,,fill between 3D lines
+mplot3d,fillunder3d,missing,,fill under 3D lines
+mplot3d,hist3d,partly,3D Bar Chart,counting the data itself
+mplot3d,imshow3d,missing,,an image on a 3D plane
+mplot3d,intersecting_planes,missing,,intersecting planes
+mplot3d,lines3d,covered,3D Line Plot,
+mplot3d,lorenz_attractor,covered,3D Line Plot,
+mplot3d,mixed_subplots,covered,2D and 3D axes in one figure,
+mplot3d,offset,left out,,
+mplot3d,pathpatch3d,missing,,flat shapes in 3D
+mplot3d,polys3d,missing,,3D polygons
+mplot3d,projections,covered,"3D view, proj_type",
+mplot3d,quiver3d,covered,Quiver 3D (Vector fields),
+mplot3d,rotate_axes3d_sgskip,left out,,
+mplot3d,scales3d,covered,"3D axes, log scales",
+mplot3d,scatter3d,covered,Scatter Plot (3D),
+mplot3d,stem3d_demo,covered,"Scatter Plot (3D), stem",
+mplot3d,subplot3d,covered,several 3D axes,
+mplot3d,surface3d,covered,Surface Plot,
+mplot3d,surface3d_2,covered,"Surface Plot, one colour",
+mplot3d,surface3d_3,covered,"Surface Plot, checker",
+mplot3d,surface3d_radial,partly,Surface Plot (Scattered),a surface on a polar grid
+mplot3d,text3d,covered,"annotations on a 3D axis",
+mplot3d,tricontour3d,covered,"Surface Plot (Scattered), contour",
+mplot3d,tricontourf3d,covered,"Surface Plot (Scattered), filled contour",
+mplot3d,trisurf3d,covered,Surface Plot (Scattered),
+mplot3d,trisurf3d_2,covered,"Surface Plot (Scattered), mask radius",
+mplot3d,view_planes_3d,covered,3D view angles,
+mplot3d,voxels,missing,,voxels
+mplot3d,voxels_numpy_logo,missing,,voxels
+mplot3d,voxels_rgb,missing,,voxels
+mplot3d,voxels_torus,missing,,voxels
+mplot3d,wire3d,covered,"Surface Plot, wireframe",
+mplot3d,wire3d_animation,missing,,animated wireframe
+mplot3d,wire3d_zero_stride,covered,"Surface Plot, wireframe stride 0",
+specialty_plots,advanced_hillshading,covered,Hillshade,
+specialty_plots,anscombe,covered,"Scatter Plot, four axes",
+specialty_plots,hinton_demo,covered,Hinton Diagram,
+specialty_plots,ishikawa_diagram,covered,Fishbone Diagram,
+specialty_plots,leftventricle_bullseye,covered,Left Ventricle Bullseye (Medicine),
+specialty_plots,mri_with_eeg,partly,"Image Plot, Stacked Traces","the two in one layout, not tried"
+specialty_plots,radar_chart,covered,Radar Chart (More charts),
+specialty_plots,sankey_basics,partly,Sankey Diagram (More charts),arrows with free directions
+specialty_plots,sankey_links,partly,Sankey Diagram,chained diagrams
+specialty_plots,sankey_rankine,partly,Sankey Diagram,a cycle
+specialty_plots,skewt,covered,Skew-T Log-P (Meteorology),
+specialty_plots,topographic_hillshading,covered,Hillshade,

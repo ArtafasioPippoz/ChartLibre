@@ -115,4 +115,7 @@
 #include "sections/settings.typ"
 #include "sections/scripting.typ"
 #include "sections/advanced.typ"
+#include "sections/packs.typ"
+#include "sections/validation.typ"
+#include "sections/gallery.typ"
 #include "sections/equivalents.typ"

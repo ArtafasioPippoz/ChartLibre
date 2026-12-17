@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 123,049 lines of code in 313 Python files; `dev/tests` has 40,678 lines in 309 files (measured at this commit).
+**State:** `app/` has 129,255 lines of code in 329 Python files; `dev/tests` has 43,346 lines in 326 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -12,20 +12,18 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 
 ## Plans to complete
 
-1. [Chart properties interface](dev/plans/chart_properties_ui_plan.txt): A to J done. Open: a look on a real Windows and Linux machine.
-2. [Animated charts](dev/plans/animated_charts_plan.txt): open: MP4 with ffmpeg, artists updated in place (each frame is a full render). Live updates already leave a playing animation alone.
-3. [Image markers](dev/plans/image_markers_plan.txt): A and B done, with the shipped icon library (Lucide, flags); C done (scatter, line, bubble, bar and pie markers, pictures in titles). The report lists the pictures with their licences. Open: the online icon search (Iconify) and the export checks (D).
-4. [Saved models](dev/plans/saved_models_plan.txt): A to F done. Open: the portable JSON form of Fit Model's models (E), and the predictions kept in the history. The manual has its chapter.
-5. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 5 done. Open: building a pack from Developer mode, a pack's demo and docs shown by the application, and "Writing a pack" in DEVELOPMENT.md and the manual (step 6).
-6. [Small models, guided](dev/plans/small_models_guided_plan.txt): Ollama fills one form (13 of 20 requests with llama3.2). Open: guided generation (fill()) for Apple's model, which without it produced no analysis or chart in 15 tries.
-7. [Import formats](dev/plans/import_formats_plan.txt): the importer family and most readers are built (spreadsheets, statistics, columnar, NetCDF, TDMS, Touchstone, SPICE, VCD, JCAMP-DX, LabVIEW and others). Open: HDF5, compressed JCAMP-DX, the lab instruments' exports (they need sample files) and the manual's table of formats.
-8. [Importer plugins](dev/plans/importer_plugins_plan.txt): the plugin family is done and described in DEVELOPMENT.md. Open: the Importer Builder and trying a file in it, the list of installed importers, recognising a .csv or .txt by its first lines, the manual and an example.
-9. [Random data](dev/plans/random_data_plan.txt): all nine steps built; the open questions at the end wait for the owner.
-10. [ID09 and ID11](dev/plans/id09_id11_plan.txt): ID09 (errors in plain words, a first run that teaches) is not built; ID11's open readers and tools are in 7 and 8. Nothing is built before the owner's go.
-11. [Axis and Figure background with a photo](dev/plans/background_photo_plan.txt): a picture behind the whole figure or behind an axis. Not built; a sketch to settle first.
-12. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.
-13. [Chart builder](dev/plans/chart_builder_plan.txt): add an axis by choosing its roles in a floating window opened by a chart-and-wand button on the Data page (role buttons, the Tables page's selection, position, OK or Cancel), the chart changing as you go; or a "Charts" panel. Being built in the worktree branch claude/chart-builder-6ff0d2 (window A; open questions 2-4 on the plan's defaults): step 1 done (one panel at a time - the window it is); step 2 done (the core, app/data/chart_draft.py); step 3 done (above, below, left, right of an axis); step 4 done (the window and its button on the Data page); step 5 done (the sketch while roles are missing); step 6 done on macOS (role tooltips, the 1280 x 720 test, the manual's chapter) - Windows and Linux still to try; step 7 (the panel) not wanted. Corrected to the owner's decision: the builder draws in a new chart tab of its own, Add axis adds the next axis there, Cancel takes the chart away. Several series per axis: a series list with Add series (keeps x) and remove.
-14. [Results compared with other programs](dev/plans/compare_with_other_programs_plan.txt): cases with the numbers of JMP (and later R, SPSS), JSL scripts and tables written by ChartLibre, the digits that agree as for NIST. Step 1 of 5 done (three cases against a Python reference); step 2 done (JMP Pro 17 agrees to 11.5-15 digits; Developer: Compare with JMP); step 3 under way: 9 cases (with nonlinear, cluster, partition, bivariate, contingency, logistic) all agree with JMP; the comparison as a table, also HTML.
-15. [Lessons](dev/plans/lessons_plan.txt): statistics and data analysis taught on the demos, a step at a time, with the guided analysis and "How to read this". Planned; open questions for the owner.
-16. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): which charts of matplotlib's and seaborn's galleries ChartLibre makes, tests for them, the missing ones in order. Planned; open questions for the owner.
-17. [Neural models](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn, ONNX models from TensorFlow or PyTorch for predicting, training with them as a pack only if wanted. Planned; open questions for the owner.
+1. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.
+2. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): [the missing examples](dev/plans/matplotlib_gallery_missing_plan.txt), steps 0 to 15 done and the first part of 16; of 255 examples 171 covered, 45 partly, 14 missing, 25 left out (dev/plans/matplotlib_gallery_coverage.csv). Open:
+    - step 16, on planes of a 3D axis: 2D data and bars (2dcollections3d, bars3d), polygons and flat shapes (polys3d, pathpatch3d), fills between 3D lines (fillbetween3d, fillunder3d), images (imshow3d), box faces and crossing planes (box3d, intersecting_planes);
+    - step 16, voxels (voxels, voxels_numpy_logo, voxels_rgb, voxels_torus), last;
+    - wire3d_animation: a surface's grid cannot be played by a column yet;
+    - images faded by a second matrix (only fade_weak);
+    - the new options of steps 1 to 16 were not tried by hand in the application;
+    - manual: the extension packs' chart types have no section of their own; a blank page before the equivalents appendix;
+    - no "Copy as Python".
+3. [Neural analysis](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn. Planned; open questions for the owner.
+4. [Advanced SPC](dev/plans/advanced_spc_plan.txt): a guided study of one parameter on one or several machines: limits, comparison, partitioning, seasonality and non-random variation. All 10 steps and the dispersion chart, re-baseline history, run-rule choice, signal log, data checks, response steps and events on the charts done (app/analysis/spc_study.py, with the plan's proposed answers to section 8).
+
+## To evaluate with the owner
+
+5. [ONNX models](dev/plans/neural_models_plan.txt): predicting with ONNX models made in TensorFlow or PyTorch; training with them as a pack only if wanted.

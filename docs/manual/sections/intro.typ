@@ -58,7 +58,7 @@ It uses the power of SQLite to store the data, the Qt6 GUI multiplatform library
           #align(center)[
             #image("../logos/matplotlib.png", width: 85%)
             #v(-2pt)
-            #text(size: 8pt, fill: rgb("#555"))[42 chart types, your styles]
+            #text(size: 8pt, fill: rgb("#555"))[75 chart types, your styles]
           ]
         ],
         block(width: 100%, inset: 7pt, radius: 5pt, fill: white, stroke: 0.8pt + rgb("#888"))[
@@ -90,7 +90,7 @@ It uses the power of SQLite to store the data, the Qt6 GUI multiplatform library
 
 - *Import* data from files (CSV, Excel, JSON, XML), the clipboard, other databases (SQLite, PostgreSQL, MySQL) and web addresses.
 - *Query* it with SQL to filter, join and aggregate, without copying it.
-- *Chart* it with 42 chart types, from bar charts to Kaplan-Meier curves, each fully customizable.
+- *Chart* it with 75 chart types (extension packs included), from bar charts to Kaplan-Meier curves, each fully customizable.
 - *Analyse* it with 19 data operations on a chart's series — curve fitting, smoothing, filtering, spectral analysis, peak finding, statistics and hypothesis tests, control charts, clustering, outlier detection and more — and with models of a table's columns: Fit Model, Partition, Discriminant, Partial Least Squares.
 - *Ask* it questions in everyday words: *Guided analysis* suggests what to use, and the quick answers reply in a sentence.
 - *Report* it: save figures for publication, export a chart or the whole project as an HTML or PDF report, and reuse a chart's look as a template.

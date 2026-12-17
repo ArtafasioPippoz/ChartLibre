@@ -1,0 +1,102 @@
+#import "helpers.typ": *
+
+= Extension packs <packs>
+
+An *extension pack* adds a set of plugins to ChartLibre - analyses, chart types, file readers, assistant providers - for a field or a kind of file. A pack is one file, `.clpack`. What it adds appears among the application's own, in the same lists and under the same categories: there is no separate menu.
+
+== The packs that come with ChartLibre
+
+All of them are on until you switch them off.
+
+#defs(
+  [*Complex numbers*], [Domain Colouring, Complex Path and Riemann Surface.],
+  [*Data formats*], [Readers for Parquet, Feather/Arrow, NetCDF, MATLAB, WAV audio, GPS tracks (GPX) and GraphPad Prism.],
+  [*Instrument files*], [Readers for Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW `.lvm` and JCAMP-DX spectra.],
+  [*Medicine*], [The left ventricle's 17-segment bullseye and multi-channel traces such as an EEG.],
+  [*Meteorology*], [The Skew-T log-P diagram of an atmospheric sounding.],
+  [*More assistant providers*], [The assistant through GitHub Copilot's models or Apple's on-device Foundation Models.],
+  [*More chart types*], [Sankey, treemap, ternary, wind rose, radar, ridgeline, calendar heatmap, waterfall, timeline, event plot, lollipop, 3D bars, triangular meshes and others.],
+  [*Multivariate methods*], [Principal components, factor analysis, clustering, discriminant, partial least squares and correlations, with dendrogram and parallel plot.],
+  [*Predictive modelling*], [Gaussian process regression, partition trees and time series models.],
+  [*Quality and process*], [Control charts, Gage R&R and method comparison, with the multi-vari and bullet charts.],
+  [*Semiconductor analysis*], [Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield.],
+  [*Signal analysis*], [Peaks, baseline correction, spectral analysis, decomposition and roots, with the spectrogram.],
+  [*Statistics software files*], [Readers for SPSS, Stata, SAS and R files, and what to do with JMP, Minitab and Origin ones.],
+  [*Vector fields and geometry*], [Vector fields, the Quiver and Quiver 3D charts, and Geometry: rotate, move and scale a series.],
+)
+
+== Switching packs on and off <packs-switch>
+
+The very first start asks which packs to enable. Later, *Settings > Packages* lists them, each with a check box, its version, what it adds and, for the one selected, its description and example picture. *A change takes effect the next time ChartLibre starts.*
+
+Some packs need Python libraries that the application does not include. The missing ones are installed when ChartLibre starts with the pack on, which needs an internet connection; if that fails, a message says which library and why.
+
+A project never loses anything when a pack is off. A chart type from that pack is not drawn, and the message says which pack to switch on; so does *Import from file* for a file whose format a switched-off pack reads.
+
+== Adding a pack from a file <packs-add>
+
+*Settings > Packages > Add from a file...* copies a `.clpack` file into `user/packages/`, inside the ChartLibre folder. Tick it to switch it on: ChartLibre asks whether you trust it.
+
+#note[A pack is Python code that runs with your rights on this computer. Switch on only packs whose origin you know. The trust is given to that exact file: a new version is asked about again.]
+
+To remove a pack you added, delete its file from `user/packages/`; what was installed from it is taken out at the next start. The packs that come with ChartLibre can be switched off, not removed.
+
+== Writing a pack <packs-write>
+
+A pack is a folder with a manifest, `pack.json`, and one folder for each kind of plugin it adds, zipped:
+
+#code[```
+my_pack/
+  pack.json
+  preview.png               (optional: the picture shown in Settings)
+  charts/                   chart types
+  data_operations/          analyses
+  importers/                file readers
+  ai_providers/             assistant providers
+  lib/<id>/                 the pack's own Python modules
+  locales/<lang>/pack.po    its translations
+```]
+
+#code[```json
+{
+  "id": "lab",
+  "name": "My lab",
+  "version": "1.0.0",
+  "description": "Reads the files of our acquisition program.",
+  "author": "Ada",
+  "needs_app": "",
+  "packages": []
+}
+```]
+
+`id` is made of small letters, digits and underscores and starts with a letter; `name`, `version` and `description` are required; `needs_app` is the oldest ChartLibre it runs on; `packages` lists the libraries to install, by the names `pip` knows them by.
+
+Chart types and analyses are written as in @advanced-renderer and @advanced-operation. A file reader is a class deriving from `FileImporter`. This one, saved as `importers/lab_log.py`, reads lines of `time;value`:
+
+#code[```python
+from typing import ClassVar
+
+import pandas as pd
+
+from app.plugin_api.importers import FileImporter, ImportedData
+
+
+class LabLogImporter(FileImporter):
+    Name: str = "Lab log"
+    Description: str = "Time and value pairs."
+    Suffixes: ClassVar[list[str]] = [".lablog"]
+    Category: str = "Instruments"
+
+    def read(self, path: str, dataset: str | None = None) -> ImportedData:
+        frame = pd.read_csv(path, sep=";", comment="#", names=["time", "value"])
+        return ImportedData(frame, units={"time": "s"})
+```]
+
+The developer tools (see @advanced) build the file, after checking the manifest and every plugin. Run these from the ChartLibre folder, with the Python ChartLibre runs on:
+
+#code[```
+python dev/tools/make_pack.py --new my_pack/ --id lab --name "My lab"
+python dev/tools/make_pack.py my_pack/ user/packages/
+```]
+
+The first command starts an empty pack to fill, the second builds `user/packages/lab.clpack`. A plugin may not take the name of one built into ChartLibre. Put code shared between plugins in `lib/<id>/` and import it as `from <id> import ...`. The developer guide, `dev/DEVELOPMENT.md`, has the details.

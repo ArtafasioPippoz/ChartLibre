@@ -148,4 +148,4 @@ For each group: number of cases, events and censored cases, and the *median surv
 
 == Reliability of the results
 
-The statistics are computed by SciPy and statsmodels and are checked by ChartLibre's test suite against published reference values — among them SciPy's documented ANOVA example, Agresti's party-identification table for the contingency tests, Fisher's tea-tasting experiment for the exact test, the Freireich 6-MP leukaemia trial for Kaplan–Meier and the log-rank test, and the certified NIST StRD data sets for curve fitting.
+The statistics are computed by SciPy and statsmodels and are checked by ChartLibre's test suite against published reference values — among them SciPy's documented ANOVA example, Agresti's party-identification table for the contingency tests, Fisher's tea-tasting experiment for the exact test, the Freireich 6-MP leukaemia trial for Kaplan–Meier and the log-rank test, and the certified NIST StRD data sets for curve fitting. How close they come, number by number, and how they compare with JMP: see @validation.
