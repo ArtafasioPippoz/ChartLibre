@@ -24,7 +24,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from app.data.demos import DEMO_DIR, DEMO_PROJECTS, DemoProject
+from app.data.demos import DEMO_DIR, DemoProject
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from app.utils.logger import applogger
 

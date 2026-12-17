@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from app.data.demos import DEMO_PROJECTS
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from dev.demo.build_demos import (
     _figure_specs,
@@ -223,7 +223,9 @@ def test_demo_tab_shows_the_selected_demos_picture(qapp) -> None:
     rows = [row for row in range(view._list.count())
             if view._list.item(row).data(Qt.ItemDataRole.UserRole) is not None]
     # Every demo, each category under its heading.
-    assert len(rows) == len(DEMO_PROJECTS) and view._list.count() > len(DEMO_PROJECTS)
+    from app.data.demos import demo_projects
+
+    assert len(rows) == len(demo_projects()) and view._list.count() > len(rows)
     for row in (rows[0], rows[-1]):
         view._list.setCurrentRow(row)
         picture = view._preview.pixmap()

@@ -27,13 +27,23 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from app.data.demos import DEMO_DIR, DEMO_PROJECTS, DemoProject
+from app.data.demos import DEMO_DIR, DemoProject
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from dev.demo.demo_questions import _ask, _ask_figure
 
 
-def _demo() -> DemoProject:
-    return next(demo for demo in DEMO_PROJECTS if demo.builder.endswith(":build_quality_demo"))
+def _demo(builder: str = "build_quality_demo") -> DemoProject:
+    return next(demo for demo in DEMO_PROJECTS if demo.builder.endswith(f":{builder}"))
+
+
+def filling_machines() -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    hours = pd.date_range("2026-03-02 06:00", periods=40, freq="h").strftime("%Y-%m-%d %H:%M")
+    levels = {"A": 500.0, "B": 500.3, "C": 503.0}
+    rows = [(hour, machine, round(level + rng.normal(0.0, 1.0) + (9.0 if (machine, i) == ("B", 12) else 0.0), 2))
+            for i, hour in enumerate(hours) for machine, level in levels.items()]
+    return pd.DataFrame(rows, columns=["hour", "machine", "fill_g"])
 
 
 def gauge_study() -> pd.DataFrame:
@@ -117,10 +127,90 @@ def build_quality_demo(directory: Path = DEMO_DIR) -> Path:
         del app
 
 
+def filling_events() -> pd.DataFrame:
+    """What happened on the filling line: washes, cap lots, and the nozzle cleaned after it blocked."""
+    rows = [("2026-03-02 09:00", "A", "wash"), ("2026-03-02 17:40", "B", "nozzle cleaning"),
+            ("2026-03-02 22:00", "B", "wash"), ("2026-03-03 06:00", "A", "wash"), ("2026-03-03 10:00", "C", "wash"),
+            ("2026-03-02 06:00", "", "new cap lot"), ("2026-03-02 20:00", "", "new cap lot"),
+            ("2026-03-03 12:00", "", "new cap lot")]
+    return pd.DataFrame(rows, columns=["date", "machine", "event"])
+
+
+def _spc_study(app, repo: SqliteRepo) -> None:
+    """Advanced SPC as a person would run it: the outliers found, their cause written, OK."""
+    from app.data_operations.quality.spc_study_dialog import SpcStudyDialog
+
+    dialog = SpcStudyDialog(repo=repo, table="filling")
+    try:
+        dialog.roles_widget.set_casting({"response": ["fill_g"], "machine": ["machine"], "time": ["hour"]})
+        dialog._parameter_form_spec.set_values({"period": "shift"})
+        dialog.find_outliers()
+        if dialog.exclusions.rowCount() != 1:
+            raise RuntimeError("the screening did not find the one blocked-nozzle reading")
+        dialog.exclusions.item(0, 5).setText("blocked nozzle")
+        done: list[bool] = []
+        dialog._run_operation(commit=True, then=done.append)
+        deadline = time.monotonic() + 120
+        while not done and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        if not done or not done[0]:
+            raise RuntimeError("Advanced SPC was not applied")
+        # The second activity, against the limits just saved.
+        dialog._parameter_form_spec.set_values({"activity": "troubleshoot", "limits_from": "saved", "splits": "2"})
+        # Only the diagnosis figure: the others are those of the limits, already there.
+        for form in dialog.parameter_forms():
+            form.set_values({name: False for name in ("as_subgroups", "by_machine", "overlaid", "standardised",
+                                                      "intervals")})
+        # And what happened on the line, set against the charts.
+        dialog.events_table.setCurrentIndex(dialog.events_table.findData("filling events"))
+        for row in range(dialog.events_kinds.rowCount()):
+            if dialog.events_kinds.item(row, 0).text() == "new cap lot":
+                lasts = dialog.events_kinds.cellWidget(row, 1)
+                lasts.setCurrentIndex(lasts.findData("next"))
+        done.clear()
+        dialog._run_operation(commit=True, then=done.append)
+        deadline = time.monotonic() + 120
+        while not done and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        if not done or not done[0]:
+            raise RuntimeError("Advanced SPC troubleshooting was not applied")
+    finally:
+        dialog.close()
+
+
+def build_spc_demo(directory: Path = DEMO_DIR) -> Path:
+    """Write the Advanced SPC demo into *directory* and return its path."""
+    from PySide6.QtWidgets import QApplication
+
+    from app.utils import config
+
+    app = QApplication.instance() or QApplication([])
+    real_user_config = config.USER_CONFIG_PATH
+    config.USER_CONFIG_PATH = Path(tempfile.mkdtemp(prefix="chartlibre-demo-")) / "user.json"
+    try:
+        path = Path(directory) / _demo("build_spc_demo").path_name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for suffix in ("", "-wal", "-shm", ".undo.db"):
+            Path(f"{path}{suffix}").unlink(missing_ok=True)
+        repo = SqliteRepo(db_path=path)
+        repo.import_dataframe(filling_machines(), table_name="filling", normalize_columns=False)
+        repo.import_dataframe(filling_events(), table_name="filling events", normalize_columns=False)
+        _spc_study(app, repo)
+        repo.close()
+        Path(f"{path}.undo.db").unlink(missing_ok=True)
+        return path
+    finally:
+        config.USER_CONFIG_PATH = real_user_config
+        del app
+
+
 if __name__ == "__main__":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from dev.demo.build_demos import describe_demo
 
-    built = build_quality_demo()
-    describe_demo(_demo(), built)
-    print(built)
+    for build, name in ((build_quality_demo, "build_quality_demo"), (build_spc_demo, "build_spc_demo")):
+        built = build()
+        describe_demo(_demo(name), built)
+        print(built)

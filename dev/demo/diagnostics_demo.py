@@ -17,7 +17,8 @@ import numpy as np
 import pandas as pd
 
 from app.analysis import statistics as st
-from app.data.demos import DEMO_DIR, DEMO_PROJECTS
+from app.data.demos import DEMO_DIR
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from app.utils.logger import applogger
 from app.utils import report_html

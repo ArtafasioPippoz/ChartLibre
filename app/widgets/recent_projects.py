@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.data.demos import DEMO_CATEGORIES, DEMO_PROJECTS, DemoProject
+from app.data.demos import DEMO_CATEGORIES, DemoProject, demo_projects
 from app.styles.style import (
     action_presentation,
     apply_fusion_for_item_view_styling,
@@ -230,8 +230,9 @@ class DemoProjectsView(ProjectListView):
         words = self._search.text().casefold().split()
         self._list.blockSignals(True)
         self._list.clear()
+        catalogue = demo_projects()
         for name in DEMO_CATEGORIES:
-            demos = [demo for demo in DEMO_PROJECTS
+            demos = [demo for demo in catalogue
                      if demo.category == name and self._matches(demo, words)]
             if not demos:
                 continue

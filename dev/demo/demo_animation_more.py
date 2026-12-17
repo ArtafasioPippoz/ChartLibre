@@ -22,7 +22,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from app.data.demos import DEMO_DIR, DEMO_PROJECTS, DemoProject
+from app.data.demos import DEMO_DIR, DemoProject
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.repo.function_sql import GridRange, function_sql
 from app.data.sqlite_repo import SqliteRepo
 from app.data_operations import sympy_store

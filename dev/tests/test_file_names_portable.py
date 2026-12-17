@@ -23,6 +23,6 @@ def test_every_tracked_name_is_valid_on_windows() -> None:
 
 
 def test_demo_titles_make_valid_file_names() -> None:
-    from app.data.demos import DEMO_PROJECTS
+    from dev.demo.catalogue import DEMO_PROJECTS
 
     assert [demo.file_name for demo in DEMO_PROJECTS if INVALID.search(demo.file_name)] == []

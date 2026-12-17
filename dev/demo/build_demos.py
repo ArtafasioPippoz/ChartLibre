@@ -37,7 +37,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app.data.demos import DEMO_DIR, DEMO_PROJECTS, DemoProject, project_side_files
+from app.data.demos import DEMO_DIR, DemoProject, project_side_files
+from dev.demo.catalogue import DEMO_PROJECTS
 from app.data.sqlite_repo import SqliteRepo
 from app.utils.logger import applogger
 from app.plugin_api.charts import layout_presets
@@ -54,6 +55,11 @@ SAMPLE_DATA_DIR: Path = Path(__file__).resolve().parent / "sample data"
 #: Embedded as the editor would save it, so Figure properties recognises it
 #: and shows "ChartLibreDefault" rather than "(Embedded style)".
 DEMO_STYLE_FILE: Path = REPO_ROOT / "mplstyles" / "ChartLibreDefault.mplstyle"
+
+#: Demo files edited by hand in ChartLibre after they were built, by file name. A
+#: build leaves these files as they are: the edited copy in demo/ is what ships.
+#: Add a file's name here when you hand-edit it; remove the name to rebuild it.
+HAND_EDITED: frozenset[str] = frozenset()
 
 
 def demo_style() -> str:
@@ -3178,19 +3184,24 @@ def build_demo_projects(directory: Path) -> list[Path]:
     target.mkdir(parents=True, exist_ok=True)
 
     written: list[Path] = []
+    to_describe: list[tuple[DemoProject, Path]] = []
     for demo in DEMO_PROJECTS:
+        kept = target / demo.path_name
+        if demo.path_name in HAND_EDITED and kept.is_file():
+            applogger.info("Demo: kept the hand-edited %s", demo.path_name)
+            written.append(kept)
+            continue
         if demo.builder:
             import importlib
 
             module_name, function_name = demo.builder.split(":")
             path = getattr(importlib.import_module(module_name), function_name)(target)
-            applogger.info("Demo: wrote %s - %s", path.name, demo.summary)
-            written.append(path)
-            continue
-        path = build_demo_project(target / demo.path_name, demo.figures)
+        else:
+            path = build_demo_project(kept, demo.figures)
         applogger.info("Demo: wrote %s - %s", path.name, demo.summary)
         written.append(path)
-    for demo, path in zip(DEMO_PROJECTS, written):
+        to_describe.append((demo, path))
+    for demo, path in to_describe:
         describe_demo(demo, path)
     return written
 
@@ -3212,6 +3223,9 @@ def describe_demo(demo: DemoProject, path: Path) -> None:
             "author": demo.author,
             "notes": demo.summary,
             "references": json.dumps(list(demo.references), ensure_ascii=False) if demo.references else None,
+            # What the application's Load demo list reads back: the catalogue is the demo/ folder.
+            "category": demo.category,
+            "preview": demo.preview,
         })
         figures = repo.load_figures_from_db()
         chosen = [figure for figure in figures if demo.preview and demo.preview in figure[1]] or figures
@@ -3226,13 +3240,16 @@ def describe_demo(demo: DemoProject, path: Path) -> None:
         side.unlink(missing_ok=True)
 
 
-def _create_figure(repo: SqliteRepo, spec: FigureSpec) -> int:
-    """Create one figure, its single axis, and its series."""
+def _create_figure(repo: SqliteRepo, spec: FigureSpec, style: str | None = None) -> int:
+    """Create one figure, its single axis, and its series.
+
+    ``style`` is the figure's mpl style text; the demo style when it is not given.
+    """
     figure_id = repo.create_figure_descriptor(
         name=spec.name,
         nrows=1,
         ncols=1,
-        options={"mpl_style": demo_style(), "layout_mode": "constrained"},
+        options={"mpl_style": demo_style() if style is None else style, "layout_mode": "constrained"},
     )
     axis_id = repo.create_axis_descriptor(
         figure_id=figure_id,
