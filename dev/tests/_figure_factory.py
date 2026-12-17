@@ -26,6 +26,8 @@ SHOWCASE_CHART_TYPES: tuple[str, ...] = (
     "Bar Chart",
     "Horizontal Bar Chart",
     "Box Plot",
+    "Box Plot from Statistics",
+    "Shapes",
     "Histogram",
     "Violin Plot",
     "ECDF",
@@ -591,6 +593,33 @@ def _showcase_definitions() -> list[dict[str, Any]]:
                 (
                     "amounts",
                     "SELECT label AS X, amount AS Y, err AS XError FROM src_categories",
+                    {},
+                ),
+            ],
+        },
+        {
+            "chart_type": "Box Plot from Statistics",
+            "name": "Box plot from statistics showcase",
+            "labels": ("group", "measurement"),
+            "axis_options": {"title": "Box Plot from Statistics"},
+            "series": [
+                (
+                    "summary",
+                    "SELECT 'a' AS \"group\", 1.0 AS q1, 2.0 AS median, 3.0 AS q3 UNION ALL SELECT 'b', 2.0, 3.0, 5.0",
+                    {},
+                ),
+            ],
+        },
+        {
+            "chart_type": "Shapes",
+            "name": "Shapes showcase",
+            "labels": ("x", "y"),
+            "axis_options": {"title": "Shapes"},
+            "series": [
+                (
+                    "shapes",
+                    "SELECT 1.0 AS x, 1.0 AS y, 1.5 AS width, 0.8 AS height, 30 AS angle, 1 AS color "
+                    "UNION ALL SELECT 3.0, 2.0, 1.0, 1.4, 0, 2 UNION ALL SELECT 4.5, 0.8, 1.2, 0.7, 120, 3",
                     {},
                 ),
             ],

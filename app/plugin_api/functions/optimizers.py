@@ -232,8 +232,15 @@ def run_optimizer(
     loss: str = "linear",
     seed: int | None = None,
     iterations: int = 20_000,
+    jacobian: Callable[[np.ndarray], np.ndarray | None] | None = None,
 ) -> FitOutcome:
     """Minimise ``sum(residual(p)**2)`` from *p0*, with the named method.
+
+    *jacobian*, the residuals' own derivatives (an expression model's,
+    analytic), is what the least-squares methods - trust region, dogbox,
+    Levenberg-Marquardt, and the local polish after the global and the
+    derivative-free ones - steer by; where it returns None they take central
+    differences, as for any model without one.
 
     An unknown *key* is a ValueError naming the known ones. It used to fall
     back to the trust region quietly, so a misspelt method ran - and was
@@ -269,13 +276,14 @@ def run_optimizer(
 
     if optimizer.kind == "global":
         found, message = _search_globally(
-            optimizer, cost, start, low, high,
+            optimizer, residual, cost, start, low, high,
             max_nfev=max_nfev, seed=seed, iterations=iterations,
         )
         # Polished locally: the search found the valley, this finds its floor
         # - and produces the Jacobian the uncertainties are read from.
         polished = _least_squares(
-            residual, found, low, high, method=TRUST_REGION, loss="linear", max_nfev=max_nfev
+            residual, found, low, high, method=TRUST_REGION, loss="linear", max_nfev=max_nfev,
+            jacobian=jacobian,
         )
         polished.message = f"{message} {polished.message}".strip()
         polished.optimizer = optimizer.key
@@ -291,11 +299,12 @@ def run_optimizer(
             loss=loss if optimizer.supports_loss else "linear",
             max_nfev=max_nfev,
             bounded=optimizer.supports_bounds,
+            jacobian=jacobian,
         )
         outcome.optimizer = optimizer.key
         return outcome
 
-    return _minimize_scalar(optimizer, residual, cost, start, low, high, max_nfev=max_nfev)
+    return _minimize_scalar(optimizer, residual, cost, start, low, high, max_nfev=max_nfev, jacobian=jacobian)
 
 
 def _least_squares(
@@ -308,8 +317,14 @@ def _least_squares(
     loss: str,
     max_nfev: int,
     bounded: bool = True,
+    jacobian: Callable[[np.ndarray], np.ndarray | None] | None = None,
 ) -> FitOutcome:
     """Run ``least_squares`` and report it, whatever it does."""
+
+    def steer(params: np.ndarray, low: np.ndarray | None = None, high: np.ndarray | None = None) -> np.ndarray:
+        exact = jacobian(params) if jacobian is not None else None
+        return exact if exact is not None else central_jacobian(residual, params, low, high)
+
     kwargs: dict[str, Any] = {
         "max_nfev": max(1, int(max_nfev)),
         "ftol": LEAST_SQUARES_TOLERANCE,
@@ -319,12 +334,12 @@ def _least_squares(
     if bounded:
         kwargs["bounds"] = (low, high)
         kwargs["method"] = method
-        kwargs["jac"] = lambda params: central_jacobian(residual, params, low, high)
+        kwargs["jac"] = lambda params: steer(params, low, high)
     else:
         # SciPy refuses bounds with "lm" rather than ignoring them, so the
         # bounds are dropped here and the choice is documented on the option.
         kwargs["method"] = LEVENBERG
-        kwargs["jac"] = lambda params: central_jacobian(residual, params)
+        kwargs["jac"] = steer
 
     if loss and loss != "linear":
         # f_scale stays at its default: it is the residual magnitude beyond
@@ -358,6 +373,7 @@ def _minimize_scalar(
     high: np.ndarray,
     *,
     max_nfev: int,
+    jacobian: Callable[[np.ndarray], np.ndarray | None] | None = None,
 ) -> FitOutcome:
     """Run a derivative-free scalar minimiser, then read off a Jacobian."""
     method = "Nelder-Mead" if optimizer.key == NELDER_MEAD else "Powell"
@@ -380,7 +396,8 @@ def _minimize_scalar(
     # One least_squares step from the optimum, purely for the Jacobian: these
     # methods use no derivatives, so without it the fit has no uncertainties.
     polished = _least_squares(
-        residual, found, low, high, method=TRUST_REGION, loss="linear", max_nfev=max(2, max_nfev // 4)
+        residual, found, low, high, method=TRUST_REGION, loss="linear", max_nfev=max(2, max_nfev // 4),
+        jacobian=jacobian,
     )
     polished.success = success and polished.success
     polished.message = f"{message}. {polished.message}".strip()
@@ -390,6 +407,7 @@ def _minimize_scalar(
 
 def _search_globally(
     optimizer: Optimizer,
+    residual: Residual,
     cost: Callable[[np.ndarray], float],
     start: np.ndarray,
     low: np.ndarray,
@@ -399,7 +417,11 @@ def _search_globally(
     seed: int | None,
     iterations: int,
 ) -> tuple[np.ndarray, str]:
-    """Return the best parameters a global method found, and what it said."""
+    """Return the best parameters a global method found, and what it said.
+
+    What it said goes before the local fit's message, after the method's
+    name, which fit.py puts first.
+    """
     # Every sampler needs somewhere to sample. An unbounded parameter gets a
     # window around its current value - see the module docstring.
     box_low, box_high = _sampling_bounds(start, low, high)
@@ -410,13 +432,13 @@ def _search_globally(
             result = differential_evolution(
                 cost, box, rng=seed, maxiter=max(5, int(max_nfev) // 10), polish=False,
             )
-            return np.asarray(result.x, dtype=float), "Differential evolution:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == DUAL_ANNEALING:
             result = dual_annealing(
                 cost, box, rng=seed, maxiter=max(5, int(max_nfev) // 10),
             )
-            return np.asarray(result.x, dtype=float), "Dual annealing:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == BASIN_HOPPING:
             result = basinhopping(
@@ -426,21 +448,21 @@ def _search_globally(
                 rng=seed,
                 minimizer_kwargs={"method": "L-BFGS-B", "bounds": box},
             )
-            return np.asarray(result.x, dtype=float), "Basin hopping:"
+            return np.asarray(result.x, dtype=float), ""
 
         if optimizer.key == SHGO:
             result = shgo(cost, box, options={"maxfev": max(10, int(max_nfev))})
-            return np.asarray(result.x, dtype=float), "SHGO:"
+            return np.asarray(result.x, dtype=float), ""
 
         found, score, done = monte_carlo_search(
-            cost, start, low, high, iterations=iterations, seed=seed,
+            residual, start, low, high, iterations=iterations, seed=seed,
         )
-        return found, f"Monte Carlo: {done} samples, best cost {score:.6g}."
+        return found, f"{done} samples, best cost {score:.6g}."
     except Exception as exc:
         # A global method that fails leaves the starting point untouched; the
         # local polish below still runs, so the user gets an ordinary fit and
         # a message saying the search did not happen.
-        return start, f"{optimizer.label} failed ({exc});"
+        return start, f"The search failed ({exc}), so the fit started from the initial values;"
 
 
 def _finite_bounds_or_none(

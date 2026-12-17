@@ -1141,8 +1141,8 @@ class MainWindow(QMainWindow):
                       "the data"),
                 ),
                 "workpad": NavBarItem(
-                    _("SymPy workpad"), self._rail_icon("nav_analysis"), workpad_panel,
-                    _("SymPy commands on the project's tables: get, save, plot"),
+                    _("Functions and scripts"), self._rail_icon("nav_analysis"), workpad_panel,
+                    _("Functions for the fit, and calculations on the project's data with SymPy"),
                 ),
             },
         }

@@ -147,7 +147,7 @@ class PathEffectCombo(QWidget):
         icon = path_effect_preview_icon(self._effect, _PREVIEW_SIZE, self._artist)
         if icon.isNull():
             self._preview.setPixmap(QPixmap())
-            self._preview.setText(self._inherit if (self._inherit and not self._effect) else _("None"))
+            self._preview.setText(self._inherit if (self._inherit and not self._effect) else _("No effect"))
         else:
             self._preview.setText("")
             self._preview.setPixmap(icon.pixmap(*_PREVIEW_SIZE))

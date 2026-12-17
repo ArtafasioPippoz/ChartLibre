@@ -17,7 +17,7 @@ from app.styles.style import TidyMenu
 
 from app.styles.style import field_label
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from html import escape as html_escape
 from typing import Any, ClassVar, cast
@@ -138,17 +138,29 @@ def _one_y_per_x(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 class _StoredFunctionGuess:
-    """A stored SymPy function's initial_guess, as a fit class has one: app.analysis.initial_guess's estimator."""
+    """A stored function's initial_guess, as a fit class has one: a code class's own initial_guess method, else
+    for a formula app.analysis.initial_guess's estimator."""
 
     def __init__(self, payload: dict, functions: dict | None = None) -> None:
         self._payload, self._functions = payload, functions
 
-    def initial_guess(self, x: Any, y: Any) -> list[float] | None:
+    def _own(self) -> Any:
+        """The class's initial_guess, when the function is a trusted class that has one; else None."""
+        if str(self._payload.get("source_type", "")).lower() != "code":
+            return None
+        try:
+            return getattr(make_stored_sympy_model(self._payload, self._functions), "initial_guess", None)
+        except Exception:  # not trusted here, or the code does not run: no estimate
+            return None
+
+    def initial_guess(self, x: Any, y: Any, *more: Any) -> list[float] | None:
         from app.analysis.initial_guess import generic_guess
 
         payload = self._payload
-        if str(payload.get("source_type", "")).lower() != "expression":
-            return None  # code: nothing to read the parameters' roles from
+        if (own := self._own()) is not None:
+            return own(x, y, *more)
+        if str(payload.get("source_type", "")).lower() != "expression" or more:
+            return None  # code without initial_guess, or a surface: nothing to read the parameters' roles from
         return generic_guess(str(payload["code_string"]), list(payload["params"]), list(payload["p0"]), x, y,
                              functions=self._functions)
 
@@ -307,12 +319,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                                    )
         self._btn_use_fit_params.setEnabled(False)
         self._btn_use_fit_params.hide()
-        self._lbl_degree = QLabel(field_label(_("Degree")), self)
-        self._spin_degree = QSpinBox(self)
-        self._lbl_knots = QLabel(field_label(_("Knots")), self)
-        self._spin_knots = QSpinBox(self)
-        self._lbl_spacing = QLabel(field_label(_("Spacing")), self)
-        self._combo_knot_spacing = QComboBox(self)
 
         self._residual_axis_id: int | None = None
         self._fit_vs_measured_axis_id: int | None = None
@@ -378,8 +384,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._model_search.textChanged.connect(self._filter_model_catalog)
         self._multi_apply_btn.clicked.connect(self.on_multi_peak)
         self._models_tree.itemSelectionChanged.connect(self._on_model_tree_selection)
-        self._spin_degree.valueChanged.connect(self._on_degree_changed)
-        self._spin_knots.valueChanged.connect(self._on_knots_changed)
         self._build_model_catalog()
         self._select_first_model()
 
@@ -392,32 +396,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         """
         outer = CardFrame(self, "fitParamsCard")
         layout = outer.layout()
-
-        # Expression / model options.
-        option_row = QWidget(outer)
-        option_layout = QHBoxLayout(option_row)
-        stdSizeAndlayout(option_layout)
-
-        self._spin_degree.setRange(1, 48)
-        self._spin_degree.setValue(4)
-        self._spin_degree.setToolTip(_("Polynomial degree (for polynomial-family models)."))
-        self._spin_knots.setRange(2, 128)
-        self._spin_knots.setValue(5)
-        self._spin_knots.setToolTip(_("Number of knots (for knot-based spline models)."))
-        self._combo_knot_spacing.addItems(["Quantiles", "Linear"])
-        self._combo_knot_spacing.setToolTip(_("How knots are distributed along X."))
-
-        for widget in (
-            self._lbl_degree,
-            self._spin_degree,
-            self._lbl_knots,
-            self._spin_knots,
-            self._lbl_spacing,
-            self._combo_knot_spacing,
-        ):
-            option_layout.addWidget(widget)
-        option_layout.addStretch(1)
-        layout.addWidget(option_row)
 
         layout.addWidget(QLabel(field_label(_("Expression")), outer))
         layout.addWidget(self._function_expression_html)
@@ -828,7 +806,17 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 **self.generated_style_filter,
             }
         else:
-            sql_query = f'SELECT x, y_fit AS y FROM "{table_name}" ORDER BY x'
+            if result.source_sql:  # the chosen function with the fitted parameters (issue #44)
+                from app.data.data_source import DataSource
+
+                source = DataSource.function(str((result.stored or {}).get("function_name", result.model_name)),
+                                             result.source_sql).from_clause()
+                # Dated x: the function runs on seconds since the epoch, as the fit did; drawn at the dates.
+                x_column = ('datetime("x", \'unixepoch\')' if self._temporal_x_sources.get(result.source_table)
+                            else '"x"')
+                sql_query = f'SELECT {x_column} AS "x", "y" AS "y" FROM {source}'
+            else:
+                sql_query = f'SELECT x, y_fit AS y FROM "{table_name}" ORDER BY x'
             roles = {"x": "x", "y": "y"}
             style = {
                 "linestyle": "--",
@@ -1049,7 +1037,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     ) -> SeriesFitResult:
         """Turn the engine's outcome into the dialog's result: frame, bands, report."""
         frame = self._build_output_frame(job, outcome.fit_values, outcome.residual)
-        if not job.is_2d and len(frame):
+        stored, source = self._function_source(job, frame, outcome.params)
+        bands = any(self.chart_enabled(c) for c in ("prediction_band", "confidence_band"))
+        if not job.is_2d and len(frame) and (not source or bands):  # the bands still read the table, smooth
             frame = self._with_curve_rows(job, frame, outcome.params)
         if not job.is_2d and outcome.dof > 0 and len(frame):
             # The band columns ride in the result table like fit and
@@ -1098,8 +1088,85 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             param_p=outcome.pvalues,
             param_ci_low=outcome.ci_low,
             param_ci_high=outcome.ci_high,
+            stored=stored,
+            source_sql=source,
             dof=outcome.dof,
         )
+
+    def _function_source(self, job: _FitJob, frame: pd.DataFrame,
+                         params: np.ndarray) -> tuple[dict[str, Any] | None, str]:
+        """The curve as the chosen function with *params* (issue #44): the project's function - the stored one, or
+        the library's to copy in - and its query over the data's x range, as Fitted curve > Points and Extend
+        ask. None and "" when it cannot be: a 2D or a global fit, a code function. Dated x is in seconds since the
+        epoch here, as the fit had it; the series turns it back into dates (result_series_spec)."""
+        from app.data.repo.function_sql import GridRange
+        from app.data_operations.sympy_store import library_row, payload, source_sql
+
+        model = self._selected_model or {}
+        # The model's own name: job.model_name is the list's label, translated ("Decadimento esponenziale").
+        name = str(model.get("name", ""))
+        if (job.is_2d or job.global_parts is not None or not len(frame) or not name
+                or (job.model_name not in (name, _(name)) and not model.get("_multi_peak"))):
+            return None, ""
+        try:
+            x = frame["x"].to_numpy(float)
+            low, high = float(np.nanmin(x)), float(np.nanmax(x))
+            extend = float(self.chart_value("curve_extend", 0.0)) / 100.0
+            low, high = low - extend * (high - low), high + extend * (high - low)
+            count = int(self.chart_value("curve_points", 200))
+            grid = GridRange(low, high, max(count, 2) if count > 0 else 50)
+            values = [float(v) for v in params]
+            if model.get("_sympy_stored"):
+                row = functions_by_name(self._repo).get(name)
+                stored = None  # already in the project
+            elif model.get("_multi_peak"):
+                row = stored = self._multi_peak_row(model, values, grid)
+            else:
+                row = stored = library_row(self._repo, name, values, grid, grid)
+            # The table's rows are the function's parameters in order; their labels may say more ("rate k").
+            if row is None or len(payload(row)["params"]) != len(values) or int(payload(row)["ndim"]) != 1:
+                return None, ""
+            return stored, source_sql(row, dict(zip(payload(row)["params"], values)), grid)
+        except Exception:
+            applogger.exception("The fitted curve could not be drawn as its function: drawn as a table")
+            return None, ""
+
+    def recorded_table(self, axis_id: int, result: SeriesFitResult) -> str:
+        return self.result_table_name(axis_id, result) if result._needs_table(self) else ""
+
+    def recorded_function(self, result: SeriesFitResult) -> str:
+        if not result.source_sql:
+            return ""
+        return str((result.stored or {}).get("function_name") or result.model_name)
+
+    def _multi_peak_row(self, model: Mapping[str, Any], values: Sequence[float], grid: Any) -> dict[str, Any]:
+        """The multi-peak model as the project's function its curve draws: Multi_Gaussian_2, or the next free
+        name when the project has another function of that name."""
+        from app.data_operations.sympy_store import get as stored_function
+        from app.functions import library
+
+        code, symbols = fit_engine.multi_peak_code(str(model.get("family", "Gaussian")), int(model.get("count", 1)),
+                                                   tie_width=bool(model.get("tie_width")),
+                                                   tie_eta=bool(model.get("tie_eta")))
+        stem = library.identifier(str(model.get("name", "Multi peak")))
+        name, number = stem, 2
+        while (existing := stored_function(self._repo, name)) is not None and str(existing.get("code_string")) != code:
+            name, number = f"{stem}_{number}", number + 1
+        return {
+            "function_name": name, "source_type": "expression", "symbols": ",".join(symbols), "code_string": code,
+            "description": f"{model.get('name')}: {model.get('description', '')}",
+            "from": str(grid.start), "to": str(grid.stop), "points": str(grid.points),
+            "y_from": str(grid.start), "y_to": str(grid.stop), "y_points": str(grid.points),
+            "values": dict(zip(symbols, map(float, values), strict=True)),
+        }
+
+    def store_fit_function(self, result: SeriesFitResult) -> None:
+        """The library function the curve draws, copied into the project inside the operation (Cancel takes it
+        back)."""
+        from app.data_operations.sympy_store import save
+
+        if result.stored is not None:
+            save(self._repo, result.stored)
 
     def _with_curve_rows(self, job: _FitJob, frame: pd.DataFrame, params: np.ndarray) -> pd.DataFrame:
         """*frame* plus rows of the curve alone - evenly spaced x, past the data if asked; no measurement there.
@@ -1413,20 +1480,29 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     def _catalog_data(self) -> dict[str, list[dict[str, Any]]]:
         """Return scanned fit functions grouped by category.
 
-        The previous JSON catalog is intentionally removed.  All fit models come
-        from the SymPy library (app.functions.library) and the example classes in
-        app/functions/user_functions.py through FunctionScanner, plus every
-        z = f(x, y) surface function of the library and of
-        app/functions/user_surface_functions.py through
-        SurfaceFunctionScanner. The two catalogs are merged by category - a
+        Every model is a SymPy function: the library's (app.functions.library), curves through
+        FunctionScanner and z = f(x, y) surfaces through SurfaceFunctionScanner, and the project's own
+        (Stored functions); the multi-peak panel writes one too. The Python classes of app/functions (the
+        samples) are not models here: a fitted curve is its function with the fitted parameters (issue #44). The two catalogs are merged by category - a
         surface function's own categories ("Surfaces", "User surfaces") show
         up as ordinary top-level groups in the same tree, no separate UI
         needed.
         """
-        merged: dict[str, list[dict[str, Any]]] = {
-            category: list(models) for category, models in self._function_scanner.catalog().items()
-        }
+        from app.functions import library
+
+        def sympy_only(models: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+            """The library's SymPy functions alone: a Python class of app/functions (the samples) is no model
+            here - its curve could not be a function of the project."""
+            return [m for m in models if (entry := library.get(str(m.get("name", "")))) is not None
+                    and entry.get("kind") == "expression"]
+
+        merged: dict[str, list[dict[str, Any]]] = {}
+        for category, models in self._function_scanner.catalog().items():
+            if kept := sympy_only(models):
+                merged[category] = kept
         for category, models in self._surface_scanner.catalog().items():
+            if not (models := sympy_only(models)):
+                continue
             merged.setdefault(category, []).extend(models)
             merged[category].sort(key=lambda item: str(item.get("name", "")).lower())
         try:
@@ -1440,18 +1516,32 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
 
     def _build_model_catalog(self) -> None:
         self._models_tree.clear()
-        for cat_name, models in self._catalog_data().items():
+        catalog = self._catalog_data()
+        # The user's own functions first, open, in bold and the accent colour: the ones made for this fit.
+        own = "Stored functions"
+        order = ([own] if own in catalog else []) + [name for name in catalog if name != own]
+        for cat_name in order:
+            models = catalog[cat_name]
+            mine = cat_name == own
             # Translated for display only. The payload keeps the English name,
             # which is what a saved fit refers to and what the search below
             # falls back on - a catalogue whose identities changed with the
             # interface language would lose every fit saved in another one.
-            cat = QTreeWidgetItem([_(str(cat_name))])
+            cat = QTreeWidgetItem([_("Your functions") if mine else _(str(cat_name))])
             self._models_tree.addTopLevelItem(cat)
             for payload in models:
                 item = QTreeWidgetItem([_(str(payload["name"]))])
                 item.setData(0, Qt.ItemDataRole.UserRole, payload)
+                if mine:
+                    item.setToolTip(0, _("Made in this project (SymPy panel)"))
+                    item.setForeground(0, self.palette().highlight())
                 cat.addChild(item)
-            cat.setExpanded(False)
+            if mine:
+                font = cat.font(0)
+                font.setBold(True)
+                cat.setFont(0, font)
+                cat.setForeground(0, self.palette().highlight())
+            cat.setExpanded(mine)
 
     def _filter_model_catalog(self, text: str) -> None:
         needle = text.lower().strip()
@@ -1516,10 +1606,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         if isinstance(payload, dict):
             self._apply_model_choice_from_payload(payload)
 
-    def _hide_model_options(self) -> None:
-        for w in (self._lbl_degree, self._spin_degree, self._lbl_knots, self._spin_knots, self._lbl_spacing, self._combo_knot_spacing):
-            w.hide()
-
     def _current_table(self) -> str:
         """Return a stable source table label for results/reporting."""
         return self._source_name or "selected_series"
@@ -1552,7 +1638,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         expression, rational, orthopoly, spline, or JSON catalogue branches here.
         Function metadata is the single source of truth.
         """
-        self._hide_model_options()
         self._selected_model = dict(payload)
         self._param_names = [str(name) for name in payload.get("params", [])]
         self._refresh_param_legend()
@@ -1567,10 +1652,19 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._fill_initial_from_estimator()
 
         expression_html = str(payload.get("expression", "")).strip()
+        if payload.get("_sympy_stored") and str(payload.get("source_type", "")).lower() == "code":
+            # A project's Python code: its name, not its source run together as rich text.
+            expression_html = f"<b>{html_escape(str(payload.get('name', '')))}</b> ({_('Python code')})"
         description = _(str(payload.get("description", "")).strip())
         if description:
             description_html = f'<div style="color:#666; margin-top:6px;">{html_escape(description)}</div>'
             expression_html = f"{expression_html}{description_html}" if expression_html else description_html
+        if reference := str(payload.get("reference", "")).strip():
+            # Where the function comes from: a link when it is one.
+            shown = (f'<a href="{html_escape(reference)}">{html_escape(reference)}</a>'
+                     if reference.startswith(("http://", "https://")) else html_escape(reference))
+            expression_html += f'<div style="color:#666; margin-top:4px;">{html_escape(_("Reference"))}: {shown}</div>'
+            self._function_expression_html.setOpenExternalLinks(True)
 
         if expression_html:
             self._function_expression_html.setText(expression_html)
@@ -1580,12 +1674,6 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             self._function_expression_html.hide()
 
         self._refresh_default_output_name()
-
-    def _on_degree_changed(self, val: int) -> None:
-        del val
-
-    def _on_knots_changed(self, val: int) -> None:
-        del val
 
     def _param_label(self, row: int) -> str:
         """Return the human-readable parameter name for the table/report."""
@@ -1684,6 +1772,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             "count": count,
             "tie_width": tie_width,
             "tie_eta": tie_eta,
+            # The model as the library writes one: a SymPy expression, its symbols the table's rows in order.
+            "code": fit_engine.multi_peak_code(family, count, tie_width=tie_width, tie_eta=tie_eta)[0],
             "params": params,
             "p0": p0,
             "expression": f"<b>Multi {family}</b><br>{formula}",
@@ -1941,8 +2031,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         """
         if self._selected_model and self._selected_model.get("_sympy_stored"):
             # A project's own function: the generic estimator reads its starting values off the data.
-            return (_StoredFunctionGuess(self._selected_model, functions_by_name(self._repo))
-                    if not self._is_2d_fit() else None)
+            guess = _StoredFunctionGuess(self._selected_model, functions_by_name(self._repo))
+            # A surface: the class's initial_guess(x, y, z), when it has one.
+            return _SurfaceInitialGuessAdapter(guess) if self._is_2d_fit() else guess
         if not self._selected_model or self._selected_model.get("_multi_peak"):
             return None
         scanner = self._surface_scanner if self._is_2d_fit() else self._function_scanner
@@ -2028,6 +2119,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 function_class=self._selected_function_class(),
                 fixed=fixed,
             )
+        except ValueError as exc:  # the data asked for is not there: no series checked, too few points
+            applogger.warning("Could not estimate initial values: %s", exc)
+            show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)
+            return
         except Exception as exc:
             applogger.exception("Could not estimate initial values")
             show_message(
@@ -2076,6 +2171,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 )
                 for number, (x, y) in enumerate(series)
             ]
+        except ValueError as exc:  # the data asked for is not there
+            applogger.warning("Could not estimate initial values: %s", exc)
+            show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)
+            return
         except Exception as exc:
             applogger.exception("Could not estimate initial values")
             show_message(self, "series.estimate_failed", series=self._current_table(), error=exc)

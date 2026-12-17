@@ -61,3 +61,21 @@ def test_some_coloured_points_still_colour_only_those(report_image) -> None:
     figure = Figure(figsize=(3, 2))
     figure.subplots().scatter([1, 2, 3], [1, 3, 2], c=colours)
     report_image(figure, "Only the middle point has a colour; the others keep the series colour")
+
+
+# --- issue #43: a series' line is drawn in the colour of its own markers.
+def test_a_line_takes_the_colour_of_its_own_markers() -> None:
+    """Matplotlib's points and lines follow two cycles of their own, which part as soon as a series draws only one
+    of them: a series' line came out in the colour of the markers of the series before."""
+    from matplotlib.colors import to_hex
+
+    ax = Figure().add_subplot()
+    styles = [{"marker": "o", "linestyle": "-"}, {"marker": "o"}, {"marker": "s", "linestyle": "--"},
+              {"marker": "^", "linestyle": "-", "color": "#ff0000"}, {"marker": "o", "linestyle": "-"}]
+    series = [SeriesData(name=f"s{i}", df=SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0 + i, 2.0 + i, 1.5 + i]}),
+                         style=style) for i, style in enumerate(styles)]
+    ScatterAxisRenderer().render_axis(ax, series, {})
+    points = {a._chartlibre_series: to_hex(a.get_facecolors()[0]) for a in ax.collections}
+    lines = {a._chartlibre_series: to_hex(a.get_color()) for a in ax.lines}
+    assert lines == {name: points[name] for name in ("s0", "s2", "s3", "s4")}
+    assert len(set(points.values())) == 5 and points["s3"] == "#ff0000"  # each series its own colour

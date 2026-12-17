@@ -229,6 +229,11 @@ INTERPOLATE: str = """
 <circle cx="18.1" cy="7.5" r="1"/>
 """
 
+SPC_STUDY: str = """
+<path d="M3 4h18M3 11h18" stroke-dasharray="2 2"/><path d="M3 9l4-2 4 2 4-3 6 2"/>
+<path d="M3 14h18M3 21h18" stroke-dasharray="2 2"/><path d="M3 18l4 1 4-2 4 2 6-1"/>
+"""
+
 METHOD_COMPARISON: str = """
 <path d="M4 20L20 4" stroke-dasharray="2 2"/><circle cx="7" cy="16" r="1.3"/><circle cx="11" cy="12.5" r="1.3"/>
 <circle cx="14" cy="10" r="1.3"/><circle cx="17" cy="6.5" r="1.3"/><path d="M3 21h18M3 3v18"/>
@@ -367,6 +372,8 @@ COMMON_CHARTS: dict[str, str] = {
     "Scatter Plot": '<path d="M3 3v18h18"/><circle cx="7" cy="16" r="1.3"/><circle cx="10" cy="13" r="1.3"/><circle cx="12" cy="15" r="1.3"/><circle cx="14" cy="9" r="1.3"/><circle cx="17" cy="10" r="1.3"/><circle cx="19" cy="5" r="1.3"/>',
     "Histogram": f'<path d="M3 21h18"/><path d="M3 21v-4h3v-6h3V5h3v5h3v6h3v5" {_FILL}/>',
     "Box Plot": f'<path d="M7 3v4M7 15v6M17 6v4M17 16v3"/><rect x="4" y="7" width="6" height="8" {_FILL}/><rect x="14" y="10" width="6" height="6" {_FILL}/><path d="M4 11h6M14 13h6"/>',
+    "Shapes": f'<ellipse cx="8" cy="9" rx="6" ry="4" {_FILL}/><rect x="13" y="12" width="8" height="8" rx="2"/><circle cx="17" cy="6" r="3"/>',
+    "Box Plot from Statistics": f'<path d="M12 3v4M12 17v4M9 3h6M9 21h6"/><rect x="7" y="7" width="10" height="10" {_FILL}/><path d="M7 11h10"/>',
     "Time Series": '<path d="M3 21h18"/><path d="M3 15l3-2 3 3 4-7 3 3 5-6"/>',
     "Pie Chart": f'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9a9 9 0 0 0-9-9z" {_FILL}/><path d="M12 12l-6.4 6.4"/>',
 }

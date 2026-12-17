@@ -31,7 +31,8 @@ TEMPLATES_DIR: Path = USER_CONTENT_DIR / "templates"
 TEMPLATE_VERSION: int = 1
 
 #: Figure options that are the figure's look.
-FIGURE_LOOK_KEYS: frozenset[str] = frozenset({"mpl_style", "layout_mode", "margins", "preserve_aspect_box", "font_scale"})
+FIGURE_LOOK_KEYS: frozenset[str] = frozenset({"mpl_style", "layout_mode", "margins", "preserve_aspect_box", "font_scale",
+                                          "scale_to_grid"})
 
 #: Axis options that say what *this* axis shows rather than how: never copied.
 AXIS_CONTENT_KEYS: frozenset[str] = frozenset({

@@ -1,7 +1,7 @@
 """A series' line and its markers, each edited by a class of its own: LineStyleEditor and MarkerStyleEditor.
 
-Each is one block of the Series properties: "Default (the axis style)" first - ticked, the block folds to that
-one line and the series keeps nothing of its own -, then its fields. Each reads the series' style with load()
+Each is one block of the Series properties, shown as the series' Draw as says (set_mode): with the style's
+shape (Default: the shape's row hidden), with the one chosen, or not at all. Each reads the series' style with load()
 and gives back what to store with values(); a value is None when the key is to be removed. value_changed is
 emitted on every edit, so the panel applies it as it does for its other controls.
 
@@ -17,9 +17,8 @@ from typing import Any
 from matplotlib import rcParams
 from matplotlib.colors import to_hex
 from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen, QPolygonF
+from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPen, QPolygonF
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -46,6 +45,25 @@ def _is_default(value: Any) -> bool:
     return isinstance(value, str) and value.strip().lower() == DEFAULT
 
 
+def _unset(value: Any) -> bool:
+    """Absent or "": what a series' style leaves to the chart."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _without(combo: QComboBox, *values: str) -> None:
+    """Take *values*' entries out of *combo*: the block's Default and None boxes say them (issue #43), and
+    Default picked in the box turned the whole block to Default."""
+    for value in values:
+        index = combo.findData(value)
+        if index >= 0:
+            combo.removeItem(index)
+
+
+def _drawn_or(value: str, fallback: str) -> str:
+    """*value* (an rcParam), or *fallback* when it draws nothing."""
+    return value if value.strip().lower() not in ("", "none") else fallback
+
+
 def _tenths(value: float) -> int:
     """A one-decimal spin box's value as the number its stored value is kept against (_StyleEditor._keep)."""
     return round(value * 10)
@@ -67,20 +85,31 @@ def _set_colour(combo: MatplotlibColorCombo, value: str) -> None:
         combo.setCurrentIndex(0)
 
 
+#: How a block draws, as Series properties' Draw as sets it (issue #43): the style's own shape (Default), the one
+#: chosen in its box, or none - the block then hidden.
+DRAWN, NONE = "drawn", "none"
+
+
 class _StyleEditor(QWidget):
-    """The shared part: the Default box, a form whose rows fold, the stored-while-untouched values."""
+    """The shared part: how the block draws (DEFAULT, DRAWN or NONE, set by Draw as), a form whose rows show for
+    it, the stored-while-untouched values."""
 
     value_changed = Signal()
+    #: The key of the block's shape: "linestyle", "marker".
+    SHAPE = ""
 
     def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
         self._loading = False
         self._kept: dict[str, tuple[Any, int]] = {}  # key -> (stored value, the combo index it showed as)
+        self.mode = DRAWN
+        #: The chart draws the style's shape when the series leaves it unset (absent or ""): read as Default, and
+        #: kept so; nothing drawn is "none" (SeriesStylesUnsetDrawn - an Interaction Plot, a Box Plot).
+        self.unset_drawn = False
         self.form = QFormLayout(self)
         # The fields take the row's width (the macOS default leaves them at their natural size), labels on the left.
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
-        # A little room above and below: folded to its check box, the macOS box (with its focus ring) was cut.
         self.form.setContentsMargins(0, 4, 0, 4)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.form.setVerticalSpacing(10)
@@ -90,10 +119,8 @@ class _StyleEditor(QWidget):
         self.ignored_note.setProperty("muted", True)
         self.form.addRow(self.ignored_note)
         self.form.setRowVisible(self.ignored_note, False)
-        self.default_check = QCheckBox(_("Default (the axis style)"), self)
-        self.default_check.toggled.connect(self._default_toggled)
-        self.form.addRow(self.default_check)
         self._fields: list[QWidget] = []
+        self._shape_row: QWidget | None = None  # the shape's chooser: shown only for a shape of its own
 
     # -- building
     def _row(self, label: str, widget: QWidget) -> None:
@@ -105,13 +132,6 @@ class _StyleEditor(QWidget):
     def _emit(self, *_args: Any) -> None:
         if not self._loading:
             self.value_changed.emit()
-
-    # -- what the subclasses say
-    def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
-        raise NotImplementedError
-
-    def _start_from_drawn(self) -> None:
-        """Default unticked: the fields start from what the style drew (else "default" is stored again)."""
 
     # -- kept values
     def _keep(self, key: str, raw: Any, index: int) -> None:
@@ -127,26 +147,56 @@ class _StyleEditor(QWidget):
         self.form.setRowVisible(self.ignored_note, bool(note))
         self.updateGeometry()
 
-    # -- folding
-    def _default_toggled(self, on: bool) -> None:
-        if not on and not self._loading:
-            self._start_from_drawn()
+    # -- how it draws
+    def mode_of(self, style: Mapping[str, Any]) -> str:
+        """DEFAULT, NONE (absent, "" or "none": nothing drawn) or DRAWN, as *style* has the block's shape."""
+        raw = style.get(self.SHAPE)
+        if _is_default(raw) or (self.unset_drawn and _unset(raw)):
+            return DEFAULT
+        if raw is None or (isinstance(raw, str) and raw.strip().lower() in ("", "none")):
+            return NONE
+        return DRAWN
+
+    def set_mode(self, mode: str, *, chosen: bool = True) -> None:
+        """Draw as *mode*. *chosen* (Draw as picked): the shape is the one the block shows now - else a stored one
+        is kept as long as the block was not touched."""
+        if mode == self.mode:
+            return
+        self.mode = mode
+        if chosen:
+            self._kept.pop(self.SHAPE, None)
         self.update_fields()
-        self._emit()
+        if chosen:
+            self._emit()
+
+    def _shape(self, none: str, current: Any) -> Any:
+        """The shape to store: Default's, none - as it was written when it was loaded so ("", "None", absent) -,
+        else the box's."""
+        kept = self._kept.get(self.SHAPE)
+        if self.mode == DEFAULT:
+            # Unset where that draws the style's shape: left unset.
+            return kept[0] if kept is not None and self.unset_drawn and _unset(kept[0]) else DEFAULT
+        if self.mode == NONE:
+            raw = kept[0] if kept is not None else none
+            if self.unset_drawn and _unset(raw):
+                return none  # unset draws there
+            return raw if raw is None or (isinstance(raw, str) and raw.strip().lower() in ("", "none")) else none
+        return self._kept_or(self.SHAPE, self.combo.currentIndex(), current)
 
     def update_fields(self) -> None:
-        """On Default the block is its one line: the fields are hidden, not greyed."""
-        shown = not self.default_check.isChecked()
+        """NONE hides the block's rows, DEFAULT its shape's (the style says it)."""
         for widget in self._fields:
-            self.form.setRowVisible(widget, shown)
+            self.form.setRowVisible(widget, self.mode != NONE)
+        if self._shape_row is not None:
+            self.form.setRowVisible(self._shape_row, self.mode == DRAWN)
         self.updateGeometry()  # the card around it takes the new height at once
 
     def load(self, style: Mapping[str, Any]) -> None:
         self._loading = True
         try:
             self._kept.clear()
-            self.default_check.setChecked(self._owns_nothing(style))
             self._load(style)
+            self.mode = self.mode_of(style)
             self.update_fields()
         finally:
             self._loading = False
@@ -176,7 +226,7 @@ class LinePreview(QWidget):
         super().__init__(parent)
         self._read = read
         self.setObjectName("linePreview")
-        self.setFixedHeight(40)
+        self.setFixedHeight(48)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setAccessibleName(_("Preview of the line"))
 
@@ -190,7 +240,8 @@ class LinePreview(QWidget):
             colour = rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])[0]
         points = width or float(rcParams["lines.linewidth"])
         pen = QPen(QColor(to_hex(colour)))
-        pen.setWidthF(min(14.0, max(0.5, points * 96 / 72)))  # points on a 96 dpi screen; capped to the preview
+        # Points on a 96 dpi screen, twice as large: a thin line's ends and corners can be told apart; capped.
+        pen.setWidthF(min(16.0, max(1.0, 2 * points * 96 / 72)))
         kind = "dash" if pattern else "solid"
         cap = cap or str(getattr(rcParams[f"lines.{kind}_capstyle"], "value", rcParams[f"lines.{kind}_capstyle"]))
         join = join or str(getattr(rcParams[f"lines.{kind}_joinstyle"], "value", rcParams[f"lines.{kind}_joinstyle"]))
@@ -208,18 +259,24 @@ class LinePreview(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(pen)
-        width, low, high = self.width(), self.height() - 10, 10
-        painter.drawPolyline(QPolygonF([QPointF(10, low), QPointF(width * 0.35, low), QPointF(width * 0.5, high),
-                                        QPointF(width - 10, high)]))
+        # A step: its two right-angled corners show the Corners choice (an open bend drew Sharp and Round alike),
+        # its two ends the Ends one.
+        width, low, high, middle = self.width(), self.height() - 12, 12, self.width() * 0.5
+        painter.drawPolyline(QPolygonF([QPointF(14, low), QPointF(middle, low), QPointF(middle, high),
+                                        QPointF(width - 14, high)]))
         painter.end()
 
 
 class LineStyleEditor(_StyleEditor):
-    """The series' line: style (Standard or Custom), width, colour, ends and corners, and a preview of it."""
+    """The series' line: style (Standard or Custom), width, ends and corners, and a preview of it. Its colour, the
+    series', is shown by Series properties beside Draw as: colour_combo, not a row of this form."""
+
+    SHAPE = "linestyle"
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.combo = LineStyleCombo(self)
+        _without(self.combo, DEFAULT, "none")  # Draw as says them
         self.chooser = StyleChooser(self.combo, is_custom=dashes.is_custom, select=self.combo.set_current_linestyle,
                                     hint=_("e.g. ..--  or  -- . --  or  (0, (5, 2, 1, 2))"), parent=self)
         # Line width in points; the minimum is "Default" (the style's), stored as nothing.
@@ -230,13 +287,15 @@ class LineStyleEditor(_StyleEditor):
         self.width_spin.setSpecialValueText(_("Default"))
         self.width_spin.setToolTip(_("Line width in points. Default leaves it to the style."))
         self.colour_combo = _colour_combo(self)
+        self.colour_combo.setToolTip(_("The series' colour, of its line and its markers. Default takes the "
+                                       "palette's colour of its place."))
         # How a line and its dashes end, and how it turns; Default leaves both to the style.
         self.cap_combo = self._choice((_("Flat"), "butt"), (_("Round"), "round"), (_("Projecting"), "projecting"))
         self.join_combo = self._choice((_("Sharp"), "miter"), (_("Round"), "round"), (_("Bevelled"), "bevel"))
         self.preview = LinePreview(self._drawn, self)
         self._row(_("Style"), self.chooser)
+        self._shape_row = self.chooser
         self._row(_("Width"), self.width_spin)
-        self._row(_("Color"), self.colour_combo)
         self._row(_("Ends"), self.cap_combo)
         self._row(_("Corners"), self.join_combo)
         self._row("", self.preview)
@@ -254,8 +313,9 @@ class LineStyleEditor(_StyleEditor):
         return combo
 
     def _drawn(self) -> tuple[str, float, str, str, str]:
-        return (str(self.combo.current_linestyle() or "-") if self.combo.current_value() != DEFAULT
-                else str(rcParams["lines.linestyle"]), self.width_spin.value(), self.colour(),
+        style = (str(rcParams["lines.linestyle"]) if self.mode == DEFAULT
+                 else str(self.combo.current_linestyle() or "-"))
+        return (style, self.width_spin.value(), self.colour(),
                 str(self.cap_combo.currentData() or ""), str(self.join_combo.currentData() or ""))
 
     def _emit(self, *args: Any) -> None:
@@ -266,25 +326,14 @@ class LineStyleEditor(_StyleEditor):
         super().update_fields()
         self.preview.update()
 
-    def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
-        return (_is_default(style.get("linestyle")) and not style.get("linewidth") and not style.get("color")
-                and not style.get("line_cap") and not style.get("line_join"))
-
-    def _start_from_drawn(self) -> None:
-        if self.combo.current_value() == DEFAULT:
-            drawn = str(rcParams.get("lines.linestyle", "-") or "-")
-            self.combo.set_current_linestyle(drawn if drawn.lower() not in ("", "none") else "-")
-            self.chooser.sync()
-
     def _load(self, style: Mapping[str, Any]) -> None:
         # Absent is not Default: absent means "no line" (a scatter's markers only), Default "the style's line".
         raw = style.get("linestyle")
         text = raw.strip() if isinstance(raw, str) else None
-        if text is not None and text.lower() == "none":
-            text = "none"
-        if text is not None:
-            self.combo.set_current_linestyle(text)  # a pattern of its own gets its entry (charts.dashes)
-        index = self.combo.findData(text) if text is not None else -1
+        if text is None or text.lower() in ("", "none", DEFAULT):  # Draw as says these: the box a line drawn
+            text = _drawn_or(str(rcParams.get("lines.linestyle", "-") or ""), "-")
+        self.combo.set_current_linestyle(text)  # a pattern of its own gets its entry (charts.dashes)
+        index = self.combo.findData(text)
         self.combo.setCurrentIndex(index if index >= 0 else 0)
         self._keep("linestyle", raw, self.combo.currentIndex())
         self.chooser.sync()
@@ -298,29 +347,27 @@ class LineStyleEditor(_StyleEditor):
             self._keep(key, raw_end, combo.currentIndex())
 
     def colour(self) -> str:
-        """The line's colour as chosen ("" for the style's)."""
+        """The series' colour as chosen ("" for the palette's)."""
         return self.colour_combo.current_hex().strip()
 
     def values(self) -> dict[str, Any]:
-        if self.default_check.isChecked():
-            return {"linestyle": DEFAULT, "linewidth": None, "color": "", "line_cap": None, "line_join": None}
-        linestyle = self._kept_or("linestyle", self.combo.currentIndex(), str(self.combo.current_linestyle() or "-"))
         colour = self._kept_or("color", self.colour_combo.currentIndex(), self.colour())
-        return {"linestyle": linestyle, "linewidth": self.width_spin.value() or None,
+        return {"linestyle": self._shape("none", str(self.combo.current_linestyle() or "-")),
+                "linewidth": self.width_spin.value() or None,
                 "color": colour if colour is not None else "",
                 **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
                    for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo))}}
 
 
 class MarkerStyleEditor(_StyleEditor):
-    """The series' markers: the marker (the option box, saved ones too), its size, every n-th point, colour and
-    edge."""
+    """The series' markers: their type (the marker, saved ones too), size, every n-th point, fill and edge."""
 
-    def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any] | None = None,
-                 line_colour: Callable[[], str] | None = None) -> None:
+    SHAPE = "marker"
+
+    def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any] | None = None) -> None:
         super().__init__(parent)
-        self._line_colour = line_colour or (lambda: "")
         self.combo = MarkerStyleCombo(self)
+        _without(self.combo, DEFAULT, "")  # Draw as says them
         self.chooser = StyleChooser(self.combo, is_custom=markers.is_custom, select=self.combo.set_current_marker,
                                     hint=_("e.g. ★  or  $\\clubsuit$  or  (5, 1, 0)"), symbols=SYMBOLS,
                                     pictures=repo, shapes=True, paths=True, library=repo, parent=self)
@@ -337,12 +384,12 @@ class MarkerStyleEditor(_StyleEditor):
         self.every_spin.setSpecialValueText(_("Every point"))
         self.every_spin.setSuffix(_(" points"))
         self.every_spin.setToolTip(_("Draw a marker on every n-th point only; the line still joins them all."))
-        # The markers' own colour, or the line's (the default).
-        self.same_colour_check = QCheckBox(_("Same colour as the line"), self)
-        self.same_colour_check.setChecked(True)
-        self.colour_combo = _colour_combo(self)
-        # The markers' edge: its colour and width in points; Default leaves both to the chart and the style.
+        # The markers' fill: the series' colour (stored as nothing), or one of their own.
+        self.colour_combo = MatplotlibColorCombo(self, include_none=True, none_label=_("Same as the series"))
+        # The markers' edge: Default leaves it to the chart and the style; Same as the fill follows the fill, whatever
+        # colours it (issue #43), stored as matplotlib's "face"; or a colour; and its width in points.
         self.edge_combo = _colour_combo(self)
+        self.edge_combo.insertItem(1, QIcon(), _("Same as the fill"), markers.FACE)
         self.edge_spin = QDoubleSpinBox(self)
         self.edge_spin.setRange(-0.25, 50.0)  # the minimum is "Default"; 0 draws no edge
         self.edge_spin.setDecimals(2)
@@ -369,48 +416,21 @@ class MarkerStyleEditor(_StyleEditor):
         self.zero_combo.setToolTip(_("Where an angle of 0 points: right, counting counterclockwise, or up, counting "
                                      "clockwise as a compass does."))
         self._turnable = False
-        self._row(_("Marker"), self.chooser)
+        self._row(_("Type"), self.chooser)
+        self._shape_row = self.chooser
         self._row(_("Size"), self.size_spin)
-        self._row(_("Every"), self.every_spin)
-        self._row("", self.same_colour_check)
-        self._row(_("Color"), self.colour_combo)
+        self._row(_("Mark every"), self.every_spin)
+        self._row(_("Fill"), self.colour_combo)
         self._row(_("Edge"), self.edge_combo)
-        self._row(_("Width"), self.edge_spin)  # the edge's: a longer label cuts the marker's option buttons
+        self._row(_("Width"), self.edge_spin)  # the edge's
         self._row(_("Angle"), self.angle_spin)
         self._row(_("Units"), self.units_combo)
         self._row(_("Zero"), self.zero_combo)
-        self.angle_spin.valueChanged.connect(self._emit)
-        self.units_combo.currentIndexChanged.connect(self._emit)
-        self.zero_combo.currentIndexChanged.connect(self._emit)
-        self.edge_combo.currentIndexChanged.connect(self._emit)
-        self.edge_spin.valueChanged.connect(self._emit)
-        self.combo.currentIndexChanged.connect(self._emit)
-        self.size_spin.valueChanged.connect(self._emit)
-        self.every_spin.valueChanged.connect(self._emit)
-        self.colour_combo.currentIndexChanged.connect(self._emit)
-        self.same_colour_check.toggled.connect(self._same_colour_toggled)
-
-    def _owns_nothing(self, style: Mapping[str, Any]) -> bool:
-        return (_is_default(style.get("marker")) and not style.get("markersize") and not style.get("markevery")
-                and not style.get("markercolor") and not style.get("markeredgecolor")
-                and style.get("markeredgewidth") is None
-                and not any(style.get(key) for key in ("marker_rotation", "rotation_units", "rotation_zero")))
-
-    def _start_from_drawn(self) -> None:
-        if self.combo.current_value() == DEFAULT:
-            drawn = str(rcParams.get("lines.marker", "") or "")
-            self.combo.set_current_marker(drawn if drawn.lower() not in ("", "none") else "o")
-            self.chooser.sync()
-
-    def _same_colour_toggled(self, same: bool) -> None:
-        """Unticked: the colour starts from the line's (or the list's first), so a colour is stored -
-        left on Default nothing was, and the box ticked itself back on the next reload."""
-        if not same and not self._loading and not self.colour_combo.current_hex().strip():
-            line = self._line_colour()
-            if not (line and self.colour_combo.set_current_hex(line)):
-                self.colour_combo.setCurrentIndex(min(1, self.colour_combo.count() - 1))
-        self.update_fields()
-        self._emit()
+        for signal in (self.angle_spin.valueChanged, self.units_combo.currentIndexChanged,
+                       self.zero_combo.currentIndexChanged, self.edge_combo.currentIndexChanged,
+                       self.edge_spin.valueChanged, self.combo.currentIndexChanged, self.size_spin.valueChanged,
+                       self.every_spin.valueChanged, self.colour_combo.currentIndexChanged):
+            signal.connect(self._emit)
 
     def set_turnable(self, turnable: bool) -> None:
         """Show the rotation rows: for a chart that turns its markers (it has the "rotation" role)."""
@@ -419,29 +439,30 @@ class MarkerStyleEditor(_StyleEditor):
 
     def update_fields(self) -> None:
         super().update_fields()
-        self.colour_combo.setEnabled(not self.same_colour_check.isChecked())
-        shown = self._turnable and not self.default_check.isChecked()
+        shown = self._turnable and self.mode != NONE
         for widget in (self.angle_spin, self.units_combo, self.zero_combo):
             self.form.setRowVisible(widget, shown)
 
     def _load(self, style: Mapping[str, Any]) -> None:
         raw = style.get("marker")
         text = raw.strip() if isinstance(raw, str) else None
-        if text is not None and text.lower() == "none":
-            text = ""
-        if text is not None:
-            self.combo.set_current_marker(text)  # a marker of its own gets its entry (charts.markers)
-        index = self.combo.findData(text) if text is not None else -1
+        if text is None or text.lower() in ("", "none", DEFAULT):  # Draw as says these: the box a marker drawn
+            text = _drawn_or(str(rcParams.get("lines.marker", "") or ""), "o")
+        self.combo.set_current_marker(text)  # a marker of its own gets its entry (charts.markers)
+        index = self.combo.findData(text)
         self.combo.setCurrentIndex(index if index >= 0 else 0)
         self._keep("marker", raw, self.combo.currentIndex())
         self.chooser.sync()
         self.size_spin.setValue(max(0.0, _number(style.get("markersize"))))
         self.every_spin.setValue(max(1, int(_number(style.get("markevery"), 1.0))))
         colour = str(style.get("markercolor") or "")
-        self.same_colour_check.setChecked(not colour)
         _set_colour(self.colour_combo, colour)
+        self._keep("markercolor", colour or None, self.colour_combo.currentIndex())
         edge = str(style.get("markeredgecolor") or "")
-        _set_colour(self.edge_combo, edge)
+        if edge.strip().lower() == markers.FACE:
+            self.edge_combo.set_current_value(markers.FACE)
+        else:
+            _set_colour(self.edge_combo, edge)
         self._keep("markeredgecolor", edge or None, self.edge_combo.currentIndex())
         width = style.get("markeredgewidth")
         self.edge_spin.setValue(self.edge_spin.minimum() if width is None else max(0.0, _number(width)))
@@ -454,17 +475,12 @@ class MarkerStyleEditor(_StyleEditor):
             self._keep(key, stored, combo.currentIndex())
 
     def values(self) -> dict[str, Any]:
-        if self.default_check.isChecked():
-            return {"marker": DEFAULT, "markersize": None, "markevery": None, "markercolor": None,
-                    "markeredgecolor": None, "markeredgewidth": None, "marker_rotation": None,
-                    "rotation_units": None, "rotation_zero": None}
-        marker = self._kept_or("marker", self.combo.currentIndex(), str(self.combo.current_marker() or ""))
         return {
-            "marker": marker,
+            "marker": self._shape("none", str(self.combo.current_marker() or "")),
             "markersize": self.size_spin.value() or None,
             "markevery": self.every_spin.value() if self.every_spin.value() > 1 else None,
-            "markercolor": None if self.same_colour_check.isChecked()
-            else (self.colour_combo.current_hex().strip() or None),
+            "markercolor": self._kept_or("markercolor", self.colour_combo.currentIndex(),
+                                         self.colour_combo.current_hex().strip() or None),
             "markeredgecolor": self._kept_or("markeredgecolor", self.edge_combo.currentIndex(),
                                              self.edge_combo.current_hex().strip() or None),
             "markeredgewidth": self.edge_spin.value() if self.edge_spin.value() >= 0 else None,

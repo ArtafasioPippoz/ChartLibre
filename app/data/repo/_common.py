@@ -343,6 +343,8 @@ class StoredFunction:
     y_to: float = 10.0
     y_points: int = 200
     values: str = ""
+    #: Where it comes from (a book, a paper, a web page): shown, never run, not part of the fingerprint.
+    reference: str = ""
 
     def to_dict(self) -> dict[str, str]:
         return {
@@ -350,6 +352,7 @@ class StoredFunction:
             "code_string": self.code, "from": str(self.x_from), "to": str(self.x_to),
             "points": str(self.x_points), "description": self.description, "y_from": str(self.y_from),
             "y_to": str(self.y_to), "y_points": str(self.y_points), "values": self.values,
+            "reference": self.reference,
         }
 
 

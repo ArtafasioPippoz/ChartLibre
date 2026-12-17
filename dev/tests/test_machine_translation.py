@@ -180,6 +180,10 @@ def test_the_dialog_fills_only_empty_cells(qapp, tmp_path: Path, monkeypatch: py
 
     dialog = dialog_module.EditLocalizationDialog()
     table = dialog._table
+    if not any(not table.item(row, 1).text().strip() for row in range(table.rowCount())):  # pyright: ignore
+        # A catalogue translated through has no empty cell: three emptied, as a new string leaves them.
+        for row in range(3):
+            table.item(row, 1).setText("")  # pyright: ignore[reportOptionalMemberAccess]
     rows = [
         row for row in range(table.rowCount())
         if not table.item(row, 1).text().strip()  # pyright: ignore[reportOptionalMemberAccess]

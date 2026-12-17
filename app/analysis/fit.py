@@ -60,6 +60,40 @@ def primary_x(value: np.ndarray) -> np.ndarray:
     return arr[:, 0] if arr.ndim == 2 else arr
 
 
+def multi_peak_code(family: str = "Gaussian", count: int = 1, *, tie_width: bool = False,
+                    tie_eta: bool = False) -> tuple[str, list[str]]:
+    """A sum of *count* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset, as a SymPy expression of the
+    library's form, and its parameters' symbols in order: for each peak its amplitude A1, centre c1, then its width
+    w1 unless widths are tied, then its eta1 (pseudo-Voigt) unless tied; then the shared width w and eta when
+    tied; the offset last."""
+    symbols: list[str] = []
+    peaks: list[tuple[str, str, str, str]] = []
+    for i in range(1, count + 1):
+        symbols += [f"A{i}", f"c{i}"]
+        if not tie_width:
+            symbols.append(f"w{i}")
+        if family == "Pseudo-Voigt" and not tie_eta:
+            symbols.append(f"eta{i}")
+        peaks.append((f"A{i}", f"c{i}", "w" if tie_width else f"w{i}", "eta" if tie_eta else f"eta{i}"))
+    if tie_width:
+        symbols.append("w")
+    if family == "Pseudo-Voigt" and tie_eta:
+        symbols.append("eta")
+    symbols.append("offset")
+    terms = []
+    for amp, centre, width, eta in peaks:
+        gauss = f"exp(-(x - {centre})**2/(2*pos({width})**2))"
+        lorentz = f"(0.5*pos({width}))**2/((x - {centre})**2 + (0.5*pos({width}))**2)"
+        if family == "Gaussian":
+            terms.append(f"{amp}*{gauss}")
+        elif family == "Lorentzian":
+            terms.append(f"{amp}*{lorentz}")
+        else:
+            share = f"Min(1.0, Max(0.0, {eta}))"
+            terms.append(f"{amp}*({share}*{lorentz} + (1 - {share})*{gauss})")
+    return " + ".join([*terms, "offset"]), symbols
+
+
 def multi_peak_model(
     family: str = "Gaussian",
     count: int = 1,
@@ -67,59 +101,49 @@ def multi_peak_model(
     tie_width: bool = False,
     tie_eta: bool = False,
 ) -> Model:
-    """A sum of *count* Gaussian, Lorentzian or pseudo-Voigt peaks plus an offset.
+    """multi_peak_code as numpy: f(x, p), p its parameters in order."""
+    from app.functions import library
 
-    Parameters, in order: for each peak amplitude, centre, then its width
-    unless widths are tied, then its eta (pseudo-Voigt) unless tied; then
-    the shared width and shared eta when tied; the offset last.
-    """
+    code, symbols = multi_peak_code(family, count, tie_width=tie_width, tie_eta=tie_eta)
+    function = library.numeric({"name": f"Multi {family} ({count})", "kind": "expression", "code": code,
+                                "params": symbols, "ndim": 1})
 
     def model(x_or_xy: np.ndarray, p: np.ndarray) -> np.ndarray:
-        x = primary_x(x_or_xy)
-        values = np.asarray(p, dtype=float)
-        idx = 0
-        peaks: list[tuple[float, float, float, float]] = []
-        for _i in range(count):
-            amp = float(values[idx]); idx += 1
-            center = float(values[idx]); idx += 1
-            width_value = 1.0
-            eta_value = 0.5
-            if not tie_width:
-                width_value = max(abs(float(values[idx])), 1e-12); idx += 1
-            if family == "Pseudo-Voigt" and not tie_eta:
-                eta_value = float(np.clip(values[idx], 0.0, 1.0)); idx += 1
-            peaks.append((amp, center, width_value, eta_value))
+        return function(primary_x(x_or_xy), p)
 
-        shared_width = 1.0
-        if tie_width:
-            shared_width = max(abs(float(values[idx])), 1e-12)
-            idx += 1
-        shared_eta = 0.5
-        if family == "Pseudo-Voigt" and tie_eta:
-            shared_eta = float(np.clip(values[idx], 0.0, 1.0))
-            idx += 1
-        offset = float(values[idx]) if idx < values.size else 0.0
-
-        y = np.full_like(x, offset, dtype=float)
-        for amp, center, width_value, eta_value in peaks:
-            w = max(shared_width if tie_width else width_value, 1e-12)
-            if family == "Gaussian":
-                y += amp * np.exp(-((x - center) ** 2) / (2.0 * w * w))
-            elif family == "Lorentzian":
-                g2 = (0.5 * w) ** 2
-                y += amp * g2 / (((x - center) ** 2) + g2)
-            else:
-                e = float(np.clip(shared_eta if tie_eta else eta_value, 0.0, 1.0))
-                g = np.exp(-((x - center) ** 2) / (2.0 * w * w))
-                lor = (0.5 * w) ** 2 / (((x - center) ** 2) + (0.5 * w) ** 2)
-                y += amp * (e * lor + (1.0 - e) * g)
-        return y
-
+    model.jacobian = lambda x_or_xy, p: function.jacobian(primary_x(x_or_xy), p)  # type: ignore[attr-defined]
     return model
 
 
+def analytic_jacobian(model: Model, x: np.ndarray, p: np.ndarray, rows: int | None = None) -> np.ndarray | None:
+    """The model's own derivatives at *p*, when it has them, or None.
+
+    An expression model - a library function, a stored SymPy function, the
+    multi-peak builder - carries ``model.jacobian(x, p)``, SymPy's derivative
+    of the formula with respect to each parameter. None when the model has
+    none (a code function), or it fails, or gives a shape other than *rows*
+    by the parameters, or anything not finite: the caller then takes finite
+    differences.
+    """
+    jacobian = getattr(model, "jacobian", None)
+    if jacobian is None:
+        return None
+    params = np.asarray(p, dtype=float)
+    try:
+        with np.errstate(all="ignore"):
+            value = jacobian(x, params)
+    except Exception:
+        return None
+    if value is None:
+        return None
+    matrix = np.asarray(value, dtype=float)
+    if matrix.ndim != 2 or matrix.shape[1] != params.size or (rows is not None and matrix.shape[0] != rows):
+        return None
+    return matrix if np.all(np.isfinite(matrix)) else None
+
+
 def model_jacobian(model: Model, x: np.ndarray, p: np.ndarray) -> np.ndarray:
-    """Central-difference derivative of the model with respect to each parameter.
+    """Derivative of the model with respect to each parameter: analytic when it can, else central differences.
 
     The step is relative to each parameter (RELATIVE_STEP): the absolute
     1e-6 it used to have for anything below 1 was larger than a parameter of
@@ -127,6 +151,9 @@ def model_jacobian(model: Model, x: np.ndarray, p: np.ndarray) -> np.ndarray:
     """
     params = np.asarray(p, dtype=float)
     base = np.asarray(model(x, params), dtype=float)
+    exact = analytic_jacobian(model, x, params, base.size)
+    if exact is not None:
+        return exact
     jac = np.empty((base.size, params.size), dtype=float)
     for col in range(params.size):
         value = float(params[col])
@@ -531,6 +558,17 @@ def fit_curve(
                 r = r / sigma
             return np.asarray(r, dtype=float)
 
+        def residual_jac(p_free: np.ndarray) -> np.ndarray | None:
+            # The residuals' Jacobian from the model's analytic one, None to
+            # let the optimiser take central differences instead.
+            p = p0.copy()
+            p[free] = p_free
+            exact = analytic_jacobian(model, x, p, target.size)
+            if exact is None:
+                return None
+            jac = -exact[:, free]
+            return jac / sigma[:, None] if sigma is not None else jac
+
         # A model linear in its parameters (any polynomial) has an exact
         # least-squares answer: solved directly, not iterated towards. The
         # optimiser worsened a good start on high-degree polynomials (NIST
@@ -555,12 +593,13 @@ def fit_curve(
                 upper[free],
                 max_nfev=max(1, int(max_nfev)),
                 loss=loss,
+                jacobian=residual_jac if getattr(model, "jacobian", None) is not None else None,
             )
             p_opt = p0.copy()
             p_opt[free] = outcome.params
-            # The model's own central differences rather than the optimiser's
-            # Jacobian: those are forward differences taken at the last step,
-            # good enough to steer by and two digits short for error bars.
+            # The model's own Jacobian at the optimum - analytic for an
+            # expression, central differences otherwise - rather than the
+            # one the optimiser last took a step with.
             jac_free = residual_jacobian(model, x, p_opt)[:, free]
             success = bool(outcome.success)
             message = f"{BY_KEY[outcome.optimizer].label}: {outcome.message}"

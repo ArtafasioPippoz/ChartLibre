@@ -23,6 +23,9 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QHBoxLayout,
+    QMessageBox,
+    QPushButton,
     QSizePolicy,
     QSpinBox,
     QVBoxLayout,
@@ -34,7 +37,7 @@ from app.dialogs.edit_mpl_styles_dialog import (
     _sanitize_mplstyle_text,
 )
 from app.utils.logger import applogger
-from app.plugin_api.charts import layout_edit, layout_presets, panel_labels
+from app.plugin_api.charts import layout_edit, layout_presets, panel_labels, watermark
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.plugin_api.charts.layout_edit import FigureLayout
 from app.plugin_api.charts.render_figure import (
@@ -329,10 +332,19 @@ class FigurePropertiesWidget(BaseProperties):
             self._border_color_combo,
             self._border_style_combo,
             self._font_scale,
+            self._scale_to_grid,
             self._text_effect,
             self._sketch_combo,
             self._panel_labels_combo,
             self._panel_position_combo,
+            self._watermark_text,
+            self._watermark_place,
+            self._watermark_alpha,
+            self._watermark_angle,
+            self._watermark_size,
+            self._watermark_scale,
+            self._watermark_color,
+            self._watermark_behind,
         )
 
     def _shared_space_spin(self, parent: QWidget) -> QDoubleSpinBox:
@@ -361,6 +373,7 @@ class FigurePropertiesWidget(BaseProperties):
         lay.addWidget(self._build_options_section())  # "Size": how it is shown, and how big it is
         lay.addWidget(self._build_style_section())  # its look
         lay.addWidget(self._build_grid_section())  # "Layout": the grid, the panel letters and the spacing
+        lay.addWidget(self._build_watermark_section())
         lay.addStretch(1)
         InspectorForm.align_labels(self.findChildren(InspectorForm))
 
@@ -498,6 +511,9 @@ class FigurePropertiesWidget(BaseProperties):
         self._font_scale = FontScaleControl(style_section)
         fit_spin_width(self._font_scale)
         self._font_scale.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._scale_to_grid = QCheckBox(_("Fit to the number of axes"), style_section)
+        self._scale_to_grid.setChecked(True)
+        self._scale_to_grid.setToolTip(_("Make text and markers smaller as the figure gets more rows or columns."))
         # The halo, outline or shadow of every text of the figure; an axis can have its own. "Style's" takes the
         # one the style carries (none, for most), "None" none even then.
         self._text_effect = PathEffectCombo(style_section, inherit=_("Style's"))
@@ -506,6 +522,7 @@ class FigurePropertiesWidget(BaseProperties):
         for text, field in (
             (_("Look"), self._look_combo),
             (_("Font size"), self._font_scale),
+            (_("Small multiples"), self._scale_to_grid),
             (_("Text effect"), self._text_effect),
             (_("Hand-drawn"), self._sketch_combo),
             (_("Border"), self._fig_frameon),
@@ -596,6 +613,114 @@ class FigurePropertiesWidget(BaseProperties):
         grid_section_lay.addWidget(self._build_margins_section(grid_section))
 
         return grid_section
+
+    def _build_watermark_section(self) -> QWidget:
+        """A text or a picture over the whole figure, in a section that starts closed."""
+        section = InspectorSection(_("Watermark"), self, key="figure.watermark", collapsed=True, card=True)
+        body = section.body
+        self._watermark_text = QLineEdit(body)
+        self._watermark_text.setPlaceholderText(_("e.g. DRAFT"))
+        #: The picture, as the options keep it (base64 PNG); "" for none.
+        self._watermark_picture = ""
+        holder = QWidget(body)
+        buttons = QHBoxLayout(holder)
+        stdSizeAndlayout(buttons)
+        buttons.setContentsMargins(0, 0, 0, 0)
+        self._watermark_choose = QPushButton(_("Choose…"), holder)
+        self._watermark_choose.setToolTip(_("A picture from a file: a logo, a stamp. It is stored in the project."))
+        self._watermark_choose.clicked.connect(self._choose_watermark_picture)
+        self._watermark_remove = QPushButton(_("Remove"), holder)
+        self._watermark_remove.clicked.connect(lambda: self._set_watermark_picture(""))
+        buttons.addWidget(self._watermark_choose)
+        buttons.addWidget(self._watermark_remove)
+        buttons.addStretch(1)
+        self._watermark_place = QComboBox(body)
+        for value, text in watermark.PLACES:
+            self._watermark_place.addItem(_(text), value)
+        self._watermark_alpha = QDoubleSpinBox(body)
+        self._watermark_alpha.setRange(0.0, 1.0)
+        self._watermark_alpha.setSingleStep(0.05)
+        self._watermark_alpha.setValue(0.25)
+        self._watermark_angle = QDoubleSpinBox(body)
+        self._watermark_angle.setRange(-180.0, 180.0)
+        self._watermark_angle.setDecimals(0)
+        self._watermark_angle.setSingleStep(15.0)
+        self._watermark_size = QSpinBox(body)
+        self._watermark_size.setRange(0, 400)
+        self._watermark_size.setSpecialValueText(_("Auto"))
+        self._watermark_scale = QSpinBox(body)
+        self._watermark_scale.setRange(1, 100)
+        self._watermark_scale.setSuffix(" %")
+        self._watermark_scale.setValue(30)
+        self._watermark_scale.setToolTip(_("The picture's width, as a share of the figure's."))
+        self._watermark_color = MatplotlibColorCombo(body, include_none=True, none_label=_("Default"))
+        self._configure_combo_width(self._watermark_color, minimum_contents_length=10)
+        self._watermark_behind = QCheckBox(_("Behind the charts"), body)
+        form = InspectorForm(body)
+        for text, field in (
+            (_("Text"), self._watermark_text),
+            (_("Picture"), holder),
+            (_("Position"), self._watermark_place),
+            (_("Opacity"), self._watermark_alpha),
+            (_("Text angle"), self._watermark_angle),
+            (_("Text size"), self._watermark_size),
+            (_("Picture width"), self._watermark_scale),
+            (_("Text color"), self._watermark_color),
+        ):
+            form.add_row(text, field, field.toolTip())
+        form.add_wide(self._watermark_behind)
+        QVBoxLayout(body).addWidget(form)
+        body.layout().setContentsMargins(0, 0, 0, 0)
+        return section
+
+    def _choose_watermark_picture(self) -> None:
+        path, _unused = QFileDialog.getOpenFileName(
+            self, _("Choose a picture"), "", _("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff)"))
+        if not path:
+            return
+        try:
+            picture = watermark.encode_picture(path)
+        except (OSError, ValueError) as error:
+            applogger.warning("Cannot read the picture %s: %s", path, error)
+            QMessageBox.warning(self, _("Watermark"), _("This file cannot be read as a picture."))
+            return
+        self._set_watermark_picture(picture)
+
+    def _set_watermark_picture(self, picture: str) -> None:
+        self._watermark_picture = picture
+        self._watermark_remove.setEnabled(bool(picture))
+        self._queue_auto_apply()
+
+    def _load_watermark(self, options: dict[str, Any]) -> None:
+        self._watermark_text.setText(str(options.get("watermark_text") or ""))
+        self._watermark_picture = str(options.get("watermark_image") or "")
+        self._watermark_remove.setEnabled(bool(self._watermark_picture))
+        self._watermark_place.setCurrentIndex(max(0, self._watermark_place.findData(
+            str(options.get("watermark_place") or "center"))))
+        self._watermark_alpha.setValue(float(options.get("watermark_alpha", 0.25)))
+        self._watermark_angle.setValue(float(options.get("watermark_angle", 0.0)))
+        self._watermark_size.setValue(int(options.get("watermark_size", 0)))
+        self._watermark_scale.setValue(int(options.get("watermark_scale", 30)))
+        colour = str(options.get("watermark_color") or "")
+        if not (colour and self._watermark_color.set_current_hex(colour)):
+            self._watermark_color.setCurrentIndex(0)
+        self._watermark_behind.setChecked(bool(options.get("watermark_behind", False)))
+
+    def _watermark_payload(self) -> dict[str, Any]:
+        """The watermark's options; all None (removed) when there is neither a text nor a picture."""
+        text = self._watermark_text.text().strip()
+        values = {
+            "watermark_text": text or None,
+            "watermark_image": self._watermark_picture or None,
+            "watermark_place": str(self._watermark_place.currentData() or "center"),
+            "watermark_alpha": float(self._watermark_alpha.value()),
+            "watermark_angle": float(self._watermark_angle.value()),
+            "watermark_size": int(self._watermark_size.value()),
+            "watermark_scale": int(self._watermark_scale.value()),
+            "watermark_color": self._watermark_color.current_hex() or None,
+            "watermark_behind": bool(self._watermark_behind.isChecked()),
+        }
+        return values if text or self._watermark_picture else dict.fromkeys(values)
 
     def _build_panel_letters_section(self, grid_section: QWidget, form: InspectorForm) -> None:
         """Letters for the panels, for a paper's text to refer to: two rows of the Layout card."""
@@ -867,7 +992,9 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_height_cm.setValue(height_cm)
         self._fig_frameon.setChecked(False)
         self._load_border_into_combos({})
+        self._load_watermark({})
         self._font_scale.set_factor(1.0)
+        self._scale_to_grid.setChecked(True)
         self._text_effect.set_current_effect("")
         self._sketch_combo.setCurrentIndex(0)
         self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
@@ -904,6 +1031,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._fig_height_cm,
             self._fig_frameon,
             self._font_scale,
+            self._scale_to_grid,
             self._text_effect,
             self._sketch_combo,
             self._spacing_mode,
@@ -911,6 +1039,15 @@ class FigurePropertiesWidget(BaseProperties):
             self._downsample_combo,
             self._panel_labels_combo,
             self._panel_position_combo,
+            self._watermark_text,
+            self._watermark_choose,
+            self._watermark_place,
+            self._watermark_alpha,
+            self._watermark_angle,
+            self._watermark_size,
+            self._watermark_scale,
+            self._watermark_color,
+            self._watermark_behind,
             self._layout_map,
         ):
             widget.setEnabled(enabled)
@@ -977,6 +1114,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._fig_frameon.setChecked(False)
             self._load_border_into_combos({})
             self._font_scale.set_factor(1.0)
+            self._scale_to_grid.setChecked(True)
             self._text_effect.set_current_effect("")
             self._sketch_combo.setCurrentIndex(0)
             self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
@@ -1011,7 +1149,9 @@ class FigurePropertiesWidget(BaseProperties):
         self._load_margins_into_spins(fig_opts)
         self._fig_frameon.setChecked(bool(fig_opts.get("border", False)))
         self._load_border_into_combos(fig_opts)
+        self._load_watermark(fig_opts)
         self._font_scale.set_factor(fig_opts.get("font_scale", 1.0))
+        self._scale_to_grid.setChecked(bool(fig_opts.get("scale_to_grid", True)))
         if not self._text_effect.set_current_effect(str(fig_opts.get("text_effect") or "")):
             self._text_effect.set_current_effect("")
         self._sketch_combo.setCurrentIndex(max(0, self._sketch_combo.findData(str(fig_opts.get("sketch") or ""))))
@@ -1418,6 +1558,7 @@ class FigurePropertiesWidget(BaseProperties):
             "border_style": None if self._border_style_combo.current_linestyle() == DEFAULT
             else self._border_style_combo.current_linestyle(),
             "font_scale": float(self._font_scale.factor()),
+            "scale_to_grid": bool(self._scale_to_grid.isChecked()),
             "text_effect": self._text_effect.current_effect(),
             "sketch": str(self._sketch_combo.currentData() or ""),
             "layout_mode": self._layout_mode(),
@@ -1435,6 +1576,7 @@ class FigurePropertiesWidget(BaseProperties):
                 for key, spin in self._margin_spins.items()
             },
         }
+        payload.update(self._watermark_payload())
         if gesture:
             payload["gesture"] = True
         self.figure_options_requested.emit(payload)

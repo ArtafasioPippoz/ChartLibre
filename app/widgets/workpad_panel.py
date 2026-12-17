@@ -6,8 +6,8 @@ import html
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -20,16 +20,74 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.i18n import _
-from app.widgets.insert_helper import Function, InsertHelper
+from app.widgets.fit_function_form import FitFunctionForm
+from app.widgets.inspector import SegmentedControl
+from app.widgets.insert_helper import Function, InsertHelper, PickList
 from app.widgets.nav_bar import NavPanel
 from app.utils.workpad import UnsafeCommand, Workpad
 
-_HELP = (
-    "get(table, column) · get(table) · tables() · columns(table)<br>"
-    "save(table, {'x': xs, 'y': ys}) - also put, store, write<br>"
-    "plot('Scatter', x=xs, y=ys, group=g, title='...') · plot('Box Plot', table='T', y='col', group='col')<br>"
-    "mean, std, median, minimum, maximum, count · everything in SymPy · Ctrl+Return runs"
-)
+def _help() -> str:
+    """What the session understands, shown in it until a command is typed."""
+    return "<br>".join(html.escape(line) for line in (
+        _("Calculations on the project's data, with SymPy. For example:"),
+        "m = get('Penguins', 'body_mass_g'); mean(m)",
+        _("get(table, column) a column · tables() · columns(table)"),
+        _("save(table, {'x': xs, 'y': ys}) a new table · plot('Scatter', x=xs, y=ys) a chart"),
+        _("mean, std, median, minimum, maximum, count · everything in SymPy"),
+        _("Ctrl+Return runs · Up and Down bring back the commands run"),
+    ))
+
+
+def friendly_error(error: BaseException) -> str:
+    """What went wrong, in words: the error's own text stays under it."""
+    if isinstance(error, NameError):
+        name = getattr(error, "name", None) or str(error).split("'")[1:2] or [""]
+        name = name if isinstance(name, str) else name[0]
+        return _("{name} is not defined: write it first (name = ...), or pick it from the menus.").format(name=name)
+    if isinstance(error, SyntaxError):
+        return _("The command is not written correctly (line {line}).").format(line=error.lineno or 1)
+    if isinstance(error, KeyError):
+        return _("Not found: {what}. The menus list the tables and columns there are.").format(what=error)
+    if isinstance(error, ZeroDivisionError):
+        return _("Division by zero.")
+    if isinstance(error, TypeError):
+        return _("A function got values it does not take.")
+    return _("The command did not work.")
+
+
+class _CommandBox(QPlainTextEdit):
+    """The command: Up on its first line and Down on its last bring back the commands run."""
+
+    def __init__(self, parent: QWidget | None, history: list[str]) -> None:
+        super().__init__(parent)
+        self._history = history
+        self._at: int | None = None  # where in the history, None when the text is the user's own
+        self._draft = ""
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        key = event.key()
+        cursor = self.textCursor()
+        if key == Qt.Key.Key_Up and self._history and cursor.blockNumber() == 0:
+            if self._at is None:
+                self._draft, self._at = self.toPlainText(), len(self._history)
+            self._at = max(0, self._at - 1)
+            self._show(self._history[self._at])
+            return
+        if key == Qt.Key.Key_Down and self._at is not None and cursor.blockNumber() == self.blockCount() - 1:
+            self._at += 1
+            if self._at >= len(self._history):
+                self._at = None
+                self._show(self._draft)
+            else:
+                self._show(self._history[self._at])
+            return
+        if event.text():
+            self._at = None
+        super().keyPressEvent(event)
+
+    def _show(self, text: str) -> None:
+        self.setPlainText(text)
+        self.moveCursor(QTextCursor.MoveOperation.End)
 
 
 #: The session's own words, for the Functions menu: (shown, written, what it does). "" is a separator.
@@ -58,6 +116,10 @@ _FUNCTIONS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+#: The panel's two pages.
+FIT, CALCULATE = 0, 1
+
+
 class WorkpadPanel(NavPanel):
     """A SymPy session on the project; *repo()* is the open project."""
 
@@ -72,10 +134,27 @@ class WorkpadPanel(NavPanel):
         self._script: list[str] = []  # the commands that ran, for Save
         self._history: list[str] = []
 
+        # Two ways in: a function for Fit Curve, or calculations on the spot.
+        self._mode = SegmentedControl(self)
+        self._mode.add_segment(_("Function for the fit"), _("Write a function, saved for Fit Curve"))
+        self._mode.add_segment(_("Calculate"), _("Commands run on the project's data, with SymPy"))
+        self.add_widget(self._mode)
+
+        self._fit_form = FitFunctionForm(self, repo=repo)
+        self._fit_card = self.add_frame(_("Function for the fit"), self._fit_form, object_name="workpadFitCard")
+        self._preview_card = self.add_frame(_("Preview"), self._fit_form.preview_box,
+                                            object_name="workpadPreviewCard")
+        self._file_card = self.add_frame(_("File"), self._fit_form.file_box, object_name="workpadFileCard")
+        # The spare height under the function's frames: the session's frame took the page's trailing stretch.
+        self._fit_spacer = QWidget(self)
+        self._fit_spacer.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
+        self.add_widget(self._fit_spacer, stretch=1)
+
         self._transcript = QTextBrowser(self)
         self._transcript.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self._transcript.setMinimumHeight(120)
-        self.add_frame(_("Session"), self._transcript, object_name="workpadSessionCard", stretch=1)
+        self._session_card = self.add_frame(_("Session"), self._transcript, object_name="workpadSessionCard",
+                                            stretch=1)
 
         box = QWidget(self)
         column = QVBoxLayout(box)
@@ -84,39 +163,52 @@ class WorkpadPanel(NavPanel):
                                    current_table=current_table)
         self._helper.insert.connect(self._insert)
         column.addWidget(self._helper)
-        self._command = QPlainTextEdit(box)
+        self._command = _CommandBox(box, self._history)
         self._command.setPlaceholderText(_("e.g. m = get('Penguins', 'body_mass_g'); mean(m)"))
         self._command.setFixedHeight(self._command.fontMetrics().lineSpacing() * 4 + 12)
+        # The help in the session goes as soon as a command is being written.
+        self._command.textChanged.connect(self._render_transcript)
         column.addWidget(self._command)
         QShortcut(QKeySequence("Ctrl+Return"), self._command).activated.connect(self.run)
         row = QHBoxLayout()
-        function_button = QPushButton(_("Function..."), box)
-        function_button.setToolTip(_("From a formula, the analyses and charts that suit it"))
-        function_button.clicked.connect(self.open_function_helper)
-        row.addWidget(function_button)
-        equation_button = QPushButton(_("Equation..."), box)
-        equation_button.setToolTip(_("From equations, a system, an inequality or a differential equation: ways to solve and draw"))
-        equation_button.clicked.connect(lambda: self.open_function_helper(equations=True))
-        row.addWidget(equation_button)
+        # The less used commands: a drop-down list, as Tables, Columns and Functions above.
+        self._more = PickList(box, _("More"), _("The function helper, the equation helper, Save, New session"))
+        self._more.add(_("Function..."), self.open_function_helper,
+                       _("From a formula, the analyses and charts that suit it"))
+        self._more.add(_("Equation..."), lambda: self.open_function_helper(equations=True),
+                       _("From equations, a system, an inequality or a differential equation: ways to solve and draw"))
+        self._more.add_separator()
+        self._save_index = self._more.count()
+        self._more.add(_("Save the session as Python..."), lambda: self.save_script())
+        self._more.add(_("New session"), self.new_session)
+        row.addWidget(self._more)
         row.addStretch(1)
-        clear = QPushButton(_("New session"), box)
-        clear.clicked.connect(self.new_session)
-        row.addWidget(clear)
-        self._save_button = QPushButton(_("Save..."), box)
-        self._save_button.setToolTip(_("Save the commands that worked as a Python file"))
-        self._save_button.clicked.connect(lambda: self.save_script())
-        row.addWidget(self._save_button)
         self._run_button = QPushButton(_("Run"), box)
+        self._run_button.setToolTip(_("Ctrl+Return"))
         self._run_button.setDefault(True)
         self._run_button.clicked.connect(self.run)
         row.addWidget(self._run_button)
         column.addLayout(row)
-        self.add_frame(_("Command"), box, object_name="workpadCommandCard")
+        self._command_card = self.add_frame(_("Command"), box, object_name="workpadCommandCard")
 
         self._names = QTextBrowser(self)
         self._names.setMaximumHeight(110)
-        self.add_frame(_("Names"), self._names, object_name="workpadNamesCard")
+        self._names_card = self.add_frame(_("Names"), self._names, object_name="workpadNamesCard")
+        self._mode.current_changed.connect(self.set_mode)
+        self.set_mode(FIT)
         self._render()
+
+    def set_mode(self, mode: int) -> None:
+        """FIT: the function for the fit alone; CALCULATE: the session, its command and its names."""
+        if self._mode.current_index() != mode:
+            self._mode.set_current_index(mode)
+        for card in (self._fit_card, self._preview_card, self._file_card):
+            card.parentWidget().setVisible(mode == FIT)
+        self._fit_spacer.setVisible(mode == FIT)
+        for card in (self._session_card, self._command_card):
+            card.parentWidget().setVisible(mode == CALCULATE)
+        self._names_card.parentWidget().setVisible(mode == CALCULATE and bool(self._pad.names()))
+        (self._fit_form.formula if mode == FIT else self._command).setFocus()
 
     def _available_functions(self) -> list[Function]:
         """The session's words, then the project's saved functions (each written as a call)."""
@@ -163,12 +255,14 @@ class WorkpadPanel(NavPanel):
         if not text:
             return
         entry = f"<pre style='margin:6px 0 0 0;color:#2563eb;'>&gt;&gt;&gt; {html.escape(text)}</pre>"
+        self._ask_about_untrusted_functions()
         try:
             printed, value = self._pad.run(text)
         except UnsafeCommand as error:
             entry += f"<pre style='margin:0;color:#b45309;'>{html.escape(str(error))}</pre>"
-        except Exception as error:  # the user's command: its error is the answer
-            entry += f"<pre style='margin:0;color:#dc2626;'>{html.escape(type(error).__name__)}: " \
+        except Exception as error:  # the user's command: its error is the answer, in words then as Python says it
+            entry += f"<p style='margin:0;color:#dc2626;'>{html.escape(friendly_error(error))}</p>" \
+                     f"<pre style='margin:0;color:#6b7280;font-size:8pt;'>{html.escape(type(error).__name__)}: " \
                      f"{html.escape(str(error))}</pre>"
         else:
             if printed:
@@ -178,9 +272,37 @@ class WorkpadPanel(NavPanel):
             self._script.append(text)
             if not isinstance(source, str):
                 self._command.clear()
-        self._history.append(text)
+        if not self._history or self._history[-1] != text:
+            self._history.append(text)
+        self._command._at = None
         self._entries.append(entry)
         self._render()
+
+    def _ask_about_untrusted_functions(self) -> None:
+        """The project's saved analysis functions made elsewhere: run only once trusted, asked once a session."""
+        from PySide6.QtWidgets import QMessageBox
+
+        from app.utils import workpad
+
+        try:
+            saved = self._pad._repo().analysis_functions()
+        except Exception:  # no project open
+            return
+        asked = getattr(self, "_asked_functions", set())
+        new = [row for row in saved if not workpad.is_trusted(row) and workpad.fingerprint(row) not in asked]
+        if not new:
+            return
+        self._asked_functions = asked | {workpad.fingerprint(row) for row in new}
+        box = QMessageBox(QMessageBox.Icon.Warning, _("Run the project's functions?"),
+                          _("This project keeps analysis functions that were not made on this computer: {names}.\n\n"
+                            "They are Python code and run with your permissions, like a program. Trust them only if "
+                            "you trust who gave you the project; otherwise the workpad leaves them out.").format(
+                              names=", ".join(row["name"] for row in new)),
+                          QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+        box.setDetailedText("\n\n".join(f"# {row['name']}\n{row['code']}" for row in new))
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        if box.exec() == QMessageBox.StandardButton.Yes:
+            workpad.trust(new)
 
     def session_script(self) -> str:
         """The commands that worked, in order, as Python: pasted into the workpad they give the same names."""
@@ -202,13 +324,21 @@ class WorkpadPanel(NavPanel):
         return path
 
     def _render(self) -> None:
-        intro = f"<p style='color:#6b7280;font-size:9pt;'>{_HELP}</p>"
-        self._transcript.setHtml(intro + "".join(self._entries))
-        bar = self._transcript.verticalScrollBar()
-        bar.setValue(bar.maximum())
+        self._render_transcript()
         rows = "".join(f"<tr><td><b>{html.escape(name)}</b></td><td>&nbsp;{html.escape(value)}</td></tr>"
                        for name, value in sorted(self._pad.names().items()))
         self._names.setHtml(f"<table>{rows}</table>" if rows else f"<i>{_('No names yet.')}</i>")
+        # The names show once there are some.
+        self._names_card.parentWidget().setVisible(bool(rows) and self._mode.current_index() == CALCULATE)
+        self._more.set_item_enabled(self._save_index, bool(self._script))
+
+    def _render_transcript(self) -> None:
+        """The session; its help while it is empty and nothing is being written."""
+        intro = "" if self._entries or self._command.toPlainText() else \
+            f"<p style='color:#6b7280;font-size:9pt;'>{_help()}</p>"
+        self._transcript.setHtml(intro + "".join(self._entries))
+        bar = self._transcript.verticalScrollBar()
+        bar.setValue(bar.maximum())
 
 
 def _shown(value: Any) -> str:

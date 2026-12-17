@@ -58,7 +58,7 @@ from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 
 #: The shapes ``BaseAxisRenderer.apply_annotation`` can draw.
-ANNOTATION_TYPES: Final[tuple[str, ...]] = ("arrow", "text", "boxed text")
+ANNOTATION_TYPES: Final[tuple[str, ...]] = ("arrow", "text", "boxed text", "angle")
 
 #: (label, stored value) for the reference-line orientation combo.
 LINE_ORIENTATIONS: Final[tuple[tuple[str, str], ...]] = (

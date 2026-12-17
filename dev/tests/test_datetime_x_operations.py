@@ -181,8 +181,9 @@ def test_a_fit_of_a_dated_series_is_written_back_as_dates(qapp, repo: SqliteRepo
     results = dialog.compute_results()
     dialog.apply_results_to_axis(axis_id, results)
 
-    stored = repo.query_df(f'SELECT x FROM "{dialog.result_table_name(axis_id, results[0])}"')
-    parsed = parse_datetimes(stored["x"])
+    # The curve is the function, over seconds as the fit had them: its series draws them as dates.
+    curve = next(s for s in repo.get_series(axis_id) if "chartlibre_function" in str(s["sql_query"]))
+    parsed = parse_datetimes(repo.query_df(curve["sql_query"])["x"])
     assert parsed.notna().all() and parsed.min().year in (2023, 2024)  # the curve runs a little past the data
     dialog.close()
 

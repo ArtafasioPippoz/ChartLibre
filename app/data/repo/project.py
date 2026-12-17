@@ -35,7 +35,7 @@ from app.utils.import_cleaning import AUTO, convert_dates, date_kind, matches_mi
 #: The columns of __sympy__, in StoredFunction's order (their names are older than the class: kept for the
 #: projects already written).
 _FUNCTION_COLUMNS = ('function_name, source_type, symbols, code_string, "From", "To", Points, Description, '
-                     '"YFrom", "YTo", YPoints, "Values"')
+                     '"YFrom", "YTo", YPoints, "Values", Reference')
 
 
 def _stored_function(row: Any) -> StoredFunction:
@@ -44,6 +44,7 @@ def _stored_function(row: Any) -> StoredFunction:
         code=str(row["code_string"] or ""), x_from=float(row["From"]), x_to=float(row["To"]),
         x_points=int(row["Points"]), description=str(row["Description"] or ""), y_from=float(row["YFrom"]),
         y_to=float(row["YTo"]), y_points=int(row["YPoints"]), values=str(row["Values"] or ""),
+        reference=str(row["Reference"] or ""),
     )
 
 
@@ -987,7 +988,8 @@ class ProjectMixin(_Host):
                 "YFrom"       REAL NOT NULL DEFAULT 0.0,
                 "YTo"         REAL NOT NULL DEFAULT 10.0,
                 YPoints       INTEGER NOT NULL DEFAULT 200,
-                "Values"      TEXT NOT NULL DEFAULT ''
+                "Values"      TEXT NOT NULL DEFAULT '',
+                Reference     TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -1003,6 +1005,8 @@ class ProjectMixin(_Host):
             ("YPoints", "ALTER TABLE __sympy__ ADD COLUMN YPoints INTEGER NOT NULL DEFAULT 200"),
             # The parameters' values, as JSON ({"a": 2.0}): a chart's defaults when the function is its source.
             ("Values", """ALTER TABLE __sympy__ ADD COLUMN "Values" TEXT NOT NULL DEFAULT ''"""),
+            # Where the function comes from: a book, a paper, a page (Wikipedia, Wolfram MathWorld).
+            ("Reference", """ALTER TABLE __sympy__ ADD COLUMN Reference TEXT NOT NULL DEFAULT ''"""),
         )
         for column, statement in migrations:
             if column not in columns:
@@ -1028,7 +1032,7 @@ class ProjectMixin(_Host):
         self, function_name: str, source_type: str, symbols: str, code_string: str,
         from_value: float = 0.0, to_value: float = 10.0, points: int = 200,
         description: str = "", y_from_value: float = 0.0, y_to_value: float = 10.0, y_points: int = 200,
-        values: str = "",
+        values: str = "", reference: str = "",
     ) -> None:
         assert self._con is not None
         holder = self.source_kind(function_name)
@@ -1038,8 +1042,8 @@ class ProjectMixin(_Host):
             """
             INSERT INTO __sympy__
                 (function_name, source_type, symbols, code_string, "From", "To", Points, Description,
-                 "YFrom", "YTo", YPoints, "Values")
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 "YFrom", "YTo", YPoints, "Values", Reference)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(function_name) DO UPDATE SET
                 source_type = excluded.source_type,
                 symbols = excluded.symbols,
@@ -1051,11 +1055,12 @@ class ProjectMixin(_Host):
                 "YFrom" = excluded."YFrom",
                 "YTo" = excluded."YTo",
                 YPoints = excluded.YPoints,
-                "Values" = excluded."Values"
+                "Values" = excluded."Values",
+                Reference = excluded.Reference
             """,
             (function_name.strip(), source_type.strip(), symbols.strip(), code_string,
              float(from_value), float(to_value), int(points), description,
-             float(y_from_value), float(y_to_value), int(y_points), str(values or "")),
+             float(y_from_value), float(y_to_value), int(y_points), str(values or ""), str(reference or "")),
         )
         self._commit()
 

@@ -237,6 +237,8 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
                                                "and the answer is given in words.", NUMERIC),
         ("series:Control Chart", "Is the process stable? I-MR, X-bar, p, c, u charts; with specification "
                                  "limits, is it capable? Cp, Cpk, Pp, Ppk.", ANY),
+        ("analysis:Advanced SPC", "Several machines making the same thing: limits for each and together, which "
+                                  "to look at first, and what in their record is not random.", ANY),
         ("chart:Pareto Chart", "The causes that account for most defects.", CATEGORICAL),
         ("chart:Fishbone Diagram", "Cause and effect, by category.", ANY),
     ),
@@ -419,6 +421,12 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "SPSS": "Analyze > Quality Control > Control Charts",
         "Minitab": "Stat > Control Charts",
         "Origin / Excel": "Origin: Plot > Specialized > QC (X bar R) Chart",
+    }),
+    ("Control limits and diagnosis of several machines", "Analysis > Advanced SPC", "analysis:Advanced SPC", {
+        "JMP": "Analyze > Quality and Process > Control Chart Builder (phases, subgroups); Variability Chart",
+        "SPSS": "Analyze > Quality Control > Control Charts",
+        "Minitab": "Stat > Control Charts; Stat > Quality Tools > Multi-Vari Chart; Stat > ANOVA > Analysis of Means",
+        "Origin / Excel": "\u2014",
     }),
     ("Pareto chart", "Chart: Pareto Chart", "chart:Pareto Chart", {
         "JMP": "Analyze > Quality and Process > Pareto Plot",

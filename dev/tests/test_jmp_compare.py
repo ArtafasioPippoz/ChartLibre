@@ -98,6 +98,7 @@ def test_run_opens_the_script_waits_for_jmp_and_prints_the_comparison(tmp_path, 
 
     monkeypatch.setattr(jc, "open_in_jmp", jmp)
     monkeypatch.setattr(cr, "HTML_REPORT", tmp_path / "comparison.html")
+    monkeypatch.setattr(cr, "DOCS_REPORT", tmp_path / "docs" / "jmp_comparison.html")
     assert jc.run(folder) == 0
     out = capsys.readouterr().out
     assert "Opened in JMP." in out and "JMP has finished." in out and "Every number found" in out
@@ -105,6 +106,7 @@ def test_run_opens_the_script_waits_for_jmp_and_prints_the_comparison(tmp_path, 
     assert "Number" in out and "ChartLibre" in out and "Python" in out and "JMP" in out
     page = (tmp_path / "comparison.html").read_text(encoding="utf-8")
     assert "<th>ChartLibre</th>" in page and "<th>JMP</th>" in page and "Quartile 75% *" in page
+    assert (tmp_path / "docs" / "jmp_comparison.html").read_text(encoding="utf-8") == page  # the README's copy
 
 
 def test_waiting_gives_up_after_the_timeout(tmp_path) -> None:
@@ -140,3 +142,11 @@ def test_chartlibre_agrees_with_the_values_jmp_gave() -> None:
         for row in cr.compare(case, "jmp"):
             assert row["other"] is not None, f"{case['name']}: {row['name']} has no JMP value"
             assert row["difference"] or row["digits"] >= min(case.get("min_digits", 11), 11), row
+
+
+def test_each_number_gets_a_verdict_and_the_page_one_overall() -> None:
+    assert cr.verdict(13.8, 7, 4) == cr.OK and cr.verdict(5.0, 7, 4) == cr.FAIR and cr.verdict(2.6, 7, 4) == cr.KO
+    assert cr.verdict(2.6, 7, 4, explained=True) == cr.EXPLAINED and cr.verdict(15, 7, 4, explained=True) == cr.OK
+    assert cr.verdict(None, 7, 4) is None
+    assert "All good" in cr.verdict_summary([cr.OK, cr.EXPLAINED, None])
+    assert "1 of 2 numbers do not agree" in cr.verdict_summary([cr.OK, cr.KO])

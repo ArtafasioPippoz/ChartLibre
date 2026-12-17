@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QBoxLayout,
     QAbstractButton,
     QButtonGroup,
+    QFormLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -414,6 +415,29 @@ class InspectorForm(QWidget):
                      if label is not None), default=0)
         for form in forms:
             form._grid.setColumnMinimumWidth(0, width)
+
+    @staticmethod
+    def align_all_labels(root: QWidget) -> None:
+        """One label column for every form inside *root* - its inspector forms and the form layouts of the editors
+        it holds (a series' Line and Marker blocks) -, so all their controls start at the same place."""
+        forms = root.findChildren(InspectorForm)
+        layouts = [child.layout() for child in root.findChildren(QWidget)
+                   if isinstance(child.layout(), QFormLayout)]
+        labels = [label for form in forms for label, _control in form.rows if label is not None]
+        for layout in layouts:
+            for row in range(layout.rowCount()):
+                item = layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
+                if item is not None and isinstance(item.widget(), QLabel):
+                    labels.append(item.widget())
+        width = max((label.sizeHint().width() for label in labels), default=0)
+        for form in forms:
+            form._grid.setColumnMinimumWidth(0, width)
+        for layout in layouts:
+            layout.setHorizontalSpacing(10)  # as the inspector forms' grid
+            for row in range(layout.rowCount()):
+                item = layout.itemAt(row, QFormLayout.ItemRole.LabelRole)
+                if item is not None and isinstance(item.widget(), QLabel):
+                    item.widget().setMinimumWidth(width)
 
     def _rule(self) -> None:
         """A hairline above every row but the first, as the grouped lists of System Settings."""

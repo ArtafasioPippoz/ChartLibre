@@ -1,35 +1,141 @@
-"""Tables, Columns, Functions: three drop-downs that write a name into the text being typed.
+"""Tables, Columns, Functions: three drop-down lists that write a name into the text being typed.
 
 For the SymPy workpad and the assistant: nobody remembers how a table or a column is spelt, nor which
-functions a session has. A choice is sent as text (``insert``) and the panel puts it at the cursor. The menus
+functions a session has. A choice is sent as text (``insert``) and the panel puts it at the cursor. The lists
 are filled when they open, from the project as it is then.
 """
 from __future__ import annotations
 
-from app.styles.style import TidyMenu
-
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QHBoxLayout, QMenu, QPushButton, QWidget
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QStandardItemModel
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QWidget
 
-from app.utils.logger import applogger
-from app.styles.style import load_icon
+from app.styles.style import CONTEXT_MENU_ICONS, load_icon
 from app.utils.i18n import _
+from app.utils.logger import applogger
 
-#: A function offered: what the menu shows, what is written, what it does (the item's tooltip) and, optionally,
+#: A function offered: what the list shows, what is written, what it does (the item's tooltip) and, optionally,
 #: its icon (an action id).
 Function = tuple[str, str, str] | tuple[str, str, str, str]
-#: Menus stay readable: a project with more than this shows the first ones.
+#: Lists stay readable: a project with more than this shows the first ones.
 MAX_TABLES, MAX_COLUMNS = 40, 80
 
 
-class InsertHelper(QWidget):
-    """A row of three menu buttons over a text box; *repo()* is the open project.
+class PickList(QComboBox):
+    """A standard drop-down list that is a menu: its title shows while closed, a choice runs and the title
+    comes back. *fill(list)* adds the items each time the list opens; an item's data is the text to write
+    (sent as ``picked``) or a callable, run."""
 
-    The buttons are push buttons with a menu - the pull-down button of the Mac, with its chevron - not tool
-    buttons. *current_table()* is the table selected in the window: with one, Columns lists only its columns.
+    #: The text of the item chosen.
+    picked = Signal(str)
+
+    def __init__(self, parent: QWidget | None, title: str, tooltip: str,
+                 fill: Callable[[PickList], None] | None = None) -> None:
+        super().__init__(parent)
+        self._fill, self._title = fill, title
+        self.setToolTip(tooltip)
+        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.setMinimumContentsLength(max(6, len(title)))
+        self.setMaxVisibleItems(20)
+        self.activated.connect(self._chosen)
+        self._reset()
+
+    def _reset(self) -> None:
+        """Empty but for the title: item 0, shown while closed in the text's own colour (a placeholder is
+        grey, as if disabled), hidden in the open list."""
+        self.clear()
+        self.addItem(self._title)
+        self.view().setRowHidden(0, True)
+        self.setCurrentIndex(0)
+
+    # -- Items -----------------------------------------------------------------
+
+    def add(self, label: str, data: Any, tooltip: str = "", icon: str = "") -> None:
+        if icon and CONTEXT_MENU_ICONS:
+            self.addItem(load_icon(icon), label, data)
+        else:
+            self.addItem(label, data)
+        if tooltip:
+            self.setItemData(self.count() - 1, tooltip, Qt.ItemDataRole.ToolTipRole)
+        self.setCurrentIndex(0)
+
+    def add_header(self, label: str) -> None:
+        """A title in the list, not chosen: the table its columns follow, say."""
+        self.addItem(label)
+        item = self._item(self.count() - 1)
+        if item is not None:
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsSelectable & ~Qt.ItemFlag.ItemIsEnabled)
+            font = item.font()
+            font.setBold(True)
+            item.setFont(font)
+        self.setCurrentIndex(0)
+
+    def add_separator(self) -> None:
+        if self.count() > 1:
+            self.insertSeparator(self.count())
+        self.setCurrentIndex(0)
+
+    def set_item_enabled(self, index: int, enabled: bool) -> None:
+        item = self._item(index)
+        if item is not None:
+            flags = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
+            item.setFlags(item.flags() | flags if enabled else item.flags() & ~flags)
+
+    def labels(self) -> list[str]:
+        """The items that can be chosen, as shown (the list filled first, as on opening)."""
+        self.refill()
+        return [self.itemText(i) for i in range(self.count()) if self._choosable(i)]
+
+    def choose(self, label: str) -> None:
+        """Choose the item shown as *label*, as a click does."""
+        index = next(i for i in range(self.count()) if self.itemText(i) == label and self._choosable(i))
+        self._chosen(index)
+
+    def _item(self, index: int):
+        model = self.model()
+        return model.item(index) if isinstance(model, QStandardItemModel) else None
+
+    def _choosable(self, index: int) -> bool:
+        item = self._item(index)
+        return index > 0 and self.itemData(index) is not None and (item is None or item.isEnabled())
+
+    # -- Opening and choosing ---------------------------------------------------
+
+    def refill(self) -> None:
+        if self._fill is None:
+            return
+        self._reset()
+        try:
+            self._fill(self)
+        except Exception:  # a project that cannot be read: an empty list, said in it
+            applogger.exception("Could not fill the insert list.")
+        if self.count() == 1:
+            self.add_header(_("Nothing yet"))
+        self.setCurrentIndex(0)
+
+    def showPopup(self) -> None:
+        self.refill()
+        # The list as wide as its longest item, though the closed box is as wide as its title.
+        view = self.view()
+        view.setMinimumWidth(max(self.width(), view.sizeHintForColumn(0) + 32))
+        super().showPopup()
+
+    def _chosen(self, index: int) -> None:
+        data = self.itemData(index) if index > 0 else None
+        self.setCurrentIndex(0)
+        if callable(data):
+            data()
+        elif data is not None:
+            self.picked.emit(str(data))
+
+
+class InsertHelper(QWidget):
+    """A row of three drop-down lists over a text box; *repo()* is the open project.
+
+    *current_table()* is the table selected in the window: with one, Columns lists only its columns.
     """
 
     #: The text to put at the cursor.
@@ -44,32 +150,13 @@ class InsertHelper(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        self.tables_button = self._button(_("Tables"), _("Write a table's name"), self._fill_tables)
-        self.columns_button = self._button(_("Columns"), _("Write a column's name"), self._fill_columns)
-        self.functions_button = self._button(_("Functions"), _("What can be used here"), self._fill_functions)
-        for button in (self.tables_button, self.columns_button, self.functions_button):
-            row.addWidget(button)
+        self.tables_list = PickList(self, _("Tables"), _("Write a table's name"), self._fill_tables)
+        self.columns_list = PickList(self, _("Columns"), _("Write a column's name"), self._fill_columns)
+        self.functions_list = PickList(self, _("Functions"), _("What can be used here"), self._fill_functions)
+        for pick in (self.tables_list, self.columns_list, self.functions_list):
+            pick.picked.connect(self.insert.emit)
+            row.addWidget(pick)
         row.addStretch(1)
-
-    def _button(self, text: str, tooltip: str, fill: Callable[[QMenu], None]) -> QPushButton:
-        button = QPushButton(self)
-        button.setObjectName("insertHelperButton")
-        button.setText(text)
-        button.setToolTip(tooltip)
-        menu = TidyMenu(button)
-        menu.setToolTipsVisible(True)
-        menu.aboutToShow.connect(lambda: self._refill(menu, fill))
-        button.setMenu(menu)
-        return button
-
-    def _refill(self, menu: QMenu, fill: Callable[[QMenu], None]) -> None:
-        menu.clear()
-        try:
-            fill(menu)
-        except Exception:  # a project that cannot be read: an empty menu, said below
-            applogger.exception("Could not fill the insert menu.")
-        if menu.isEmpty():
-            menu.addAction(_("Nothing yet")).setEnabled(False)
 
     def _name(self, name: str) -> str:
         return repr(name) if self._quote else name
@@ -81,40 +168,25 @@ class InsertHelper(QWidget):
         return [str(name) for name in self._repo().get_columns(table)
                 if not str(name).startswith("_") and str(name) not in ("Hide", "Selected")][:MAX_COLUMNS]
 
-    def _add(self, menu: QMenu, label: str, text: str, tooltip: str = "", icon: str = "") -> None:
-        action = menu.addAction(label)
-        if icon:
-            # An icon on every item where menus carry icons; on the Mac, as its own menus, none (TidyMenu).
-            action.setIcon(load_icon(icon))
-        if tooltip:
-            action.setToolTip(tooltip)
-        action.triggered.connect(lambda _checked=False, text=text: self.insert.emit(text))
-
-    def _fill_tables(self, menu: QMenu) -> None:
+    def _fill_tables(self, pick: PickList) -> None:
         for table in self.table_names():
-            self._add(menu, table, self._name(table), icon="database_info")
+            pick.add(table, self._name(table), icon="database_info")
 
-    def _fill_columns(self, menu: QMenu) -> None:
+    def _fill_columns(self, pick: PickList) -> None:
         tables = self.table_names()
         selected = self._current_table() if self._current_table is not None else None
         if selected in tables:  # a table is selected in the window: only its columns
             tables = [selected]
         for table in tables:
-            # One table: its columns at once. Several: a menu a table, filled when it opens.
-            target = menu if len(tables) == 1 else menu.addMenu(table)
-            if target is menu:
-                self._columns_of(target, table)
-            else:
-                target.aboutToShow.connect(lambda target=target, table=table: self._columns_of(target, table))
+            # One table: its columns. Several: each table's name over its columns.
+            if len(tables) > 1:
+                pick.add_header(table)
+            for column in self.column_names(table):
+                pick.add(column if len(tables) == 1 else f"    {column}", self._name(column), icon="column_info")
 
-    def _columns_of(self, menu: QMenu, table: str) -> None:
-        menu.clear()
-        for column in self.column_names(table):
-            self._add(menu, column, self._name(column), icon="column_info")
-
-    def _fill_functions(self, menu: QMenu) -> None:
+    def _fill_functions(self, pick: PickList) -> None:
         for label, text, tooltip, *icon in self._functions():
             if not label:
-                menu.addSeparator()
+                pick.add_separator()
                 continue
-            self._add(menu, label, text, tooltip, icon[0] if icon else "function_creator")
+            pick.add(label, text, tooltip, icon[0] if icon else "function_creator")

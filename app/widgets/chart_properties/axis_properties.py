@@ -54,6 +54,7 @@ from app.styles.style import field_label
 from app.widgets.inspector import InspectorForm, InspectorSection, SegmentedControl
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.dictionary_editor import DictEditorPanel
+from app.widgets.drop_down_controls.color_combo import DEFAULT_COLOR_LABEL, MatplotlibColorCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
 
@@ -179,6 +180,7 @@ class AxisPropertiesWidget(BaseProperties):
         scales_layout.addWidget(self._coordinate_page)
         self._scales_section = scales
         self._title_section = title_section
+        InspectorForm.align_all_labels(self)  # every section's fields in one column
 
         content = QWidget(self)
         content.setProperty("toolboxPage", True)
@@ -228,7 +230,7 @@ class AxisPropertiesWidget(BaseProperties):
 
     def _legend_widgets(self) -> tuple[QWidget, ...]:
         return (self._legend_show_combo, self._legend_loc_combo, self._legend_columns_spin,
-                self._legend_title_edit, self._legend_frame_check, self._legend_size_spin)
+                self._legend_title_edit, self._legend_frame_check, self._legend_size_spin, self._legend_extra_edit)
 
     def _build_legend_section(self) -> InspectorSection:
         """The legend of this axis - shown or not, where, in how many columns, its title, frame and size - in a
@@ -252,12 +254,17 @@ class AxisPropertiesWidget(BaseProperties):
         self._legend_size_spin = QSpinBox(body)
         self._legend_size_spin.setRange(0, 72)
         self._legend_size_spin.setSpecialValueText(_("Auto"))
+        self._legend_extra_edit = QLineEdit(body)
+        self._legend_extra_edit.setPlaceholderText("Cold, blue, -; Hot, red")
+        self._legend_extra_edit.setToolTip(_("Entries of your own, separated by ;. Each is: name, colour, and if "
+                                             "wanted a line style (- -- : -.) or a marker (o s ^)."))
         form.add_row(_("Show"), self._legend_show_combo)
         form.add_row(_("Location"), self._legend_loc_combo)
         form.add_row(_("Columns"), self._legend_columns_spin)
         form.add_row(_("Title"), self._legend_title_edit)
         form.add_row(_("Size"), self._legend_size_spin)
         form.add_row(_("Border"), self._legend_frame_check)
+        form.add_row(_("Extra entries"), self._legend_extra_edit)
         return section
 
     def _load_legend(self, options: dict[str, Any]) -> None:
@@ -269,6 +276,7 @@ class AxisPropertiesWidget(BaseProperties):
         self._legend_title_edit.setText(str(options.get("legend_title") or ""))
         self._legend_size_spin.setValue(int(options.get("legend_size") or 0))
         self._legend_frame_check.setChecked(bool(options.get("legend_frame", True)))
+        self._legend_extra_edit.setText(str(options.get("legend_extra") or ""))
 
     def _legend_payload(self) -> dict[str, Any]:
         return {
@@ -278,6 +286,7 @@ class AxisPropertiesWidget(BaseProperties):
             "legend_title": self._legend_title_edit.text().strip(),
             "legend_size": int(self._legend_size_spin.value()),
             "legend_frame": bool(self._legend_frame_check.isChecked()),
+            "legend_extra": self._legend_extra_edit.text().strip(),
         }
 
     def _on_coordinate_chosen(self, index: int) -> None:
@@ -386,6 +395,8 @@ class AxisPropertiesWidget(BaseProperties):
         "tick_length": 0.0, "tick_rotation": 0.0, "tick_length_minor": 0.0, "tick_rotation_minor": 0.0,
         "min": None, "max": None, "interval": None,
         **{f"{kind}_{which}": axis_options.AUTO for kind in ("grid", "ticks") for which in axis_options.WHICH},
+        # The grid's and the ticks' colour, "" the style's.
+        **{f"{kind}_color_{which}": "" for kind in ("grid", "tick") for which in axis_options.WHICH},
     }
 
     def _build_coordinate_controls(self) -> None:
@@ -434,6 +445,10 @@ class AxisPropertiesWidget(BaseProperties):
             for value, text in axis_options.TICK_CHOICES: tick.addItem(_(text), value)
             self._grid_combos[which] = grid
             self._tick_combos[which] = tick
+        # Their colours: Default leaves them to the style (and draws no grid that is off).
+        self._colour_combos: dict[str, MatplotlibColorCombo] = {
+            f"{kind}_color_{which}": MatplotlibColorCombo(self, include_none=True, none_label=DEFAULT_COLOR_LABEL)
+            for kind in ("grid", "tick") for which in axis_options.WHICH}
         for edge in self._RANGE_FIELDS:
             # A plain field: a limit is typed (1e-3, 2.5, 1,5), not stepped -
             # a spin box's arrows step by an amount that fits no axis.
@@ -454,6 +469,9 @@ class AxisPropertiesWidget(BaseProperties):
         self._linthresh_spin.setRange(1e-9, 1e9)
         self._linthresh_spin.setDecimals(6)
         self._linthresh_spin.setValue(1.0)
+        self._scale_formula_edit = QLineEdit(self)
+        self._scale_formula_edit.setPlaceholderText("sqrt(x); x^2")
+        self._scale_formula_edit.setToolTip(_("Two formulas of x: the scale, then its inverse, separated by ;"))
         self._hide_spine_top_check = QCheckBox(_("Top"), self); self._hide_spine_right_check = QCheckBox(_("Right"), self)
         self._hide_spine_bottom_check = QCheckBox(_("Bottom"), self); self._hide_spine_left_check = QCheckBox(_("Left"), self)
         # A change goes into every coordinate ticked - before the auto-apply
@@ -476,6 +494,7 @@ class AxisPropertiesWidget(BaseProperties):
             "label": (self._coordinate_label.textChanged,),
             "scale": (self._scale_combo.currentIndexChanged,),
             "base": (self._scale_base_spin.valueChanged,),
+            "formula": (self._scale_formula_edit.editingFinished,),
             "invert": (self._invert_check.toggled,),
             "secondary": (self._secondary_combo.currentIndexChanged,),
             "break": (self._break_edit.editingFinished,),
@@ -489,6 +508,8 @@ class AxisPropertiesWidget(BaseProperties):
         for which in axis_options.WHICH:
             signals[f"grid_{which}"] = (self._grid_combos[which].currentIndexChanged,)
             signals[f"ticks_{which}"] = (self._tick_combos[which].currentIndexChanged,)
+        for field, combo in self._colour_combos.items():
+            signals[field] = (combo.currentIndexChanged,)
         return signals
 
     def _read_field(self, field: str) -> Any:
@@ -499,6 +520,8 @@ class AxisPropertiesWidget(BaseProperties):
             return bool(self._invert_check.isChecked())
         if field == "secondary":
             return str(self._secondary_combo.currentData() or "")
+        if field == "formula":
+            return self._scale_formula_edit.text().strip()
         if field == "break":
             return self._break_edit.text().strip()
         if field == "scale":
@@ -509,6 +532,8 @@ class AxisPropertiesWidget(BaseProperties):
             value = parse_limit(self._limit_edits[field].text())
             # A step is a positive number: zero or less is no step.
             return None if field == "interval" and value is not None and value <= 0 else value
+        if field in self._colour_combos:
+            return self._colour_combos[field].current_hex().strip()
         if field.startswith(("grid_", "ticks_")):
             kind, which = field.split("_", 1)
             combo = (self._grid_combos if kind == "grid" else self._tick_combos)[which]
@@ -523,6 +548,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._invert_check.setChecked(bool(value))
         elif field == "secondary":
             self._select_combo_value(self._secondary_combo, value, "")
+        elif field == "formula":
+            self._scale_formula_edit.setText(str(value or ""))
         elif field == "break":
             self._break_edit.setText(str(value or ""))
         elif field == "scale":
@@ -532,6 +559,11 @@ class AxisPropertiesWidget(BaseProperties):
             auto.setChecked(value is None)
             edit.setText("" if value is None else f"{float(value):.12g}")
             edit.setEnabled(value is not None)
+        elif field in self._colour_combos:
+            combo = self._colour_combos[field]
+            colour = str(value or "")
+            if not (colour and (combo.set_current_hex(colour) or combo.set_current_name(colour))):
+                combo.setCurrentIndex(0)
         elif field.startswith(("grid_", "ticks_")):
             kind, which = field.split("_", 1)
             combo = (self._grid_combos if kind == "grid" else self._tick_combos)[which]
@@ -571,6 +603,7 @@ class AxisPropertiesWidget(BaseProperties):
     _TICK_AND_GRID_FIELDS: tuple[str, ...] = (
         "grid_major", "grid_minor", "ticks_major", "ticks_minor",
         "tick_length", "tick_rotation", "tick_length_minor", "tick_rotation_minor",
+        "grid_color_major", "grid_color_minor", "tick_color_major", "tick_color_minor",
     )
 
     def _copy_ticks_and_grid(self) -> None:
@@ -593,7 +626,8 @@ class AxisPropertiesWidget(BaseProperties):
         page_layout.setContentsMargins(0, 0, 0, 0)
         page_layout.setSpacing(10)
 
-        for widget in (self._scale_combo, *self._grid_combos.values(), *self._tick_combos.values()):
+        for widget in (self._scale_combo, *self._grid_combos.values(), *self._tick_combos.values(),
+                       *self._colour_combos.values()):
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             widget.setMinimumContentsLength(7)
         for edge in self._RANGE_FIELDS:
@@ -645,6 +679,7 @@ class AxisPropertiesWidget(BaseProperties):
         self._scale_parameter = QStackedWidget(box)
         self._scale_parameter.addWidget(self._scale_base_spin)
         self._scale_parameter.addWidget(self._linthresh_spin)
+        self._scale_parameter.addWidget(self._scale_formula_edit)
         grid.addWidget(self._scale_parameter_caption, 1, 2)
         grid.addWidget(self._scale_parameter, 1, 3)
         # Min, Max and the tick Interval: a row each, the field and its Auto.
@@ -665,7 +700,9 @@ class AxisPropertiesWidget(BaseProperties):
         grid.addWidget(QLabel(_("Minor"), box), 0, 2, 1, 2, Qt.AlignmentFlag.AlignHCenter)
         rows = (
             (_("Grid"), self._grid_combos["major"], self._grid_combos["minor"]),
+            (_("Grid color"), self._colour_combos["grid_color_major"], self._colour_combos["grid_color_minor"]),
             (_("Ticks"), self._tick_combos["major"], self._tick_combos["minor"]),
+            (_("Tick color"), self._colour_combos["tick_color_major"], self._colour_combos["tick_color_minor"]),
             (_("Length"), self._tick_length_spin, self._minor_tick_length_spin),
             (_("Rotation"), self._tick_rotation_spin, self._minor_tick_rotation_spin),
         )
@@ -748,14 +785,21 @@ class AxisPropertiesWidget(BaseProperties):
     def _update_scale_control_state(self) -> None:
         """Enable only the scale parameters the scales actually use."""
         shown = str(self._scale_combo.currentData() or "linear")
-        symlog = shown == "symlog"
+        linear_zone = shown in ("symlog", "asinh")
         if hasattr(self, "_scale_parameter"):
-            self._scale_parameter.setCurrentWidget(self._linthresh_spin if symlog else self._scale_base_spin)
-            self._scale_parameter_caption.setText(field_label(_("Linear zone") if symlog else _("Base")))
-            self._scale_parameter_caption.setToolTip(
-                _("The linear region around zero of a symlog scale.") if symlog else _("The base of a log scale."))
+            if shown == "function":
+                widget, caption, tip = self._scale_formula_edit, _("Formula"), self._scale_formula_edit.toolTip()
+            elif linear_zone:
+                widget, caption, tip = (self._linthresh_spin, _("Linear zone"),
+                                        _("The linear region around zero of a symlog or asinh scale."))
+            else:
+                widget, caption, tip = self._scale_base_spin, _("Base"), _("The base of a log scale.")
+            self._scale_parameter.setCurrentWidget(widget)
+            self._scale_parameter_caption.setText(field_label(caption))
+            self._scale_parameter_caption.setToolTip(tip)
+        self._scale_formula_edit.setEnabled(shown == "function")
         self._scale_base_spin.setEnabled(shown == "log")
-        self._linthresh_spin.setEnabled(symlog)
+        self._linthresh_spin.setEnabled(linear_zone)
         # An even step between ticks is a linear scale's: log and symlog keep their own ticks.
         linear = shown == "linear"
         self._limit_auto_checks["interval"].setEnabled(linear)
@@ -774,6 +818,7 @@ class AxisPropertiesWidget(BaseProperties):
             self._scale_combo,
             self._scale_base_spin,
             self._linthresh_spin,
+            self._scale_formula_edit,
             self._invert_check,
             self._secondary_combo,
             self._break_edit,
@@ -816,6 +861,7 @@ class AxisPropertiesWidget(BaseProperties):
             values["scale"] = scale if scale in AXIS_SCALES else "linear"
             values["base"] = self._float_option(options, f"{axis}_scale_base", 10.0) or 10.0
             values["invert"] = bool(options.get(f"invert_{axis}", False))
+            values["formula"] = str(options.get(f"{axis}_scale_formula") or "")
             values["secondary"] = str(options.get(f"secondary_{axis}") or "")
             values["break"] = str(options.get(f"{axis}_break") or "")
             values["tick_length"] = self._float_option(options, f"{axis}_tick_length", legacy_tick_length) or 0.0
@@ -827,6 +873,9 @@ class AxisPropertiesWidget(BaseProperties):
             for which in axis_options.WHICH:
                 values[f"grid_{which}"] = axis_options.grid_setting(options, axis, which)
                 values[f"ticks_{which}"] = axis_options.tick_setting(options, axis, which)
+                for kind in ("grid", "tick"):
+                    values[f"{kind}_color_{which}"] = str(options.get(axis_options.colour_key(axis, kind, which))
+                                                          or "")
             for edge in ("min", "max"):
                 values[edge] = axis_options.manual_limit(options, axis, edge)
             values["interval"] = axis_options.manual_interval(options, axis)
@@ -861,7 +910,7 @@ class AxisPropertiesWidget(BaseProperties):
             # One threshold control for all three: symlog's linear region is a
             # property of the data's units, and an axis whose scale is not
             # symlog ignores the key entirely.
-            "x_linthresh": float(self._linthresh_spin.value()) if "symlog" in scales else None,
+            "x_linthresh": float(self._linthresh_spin.value()) if {"symlog", "asinh"} & set(scales) else None,
             # Legacy global length follows X for older renderers/projects.
             "tick_length": coordinates["x"]["tick_length"] or None,
         }
@@ -871,6 +920,7 @@ class AxisPropertiesWidget(BaseProperties):
             payload[f"{axis}_scale"] = scale
             payload[f"{axis}_scale_base"] = float(values["base"]) if scale in {"log", "symlog"} else None
             payload[f"invert_{axis}"] = bool(values["invert"])
+            payload[f"{axis}_scale_formula"] = (values["formula"] or None) if scale == "function" else None
             payload[f"secondary_{axis}"] = str(values["secondary"] or "")
             payload[f"{axis}_break"] = str(values["break"] or "") or None
             payload[f"{axis}_tick_length"] = values["tick_length"] or None
@@ -880,6 +930,8 @@ class AxisPropertiesWidget(BaseProperties):
             for which in axis_options.WHICH:
                 payload[axis_options.grid_key(axis, which)] = values[f"grid_{which}"]
                 payload[axis_options.tick_key(axis, which)] = values[f"ticks_{which}"]
+                for kind in ("grid", "tick"):
+                    payload[axis_options.colour_key(axis, kind, which)] = values[f"{kind}_color_{which}"] or None
             for edge in ("min", "max"):
                 payload[axis_options.limit_key(axis, edge)] = values[edge]
             payload[axis_options.interval_key(axis)] = values["interval"]

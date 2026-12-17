@@ -61,6 +61,12 @@ class SeriesFitResult(FrameResult):
     param_ci_low: np.ndarray | None = None
     param_ci_high: np.ndarray | None = None
     dof: int = 0
+    #: The model as a function of the project - the stored function chosen, or the library's copied in - and the
+    #: query of the curve: that function with the fitted parameters, evaluated by SQLite at each draw (issue
+    #: #44). None and "" for a model that is not one (a code function, several peaks, a global fit, dated x):
+    #: the curve is then a table, as before.
+    stored: dict[str, Any] | None = None
+    source_sql: str = ""
 
     @property
     def parameters(self) -> dict[str, Any]:
@@ -69,6 +75,27 @@ class SeriesFitResult(FrameResult):
     @property
     def series(self) -> tuple[str, ...]:
         return (self.source_table,)
+
+    def _needs_table(self, dialog: Any) -> bool:
+        """The bands read the table besides the curve."""
+        return not self.source_sql or (
+            "ci_low" in self.frame and any(dialog.chart_enabled(c) for c in ("prediction_band", "confidence_band")))
+
+    def preview(self, dialog: Any, axis_id: int) -> None:
+        if self.stored is not None:
+            dialog.store_fit_function(self)
+        if self._needs_table(dialog):
+            FrameResult.preview(self, dialog, axis_id)
+        else:
+            dialog.create_preview_series(axis_id, "", self)
+
+    def apply(self, dialog: Any, axis_id: int) -> None:
+        if self.stored is not None:
+            dialog.store_fit_function(self)
+        if self._needs_table(dialog):
+            FrameResult.apply(self, dialog, axis_id)
+        else:
+            dialog.create_result_series(axis_id, "", self)
 
 
 @dataclass(slots=True)

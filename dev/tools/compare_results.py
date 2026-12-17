@@ -461,40 +461,123 @@ def report_table(programs: list[str] | None = None) -> str:
     return "\n".join(lines)
 
 
+# ----------------------------------------------------------------------
+# Verdicts, for the pages (this one and nist_report.py's)
+# ----------------------------------------------------------------------
+OK, FAIR, KO, EXPLAINED = "ok", "fair", "ko", "explained"
+#: The mark and the word of each verdict.
+VERDICTS = {OK: ("✔", "OK"), FAIR: ("≈", "so-so"), KO: ("✘", "KO"), EXPLAINED: ("i", "explained")}
+#: Against another program: from 7 digits the two agree past anything either prints; under 4 they do not agree.
+AGREE_DIGITS, CLOSE_DIGITS = 7.0, 4.0
+
+PAGE_CSS = (
+    "body{font:14px -apple-system,Segoe UI,sans-serif;margin:24px;color:#222;max-width:1200px}"
+    "h1{margin-bottom:4px}h2{margin:28px 0 6px}"
+    "table{border-collapse:collapse;margin:8px 0 4px}th,td{padding:4px 10px;border-bottom:1px solid #e3e3e3}"
+    "td.n{text-align:right;font-variant-numeric:tabular-nums}th{background:#f3f3f3;text-align:right}"
+    "th:first-child,td:first-child{text-align:left}"
+    "td.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}"
+    "td.ok{background:#dafbe1;color:#116329}td.fair{background:#fff3c4;color:#7a5300}"
+    "td.ko{background:#ffd7d5;color:#a40e26}td.explained{background:#ddf4ff;color:#0a3069}"
+    ".mark{display:inline-block;width:1.3em;text-align:center}"
+    ".badge{display:inline-block;padding:3px 10px;border-radius:12px;margin:0 6px 6px 0;font-weight:600}"
+    ".badge.ok{background:#dafbe1;color:#116329}.badge.fair{background:#fff3c4;color:#7a5300}"
+    ".badge.ko{background:#ffd7d5;color:#a40e26}.badge.explained{background:#ddf4ff;color:#0a3069}"
+    ".verdict{font-size:18px;font-weight:700;margin:12px 0}.verdict.ok{color:#116329}"
+    ".verdict.fair{color:#7a5300}.verdict.ko{color:#a40e26}"
+    ".note{color:#555;font-size:12px;margin:2px 0}.legend td{border:none;padding:2px 10px 2px 0}"
+)
+
+
+def verdict(digits: float | None, good: float, close: float, explained: bool = False) -> str | None:
+    """OK from *good* digits, so-so from *close*, KO under it; a difference the case explains is "explained"
+    unless it is OK anyway. None when there is no number to judge."""
+    if digits is None:
+        return None
+    if digits >= good:
+        return OK
+    if explained:
+        return EXPLAINED
+    return FAIR if digits >= close else KO
+
+
+def verdict_cell(kind: str | None, text: str, title: str = "") -> str:
+    """A table cell showing *text* with the verdict's mark and colour; *title* the tooltip."""
+    import html
+
+    if kind is None:
+        return f"<td class='v'>{html.escape(text)}</td>"
+    mark, word = VERDICTS[kind]
+    tip = html.escape(f"{word}: {title}" if title else word, quote=True)
+    return f"<td class='v {kind}' title='{tip}'><span class='mark'>{mark}</span>{html.escape(text)}</td>"
+
+
+def verdict_summary(kinds: list[str | None], what: str = "numbers") -> str:
+    """The overall verdict in words and a badge per verdict with how many: the top of a page."""
+    counts = {kind: kinds.count(kind) for kind in VERDICTS}
+    total = sum(counts.values())
+    if counts[KO]:
+        line = (KO, f"{VERDICTS[KO][0]} {counts[KO]} of {total} {what} do not agree: see the red cells.")
+    elif counts[FAIR]:
+        line = (FAIR, f"{VERDICTS[FAIR][0]} No failure, but {counts[FAIR]} of {total} {what} only roughly agree.")
+    else:
+        line = (OK, f"{VERDICTS[OK][0]} All good: every one of the {total} {what} agrees"
+                    + (", or differs for a reason given" if counts[EXPLAINED] else "") + ".")
+    badges = "".join(f"<span class='badge {kind}'>{mark} {word}: {counts[kind]}</span>"
+                     for kind, (mark, word) in VERDICTS.items())
+    return f"<p class='verdict {line[0]}'>{line[1]}</p><p>{badges}</p>"
+
+
+def verdict_legend(ok: str, fair: str, ko: str, explained: str) -> str:
+    rows = zip(VERDICTS, (ok, fair, ko, explained))
+    return "<table class='legend'>" + "".join(
+        f"<tr><td><span class='badge {kind}'>{VERDICTS[kind][0]} {VERDICTS[kind][1]}</span></td><td>{text}</td></tr>"
+        for kind, text in rows) + "</table>"
+
+
 def report_html(path: Path, programs: list[str] | None = None) -> Path:
-    """The comparison table as an HTML page at *path*: a table per case, the digits coloured (green from 10)."""
+    """The comparison table as an HTML page at *path*: a table per case, each program's digits with a verdict -
+    OK, so-so, KO, or a difference the case explains - and the verdict of the whole at the top."""
     import html
 
     programs = programs or programs_with_values()
     names = {PYTHON: "Python"}
-    parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>ChartLibre compared</title><style>",
-             "body{font:14px -apple-system,Segoe UI,sans-serif;margin:24px;color:#222}",
-             "table{border-collapse:collapse;margin:8px 0 4px}th,td{padding:4px 10px;border-bottom:1px solid #ddd}",
-             "td.n{text-align:right;font-variant-numeric:tabular-nums}th{background:#f3f3f3;text-align:right}",
-             "th:first-child{text-align:left}.good{color:#1a7f37}.fair{color:#9a6700}.poor{color:#cf222e}",
-             ".note{color:#666;font-size:12px}</style></head><body>",
-             "<h1>ChartLibre compared with other programs</h1>",
-             "<p>Correct digits: 15 = every digit agrees, 0 = none. * = a difference the case explains.</p>"]
+    kinds: list[str | None] = []
+    sections: list[str] = []
     for case_path in case_paths():
         case = load_case(case_path)
         rows = comparison(case, programs)
-        parts.append(f"<h2>{html.escape(case['name'])} &ndash; {html.escape(case['analysis'])}</h2><table><tr>"
-                     "<th>Number</th><th>ChartLibre</th>"
-                     + "".join(f"<th>{html.escape(names.get(p, p.upper()))}</th><th>digits</th>" for p in programs)
-                     + "</tr>")
+        section = [f"<h2>{html.escape(case['name'])} &ndash; {html.escape(case['analysis'])}</h2><table><tr>"
+                   "<th>Number</th><th>ChartLibre</th>"
+                   + "".join(f"<th>{html.escape(names.get(p, p.upper()))}</th><th>digits</th>" for p in programs)
+                   + "</tr>"]
         notes: list[str] = []
         for row in rows:
             mark = " *" if row["difference"] else ""
             cells = f"<td>{html.escape(row['name'])}{mark}</td><td class='n'>{_value(row['chartlibre'])}</td>"
             for program in programs:
                 value, digits = row["programs"][program]
-                kind = "" if digits is None else "good" if digits >= 10 else "fair" if digits >= 5 else "poor"
-                cells += f"<td class='n'>{_value(value)}</td><td class='n {kind}'>{_digits(digits)}</td>"
-            parts.append(f"<tr>{cells}</tr>")
+                kind = verdict(digits, AGREE_DIGITS, CLOSE_DIGITS, explained=bool(row["difference"]))
+                kinds.append(kind)
+                cells += f"<td class='n'>{_value(value)}</td>" + verdict_cell(
+                    kind, _digits(digits) if digits is not None else "-", row["difference"])
+            section.append(f"<tr>{cells}</tr>")
             if row["difference"] and row["difference"] not in notes:
                 notes.append(row["difference"])
-        parts.append("</table>" + "".join(f"<p class='note'>* {html.escape(note)}</p>" for note in notes))
-    parts.append("</body></html>")
+        section.append("</table>" + "".join(f"<p class='note'>* {html.escape(note)}</p>" for note in notes))
+        sections.append("".join(section))
+    shown = ", ".join(names.get(p, p.upper()) for p in programs)
+    parts = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>ChartLibre compared</title>",
+             f"<style>{PAGE_CSS}</style></head><body>",
+             f"<h1>ChartLibre compared with {html.escape(shown)}</h1>",
+             verdict_summary(kinds),
+             "<p>Each number is computed by ChartLibre and by the other program; <i>digits</i> is how many "
+             "significant digits the two have in common (15 = all of them, 0 = none).</p>",
+             verdict_legend(f"{AGREE_DIGITS:g} digits or more: the same number, past anything either program prints.",
+                            f"{CLOSE_DIGITS:g} to {AGREE_DIGITS:g} digits: close, worth a look.",
+                            f"under {CLOSE_DIGITS:g} digits: a different number.",
+                            "a different number for a known reason (*), given under the table."),
+             *sections, "</body></html>"]
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(parts), encoding="utf-8")
@@ -503,8 +586,21 @@ def report_html(path: Path, programs: list[str] | None = None) -> Path:
 
 #: Where the comparison table is written as a page, to open.
 HTML_REPORT = PROJECT_DIR / "dev" / "test_results" / "comparison.html"
+#: The copy the README and the manual link to: written with JMP in it, kept with the sources.
+DOCS_REPORT = PROJECT_DIR / "docs" / "validation" / "jmp_comparison.html"
+
+
+def write_pages(programs: list[str] | None = None) -> Path:
+    """The page to open, and the copy in docs/validation when JMP is among the programs; returns the first."""
+    programs = programs or programs_with_values()
+    written = report_html(HTML_REPORT, programs)
+    if "jmp" in programs:
+        DOCS_REPORT.parent.mkdir(parents=True, exist_ok=True)
+        DOCS_REPORT.write_text(written.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Copied for the README and the manual: {DOCS_REPORT}")
+    return written
 
 if __name__ == "__main__":
     chosen = sys.argv[1:] or None
     print(report_table(chosen))
-    print(f"As a page: {report_html(HTML_REPORT, chosen)}")
+    print(f"As a page: {write_pages(chosen)}")

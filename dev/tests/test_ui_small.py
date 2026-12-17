@@ -50,7 +50,7 @@ def _figure_with_one_axis():
 def test_the_figure_and_axis_factors_multiply() -> None:
     figure, ax = _figure_with_one_axis()
     axis = SimpleNamespace(id=1, options={"font_scale": 1.5})
-    descriptor = SimpleNamespace(options={"font_scale": 2.0})
+    descriptor = SimpleNamespace(options={"font_scale": 2.0}, nrows=1, ncols=1, axes=[])
 
     _apply_font_scale(figure, cast(Any, descriptor), [cast(Any, axis)], {1: ax})
 
@@ -62,6 +62,23 @@ def test_the_figure_and_axis_factors_multiply() -> None:
     assert ax.xaxis.get_major_ticks()[0].label1.get_fontsize() == 30
     suptitle = figure._suptitle  # private, and not in the stubs
     assert suptitle.get_fontsize() == 20
+
+
+@pytest.mark.parametrize(("nrows", "ncols", "options", "factor"), [
+    (1, 1, {}, 1.0), (2, 1, {}, 0.85), (2, 3, {}, 0.7), (6, 6, {}, 0.4), (3, 3, {"scale_to_grid": False}, 1.0),
+])
+def test_text_and_markers_shrink_with_the_larger_side_of_the_grid(nrows, ncols, options, factor) -> None:
+    figure, ax = _figure_with_one_axis()
+    ax.plot([0, 1], [1, 0], marker="o", markersize=8)
+    points = ax.scatter([0, 1], [1, 1], s=100)
+    descriptor = SimpleNamespace(options=options, nrows=nrows, ncols=ncols, axes=[])
+
+    _apply_font_scale(figure, cast(Any, descriptor), [cast(Any, SimpleNamespace(id=1, options={}))], {1: ax})
+
+    assert ax.title.get_fontsize() == pytest.approx(10 * factor)  # pyright: ignore[reportAttributeAccessIssue]
+    assert ax.lines[1].get_markersize() == pytest.approx(8 * factor)
+    assert points.get_sizes()[0] == pytest.approx(100 * factor * factor)
+    assert figure._suptitle.get_fontsize() == 10  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def test_unset_or_silly_values_mean_no_change() -> None:
@@ -120,6 +137,30 @@ def test_the_clear_button_is_red(qapp, log_file) -> None:
     clear = [b for b in dialog.findChildren(QPushButton) if b.property("destructive")]
     assert len(clear) == 1
     dialog.close()
+
+
+def test_a_red_button_lines_up_with_the_cocoa_ones(qapp) -> None:
+    """On the Mac a red button is laid out by its own rectangle, with no side margin and its face 4 points down.
+
+    By the style's layout rectangle it lined up only until it changed parent (a panel moved into a scroll
+    area): the Series page's red Delete stood 2 points above Up and Down. A side margin put it 6 points in from
+    the dialog's edge, 14 from the next button instead of 8.
+    """
+    import re
+    import sys
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QPushButton
+
+    from app.styles import themes
+    from app.styles.widgets import mark_destructive_button
+
+    sheet = themes._MAC_COLOURED_BUTTONS
+    assert not re.search(r"margin:\s*\d+px\s+[1-9]", sheet) and "margin: 4px 0px 0px 0px" in sheet
+    assert 'QPushButton[destructive="true"], QDialogButtonBox QPushButton#primaryDialogButton {' in sheet
+    button = mark_destructive_button(QPushButton("Delete"))
+    expected = sys.platform == "darwin"
+    assert button.testAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect) is expected
 
 
 

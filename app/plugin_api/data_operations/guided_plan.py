@@ -154,6 +154,13 @@ def plan(profile: TableProfile, columns: list[str], result: str | None = None) -
             "series:Has it changed over time?", "Has “{m}” changed over time?",
             "A steady trend or a sudden change: the tests are chosen for you.", {"m": m},
             {"response": [m], "time": [t]}))
+    if times and len(measures) == 1 and len(groups) == 1:
+        # The group is read as the machine: the same quantity from several sources.
+        m, g, t = measures[0], groups[0], times[0]
+        questions.append(QuestionIdea(
+            "analysis:Advanced SPC", "Is “{m}” under control on each “{g}”?",
+            "Limits for each and together, which to look at first, and what is not random over time.",
+            {"m": m, "g": g}, {"response": [m], "machine": [g], "time": [t]}, kinds))
     if len(measures) >= 2 and (len(measures) >= 3 or groups) and not times:
         pair = {f"column_{i + 1}": c for i, c in enumerate(measures[:6])}
         if groups:

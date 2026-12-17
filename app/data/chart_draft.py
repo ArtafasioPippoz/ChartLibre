@@ -17,6 +17,7 @@ from typing import Any, cast
 from app.data.data_source import DataSource, quote_identifier
 from app.plugin_api.charts.base import BaseAxisRenderer
 from app.scanners.axis_renderer_scanner import get_renderer, import_class_from_file
+from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.utils.logger import applogger
 
@@ -31,6 +32,10 @@ class SeriesDraft:
     #: A column to split the series by: one series per value it takes.
     group_by: str | None = None
 
+
+#: Most series one "Group by" may make: past this the column is an identifier or a measurement, not a grouping,
+#: and the legend unreadable.
+MAX_GROUPS: int = get_constant("chart_max_groups", 50)
 
 #: Where a new axis goes beside another: the sides the builder offers.
 SIDES: tuple[str, ...] = ("below", "above", "left", "right")
@@ -128,6 +133,10 @@ COMMON_ROLE_HELP: dict[str, str] = {
     "yerr": "The vertical error bar of each point, both sides.",
     "xerror": "The horizontal error bar of each point, both sides.",
     "yerror": "The vertical error bar of each point, both sides.",
+    "uplims": "True where the y value is an upper limit.",
+    "lolims": "True where the y value is a lower limit.",
+    "xuplims": "True where the x value is an upper limit.",
+    "xlolims": "True where the x value is a lower limit.",
     "xerr_low": "The horizontal error bar's left part.",
     "xerr_high": "The horizontal error bar's right part.",
     "yerr_low": "The vertical error bar's lower part.",
@@ -220,8 +229,52 @@ def series_sql(source: DataSource | None, roles: Mapping[str, str | None]) -> st
     return f"SELECT {', '.join(parts) if parts else '*'} FROM {source.from_clause()}"
 
 
+class GroupError(Exception):
+    """A Group by column that cannot split its series: *reason*, or "" when it has too many values."""
+
+    def __init__(self, column: str, reason: str = "") -> None:
+        super().__init__(reason or column)
+        self.column = column
+        self.reason = reason
+
+
+def split_by_group(repo: Any, source: str, drafts: Sequence[SeriesDraft], *, limit: int) -> list[SeriesDraft]:
+    """Each draft with a Group by column as one draft per value of it in *source*; the others as they are.
+
+    Every copy is the draft's own query with ``WHERE "column" = value`` added (and the Hide filter, when the table
+    has one), the same roles, and the value as its name - after the draft's own when there are several.
+    """
+    result: list[SeriesDraft] = []
+    for draft in drafts:
+        column = draft.group_by
+        if not column:
+            result.append(draft)
+            continue
+        try:
+            values = repo.distinct_values(source, column, limit=limit)
+        except Exception as exc:
+            raise GroupError(column, str(exc)) from exc
+        if len(values) > limit:
+            raise GroupError(column)
+        hide = repo.source_has_hide_column(source)
+        for value in values:
+            try:
+                sql = repo.sql_with_value_filter(draft.sql, column, value)
+                if hide:
+                    sql = repo.sql_with_hide_filter(sql)
+            except ValueError as exc:
+                raise GroupError(column, str(exc)) from exc
+            label = _("(empty)") if repo.sql_literal(value) == "NULL" else str(value)
+            name = label if len(drafts) == 1 else f"{draft.name}: {label}"
+            result.append(SeriesDraft(name=name, sql=sql, roles=dict(draft.roles), user_named=True, group_by=column))
+    return result
+
+
 def default_axis_options(chart_type: str) -> dict[str, Any] | None:
-    """The options a new axis of *chart_type* starts with: no frame for a table, a 3D projection for a surface."""
+    """The options a new axis of *chart_type* starts with: no frame for a table, a 3D projection for a surface, no
+    moving average over a time series (the renderer's own default stays on: saved charts keep what they show)."""
+    if chart_type == "Time Series":
+        return {"show_rolling": False}
     if chart_type in CHART_TYPES_WITHOUT_AXIS_CHROME:
         return {"hide_axis": True}
     if chart_type in CHART_TYPES_NEEDING_3D_AXES:
