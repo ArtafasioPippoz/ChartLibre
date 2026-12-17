@@ -1,0 +1,152 @@
+SECURITY HARDENING - PLAN
+=========================
+Written 2026-12-17, after a review of the whole code base (app/, ChartLibre.py, install.py, the packs) for
+vulnerabilities, SQL injection and malicious code. Status 2026-12-17: steps 1 and 2 done (app/functions/
+safe_formula.py; trust for analysis functions in app/utils/workpad.py and the workpad panel; the Fit form asks
+before showing an untrusted project function; dev/tests/test_security_doors.py). Steps 3 and 4 done the same day (workpad filter, lambdify checked, trust wording;
+all the new checks follow Preferences' "Filter unsafe commands" - workpad_filter - as the user asked).
+Steps 5-8 not yet.
+
+
+1. THE THREAT THAT MATTERS
+--------------------------
+ChartLibre is a desktop application: the person at the keyboard may run anything (the workpad, Code functions,
+plugins). The real attacker is a FILE someone else made - a project (.dhub, a SQLite database), a pack (.clpack),
+an update, a web source - opened by a user who does not expect it to run code. The rule the code already follows
+in most places, and must follow everywhere:
+
+    Text or bytes that come from a file are never run as code unless this computer trusted them,
+    by fingerprint, after a dialog that says plainly "this runs code".
+
+The trust stores today: sympy_store.TRUST_KEY (stored functions), models.py (pickled models), packs.TRUST_KEY.
+
+
+2. FINDINGS
+-----------
+Verified with harmless payloads (platform.node()) in a scratch interpreter; no exploit written to the repo.
+
+HIGH
+H1  The workpad runs the project's saved analysis functions with no trust check.
+    app/utils/workpad.py:209 _load_saved_functions execs every row of __analysis_functions__ - a table inside
+    the project file - each time a workpad command runs. With the filter off (Preferences > Advanced) that is
+    plain exec. With the filter on it is no barrier either (H2).
+    Attack: a .dhub with a row in __analysis_functions__; the victim opens it and types anything in the workpad.
+
+H2  The workpad filter (workpad.check) can be bypassed.
+    The namespace holds all of sympy; lambdify(x, "<text>") pastes a string into generated source and execs it.
+    The '__' check sees only single constants, so "_" + "_imp" + "ort_" + "_(...)" passes. Proven: an
+    import ran. Other doors of the same kind: sympy.parsing, Function/Lambda from strings, numpy's np.load
+    (allow_pickle=True), np.fromfile / np.save (files), attribute chains on objects the namespace hands out.
+    A deny-list over this namespace cannot be made complete: the filter is a guard against mistakes, not a
+    sandbox, and must never be the only thing between a file and exec.
+
+H3  An untrusted project's Expression function is sympify'd by the Fit form, bypassing the trust gate.
+    app/widgets/fit_function_form.py:526 fills the form from __sympy__ (kind == PROJECT) without is_trusted;
+    the live preview (_render, line 800) and _formula_expression (line 226) then call sympy.sympify on it.
+    sympify evaluates Python: "__import__('platform').node()" ran with library.sympy_locals as locals.
+    Attack: a .dhub whose __sympy__ holds such an "expression"; the victim opens the Fit dialog and picks it.
+    Every other sympify/parse_expr fed from project text has the same exposure - see step 3.
+
+MEDIUM
+M1  The Code-function sandbox (sympy_store._code_env, function_dialog.py:463) is the same kind of
+    restricted-builtins exec as H2 and just as escapable (sp.sympify, np.load...). It is safe only because
+    is_trusted() runs first; the trust dialog must say "runs any code on this computer", not just "code".
+M2  Pack requirements go to pip unchecked. packs.read keeps manifest "packages" as given; pip_command passes
+    them as arguments, so "--index-url=http://...", "-e git+..." or a URL are accepted. A trusted pack can run
+    code anyway, but the trust dialog shows names, and these would hide a different source of code.
+M3  Updates: the sha256 comes from the same GitHub API answer as the download, and is skipped when GitHub
+    lists none (updates.py:180 "if sha256 and ..."). No signature. A compromised release or account ships code.
+M4  ChartLibre.exe and ChartLibre.app/Contents/MacOS/* are committed binaries: nobody can check them against
+    the source. (The .clpack archives were checked: they match dev/packs file for file.)
+
+LOW
+L1  The project's SQL guard (_common.read_only) allows ATTACH (on purpose, line 112). Saved queries are wrapped
+    in SELECT * FROM (...), so ATTACH cannot reach it today, but the backstop should not rely on that.
+    sql_workpad.py already refuses ATTACH/DETACH: use the same in read_only.
+L2  XML import (data_sources.read_xml_file, pd.read_xml parser="etree") and the report SVG parsing use the
+    standard library parser: entity-expansion bombs. defusedxml closes it.
+L3  Exported scripts (analysis_api.history_script / history_code): record.operation and the project file name
+    are written into the .py unquoted ("# {record.operation}", the docstring). A newline or '"""' in a
+    stored value becomes code in a script the user later runs. Parameter keys are already isidentifier()-checked.
+L4  Import links (__import_links__) store local paths and URLs in the project; "Update" re-reads them. A
+    project from elsewhere can point at ~/.ssh/... or a LAN address: show the path/URL before refreshing a
+    link the user did not make.
+L5  user.json (trust lists, sql_guard, workpad_filter) sits in the application folder: whoever can write there
+    can switch every guard off. Acceptable for a portable app; note it in the manual.
+
+FINE AS IT IS (no action)
+- SQL injection: identifiers go through data_source.quote_identifier, values through ? parameters; the f-string
+  SQL found interpolates only constants or quoted names. User-written SQL runs under an authorizer that denies
+  writes and load_extension. The assistant's change_data refuses DDL/ATTACH/PRAGMA and asks before each change.
+- Pickled models: loaded only after is_trusted (models.py:229).
+- Pack install: _checked_members refuses absolute paths, "..", drive letters, symlinks, and > MAX_UNPACKED_BYTES.
+- Web import: http(s) only, size-capped, certificate checked (certifi).
+- API keys in the system keychain (keyring), not in user.json.
+- complex_plane.py: AST whitelist before eval - a real whitelist, correct.
+- No malicious code found: no obfuscated payloads, no unexpected hosts (all URLs are docs, data sources,
+  GitHub, localhost), no persistence (LaunchAgents, shell rc files, Run keys), no hidden network calls.
+
+
+3. STEPS
+--------
+Each step: the fix, a test in dev/tests that fails before and passes after (harmless payload), the manual.
+
+Step 1 - One safe door for formulas (closes H3, hardens every sympify)
+    New app/functions/safe_formula.py: safe_sympify(text, locals) that
+      a) parses with ast.parse(mode="eval") and walks it like complex_plane does: names, numbers, operators,
+         calls of plain names, no attributes, no subscripts on calls, no strings, no lambda/comprehensions;
+      b) then calls sp.parse_expr with a global_dict of sympy's public names and {"__builtins__": {}}.
+    Replace every sp.sympify / parse_expr on text in: fit_function_form.py (226, 800), functions/library.py
+    (149, 215), analysis/initial_guess.py, analysis/symbolic_calculus.py, analysis/linear_model.py,
+    utils/equation_helper.py, utils/function_helper.py (its _UNSAFE_TEXT regex then goes).
+    A test greps app/ for sympify( / parse_expr( outside safe_formula.py and fails on a new one.
+    Also: fit_function_form fills from a PROJECT function only when sympy_store.is_trusted, else shows the
+    trust dialog (dialogs/function_trust_dialog.ask_to_trust) first.
+
+Step 2 - Trust for the project's analysis functions (closes H1)
+    analysis functions get a fingerprint and a TRUST_KEY like sympy_store; one written here (Save as function,
+    workpad) is trusted on save. _load_saved_functions loads only trusted rows; the workpad panel says how many
+    were left out and offers the trust dialog. Reuse FunctionTrustDialog with the list of both kinds.
+    Opening a project with untrusted code of any kind: one banner, one dialog, not three.
+
+Step 3 - Say what the workpad filter is (H2)
+    Keep it, as a guard against accidents, and close the cheap doors: add lambdify, Lambda, Function, implemented_function,
+    sympy.parsing, load, fromfile, save, savetxt, tofile, memmap, ctypeslib to UNSAFE_NAMES (names and attributes);
+    refuse string concatenation passed to a call. Its docstring, Preferences and the manual stop calling it a
+    safety feature: "it stops mistakes; the protection against other people's files is the trust dialog".
+
+Step 4 - Trust dialog wording (M1)
+    "These functions run Python code on this computer, with your permissions - like a program. Trust them only
+    if you trust who gave you the project." Same sentence for models and packs. Show the code.
+
+Step 5 - Pip arguments (M2)
+    packs.read accepts a "packages" item only if it matches a PEP 508 name with an optional version spec
+    (packaging.requirements.Requirement, no URL, no leading '-'); otherwise the pack gets an error. pip_command
+    adds "--" before the names and "--only-binary=:all:" where possible.
+
+Step 6 - Updates (M3, M4)
+    Require the digest: no sha256, no install (offer the release page instead). Then sign releases
+    (minisign or sigstore) with a public key shipped in the app, verified before unpack. Build the launchers in
+    CI from dev/tools and attach them to the release instead of committing them; until then record their
+    sha256 in dev/ and check it in a test.
+
+Step 7 - The small ones (L1-L4)
+    L1: SQLITE_ATTACH, SQLITE_DETACH in _WRITE_ACTIONS (check undo_store, which ATTACHes on its own connection
+        outside read_only). L2: defusedxml in requirements, used by read_xml_file and report_svg/project_report.
+    L3: history_script writes operation and project name with repr()/one line, newlines stripped.
+    L4: refresh of a link not made on this computer asks first, showing the path or URL.
+
+Step 8 - Keep it that way
+    - dev/tests/test_security_doors.py: grep app/ for exec(, eval(, pickle.loads, sympify(, parse_expr(,
+      subprocess, urlopen, shell=True; each allowed site listed with its reason; a new one fails the test.
+    - bandit (or ruff's S rules) on app/ in the test run, with the existing # noqa: S... comments as the allowlist.
+    - pip-audit on requirements.txt before each release.
+    - A "malicious project" fixture (built by the test, not committed) with a payload in each table that holds
+      code - __sympy__, __analysis_functions__, __models__, __queries__, __import_links__ - opened headless:
+      the test passes when nothing ran.
+
+
+4. ORDER
+--------
+1, 2 (the two holes a shared project opens), then 4 and 3 (wording and filter), 5, 7, 8; 6 last, it needs
+a decision on signing and CI.

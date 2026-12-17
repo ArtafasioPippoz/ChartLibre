@@ -1431,12 +1431,12 @@
     "model.trust": {
       "level": "question",
       "title": "Trust model",
-      "text": "\u201c{name}\u201d is a pickled model ({kind}) that was not made on this computer. Running it runs the code inside it.\n\nTrust it only if you know where it comes from. Trust it?"
+      "text": "\u201c{name}\u201d is a pickled model ({kind}) that was not made on this computer. It is code: running it runs with your permissions, like a program, and can do anything a program can.\n\nTrust it only if you trust who gave it to you. Trust it?"
     },
     "pack.trust": {
       "level": "question",
       "title": "Trust pack",
-      "text": "\u201c{name}\u201d (from: {author}) did not come with ChartLibre. A pack is Python code that runs with your rights on this computer.\n\nSwitch it on only if you know where it comes from. Trust it?"
+      "text": "\u201c{name}\u201d (from: {author}) did not come with ChartLibre. A pack is Python code: it runs with your permissions, like a program, and can do anything a program can.\n\nSwitch it on only if you trust who gave it to you. Trust it?"
     },
     "settings.restart": {
       "level": "question",
@@ -1576,6 +1576,8 @@
     "font_scale_min_percent": 50,
     "font_scale_max_percent": 300,
     "font_scale_step_percent": 10,
+    "grid_scale_step": 0.15,
+    "grid_scale_min": 0.4,
     "chart_min_zoom_percent": 25,
     "chart_max_zoom_percent": 500
   }

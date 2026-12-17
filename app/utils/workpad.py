@@ -15,8 +15,9 @@ Everything SymPy offers is there (``from sympy import *``), with a few words for
     mean, std, median, minimum, maximum, count   on lists and arrays
 
 With the filter on (the default) a command is read before it runs, and imports, names starting with "_", eval, exec,
-open and the like are refused. It stops a mistake or a line pasted from the web, not someone set on harm: a project's
-workpad is the user's own.
+open, NumPy's file and pickle functions and the like are refused; lambdify takes SymPy expressions, not text. It stops
+a mistake or a line pasted from the web, not someone set on harm: it is no sandbox. What protects this computer from
+another person's project is trust - its saved analysis functions run only once trusted here (TRUST_KEY).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from app.utils.assistant import AssistantTools
+from app.utils.config import get_value, set_value
 
 #: Builtins a workpad may call with the filter on.
 SAFE_BUILTINS = (
@@ -47,6 +49,15 @@ UNSAFE_NAMES = frozenset({
     "breakpoint", "help", "exit", "quit", "memoryview", "classmethod", "staticmethod", "super", "object",
     # SymPy's own doors to Python: they run text as code.
     "sympify", "S", "parse_expr", "lambdastr", "init_session", "preview", "var",
+    # NumPy's doors to files and to pickles.
+    "load", "fromfile", "tofile", "savez", "savez_compressed", "savetxt", "memmap", "ctypeslib",
+})
+
+#: Attributes refused as well: the modules behind the names above, reached as sympy.x or np.x.
+UNSAFE_ATTRIBUTES = UNSAFE_NAMES | frozenset({
+    "save",  # np.save; save() itself is the workpad's word for put()
+    "lambdify", "utilities", "parsing", "external", "interactive", "testing", "autowrap", "ufuncify", "codegen",
+    "lib", "f2py", "distutils",
 })
 
 
@@ -56,9 +67,69 @@ WORKPAD_FILTER_KEY = "workpad_filter"
 
 def workpad_filter_enabled() -> bool:
     """Whether commands are read before they run (the default); Preferences > Advanced turns it off."""
-    from app.utils.config import get_value
-
     return bool(get_value(WORKPAD_FILTER_KEY, True))
+
+
+#: user.json key: the fingerprints of the project analysis functions this computer runs - those saved here, and
+#: those the user trusted when asked. The filter above is no barrier against another person's code: trust is.
+TRUST_KEY = "trusted_analysis_functions"
+
+
+def fingerprint(function: Mapping[str, Any]) -> str:
+    """What a saved analysis function runs, as one hash: edited elsewhere, it is a new function."""
+    import hashlib
+
+    return hashlib.sha256(str(function.get("code", "")).strip().encode("utf-8")).hexdigest()
+
+
+def _trusted() -> set[str]:
+    value = get_value(TRUST_KEY, [])
+    return {str(item) for item in value} if isinstance(value, list) else set()
+
+
+def is_trusted(function: Mapping[str, Any]) -> bool:
+    return fingerprint(function) in _trusted()
+
+
+def trust(functions: Iterable[Mapping[str, Any]]) -> None:
+    """Remember on this computer that these analysis functions may run."""
+    known = _trusted()
+    new = {fingerprint(function) for function in functions} - known
+    if new:
+        set_value(TRUST_KEY, sorted(known | new))
+
+
+def _checked_lambdify(lambdify: Callable[..., Any]) -> Callable[..., Any]:
+    """SymPy's lambdify, refusing what it would paste into its generated code as text: a string for the
+    expression or the arguments, a module named by a string it does not know, a symbol whose name is not a name."""
+    import sympy
+
+    modules_known = {"numpy", "math", "mpmath", "scipy", "sympy", "cmath"}
+
+    def texts(value: Any) -> Iterable[Any]:
+        if isinstance(value, (list, tuple, set)):
+            for item in value:
+                yield from texts(item)
+        else:
+            yield value
+
+    def checked(args: Any, expr: Any, modules: Any = None, *rest: Any, **options: Any) -> Any:
+        if any(isinstance(value, str) for value in texts(expr)):
+            raise UnsafeCommand("lambdify takes a SymPy expression here, not text.")
+        if any(isinstance(value, str) and not value.isidentifier() for value in texts(args)):
+            raise UnsafeCommand("lambdify: an argument given as text must be a plain name.")
+        for value in (*texts(args), *texts(expr)):
+            if isinstance(value, sympy.Basic):
+                for atom in value.atoms(sympy.Symbol, sympy.core.function.AppliedUndef):
+                    name = atom.func.__name__ if isinstance(atom, sympy.core.function.AppliedUndef) else atom.name
+                    if not name.isidentifier() or "__" in name:
+                        raise UnsafeCommand(f"lambdify: '{name}' is not a name.")
+        for module in texts(modules):
+            if isinstance(module, str) and module not in modules_known:
+                raise UnsafeCommand(f"lambdify: the module '{module}' is not allowed in the workpad.")
+        return lambdify(args, expr, modules, *rest, **options)
+
+    return checked
 
 
 class UnsafeCommand(ValueError):
@@ -76,6 +147,8 @@ def check(source: str) -> ast.Module:
             raise UnsafeCommand(f"Line {line}: {type(node).__name__.lower()} is not allowed in the workpad.")
         if isinstance(node, ast.Name) and (node.id.startswith("_") or node.id in UNSAFE_NAMES):
             raise UnsafeCommand(f"Line {line}: '{node.id}' is not allowed in the workpad.")
+        if isinstance(node, ast.Attribute) and node.attr in UNSAFE_ATTRIBUTES:
+            raise UnsafeCommand(f"Line {line}: '.{node.attr}' is not allowed in the workpad.")
         if isinstance(node, ast.Attribute) and node.attr.startswith("_"):
             raise UnsafeCommand(f"Line {line}: '.{node.attr}' is not allowed in the workpad.")
         if isinstance(node, ast.arg) and node.arg.startswith("_"):
@@ -112,6 +185,7 @@ class Workpad:
         #: None: follow Preferences > Advanced; True or False: fixed (the tests).
         self._safe_fixed = safe
         self._namespace: dict[str, Any] | None = None
+        self.untrusted_functions: list[dict[str, str]] = []
         self._default_names: dict[str, Any] = {}
 
     @property
@@ -163,10 +237,16 @@ class Workpad:
         return namespace
 
     def _builtins_namespace(self) -> None:
+        import sympy
+
         if self.safe:
             self.namespace["__builtins__"] = {name: getattr(builtins, name) for name in SAFE_BUILTINS}
+            if self.namespace.get("lambdify") is sympy.lambdify:
+                self.namespace["lambdify"] = _checked_lambdify(sympy.lambdify)
         else:
             self.namespace["__builtins__"] = builtins.__dict__
+            if self.namespace.get("lambdify") is not sympy.lambdify and "lambdify" in self._default_names:
+                self.namespace["lambdify"] = sympy.lambdify
 
     def names(self) -> dict[str, str]:
         """The names the user defined, each with a short view of its value."""
@@ -213,7 +293,11 @@ class Workpad:
         except Exception:  # no project open, or a project without the table
             return
         names = []
+        #: The project's functions left out: not trusted on this computer (the panel offers to trust them).
+        self.untrusted_functions = [row for row in saved if not is_trusted(row)]
         for row in saved:
+            if not is_trusted(row):
+                continue
             try:
                 tree = check(row["code"]) if self.safe else ast.parse(row["code"], mode="exec")
                 exec(compile(tree, f"<function {row['name']}>", "exec"), self.namespace)  # noqa: S102
