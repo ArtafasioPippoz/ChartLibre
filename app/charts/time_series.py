@@ -24,6 +24,7 @@ from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.markers import edge_of
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
+    ERROR_LIMITS,
     BaseAxisRenderer,
     SeriesArtistTags,
     SeriesData,
@@ -66,6 +67,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         # Error bands: one column for a symmetric half-width, or a low/high
         # pair for an asymmetric interval.
         "xerr",
+        *ERROR_LIMITS,
         "xerr_low",
         "xerr_high",
         "yerr",
@@ -306,8 +308,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             show_in_legend = bool(style.get("show_in_legend", True))
             series_label = self._series_label(sd, style, base_kwargs)
 
-            marker_style, has_marker = self.series_marker(style, options)
-            line_style, has_line = self.series_linestyle(style, options)
+            marker_style, has_marker = self.series_marker(style, options, layer_index=series_index)
+            line_style, has_line = self.series_linestyle(style, options, series_index)
 
             # Nothing to draw for this series.
             if not has_marker and not has_line and not show_rolling:
@@ -739,7 +741,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         if x_error is None and y_error is None:
             return
 
-        error_kwargs = self.error_kwargs(base_kwargs)
+        error_kwargs = self.series_error_kwargs(base_kwargs, style)
         error_kwargs.setdefault(
             "ecolor",
             str(style.get("color", "") or "").strip()
@@ -751,15 +753,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             error_kwargs["zorder"] = style["zorder"]
 
         try:
-            ax.errorbar(
-                x_values,
-                y_values,
-                xerr=x_error,
-                yerr=y_error,
-                fmt="none",
-                label="_nolegend_",
-                **error_kwargs,
-            )
+            self.draw_error_bars(ax, sd.df, mask, x_values, y_values, x_error, y_error, error_kwargs)
         except Exception:
             applogger.exception(
                 "Failed to draw error bars for series '%s'.", sd.name

@@ -58,6 +58,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
     FILLS_FROM_STYLE = True
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line", "marker")  # solid_unless_set, drawn_or
     RequiredRoles = ["value"]
     OptionalRoles = ["group", "color"]
     Name = "Box Plot"
@@ -868,3 +869,67 @@ def _style_bool(kwargs: dict, key: str, rcparam: str) -> bool:
 def _chosen(value: Any) -> bool:
     """A style value the person picked: set, and not the "Default" entry."""
     return value is not None and value != DEFAULT
+
+
+class BoxSummaryAxisRenderer(BaseAxisRenderer):
+    """Boxes drawn from numbers already worked out (``ax.bxp``): one box per row, no samples needed."""
+
+    SeriesStyles: ClassVar[tuple[str, ...]] = ()
+    RequiredRoles: ClassVar[list[str]] = ["q1", "median", "q3"]
+    OptionalRoles: ClassVar[list[str]] = ["group", "whislo", "whishi", "mean"]
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "q1": "The bottom of each box: the first quartile.",
+        "median": "The line inside each box.",
+        "q3": "The top of each box: the third quartile.",
+        "group": "The name under each box.",
+        "whislo": "Where the lower whisker ends; the box's bottom when left out.",
+        "whishi": "Where the upper whisker ends; the box's top when left out.",
+        "mean": "A mark at the mean, when known.",
+    }
+    Name: str = "Box Plot from Statistics"
+    WhenToUse: str = "Use it when only the quartiles of each group are known, as in a published table."
+    Category: str = "Statistical distributions"
+    Description: str = "Box and whisker plot from precomputed statistics, one row per box."
+    Keywords: str = "box plot bxp summary quartiles precomputed statistiche quartili scatola"
+    Goals: ClassVar[list[str]] = ["compare", "describe"]
+    Link: str = "https://matplotlib.org/stable/gallery/statistics/bxp.html"
+
+    Kwargs: ClassVar[dict[str, Any]] = {
+        "widths": {"default": 0.5, "type": float, "min": 0.05, "max": 1.0, "group": "Appearance",
+                   "description": "Width of each box."},
+        "direction": {"default": "vertical", "type": ["vertical", "horizontal"], "group": "Layout",
+                      "description": "Which way the boxes stand."},
+        "color": {"default": None, "type": str, "kind": "color", "group": "Appearance",
+                  "description": "Box fill colour. Leave empty to follow the cycle."},
+    }
+
+    def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
+        base_kwargs = self.get_kwargs(options)
+        boxes: list[dict[str, Any]] = []
+        colours: list[Any] = []
+        for index, sd in enumerate(series):
+            style = dict(sd.style or {})
+            if not style.get("visible", True) or not self.ensure_required_roles(sd.df):
+                continue
+            numbers = {role: to_numbers(sd.df[role]).to_numpy(dtype=float)
+                       for role in ("q1", "median", "q3", "whislo", "whishi", "mean") if role in sd.df.columns}
+            names = (sd.df["group"].astype(str).tolist() if "group" in sd.df.columns
+                     else [sd.name] * len(numbers["median"]))
+            for row, name in enumerate(names):
+                box = {role: float(values[row]) for role, values in numbers.items()}
+                if not all(np.isfinite(box[role]) for role in ("q1", "median", "q3")):
+                    continue
+                for whisker, end in (("whislo", "q1"), ("whishi", "q3")):
+                    if not np.isfinite(box.get(whisker, np.nan)):
+                        box[whisker] = box[end]
+                boxes.append({"med": box["median"], "label": name, "fliers": [],
+                              **{key: box[key] for key in ("q1", "q3", "whislo", "whishi", "mean") if key in box}})
+                colours.append(style.get("color") or base_kwargs.get("color") or self.series_color(style, index))
+        if not boxes:
+            return
+        drawn = ax.bxp(boxes, widths=float(base_kwargs.get("widths") or 0.5), patch_artist=True,
+                       showfliers=False, showmeans=any("mean" in box for box in boxes),
+                       orientation=str(base_kwargs.get("direction") or "vertical"))
+        for patch, colour in zip(drawn["boxes"], colours):
+            patch.set_facecolor(colour)
+        self.apply_annotations(ax, options or {})

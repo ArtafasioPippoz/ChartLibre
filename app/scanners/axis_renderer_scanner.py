@@ -101,6 +101,15 @@ def ignored_series_styles(name: str) -> frozenset[str]:
     return frozenset({"line", "marker"} - set(getattr(renderer, "SeriesStyles", ())))
 
 
+def unset_drawn_series_styles(name: str) -> frozenset[str]:
+    """What of a series' style - "line", "marker" - the chart type *name* draws when the style leaves it unset
+    (its SeriesStylesUnsetDrawn): nothing for a chart type that is unknown or says nothing."""
+    entry = get_renderer(name)
+    if entry is None:
+        return frozenset()
+    return frozenset(getattr(import_class_from_file(entry), "SeriesStylesUnsetDrawn", ()))
+
+
 def _shipped(entry: dict) -> bool:
     """Whether a discovery entry is the application's own chart, or one of a pack that came with it."""
     if not Path(entry["path"]).resolve().is_relative_to(FAMILY.builtin_root):

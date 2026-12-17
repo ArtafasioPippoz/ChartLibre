@@ -25,9 +25,11 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import numpy as np
+from matplotlib.tri import CubicTriInterpolator, LinearTriInterpolator, TriAnalyzer, Triangulation, UniformTriRefiner
 
 from app.utils.logger import applogger
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
+from app.plugin_api.charts.color_scale import COLOR_SCALE_OPTIONS, color_norm, levels_for
 from app.plugin_api.charts.grids import finite_xyz, pivot_to_grid
 from app.plugin_api.charts.markers import drawn_or
 from app.utils.config import get_constant
@@ -36,6 +38,8 @@ from app.utils.config import get_constant
 #: forwarded to the Matplotlib contour call, so anything read here has to be
 #: named here or it reaches ``contourf`` as an unknown keyword.
 _RENDERER_ONLY_KWARGS: tuple[str, ...] = (
+    *COLOR_SCALE_OPTIONS,
+    "hatches",
     "levels",
     "filled",
     "line_overlay",
@@ -52,6 +56,10 @@ _RENDERER_ONLY_KWARGS: tuple[str, ...] = (
     "point_marker",
     "point_size",
     "point_color",
+    "refine",
+    "interpolation",
+    "flat_ratio",
+    "gradient",
 )
 
 #: Line colour used for the contour lines drawn over filled bands when none
@@ -68,6 +76,10 @@ _OVERLAY_LINE_COLOR = "black"
 #: grids.MAX_GRID_CELLS: refuse with a message naming the way out rather than
 #: eventually draw something useless.
 MAX_POINT_MARKERS: int = get_constant("max_point_markers", 20_000)
+
+
+def line_colour_set(value: Any) -> bool:
+    return value is not None and str(value).strip() != ""
 
 
 class ContourAxisRenderer(BaseAxisRenderer):
@@ -106,6 +118,13 @@ class ContourAxisRenderer(BaseAxisRenderer):
                 "many levels ('12'); a list sets them explicitly "
                 "('0, 5, 10, 20'). Empty lets Matplotlib choose."
             ),
+        },
+        **COLOR_SCALE_OPTIONS,
+        "hatches": {
+            "default": "",
+            "type": str,
+            "group": "Levels",
+            "description": "Patterns for the filled bands, in turn, separated by spaces: e.g. / \\ | - + x . o",
         },
         "extend": {
             "default": "neither",
@@ -338,10 +357,20 @@ class ContourAxisRenderer(BaseAxisRenderer):
         base = self._contour_kwargs(options)
         levels = self._levels(options)
         filled = bool(self.opt("filled", options))
+        norm = None if "colors" in base else color_norm(data[2], {name: self.opt(name, options)
+                                                                 for name in COLOR_SCALE_OPTIONS})
+        if norm is not None:
+            base["norm"] = norm
+            if levels is None or isinstance(levels, int):  # spread in colour, as the scale is
+                levels = levels_for(norm, levels or 10)
+        hatches = str(self.opt("hatches", options) or "").split()
 
         band_set = None
         if filled:
-            band_set = filled_contour(*data, **self._with_levels(base, levels))
+            bands = self._with_levels(base, levels)
+            if hatches:
+                bands["hatches"] = hatches
+            band_set = filled_contour(*data, **bands)
 
         line_set = None
         if not filled or bool(self.opt("line_overlay", options)):
@@ -436,6 +465,8 @@ class ContourAxisRenderer(BaseAxisRenderer):
     ) -> dict[str, Any]:
         """The band keywords, adjusted for drawing lines rather than areas."""
         kwargs = dict(base)
+        if filled or line_colour_set(self.opt("line_color", options)):
+            kwargs.pop("norm", None)  # one colour for the lines: there is nothing to spread
         for name in ("linewidths", "linestyles"):
             value = self.opt(name, options)
             if value is not None and value != "":
@@ -548,7 +579,19 @@ class ContourScatteredAxisRenderer(ContourAxisRenderer, BaseAxisRenderer):
 
     #: The options are the gridded renderer's, unchanged: everything from the
     #: levels to the labels means the same thing on a triangulation.
-    Kwargs: ClassVar[dict[str, Any]] = dict(ContourAxisRenderer.Kwargs)
+    Kwargs: ClassVar[dict[str, Any]] = {
+        **ContourAxisRenderer.Kwargs,
+        "refine": {"default": 0, "type": int, "min": 0, "max": 4, "group": "Smoothing",
+                   "description": "Split each triangle this many times and interpolate: smoother contours. 0 draws "
+                                  "the measured triangles."},
+        "interpolation": {"default": "cubic", "type": ["cubic", "linear"], "group": "Smoothing",
+                          "description": "How the values between the points are worked out when refining."},
+        "flat_ratio": {"default": 0.0, "type": float, "min": 0.0, "max": 0.5, "step": 0.01, "group": "Smoothing",
+                       "description": "Leave out the thin triangles at the edge: those whose inner to outer circle "
+                                      "ratio is below this (0.01 is usual)."},
+        "gradient": {"default": False, "type": bool, "group": "Smoothing",
+                     "description": "Arrows from each point down the slope."},
+    }
 
     def render_axis(
         self,
@@ -573,12 +616,12 @@ class ContourScatteredAxisRenderer(ContourAxisRenderer, BaseAxisRenderer):
             )
             return
 
+        merged = self.merge_style(axis_options, sd.style or {})
         try:
-            self._draw_contours(
-                ax,
-                (x, y, z),
-                self.merge_style(axis_options, sd.style or {}),
-            )
+            data = self._triangulate(x, y, z, merged)
+            self._draw_contours(ax, data, merged)
+            if bool(self.opt("gradient", merged)):
+                self._draw_gradient(ax, x, y, z)
         except (RuntimeError, ValueError) as exc:
             # Collinear points have no triangles to contour across, and
             # Matplotlib says so by raising.  That is a property of the data,
@@ -594,5 +637,37 @@ class ContourScatteredAxisRenderer(ContourAxisRenderer, BaseAxisRenderer):
 
         self.apply_annotations(ax, axis_options)
 
+    def _triangulate(self, x: np.ndarray, y: np.ndarray, z: np.ndarray,
+                     options: dict[str, Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The points to contour - the measured ones, or finer ones interpolated from them - keeping the
+        triangles to join them with and the samples to mark."""
+        self._samples = (x, y)
+        triangulation = Triangulation(x, y)
+        flat = float(self.opt("flat_ratio", options) or 0.0)
+        if flat > 0.0:
+            triangulation.set_mask(TriAnalyzer(triangulation).get_flat_tri_mask(flat))
+        times = min(max(int(self.opt("refine", options) or 0), 0), 4)
+        if times:
+            between = (LinearTriInterpolator(triangulation, z) if self.opt("interpolation", options) == "linear"
+                       else CubicTriInterpolator(triangulation, z, kind="geom"))
+            triangulation, z = UniformTriRefiner(triangulation).refine_field(z, triinterpolator=between, subdiv=times)
+            z = np.asarray(z)
+        self._triangles = triangulation.get_masked_triangles()
+        return triangulation.x, triangulation.y, z
+
+    def _draw_gradient(self, ax: Any, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> None:
+        slope_x, slope_y = CubicTriInterpolator(Triangulation(x, y), z, kind="geom").gradient(x, y)
+        down_x, down_y = -np.ma.filled(slope_x, np.nan), -np.ma.filled(slope_y, np.nan)
+        length = np.hypot(down_x, down_y)
+        length[length == 0] = np.nan
+        ax.quiver(x, y, down_x / length, down_y / length, color=_OVERLAY_LINE_COLOR, width=0.003, scale=35, zorder=4)
+
+    def _draw_points(self, ax: Any, data: tuple[Any, ...], options: dict[str, Any]) -> None:
+        super()._draw_points(ax, self._samples, options)  # the measured points, not the interpolated ones
+
     def _contour_functions(self, ax: Any) -> tuple[Any, Any]:
-        return ax.tricontourf, ax.tricontour
+        # As a Triangulation: tricontour does not take "triangles" as a keyword of its own.
+        def joined(draw: Any) -> Any:
+            return lambda x, y, z, **kwargs: draw(Triangulation(x, y, self._triangles), z, **kwargs)
+
+        return joined(ax.tricontourf), joined(ax.tricontour)

@@ -23,8 +23,9 @@ class FunctionTrustDialog(PanelDialog):
 
     def __init__(self, functions: Sequence[Mapping[str, Any]], parent: QWidget | None = None) -> None:
         super().__init__(parent, title=_("Run the project's functions?"), size="small")
-        intro = QLabel(_("This project keeps functions that run code on this computer whenever they are drawn "
-                         "or fitted. Run them only if you trust where the project comes from."), self)
+        intro = QLabel(_("This project keeps functions that were not made on this computer. They are code: drawn or "
+                         "fitted, they run with your permissions, like a program, and can do anything a program can. "
+                         "Trust them only if you trust who gave you the project."), self)
         intro.setWordWrap(True)
         self.body_layout.addWidget(intro)
         card = self.add_card(_("Code"), "functionTrustCard", stretch=1)

@@ -11,6 +11,8 @@ Roles:
     value    required numeric size of each wedge; negatives are dropped
     label    optional wedge label, otherwise the value's position is used
     explode  optional radial offset per wedge, in fractions of the radius
+    group    optional: the whole each row belongs to. Two levels: a ring of groups with their rows around it, or,
+             with ``bar_of`` naming a group, a pie of the groups with that one broken down in a bar beside it
 
 ``wedge_width`` below 1 turns the pie into a donut, which is the same data with
 a hole - useful because the eye compares arc length better than area.
@@ -19,7 +21,10 @@ from __future__ import annotations
 
 from typing import Any, ClassVar, cast
 
+import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import to_rgba
+from matplotlib.patches import Rectangle
 
 from app.utils.logger import applogger
 from app.plugin_api.charts import kwarg_spec
@@ -44,10 +49,14 @@ class PieAxisRenderer(BaseAxisRenderer):
 
     RequiredRoles: ClassVar[list[str]] = ["value"]
     OptionalRoles: ClassVar[list[str]] = [
-        "label", "explode",
+        "label", "explode", "group",
         # A column naming, for each wedge, a picture of the project to draw on it (Project > Pictures).
         "picture",
     ]
+
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "group": "The whole each row belongs to: gives a second level, the groups and their rows.",
+    }
 
     #: A pie's wedges have to sum to one whole.
     MaxSeries: int | None = 1
@@ -163,6 +172,15 @@ class PieAxisRenderer(BaseAxisRenderer):
                     "pie becomes a donut."
                 ),
             },
+            "bar_of": {
+                "default": "",
+                "type": str,
+                "group": "Layout",
+                "description": (
+                    "With a group column: the group to break down in a bar beside a pie of the groups. "
+                    "Empty draws the two levels as rings."
+                ),
+            },
             "colormap": {
                 "default": None,
                 kwarg_spec.RCPARAM: "image.cmap",
@@ -212,6 +230,12 @@ class PieAxisRenderer(BaseAxisRenderer):
             )
 
         sd = drawable[0]
+        # The series' own options over the axis', as every other chart type reads them.
+        options = self.merge_style(options or {}, sd.style or {})
+        if "group" in sd.df.columns:
+            self._draw_levels(ax, sd, options)
+            self.apply_annotations(ax, options or {})
+            return
         values, labels, explode = self._wedges(sd)
         pictures = self._wedge_pictures(sd)
         if values.size == 0:
@@ -239,6 +263,100 @@ class PieAxisRenderer(BaseAxisRenderer):
             ax.legend(wedges, labels, loc="center left", bbox_to_anchor=(1.0, 0.5))
         # Draw descriptor annotations after renderer-owned artists.
         self.apply_annotations(ax, options or {})
+
+    # ------------------------------------------------------------------
+    # Two levels: groups and their rows
+    # ------------------------------------------------------------------
+    def _draw_levels(self, ax: Any, sd: SeriesData, options: dict[str, Any]) -> None:
+        values = to_numbers(column_of(sd.df, "value"))
+        keep = values.notna() & (values > 0)
+        if not keep.any():
+            applogger.info("Series '%s' skipped: no positive values.", sd.name)
+            return
+        values = values[keep].to_numpy(dtype=float)
+        groups = sd.df.loc[keep, "group"].astype(str).to_numpy()
+        items = (sd.df.loc[keep, "label"].astype(str).to_numpy() if "label" in sd.df.columns
+                 else np.full(len(values), ""))
+        names = list(dict.fromkeys(groups))
+        rows = [np.flatnonzero(groups == name) for name in names]
+        totals = np.array([values[index].sum() for index in rows])
+
+        chosen = self._pie_kwargs(options, wedge_count=len(names))
+        cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+        given = chosen.get("colors")
+        colours = [to_rgba(cycle[i % len(cycle)] if given is None else given[i]) for i in range(len(names))]
+        shared = {key: chosen[key] for key in ("startangle", "counterclock", "shadow") if key in chosen}
+        radius = self._float_option("radius", options, 1.0)
+        edge = dict(chosen.get("wedgeprops") or {})
+        ring = self._float_option("wedge_width", options, 1.0)
+        ring = (ring if ring < 1.0 else 0.35) * radius
+        percent = str(chosen.get("autopct") or "")
+
+        target = str(self.opt("bar_of", options) or "").strip()
+        if target and target not in names:
+            applogger.warning("Pie chart: no group '%s' to break down; drawn as two rings.", target)
+            target = ""
+        if target:
+            self._draw_bar_of(ax, names, totals, names.index(target), colours, items[rows[names.index(target)]],
+                              values[rows[names.index(target)]], shared, radius, edge, percent)
+            return
+
+        def shades(colour: Any, count: int) -> list[Any]:
+            return [tuple(c + (1.0 - c) * t for c in colour[:3]) for t in np.linspace(0.25, 0.65, count)]
+
+        order = np.concatenate(rows)
+        outer = ax.pie(values[order], labels=items[order], radius=radius, labeldistance=1.08,
+                       colors=[shade for name, index, colour in zip(names, rows, colours)
+                               for shade in shades(colour, len(index))],
+                       wedgeprops={**edge, "width": ring}, **shared)
+        inner = ax.pie(totals, radius=radius - ring, colors=colours, wedgeprops={**edge, "width": ring},
+                       autopct=percent or None, pctdistance=1.0 - ring / (2 * (radius - ring)) if radius > ring else 0.5,
+                       **shared)
+        wedges = [*outer[0], *inner[0]]
+        for wedge in wedges:
+            wedge._chartlibre_series = sd.name
+        # A group's name in the hole, beside its own arc.
+        hole = radius - 2 * ring
+        for name, wedge in zip(names, inner[0]):
+            angle = np.radians((wedge.theta1 + wedge.theta2) / 2)
+            ax.text(hole * 0.62 * np.cos(angle), hole * 0.62 * np.sin(angle), name, ha="center", va="center",
+                    fontsize="small")
+        ax.set_aspect("equal")
+        if self.opt("show_legend", options):
+            ax.legend(inner[0], names, loc="center left", bbox_to_anchor=(1.1, 0.5))
+
+    def _draw_bar_of(self, ax: Any, names: list[str], totals: np.ndarray, chosen: int, colours: list[Any],
+                     items: np.ndarray, values: np.ndarray, shared: dict[str, Any], radius: float,
+                     edge: dict[str, Any], percent: str) -> None:
+        """A pie of the groups, the *chosen* one turned to the right and broken down in a stacked bar."""
+        # The chosen wedge is first, centred on three o'clock, so the bar stands beside it.
+        order = [chosen, *(i for i in range(len(names)) if i != chosen)]
+        half = 180.0 * totals[chosen] / totals.sum()
+        turn = {**shared, "startangle": -half if shared.get("counterclock", True) else half}
+        result = ax.pie(totals[order], labels=[names[i] for i in order], colors=[colours[i] for i in order],
+                        radius=radius, explode=[0.06] + [0.0] * (len(names) - 1), autopct=percent or None,
+                        wedgeprops=edge, **turn)
+        # The bar is drawn beside the pie on the same axes, so the layout keeps room for it and its words.
+        left, width = 1.9 * radius, 0.55 * radius
+        shares = values / values.sum()
+        bottom = -radius
+        for index, (item, share) in enumerate(zip(items, shares)):
+            fade = 0.7 * index / max(len(shares) - 1, 1)
+            height = 2 * radius * share
+            ax.add_patch(Rectangle((left, bottom), width, height, edgecolor="white",
+                                   facecolor=tuple(c + (1.0 - c) * fade for c in colours[chosen][:3])))
+            text = f"{item} {percent % (100 * share)}" if percent else str(item)
+            ax.text(left + width + 0.1 * radius, bottom + height / 2, text, ha="left", va="center", fontsize="small")
+            bottom += height
+
+        wedge = result[0][0]
+        for angle, level in ((wedge.theta1, -radius), (wedge.theta2, radius)):
+            x = wedge.center[0] + wedge.r * np.cos(np.radians(angle))
+            y = wedge.center[1] + wedge.r * np.sin(np.radians(angle))
+            ax.plot([x, left], [y, level], color="0.4", linewidth=0.8)
+        ax.set_xlim(-1.5 * radius, 3.5 * radius)
+        ax.set_ylim(-1.2 * radius, 1.2 * radius)
+        ax.set_aspect("equal", adjustable="datalim")
 
     @staticmethod
     def _wedge_pictures(sd: SeriesData) -> list[str] | None:

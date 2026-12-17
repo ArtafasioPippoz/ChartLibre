@@ -19,6 +19,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from app.plugin_api.charts.color_scale import COLOR_SCALE_OPTIONS, color_norm
 from app.utils.logger import applogger
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
 from app.plugin_api.charts.grids import pivot_to_grid
@@ -27,6 +28,7 @@ from app.utils.config import get_constant
 #: Options this renderer consumes itself, stripped before the rest reaches
 #: ``pcolormesh`` - which rejects anything it does not recognise.
 _RENDERER_ONLY_KWARGS: tuple[str, ...] = (
+    *COLOR_SCALE_OPTIONS,
     "colorbar",
     "colorbar_label",
     "annotate",
@@ -104,6 +106,7 @@ class HeatmapAxisRenderer(BaseAxisRenderer):
             "group": "Appearance",
             "description": "Opacity of the cells.",
         },
+        **COLOR_SCALE_OPTIONS,
         "shading": {
             "default": "auto",
             "type": ["auto", "flat", "nearest", "gouraud"],
@@ -233,6 +236,12 @@ class HeatmapAxisRenderer(BaseAxisRenderer):
                 x_grid, y_grid, z_grid = clustered
                 kwargs["shading"] = "nearest"
 
+        norm = color_norm(z_grid, {name: self.opt(name, style) for name in COLOR_SCALE_OPTIONS},
+                          kwargs.get("vmin"), kwargs.get("vmax"))
+        if norm is not None:
+            kwargs.pop("vmin", None)
+            kwargs.pop("vmax", None)
+            kwargs["norm"] = norm
         mesh = ax.pcolormesh(x_grid, y_grid, z_grid, **kwargs)
 
         if bool(self.opt("annotate", style)):

@@ -10,6 +10,9 @@ import math
 from typing import Any, ClassVar, Literal
 
 import numpy as np
+from matplotlib.colors import to_rgba
+from matplotlib.image import BboxImage
+from matplotlib.transforms import Bbox, TransformedBbox
 
 from app.plugin_api.charts import kwarg_spec
 from app.plugin_api.charts.base import (
@@ -26,6 +29,7 @@ from app.plugin_api.charts.base import (
     pick,
 )
 from app.utils.coercion import column_of, to_numbers
+from app.utils.logger import applogger
 
 Orientation = Literal["vertical", "horizontal"]
 
@@ -180,6 +184,44 @@ class BarAxisRenderer(BaseAxisRenderer):
                 "group": "Error bars",
                 "description": "Scalar vertical error bar, when no YError role column is present.",
             },
+            "stacked": {
+                "default": False,
+                "type": bool,
+                "group": "Geometry",
+                "description": "Put each series on top of the ones before it, instead of side by side. Positive "
+                               "and negative values stack apart.",
+            },
+            "gradient": {
+                "default": False,
+                "type": bool,
+                "group": "Decoration",
+                "description": "Fill each bar with a gradient: pale at its base, its colour at its end.",
+            },
+            "hat": {
+                "default": False,
+                "type": bool,
+                "group": "Decoration",
+                "description": "A hat graph: every series is drawn from the first one's value, which is an open "
+                               "brim, so each hat shows the difference.",
+            },
+            "value_labels": {
+                "default": "none",
+                "type": ["none", "end", "center"],
+                "group": "Values",
+                "description": "Write each bar's value: beyond its end, or in its middle.",
+            },
+            "value_format": {
+                "default": "%g",
+                "type": str,
+                "group": "Values",
+                "description": "Format of the written value, e.g. %.1f, %.0f%% or {:,.0f}.",
+            },
+            "value_fontsize": {
+                "default": "auto",
+                "type": ["auto", "6", "7", "8", "9", "10", "11", "12"],
+                "group": "Values",
+                "description": "Font size of the written values.",
+            },
             "bar_picture": {
                 "default": "",
                 "type": str,
@@ -244,9 +286,26 @@ class BarAxisRenderer(BaseAxisRenderer):
             return
 
         categories = self._collect_categories(valid_series)
-        category_pos = {value: index for index, value in enumerate(categories)}
+        category_pos: dict[Any, float] = {value: index for index, value in enumerate(categories)}
         layer_count = max(1, len(valid_series))
+        stacked = bool(self.opt("stacked", axis_options))
+        totals: dict[tuple[float, bool], float] | None = {} if stacked else None
+        # On a polar axis a category is an angle: numbers that are not all whole are angles already (radians);
+        # anything else is spread evenly around the circle and named there.
+        polar = getattr(ax, "name", "") == "polar"
+        angles = polar and self._are_angles(categories)
+        span = 1.0
+        if angles:
+            category_pos = {value: float(value) for value in categories}
+            ordered = np.unique(np.asarray(categories, dtype=float))
+            span = float(np.diff(ordered).min()) if len(ordered) > 1 else 2 * math.pi
+        elif polar and categories:
+            span = 2 * math.pi / len(categories)
+            category_pos = {value: index * span for index, value in enumerate(categories)}
 
+        reference: dict[float, float] | None = {} if self.opt("hat", axis_options) else None
+        if reference is not None:
+            totals = None  # a hat stands on the first series, not on a pile
         tags = SeriesArtistTags(ax)  # each series' bars carry its name: its effect finds them (path_effects)
         for layer_index, sd in enumerate(valid_series):
             tags.next(sd.name)
@@ -257,11 +316,23 @@ class BarAxisRenderer(BaseAxisRenderer):
                 category_pos=category_pos,
                 layer_index=layer_index,
                 layer_count=layer_count,
+                totals=totals,
+                span=span,
+                reference=reference,
             )
         tags.done()
+        if reference:  # hats stand above the baseline: it stays in view, with room past the tallest
+            horizontal = self.Orientation == "horizontal"
+            values = list(reference.values())
+            low, high = (ax.get_xlim if horizontal else ax.get_ylim)()
+            if np.nanmin(values) > 0:
+                (ax.set_xlim if horizontal else ax.set_ylim)(0.0, high + 0.08 * high)
 
         tick_options = self.merge_style(axis_options, valid_series[0].style or {})
-        self._apply_category_ticks(ax, categories, tick_options)
+        if not polar:
+            self._apply_category_ticks(ax, categories, tick_options)
+        elif not angles:
+            ax.set_xticks([category_pos[value] for value in categories], [str(value) for value in categories])
 
         # after the bars/ticks so they sit over the finished chart.
 
@@ -278,9 +349,12 @@ class BarAxisRenderer(BaseAxisRenderer):
         ax: Any,
         sd: SeriesData,
         axis_options: dict[str, Any],
-        category_pos: dict[Any, int],
+        category_pos: dict[Any, float],
         layer_index: int,
         layer_count: int,
+        totals: dict[tuple[float, bool], float] | None,
+        span: float,
+        reference: dict[float, float] | None = None,
     ) -> None:
         """Draw one series as the *layer_index*-th bar of each group.
 
@@ -320,31 +394,109 @@ class BarAxisRenderer(BaseAxisRenderer):
         else:
             thickness = float(str(self.opt("width", merged_options)))
 
-        bar_thickness = thickness / layer_count
-        offset = -thickness / 2.0 + layer_index * bar_thickness + bar_thickness / 2.0
+        thickness *= span  # 1 between categories, an angle on a polar axis
+        bar_thickness = thickness if totals is not None else thickness / layer_count
+        offset = 0.0 if totals is not None else -thickness / 2.0 + layer_index * bar_thickness + bar_thickness / 2.0
         positions = np.asarray(
             [float(category_pos[value]) for value in df["X"].tolist()],
             dtype=float,
         ) + offset
         values = to_numbers(column_of(df, "Y")).to_numpy(dtype=float)
 
+        horizontal = self.Orientation == "horizontal"
+        role = "Left" if horizontal else "Bottom"
+        base = df[role].to_numpy(dtype=float) if role in df.columns else self.opt(role.lower(), merged_options)
+        if totals is not None:
+            base = self._stack(totals, positions, values, base)
+
+        if reference is not None:
+            keys = [float(category_pos[value]) for value in df["X"].tolist()]
+            if layer_index == 0:
+                reference.update(zip(keys, values.tolist()))
+                kwargs.update(edgecolor=kwargs.get("color"), color="none")
+                kwargs.pop("facecolor", None)
+            base = np.asarray([reference.get(key, 0.0) for key in keys], dtype=float)
+            values = values - base  # the first series: a brim of no height
+
         picture = str(self.opt("bar_picture", merged_options) or "").strip()
         if picture:
             kwargs["visible"] = False  # the bars stay, unseen: they keep the axis limits; the pictures replace them
             label_for_legend, label = label, "_nolegend_"
-        if self.Orientation == "horizontal":
-            left = df["Left"].to_numpy(dtype=float) if "Left" in df.columns else self.opt("left", merged_options)
+        if horizontal:
             xerr = df["XError"].to_numpy(dtype=float) if "XError" in df.columns else self.opt("xerr", merged_options)
-            ax.barh(positions, values, height=bar_thickness, left=left, xerr=xerr, label=label, **kwargs)
+            bars = ax.barh(positions, values, height=bar_thickness, left=base, xerr=xerr, label=label, **kwargs)
         else:
-            bottom = df["Bottom"].to_numpy(dtype=float) if "Bottom" in df.columns else self.opt("bottom", merged_options)
             yerr = df["YError"].to_numpy(dtype=float) if "YError" in df.columns else self.opt("yerr", merged_options)
-            ax.bar(positions, values, width=bar_thickness, bottom=bottom, yerr=yerr, label=label, **kwargs)
+            bars = ax.bar(positions, values, width=bar_thickness, bottom=base, yerr=yerr, label=label, **kwargs)
+        # A brim has no height to write.
+        self._write_values(ax, bars, np.full_like(values, np.nan) if reference is not None and layer_index == 0
+                           else values, merged_options)
+        if self.opt("gradient", merged_options) and not picture:
+            self._draw_gradients(ax, bars, values)
         if picture:
             self._draw_pictures(ax, picture, positions, values, bar_thickness, merged_options, kwargs,
-                                label_for_legend if show_in_legend else "",
-                                left if self.Orientation == "horizontal" else bottom)
+                                label_for_legend if show_in_legend else "", base)
 
+
+    def _write_values(self, ax: Any, bars: Any, values: np.ndarray, options: dict[str, Any]) -> None:
+        """Each bar's own value on it (a stacked segment's, not the pile's); nothing on a gap."""
+        where = str(self.opt("value_labels", options) or "none")
+        if where not in ("end", "center"):
+            return
+        pattern = str(self.opt("value_format", options) or "%g")
+        try:
+            labels = [("" if not np.isfinite(value) else
+                       pattern.format(value) if "{" in pattern else pattern % value) for value in values]
+        except (ValueError, TypeError, KeyError, IndexError):
+            applogger.warning("Bar values: %r is not a number format, the values are written plain.", pattern)
+            labels = [f"{value:g}" if np.isfinite(value) else "" for value in values]
+        size = str(self.opt("value_fontsize", options) or "auto")
+        ax.bar_label(bars, labels=labels, label_type="edge" if where == "end" else "center",
+                     padding=2 if where == "end" else 0, **({} if size == "auto" else {"fontsize": float(size)}))
+        if where == "end":  # room for the text past the longest bar
+            ax.margins(**{"x" if self.Orientation == "horizontal" else "y": 0.1})
+
+    def _draw_gradients(self, ax: Any, bars: Any, values: np.ndarray) -> None:
+        """A picture of a gradient over each bar; the bar stays under it, for the limits and the legend."""
+        horizontal = self.Orientation == "horizontal"
+        for bar, value in zip(bars, values):
+            if not np.isfinite(value) or value == 0:
+                continue
+            colour = np.asarray(to_rgba(bar.get_facecolor()))
+            share = np.linspace(0.85, 0.0, 256)[:, None]  # towards white at the base
+            ramp = colour + (1.0 - colour) * share
+            ramp[:, 3] = colour[3]
+            if value < 0:
+                ramp = ramp[::-1]
+            box = bar.get_bbox()
+            frame = Bbox.from_extents(min(box.x0, box.x1), min(box.y0, box.y1), max(box.x0, box.x1),
+                                      max(box.y0, box.y1))
+            image = BboxImage(TransformedBbox(frame, ax.transData), origin="lower", zorder=bar.get_zorder(),
+                              interpolation="bilinear")
+            image.set_data(ramp[None, :, :] if horizontal else ramp[:, None, :])
+            ax.add_artist(image)
+
+    @staticmethod
+    def _stack(totals: dict[tuple[float, bool], float], positions: np.ndarray, values: np.ndarray,
+               base: Any) -> np.ndarray:
+        """Where each bar starts: what is already piled at its position, on its side of the baseline."""
+        starts = np.zeros(len(values)) + (0.0 if base is None else np.asarray(base, dtype=float))
+        for index, (position, value) in enumerate(zip(positions, values)):
+            if np.isfinite(value):
+                key = (float(position), bool(value < 0))
+                piled = totals.get(key, 0.0)
+                totals[key] = piled + float(value)
+                starts[index] += piled
+        return starts
+
+    @staticmethod
+    def _are_angles(categories: list[Any]) -> bool:
+        """Whether *categories* are angles in radians: numbers, not all of them whole (1, 2, 3 are categories)."""
+        try:
+            numbers = np.asarray(categories, dtype=float)
+        except (TypeError, ValueError):
+            return False
+        return bool(numbers.size and np.isfinite(numbers).all() and (numbers != np.round(numbers)).any())
 
     def _draw_pictures(self, ax: Any, name: str, positions: np.ndarray, values: np.ndarray, thickness: float,
                        options: dict[str, Any], kwargs: dict[str, Any], label: str, baseline: Any) -> None:

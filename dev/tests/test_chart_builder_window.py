@@ -275,3 +275,37 @@ def test_a_chart_of_one_series_per_axis_offers_no_add_series(qapp, repo, figure)
         assert window._ok.isEnabled() and not window._add_series.isEnabled()
     finally:
         window.reject()
+
+
+# Group by -------------------------------------------------------------------------------------------------------
+def test_group_by_draws_one_series_per_value(qapp, repo, figure, monkeypatch) -> None:
+    repo.import_dataframe(pd.DataFrame({"length": [1.0, 2.0, 3.0, 4.0], "depth": [3.0, 4.0, 5.0, 6.0],
+                                        "species": ["Adelie", "Gentoo", "Adelie", "Gentoo"]}),
+                          table_name="p", normalize_columns=False)
+    window = ChartBuilderWindow(repo, table="p", columns=["length"])
+    try:
+        assert window.select_chart_type("Scatter Plot")
+        new = window.figure_id
+        window.press_role("x")
+        window.set_selection("p", ["depth"])
+        window.press_role("y")
+        window.set_selection("p", ["species", "depth"])
+        window.press_role("group by")
+        assert "group by" not in window.roles() and "one column" in window._status.text()
+        window.set_selection("p", ["species"])
+        window.press_role("group by")
+        window._redraw()
+        axis = repo.load_figure_descriptor(new).axes[0]
+        assert [s.name for s in axis.series] == ["Adelie", "Gentoo"] and axis.title == "depth by length"
+        assert list(repo.query_df(axis.series[1].sql_query)["x"]) == [2.0, 4.0]
+
+        monkeypatch.setattr("app.data.chart_draft.MAX_GROUPS", 1)
+        window._sync()
+        assert not window._ok.isEnabled() and "too many to group by" in window._status.text()
+        window.press_role("group by")
+        assert window._ok.isEnabled()
+
+        assert window.select_chart_type("Histogram")  # it has a group role of its own, or takes Group by
+        assert ("group by" in window._role_buttons) != ("group" in {r.lower() for r in window._role_buttons})
+    finally:
+        window.reject()

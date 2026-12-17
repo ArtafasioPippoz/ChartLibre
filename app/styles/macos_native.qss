@@ -204,10 +204,11 @@ QPushButton[destructive="true"]:pressed {
   border: 1px solid #C52E25;
 }
 
+/* Unavailable, still red: the same red, faint, its words still white. */
 QPushButton[destructive="true"]:disabled {
-  background: rgba(@SHADOW_RGB@, 0.10);
-  color: palette(mid);
-  border-color: rgba(@SHADOW_RGB@, 0.10);
+  background: rgba(255, 59, 48, 0.40);
+  color: rgba(255, 255, 255, 0.70);
+  border: 1px solid rgba(255, 59, 48, 0.0);
 }
 
 QToolBox {

@@ -1288,45 +1288,21 @@ class NewPlotTabDialog(ColumnsDialog):
         remember_chart(self._picker.current)
         self.accept()
 
-    #: Most series one "Group by" may make: past this the column is an
-    #: identifier or a measurement, not a grouping, and the legend unreadable.
-    MAX_GROUPS: int = get_constant("chart_max_groups", 50)
+    MAX_GROUPS: int = chart_draft.MAX_GROUPS
 
     def _split_into_groups(self, drafts: list[SeriesDraft]) -> list[SeriesDraft]:
-        """Each draft with a Group by column becomes one draft per value of it.
+        """Each draft with a Group by column becomes one draft per value of it (chart_draft.split_by_group).
 
-        Every copy is the draft's own query with ``WHERE "column" = value``
-        added (and the Hide filter, when the table has one), the same roles,
-        and the value as its name. An empty list means it could not be done,
-        and the person has been told why.
+        An empty list means it could not be done, and the person has been told why.
         """
-        source = self._current_table_name()
-        result: list[SeriesDraft] = []
-        for draft in drafts:
-            if not draft.group_by:
-                result.append(draft)
-                continue
-            try:
-                values = self._repo.distinct_values(source, draft.group_by, limit=self.MAX_GROUPS)
-            except Exception as exc:
-                show_message(self, "chart.group_failed", column=draft.group_by, reason=str(exc))
-                return []
-            if len(values) > self.MAX_GROUPS:
-                show_message(self, "chart.too_many_groups", column=draft.group_by, limit=self.MAX_GROUPS)
-                return []
-            hide = self._repo.source_has_hide_column(source)
-            for value in values:
-                try:
-                    sql = self._repo.sql_with_value_filter(draft.sql, draft.group_by, value)
-                    if hide:
-                        sql = self._repo.sql_with_hide_filter(sql)
-                except ValueError as exc:
-                    show_message(self, "chart.group_failed", column=draft.group_by, reason=str(exc))
-                    return []
-                label = _("(empty)") if self._repo.sql_literal(value) == "NULL" else str(value)
-                name = label if len(drafts) == 1 else f"{draft.name}: {label}"
-                result.append(SeriesDraft(name=name, sql=sql, roles=dict(draft.roles), user_named=True))
-        return result
+        try:
+            return chart_draft.split_by_group(self._repo, self._current_table_name(), drafts, limit=self.MAX_GROUPS)
+        except chart_draft.GroupError as exc:
+            if exc.reason:
+                show_message(self, "chart.group_failed", column=exc.column, reason=exc.reason)
+            else:
+                show_message(self, "chart.too_many_groups", column=exc.column, limit=self.MAX_GROUPS)
+            return []
 
     def _existing_axis_has_room(
         self,

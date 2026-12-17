@@ -184,6 +184,9 @@ class OperationHistoryDialog(PanelDialog):
         ) != QMessageBox.StandardButton.Yes:
             return
         self._repo.save_analysis_function(name, code, f"{record.operation} on {record.sources[0].get('table', '')}")
+        from app.utils import workpad
+
+        workpad.trust([{"code": code}])  # made on this computer
 
     def _delete_history(self) -> None:
         """Forget the listed operations, after asking; the tables they made stay."""

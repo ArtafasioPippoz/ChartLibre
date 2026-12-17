@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from matplotlib.font_manager import FontProperties
+
 #: (stored value, label) of each style; "" is no letters.
 STYLES: tuple[tuple[str, str], ...] = (
     ("", "None"),
@@ -42,7 +44,7 @@ def label_text(style: str, index: int) -> str:
     return style.replace(letter_base, letters, 1)
 
 
-def apply_panel_labels(ordered_axes: list[Any], options: dict[str, Any]) -> None:
+def apply_panel_labels(ordered_axes: list[Any], options: dict[str, Any], *, scale: float = 1.0) -> None:
     """Write each of *ordered_axes*' letter, in the order given; none when the style is empty."""
     style = str(options.get("panel_labels") or "")
     if not style:
@@ -60,7 +62,7 @@ def apply_panel_labels(ordered_axes: list[Any], options: dict[str, Any]) -> None
             textcoords="offset points",
             ha="left",
             va="top" if inside else "bottom",
-            fontsize="large",
+            fontsize=FontProperties(size="large").get_size_in_points() * scale,
             fontweight="bold",
             annotation_clip=False,
         )

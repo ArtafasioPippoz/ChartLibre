@@ -368,8 +368,13 @@ class FillBetweenAxisRenderer(BaseAxisRenderer):
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
     #: ``y2`` is the other edge.  Without it the fill runs to ``baseline``,
-    #: which is how "everything above zero" is drawn.
-    OptionalRoles: ClassVar[list[str]] = ["y2"]
+    #: which is how "everything above zero" is drawn. ``condition`` is any logical test made in the query
+    #: (``y > 2 AND x < 5``): only the rows where it is true (not 0) are filled.
+    OptionalRoles: ClassVar[list[str]] = ["y2", "condition"]
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "x": "What the two curves share: it runs across, or upwards when the fill is horizontal.",
+        "condition": "Fill only the rows where this is true (not 0), e.g. a test made in the query.",
+    }
 
     Kwargs: ClassVar[dict[str, Any]] = {
         **_SHARED_KWARGS,
@@ -387,6 +392,29 @@ class FillBetweenAxisRenderer(BaseAxisRenderer):
             "kind": "color",
             "group": "Appearance",
             "description": "Fill colour. Leave empty to follow the cycle.",
+        },
+        "fill_where": {
+            "default": "all",
+            "type": ["all", "above", "below", "both", "spans"],
+            "group": "Condition",
+            "description": (
+                "Which part is filled: all; only where y is above y2 (or the baseline); only where it is below; "
+                "both, each in its colour; or spans, stripes over the whole height (above in one colour, below "
+                "in the other)."
+            ),
+        },
+        "color_below": {
+            "default": "C3",
+            "type": str,
+            "kind": "color",
+            "group": "Condition",
+            "description": "Colour where y is below, when the two sides are filled apart (both, spans).",
+        },
+        "direction": {
+            "default": "vertical",
+            "type": ["vertical", "horizontal"],
+            "group": "Layout",
+            "description": "vertical fills between heights along x; horizontal between two curves of x along y.",
         },
         "edge_line": {
             "default": True,
@@ -411,6 +439,8 @@ class FillBetweenAxisRenderer(BaseAxisRenderer):
         baseline = float(base.pop("baseline", 0.0) or 0.0)
         edge_line = bool(base.pop("edge_line", True))
         show_legend = bool(base.pop("show_legend", True))
+        own = {key: base.pop(key, default) for key, default in
+               (("fill_where", "all"), ("color_below", "C3"), ("direction", "vertical"))}
         drawn = False
 
         for sd in series:
@@ -429,18 +459,46 @@ class FillBetweenAxisRenderer(BaseAxisRenderer):
             if not mask.any():
                 applogger.info("Series '%s' skipped: no finite band.", sd.name)
                 continue
+            holds = np.ones_like(mask)
+            if "condition" in sd.df.columns:
+                condition = _numeric(sd.df, "condition")
+                holds = np.isfinite(condition) & (condition != 0)
+            x, y, lower, holds = x[mask], y[mask], lower[mask], holds[mask]
 
             label = str(style.get("label") or sd.name)
             kwargs = {**base, **{k: v for k, v in style.items() if k in base or k == "color"}}
             kwargs.pop("visible", None)
+            chosen = {key: style.get(key) or value for key, value in own.items()}
+            where, horizontal = str(chosen["fill_where"]), str(chosen["direction"]) == "horizontal"
 
-            patch = ax.fill_between(
-                x[mask], y[mask], lower[mask], label=label, **kwargs
-            )
+            fill = ax.fill_betweenx if horizontal else ax.fill_between
+            if where == "spans":  # stripes the height (or width) of the axes, wherever the test falls
+                span = {"transform": ax.get_yaxis_transform() if horizontal else ax.get_xaxis_transform()}
+                edges, sides = (0, 1), [y > lower, y < lower]
+            else:
+                span, edges = {}, (y, lower)
+                sides = {"above": [y > lower], "below": [y < lower], "both": [y >= lower, y <= lower]}.get(
+                    where, [np.ones_like(holds)])
+            below = [where == "below"] if len(sides) == 1 else [False, True]
+
+            colour = None
+            for side, is_below in zip(sides, below):
+                extra = dict(kwargs)
+                if is_below and len(sides) > 1:
+                    extra["color"] = chosen["color_below"]
+                if where != "all":
+                    extra["where"] = side & holds
+                    if where != "spans" and "condition" not in sd.df.columns:
+                        extra["interpolate"] = True  # the fill ends where the curves cross, not at a sample
+                elif "condition" in sd.df.columns:
+                    extra["where"] = holds
+                patch = fill(x, *edges, label=label if colour is None else "_nolegend_", **span, **extra)
+                colour = colour if colour is not None else patch.get_facecolor()[0][:3]
             if edge_line:
                 # Same colour as the band it belongs to, taken from the patch
                 # so the two cannot drift apart when the cycle assigns it.
-                ax.plot(x[mask], y[mask], color=patch.get_facecolor()[0][:3], linewidth=1.6)
+                line = "black" if where in ("both", "spans") else colour
+                ax.plot(*((y, x) if horizontal else (x, y)), color=line, linewidth=1.6)
             drawn = True
 
         if drawn and show_legend:

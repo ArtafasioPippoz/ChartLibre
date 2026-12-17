@@ -107,9 +107,9 @@ class JointAxisRenderer(BaseAxisRenderer):
         ticks = bool(self.opt("margin_ticks", style))
         spines = bool(self.opt("margin_spines", style))
         label = str(self.opt("margin_label", style) or "")
-        for margin in (top, right):
-            for side in ("top", "right", "left", "bottom"):
-                margin.spines[side].set_visible(spines)
+        for margin, scale_side in ((top, "left"), (right, "bottom")):
+            for side in ("top", "right", "left", "bottom"):  # the side with the scale has its axis line
+                margin.spines[side].set_visible(spines or (ticks and side == scale_side))
             margin.grid(bool(self.opt("margin_grid", style)))
             if not bool(self.opt("margin_background", style)):
                 margin.set_facecolor("none")

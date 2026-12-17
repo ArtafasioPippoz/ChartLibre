@@ -101,10 +101,101 @@ def _panel(repo, chart: str) -> SeriesPropertiesWidget:
     ("Scatter Plot", False, False), ("Bar Chart", False, True), ("Violin Plot", True, True),
     ("Kaplan-Meier", False, True), ("Strip Plot", True, False),
 ])
-def test_the_panel_says_so(qapp, repo, chart, line, marker) -> None:
+def test_draw_as_offers_what_the_chart_draws(qapp, repo, chart, line, marker) -> None:
+    """Issue #43: Draw as lists only what the chart draws, and a block it does not draw is not shown."""
     panel = _panel(repo, chart)
-    for editor, said in ((panel._line_editor, line), (panel._marker_editor, marker)):
-        assert editor.form.isRowVisible(editor.ignored_note) == said
-        assert bool(editor.ignored_note.text()) == said
-    panel._clear_series_fields()
-    assert not panel._line_editor.ignored_note.text() and not panel._marker_editor.ignored_note.text()
+    keys = [panel._draw_as.itemData(index) for index in range(panel._draw_as.count())]
+    expected = ["default"] + ([] if line else ["line"]) + ([] if marker else ["markers"]) \
+        + ([] if line or marker else ["both"]) + ([] if line and marker else ["nothing"])
+    assert keys == expected
+    assert line is False or panel._group_card("line").isHidden()
+    assert marker is False or panel._group_card("marker").isHidden()
+
+
+def test_a_scatter_keeps_its_points_when_a_line_is_set(qapp, monkeypatch) -> None:
+    """Issue #43: a scatter's series with no marker and no line of its own is drawn with the style's marker; the
+    Marker block shows it as Default and keeps it, so a line set in Series properties no longer takes the points
+    away. A series with a line and no marker (an analysis' curve) is left as it is."""
+    from types import SimpleNamespace
+
+    from matplotlib.collections import PathCollection
+
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+
+    widget = SeriesPropertiesWidget()
+    seen: list[dict] = []
+    widget.series_options_requested.connect(seen.append)
+    chart = {"type": "Scatter Plot"}
+    monkeypatch.setattr(widget, "_chart_type_of", lambda _series_id: chart["type"])
+
+    widget._load_series_descriptor(SimpleNamespace(id=1, options={}, sql_query=""))
+    assert widget._draw_as.currentData() == "markers"  # the style's marker, no line
+    widget._draw_as.setCurrentIndex(widget._draw_as.findData("both"))  # a line: a solid one, shown in the box
+    widget._emit_series_options_requested()
+    style = {key: value for key, value in seen[-1].items() if value is not None}
+    assert style["marker"] == "default" and style["linestyle"] == "-"
+    ax = Figure().add_subplot()
+    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
+    ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+    assert any(isinstance(a, PathCollection) for a in ax.collections) and ax.lines  # points and the line
+
+    for chart["type"], options in (("Scatter Plot", {"linestyle": "-"}), ("Line Chart", {})):
+        widget._load_series_descriptor(SimpleNamespace(id=1, options=options, sql_query=""))
+        widget._emit_series_options_requested()
+        assert seen[-1]["marker"] is None  # nothing added: no marker, as before
+
+
+def test_the_marker_edge_can_be_the_fill(qapp) -> None:
+    """Issue #43: Marker > Edge "Same as the fill" - stored as matplotlib's "face", read back, and drawn on a
+    scatter's points in the colour of each one, whatever edge the style gives them."""
+    from matplotlib import rc_context
+    from matplotlib.colors import to_hex
+
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+    from app.widgets.chart_properties.series_style_editors import MarkerStyleEditor
+
+    editor = MarkerStyleEditor(None)
+    editor.load({"marker": "o", "markeredgecolor": "face"})
+    assert editor.edge_combo.currentText() == "Same as the fill"
+    assert editor.values()["markeredgecolor"] == "face"
+    style = {"marker": "o", "markeredgecolor": "face", "markeredgewidth": 2.0}
+    with rc_context({"scatter.edgecolors": "black"}):
+        ax = Figure().add_subplot()
+        frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0], "color": ["red", "blue", "red"]})
+        ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+        points = ax.collections[0]
+        Figure.draw_without_rendering(ax.figure)
+        assert [to_hex(c) for c in points.get_edgecolors()] == [to_hex(c) for c in points.get_facecolors()]
+        assert to_hex(points.get_facecolors()[0]) == "#ff0000"
+
+
+def test_no_line_and_no_marker_draw_nothing(qapp) -> None:
+    """Issue #43: a scatter series with No line and No marker both ticked draws nothing; an older series with an
+    empty line and marker still draws the style's points."""
+    from app.charts.scatter import ScatterAxisRenderer
+    from app.data.series_frame import SeriesFrame
+    from app.plugin_api.charts.base import SeriesData
+
+    frame = SeriesFrame({"x": [1.0, 2.0, 3.0], "y": [1.0, 2.0, 3.0]})
+    for style, drawn in (({"linestyle": "none", "marker": ""}, 0), ({"linestyle": "", "marker": ""}, 1)):
+        ax = Figure().add_subplot()
+        ScatterAxisRenderer().render_axis(ax, [SeriesData(name="s", df=frame, style=style)], {})
+        assert len(ax.collections) == drawn and not [line for line in ax.lines if line.get_xdata().size]
+
+
+def test_the_line_preview_shows_its_corners(qapp) -> None:
+    """Sharp and Round corners differ in the preview of the line: an open bend drew them alike."""
+    from app.widgets.chart_properties.series_style_editors import LinePreview
+
+    def grab(join: str):
+        preview = LinePreview(lambda: ("-", 2.6, "#1f77b4", "", join), None)
+        preview.resize(520, preview.height())
+        return preview.grab().toImage()
+
+    sharp, round_ = grab("miter"), grab("round")
+    assert sum(sharp.pixel(x, y) != round_.pixel(x, y)
+               for x in range(sharp.width()) for y in range(sharp.height())) > 10

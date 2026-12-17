@@ -38,7 +38,8 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import numpy as np
-from matplotlib import rcParams
+from matplotlib import colormaps, rcParams
+from matplotlib.colors import LightSource, is_color_like, to_rgba
 
 from app.utils.logger import applogger
 from app.plugin_api.charts.base import (
@@ -87,6 +88,33 @@ def _drawable_marker(kwargs: dict[str, Any]) -> None:
         kwargs.pop("marker")
     else:
         kwargs["marker"] = marker
+
+#: How contours are asked for, over the surface or projected on the walls.
+CONTOUR_OPTIONS: dict[str, Any] = {
+    "walls": {"default": "none", "type": ["none", "contour", "filled contour"], "group": "Contours",
+              "description": "Contours projected on the floor and the two back walls of the box."},
+    "levels": {"default": 10, "type": int, "min": 2, "max": 100, "group": "Contours",
+               "description": "How many contour levels."},
+}
+
+
+def _draw_walls(ax: Any, kind: str, contour: Any, filled: Any, data: tuple[np.ndarray, ...], levels: int,
+                cmap: str) -> None:
+    """Contours of *data* (x, y, z) flattened on the floor and the back walls, the box widened to hold them."""
+    if kind not in ("contour", "filled contour"):
+        return
+    draw = filled if kind == "filled contour" else contour
+    limits = []
+    for values in data:
+        low, high = float(np.nanmin(values)), float(np.nanmax(values))
+        pad = 0.25 * ((high - low) or 1.0)
+        limits.append((low - pad, high + pad))
+    for zdir, offset in (("z", limits[2][0]), ("x", limits[0][0]), ("y", limits[1][1])):
+        draw(*data, zdir=zdir, offset=offset, levels=levels, cmap=cmap)
+    ax.set_xlim(*limits[0])
+    ax.set_ylim(*limits[1])
+    ax.set_zlim(*limits[2])
+
 
 class SurfaceAxisRenderer(BaseAxisRenderer):
     """Surface plot over a regular x/y grid.
@@ -155,7 +183,7 @@ class SurfaceAxisRenderer(BaseAxisRenderer):
             "rstride": {
                 "default": 1,
                 "type": int,
-                "min": 1,
+                "min": 0,
                 "max": 100,
                 "group": "Sampling",
                 "description": "Draw every Nth row of the grid. Raise this on a large grid to keep rendering fast.",
@@ -163,7 +191,7 @@ class SurfaceAxisRenderer(BaseAxisRenderer):
             "cstride": {
                 "default": 1,
                 "type": int,
-                "min": 1,
+                "min": 0,
                 "max": 100,
                 "group": "Sampling",
                 "description": "Draw every Nth column of the grid.",
@@ -175,7 +203,21 @@ class SurfaceAxisRenderer(BaseAxisRenderer):
     #: drawn, and the camera is set on the axes afterwards.
     Options: ClassVar[dict[str, Any]] = merge(
         VIEW_OPTIONS,
+        CONTOUR_OPTIONS,
         {
+            "draw": {
+                "default": "surface",
+                "type": ["surface", "wireframe", "contour", "filled contour"],
+                "group": "Appearance",
+                "description": "What is drawn of z: faces, the grid's lines, or its levels. A stride of 0 "
+                               "leaves out a wireframe's lines in that direction.",
+            },
+            "checker": {"default": "", "type": str, "group": "Appearance",
+                        "description": "Two colours, e.g. 'gold, royalblue': the faces as a chequerboard."},
+            "hillshade": {"default": False, "type": bool, "group": "Appearance",
+                          "description": "Light the surface from one side, as a relief map."},
+            "extend3d": {"default": False, "type": bool, "group": "Contours",
+                         "description": "Each contour line stretched into a ribbon."},
             "circular_mask": {
                 "default": False,
                 "type": bool,
@@ -219,11 +261,42 @@ class SurfaceAxisRenderer(BaseAxisRenderer):
             z_grid = self._apply_circular_mask(x_grid, y_grid, z_grid, merged)
 
         kwargs = _surface_kwargs(self, merged)
-        ax.plot_surface(x_grid, y_grid, z_grid, **kwargs)
+        draw = str(self.opt("draw", merged) or "surface")
+        cmap, levels = kwargs["cmap"], int(self.opt("levels", merged) or 10)
+        if draw == "wireframe":
+            line = {key: kwargs[key] for key in ("alpha", "rstride", "cstride") if kwargs.get(key) is not None}
+            ax.plot_wireframe(x_grid, y_grid, z_grid, color=self.series_color(sd.style or {}, 0),
+                              linewidth=float(kwargs.get("linewidth") or 0.8), **line)
+        elif draw == "contour":
+            ax.contour(x_grid, y_grid, z_grid, levels=levels, cmap=cmap, extend3d=bool(self.opt("extend3d", merged)))
+        elif draw == "filled contour":
+            ax.contourf(x_grid, y_grid, z_grid, levels=levels, cmap=cmap)
+        else:
+            faces = self._face_colours(z_grid, str(self.opt("checker", merged) or ""),
+                                       bool(self.opt("hillshade", merged)), cmap)
+            if faces is not None:
+                kwargs = {key: value for key, value in kwargs.items() if key not in ("cmap", "color")}
+                kwargs.update(facecolors=faces, shade=False)
+            ax.plot_surface(x_grid, y_grid, z_grid, **kwargs)
+        _draw_walls(ax, str(self.opt("walls", merged) or "none"), ax.contour, ax.contourf, (x_grid, y_grid, z_grid),
+                    levels, cmap)
 
         self.apply_view(ax, axis_options)
 
         self.apply_annotations(ax, axis_options)
+
+    @staticmethod
+    def _face_colours(z_grid: np.ndarray, checker: str, hillshade: bool, cmap: str) -> np.ndarray | None:
+        """A colour per face for a chequerboard or a lit relief; None for the colormap by height."""
+        names = [name.strip() for name in checker.split(",") if name.strip()]
+        if len(names) == 2 and all(map(is_color_like, names)):
+            colours = np.array([to_rgba(name) for name in names])
+            return colours[np.indices(z_grid.shape).sum(axis=0) % 2]
+        if checker.strip():
+            applogger.warning("Surface Plot: 'checker' wants two colours, not %r.", checker)
+        if hillshade:
+            return LightSource(270, 45).shade(z_grid, cmap=colormaps[cmap], vert_exag=0.1, blend_mode="soft")
+        return None
 
     def _apply_circular_mask(
         self,
@@ -293,7 +366,12 @@ class TriSurfaceAxisRenderer(BaseAxisRenderer):
     }
 
     #: No mask: it blanks cells of a grid, and there is no grid here.
-    Options: ClassVar[dict[str, Any]] = dict(VIEW_OPTIONS)
+    Options: ClassVar[dict[str, Any]] = merge(
+        VIEW_OPTIONS,
+        CONTOUR_OPTIONS,
+        {"draw": {"default": "surface", "type": ["surface", "contour", "filled contour"], "group": "Appearance",
+                  "description": "What is drawn of z: faces, or its levels over the triangulation."}},
+    )
 
     def render_axis(
         self,
@@ -317,7 +395,15 @@ class TriSurfaceAxisRenderer(BaseAxisRenderer):
             return
 
         kwargs = _surface_kwargs(self, merged)
-        ax.plot_trisurf(x, y, z, **kwargs)
+        draw = str(self.opt("draw", merged) or "surface")
+        cmap, levels = kwargs["cmap"], int(self.opt("levels", merged) or 10)
+        if draw == "contour":
+            ax.tricontour(x, y, z, levels=levels, cmap=cmap)
+        elif draw == "filled contour":
+            ax.tricontourf(x, y, z, levels=levels, cmap=cmap)
+        else:
+            ax.plot_trisurf(x, y, z, **kwargs)
+        _draw_walls(ax, str(self.opt("walls", merged) or "none"), ax.tricontour, ax.tricontourf, (x, y, z), levels, cmap)
 
         self.apply_view(ax, axis_options)
 
@@ -359,7 +445,12 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/gallery/mplot3d/scatter3d.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y", "z"]
-    OptionalRoles: ClassVar[list[str]] = ["color", "size"]
+    OptionalRoles: ClassVar[list[str]] = ["color", "size", "xerr", "yerr", "zerr"]
+    RoleHelp: ClassVar[dict[str, str]] = {
+        "xerr": "The error bar each side of a point, along x.",
+        "yerr": "The error bar each side of a point, along y.",
+        "zerr": "The error bar each side of a point, along z.",
+    }
 
     Kwargs: ClassVar[dict[str, Any]] = merge(
         pick(ARTIST_KWARGS, "alpha", "label", "zorder", "visible", "rasterized"),
@@ -412,8 +503,16 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
         },
     )
 
-    #: The camera, read here and applied to the axes rather than forwarded.
-    Options: ClassVar[dict[str, Any]] = dict(VIEW_OPTIONS)
+    #: The camera, and the stems: read here rather than forwarded.
+    Options: ClassVar[dict[str, Any]] = merge(
+        VIEW_OPTIONS,
+        {
+            "stem": {"default": "off", "type": ["off", "z", "x", "y"], "group": "Stems",
+                     "description": "A line from each point to a base plane, along this direction."},
+            "stem_bottom": {"default": 0.0, "type": float, "group": "Stems",
+                            "description": "Where the base plane of the stems is."},
+        },
+    )
 
     def render_axis(
         self,
@@ -444,6 +543,7 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
             kwargs.setdefault("label", style.get("label") or sd.name)
 
             _drawable_marker(kwargs)
+            self._draw_stems_and_errors(ax, sd, (x, y, z), merged, self.series_color(style, index))
 
             colors = self._aligned_column(sd, "color", x.size)
             if colors is not None:
@@ -477,6 +577,19 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
         self.apply_view(ax, axis_options)
 
         self.apply_annotations(ax, axis_options)
+
+    def _draw_stems_and_errors(self, ax: Any, sd: SeriesData, points: tuple[np.ndarray, ...],
+                               options: dict[str, Any], color: Any) -> None:
+        """What goes under the marks: a stem to the base plane, and the error bars of the error columns."""
+        direction = str(self.opt("stem", options) or "off")
+        if direction in ("x", "y", "z"):
+            stems = ax.stem(*points, bottom=float(self.opt("stem_bottom", options) or 0.0), orientation=direction,
+                            linefmt="-", markerfmt=" ", basefmt=" ")
+            stems.stemlines.set_color(color)
+        errors = {role: self._aligned_column(sd, role, points[0].size) for role in ("xerr", "yerr", "zerr")}
+        errors = {role: np.abs(values) for role, values in errors.items() if values is not None}
+        if errors:
+            ax.errorbar(*points, fmt="none", ecolor=color, capsize=2.0, linewidth=1.0, **errors)
 
     def _aligned_column(
         self, sd: SeriesData, role: str, expected: int

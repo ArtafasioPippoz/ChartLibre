@@ -55,6 +55,7 @@ __all__ = [
     "CMAP_KWARGS",
     "DEFAULT",
     "ERROR_BAR_KWARGS",
+    "ERROR_LIMITS",
     "ERROR_BAR_ROLES",
     "in_legend",
     "FIT_OPTIONS",
@@ -161,7 +162,40 @@ ERROR_BAR_KWARGS: dict[str, Any] = {
             "series readable instead of a solid block of bars."
         ),
     },
+    "uplims": {
+        "default": False,
+        "type": bool,
+        "group": "Error bars",
+        "description": "Each y is an upper limit: an arrow downwards, as long as its error. A column of the same name marks single points.",
+    },
+    "lolims": {
+        "default": False,
+        "type": bool,
+        "group": "Error bars",
+        "description": "Each y is a lower limit: an arrow upwards, as long as its error. A column of the same name marks single points.",
+    },
+    "xuplims": {
+        "default": False,
+        "type": bool,
+        "group": "Error bars",
+        "description": "Each x is an upper limit: an arrow leftwards. A column of the same name marks single points.",
+    },
+    "xlolims": {
+        "default": False,
+        "type": bool,
+        "group": "Error bars",
+        "description": "Each x is a lower limit: an arrow rightwards. A column of the same name marks single points.",
+    },
+    "errorbox": {
+        "default": False,
+        "type": bool,
+        "group": "Error bars",
+        "description": "Shade a box over each point's x and y errors (both are needed).",
+    },
 }
+
+#: The error options that mark points as limits, each also an optional column of true/false per point.
+ERROR_LIMITS: tuple[str, ...] = ("uplims", "lolims", "xuplims", "xlolims")
 
 
 class SeriesArtistTags:
@@ -278,6 +312,10 @@ class BaseAxisRenderer:
     #: What of a series' own style the chart draws, among "line" (its line style) and "marker" (its marker's shape):
     #: where a built-in chart does not, Series properties says so.
     SeriesStyles: ClassVar[tuple[str, ...]] = ()
+    #: Which of those it draws when the series' style leaves them unset (absent or ""): the style's own line or
+    #: marker - only "none" takes one away. The others' unset is none (a scatter's line, its marker with a line).
+    #: Series properties reads such an unset one as Default and writes "none" for Nothing (issue #43).
+    SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ()
     Kwargs: ClassVar[dict[str, Any]] = {}
 
     #: Settings the renderer reads itself, never forwarded to Matplotlib.
@@ -375,6 +413,8 @@ class BaseAxisRenderer:
                 view[name] = float(str(value))
         if view:
             ax.view_init(**view)
+        if str(self.opt("proj_type", options) or "persp") == "ortho":
+            ax.set_proj_type("ortho")
 
     def merge_style(self, options: dict, style: dict) -> dict:
         """Overlay one series' style on the axis options.
@@ -795,6 +835,38 @@ class BaseAxisRenderer:
         if effects:
             kwargs["path_effects"] = effects
 
+        # Placement of the other kinds, popped for the same reason as the arrow's above.
+        angle = {key: kwargs.pop(key, default) for key, default in (("start", 0.0), ("end", 90.0), ("radius", 30.0))}
+        slope = kwargs.pop("slope", None)
+        colors = kwargs.pop("colors", None)
+
+        if getattr(ax, "name", "") == "3d":
+            # A text at x, y, z (kwargs "z", "zdir"): 3D axes have no arrows or boxes placed in points.
+            try:
+                z = float(kwargs.pop("z", annotation.get("z", 0.0)))
+            except (TypeError, ValueError):
+                return None
+            if annotation_type == "boxed text":
+                kwargs.setdefault("bbox", {"boxstyle": "round,pad=0.3", "facecolor": "white", "alpha": 0.8})
+            artist = ax.text(x, y, z, text, **kwargs)
+            if index is not None:
+                artist._chartlibre_annotation_index = index
+            return artist
+
+        if annotation_type == "angle":
+            artist = self._draw_angle(ax, x, y, text, angle, kwargs)
+            if artist is not None and index is not None:
+                artist._chartlibre_annotation_index = index
+            return artist
+
+        if slope is not None:
+            # Written along a line of this slope (in data units): stays on it whatever the zoom or the window.
+            try:
+                kwargs.update(rotation=float(np.degrees(np.arctan(float(slope)))), rotation_mode="anchor",
+                              transform_rotates_text=True)
+            except (TypeError, ValueError):
+                applogger.warning("A text's slope is not a number: %r", slope)
+
         if annotation_type == "arrow":
             if not isinstance(arrowprops, dict):
                 arrowprops = {"arrowstyle": "->"}
@@ -816,10 +888,51 @@ class BaseAxisRenderer:
                 {"boxstyle": "round,pad=0.3", "facecolor": "white", "alpha": 0.8},
             )
 
-        artist = ax.text(x, y, text, **kwargs)
+        if colors and text.split():
+            artist = self._draw_words(ax, x, y, text, str(colors), kwargs)
+        else:
+            artist = ax.text(x, y, text, **kwargs)
         if index is not None:
             artist._chartlibre_annotation_index = index
         return artist
+
+    @staticmethod
+    def _draw_words(ax: Any, x: float, y: float, text: str, colors: str, kwargs: dict[str, Any]) -> Any:
+        """*text* a word at a time, each in the next of *colors* ("red, green, blue"); the first word is returned."""
+        palette = [name.strip() for name in colors.split(",") if name.strip()] or ["black"]
+        kwargs.pop("color", None)
+        kwargs.pop("bbox", None)
+        words = text.split()
+        first = previous = ax.text(x, y, words[0], color=palette[0], **kwargs)
+        rest = {key: value for key, value in kwargs.items() if key in ("fontsize", "fontfamily", "fontweight", "style")}
+        for number, word in enumerate(words[1:], start=1):
+            previous = ax.annotate(word, xy=(1.0, 0.0), xycoords=previous, xytext=(4, 0), textcoords="offset points",
+                                   va="bottom", color=palette[number % len(palette)], **rest)
+        return first
+
+    @staticmethod
+    def _draw_angle(ax: Any, x: float, y: float, text: str, angle: dict[str, Any], kwargs: dict[str, Any]) -> Any:
+        """An arc of *radius* points about (x, y), from *start* to *end* degrees, its text outside the middle.
+
+        In points, not data units: it stays round on any axes. Returns the text, so it can be dragged."""
+        from matplotlib.patches import Arc
+        from matplotlib.transforms import Affine2D, ScaledTranslation
+
+        try:
+            start, end, radius = float(angle["start"]), float(angle["end"]), float(angle["radius"])
+        except (TypeError, ValueError):
+            applogger.warning("An angle needs numbers for start, end and radius: %r", angle)
+            return None
+        color = kwargs.get("color", "black")
+        transform = (Affine2D().scale(1.0 / 72.0) + ax.figure.dpi_scale_trans
+                     + ScaledTranslation(x, y, ax.transData))
+        ax.add_patch(Arc((0.0, 0.0), 2 * radius, 2 * radius, theta1=start, theta2=end, transform=transform,
+                         edgecolor=color, linewidth=1.2, clip_on=False, zorder=9_000))
+        middle = np.radians(start + ((end - start) % 360.0) / 2.0)
+        kwargs.setdefault("ha", "center")
+        kwargs.setdefault("va", "center")
+        return ax.annotate(text or f"{(end - start) % 360.0:g}\u00b0", xy=(x, y), textcoords="offset points",
+                           xytext=((radius + 14) * np.cos(middle), (radius + 14) * np.sin(middle)), **kwargs)
 
     # ------------------------------------------------------------------
     # Error bars
@@ -877,6 +990,43 @@ class BaseAxisRenderer:
 
         return _column(symmetric_role)
 
+    def series_error_kwargs(self, base_kwargs: dict[str, Any], style: dict[str, Any]) -> dict[str, Any]:
+        """The error-bar keywords for one series: the axis', with the series' own over them."""
+        converted = self.get_kwargs(style)
+        own = {name: converted[name] for name in style if name in self.ERROR_KWARGS and name in converted}
+        return self.error_kwargs({**base_kwargs, **own})
+
+    def draw_error_bars(self, ax: Any, df: SeriesFrame, mask: Any, x_values: Any, y_values: Any, x_error: Any,
+                        y_error: Any, kwargs: dict[str, Any], order: Any = None) -> None:
+        """``ax.errorbar`` with no line or marker, its limit arrows (option or column) and its boxes."""
+        kwargs = dict(kwargs)
+        boxes = bool(kwargs.pop("errorbox", False))
+        for name in ERROR_LIMITS:
+            if name in df.columns:
+                column = column_of(df, name)
+                if mask is not None:
+                    column = column[mask]
+                marked = np.nan_to_num(to_numbers(column).to_numpy(dtype=float)) != 0
+                kwargs[name] = marked if order is None else marked[order]
+        container = ax.errorbar(x_values, y_values, xerr=x_error, yerr=y_error, fmt="none", label="_nolegend_",
+                                **kwargs)
+        if not boxes:
+            return
+        if x_error is None or y_error is None:
+            applogger.warning("Error boxes need both x and y errors.")
+            return
+        from matplotlib.collections import PatchCollection
+        from matplotlib.patches import Rectangle
+
+        count = len(x_values)
+        low_x, high_x = np.broadcast_to(x_error, (2, count))
+        low_y, high_y = np.broadcast_to(y_error, (2, count))
+        x_numbers = np.asarray(ax.convert_xunits(x_values), dtype=float)
+        patches = [Rectangle((x - left, y - down), left + right, down + up)
+                   for x, y, left, right, down, up in zip(x_numbers, y_values, low_x, high_x, low_y, high_y)]
+        colour = kwargs.get("ecolor") or container.lines[2][0].get_color()[0]
+        ax.add_collection(PatchCollection(patches, facecolor=colour, alpha=0.2, edgecolor="none"))
+
     def error_kwargs(self, base_kwargs: dict[str, Any]) -> dict[str, Any]:
         """Extract the errorbar-specific keywords from a renderer's kwargs."""
         return {
@@ -894,6 +1044,18 @@ class BaseAxisRenderer:
         """
         colors = rcParams["axes.prop_cycle"].by_key().get("color", ["#1f77b4"])
         return list(colors)
+
+    @staticmethod
+    def cycle_value(prop: str, layer_index: int | None) -> Any:
+        """The style's property cycle's *prop* at place *layer_index* (wrapping), None if it has no *prop*.
+
+        None too without a place: a caller that does not say which series it
+        draws keeps Matplotlib's own default.
+        """
+        if layer_index is None:
+            return None
+        values = list(rcParams["axes.prop_cycle"].by_key().get(prop) or [])
+        return values[int(layer_index) % len(values)] if values else None
 
     #: Filled shapes (bars, histogram bins): the first series takes the style
     #: sheet's fill colour, ``patch.facecolor``, when the sheet sets one - a
@@ -915,7 +1077,7 @@ class BaseAxisRenderer:
         return palette[int(layer_index) % len(palette)]
 
     def series_linestyle(
-        self, style: dict[str, Any], options: dict[str, Any]
+        self, style: dict[str, Any], options: dict[str, Any], layer_index: int | None = None
     ) -> tuple[str | None, bool]:
         """Resolve a series' effective line style: value, and whether to draw one.
 
@@ -930,10 +1092,18 @@ class BaseAxisRenderer:
         combo - means "I want whatever the axis or the style sheet says".
         That falls back to the axis' own ``linestyle`` option (set by the
         Function/Fit-style data operations, which want every series they
-        add using the same linestyle) and finally to the active style
-        sheet's ``lines.linestyle``, returned as ``(None, ...)`` so the
-        caller omits the keyword rather than restating whatever rcParams
-        says right now - a later style change should still take effect.
+        add using the same linestyle), then to the style's property cycle
+        when it has line styles - the one at the series' place,
+        ``layer_index``, as :meth:`series_color` takes its colour - and
+        finally to the active style sheet's ``lines.linestyle``, returned as
+        ``(None, ...)`` so the caller omits the keyword rather than restating
+        whatever rcParams says right now - a later style change should still
+        take effect.
+
+        Why the cycle is read here rather than left to Matplotlib: its own
+        cycle moves one place per line drawn, not per series, and a series
+        can draw two (its line and its rolling mean), so a journal style's
+        line styles fell out of step with its colours.
         """
         raw = style.get("linestyle")
         if isinstance(raw, str) and raw.strip().lower() == DEFAULT:
@@ -943,6 +1113,13 @@ class BaseAxisRenderer:
                 if value.lower() == "none":
                     return value, False
                 return BaseAxisRenderer._linestyle_value(axis_value), True
+            cycled = self.cycle_value("linestyle", layer_index)
+            if cycled is not None:
+                if isinstance(cycled, str):
+                    if cycled.strip().lower() in ("", "none"):
+                        return "None", False
+                    return BaseAxisRenderer._linestyle_value(cycled), True
+                return cycled, True  # a dash tuple, as Matplotlib holds it
             rc_value = str(rcParams.get("lines.linestyle", "-") or "").strip().lower()
             return None, rc_value not in ("", "none")
 
@@ -965,6 +1142,7 @@ class BaseAxisRenderer:
         options: dict[str, Any],
         *,
         rcparam: str = "lines.marker",
+        layer_index: int | None = None,
     ) -> tuple[str | None, bool]:
         """Resolve a series' effective marker: value, and whether to draw one.
 
@@ -979,7 +1157,9 @@ class BaseAxisRenderer:
         ``"o"``), separate from the plain-line default ``lines.marker``
         (usually ``"None"``) - a caller drawing markers with ``scatter``
         rather than ``plot`` should pass ``"scatter.marker"`` so "Default"
-        means what that call would draw on its own.
+        means what that call would draw on its own. Before it, as for the
+        line style, the style's property cycle when it has markers: the one
+        at the series' place, ``layer_index``.
         """
         raw = style.get("marker")
         if isinstance(raw, str) and raw.strip().lower() == DEFAULT:
@@ -987,6 +1167,13 @@ class BaseAxisRenderer:
             if isinstance(axis_value, str) and axis_value.strip():
                 value = axis_value.strip()
                 return (value if value.lower() == "none" else self._marker_value(value)), True
+            cycled = self.cycle_value("marker", layer_index)  # the cycle's marker at the series' place
+            if cycled is not None:
+                if isinstance(cycled, str):
+                    if cycled.strip().lower() in ("", "none"):
+                        return "None", False
+                    return self._marker_value(cycled), True
+                return cycled, True  # a number (a tick marker) or a path, as Matplotlib holds it
             rc_value = str(rcParams.get(rcparam, "") or "").strip()
             return (None, False) if rc_value.lower() in ("", "none") else (None, True)
 

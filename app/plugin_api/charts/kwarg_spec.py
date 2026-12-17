@@ -596,4 +596,10 @@ VIEW_OPTIONS: dict[str, dict[str, Any]] = {
         "group": "View",
         "description": "Camera roll angle, in degrees.",
     },
+    "proj_type": {
+        "default": "persp",
+        "type": ["persp", "ortho"],
+        "group": "View",
+        "description": "Perspective, where the far is smaller, or ortho, where parallel stays parallel.",
+    },
 }

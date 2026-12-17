@@ -27,6 +27,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import is_color_like
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+from matplotlib.markers import MarkerStyle
+from matplotlib.patches import Patch
 from matplotlib.ticker import NullLocator
 
 from app.data.descriptors import AxisDescriptor, FigureDescriptor, SeriesDescriptor
@@ -37,6 +40,8 @@ from app.plugin_api.charts import (
     axis_options,
     broken_axis,
     layout_edit,
+    scale_formula,
+    watermark,
     panel_labels,
     secondary_axis,
 )
@@ -311,6 +316,22 @@ def _render_figure_from_descriptor(
         _apply_panel_labels(figure, descriptor, base_axes, ax_by_id)
         _apply_text_effects(figure, descriptor, all_axes, ax_by_id)
         _apply_sketch(figure, descriptor)
+        _drop_ticks_without_axis(figure)
+
+
+def _drop_ticks_without_axis(figure: Figure) -> None:
+    """An axis line with its tick marks, or neither: a side whose spine is hidden - by a chart type, an option or
+    the style - gets no tick marks, on insets too. Labels stay: a timeline still writes its dates."""
+    pending = list(figure.axes)
+    while pending:
+        ax = pending.pop()
+        pending.extend(getattr(ax, "child_axes", ()))
+        spines = getattr(ax, "spines", {})
+        if "outline" in spines:  # a colour bar is framed by its outline, and its ticks read against that
+            continue
+        for side, axis in (("top", "x"), ("bottom", "x"), ("left", "y"), ("right", "y")):
+            if side in spines and not spines[side].get_visible():
+                ax.tick_params(axis=axis, which="both", **{side: False})
 
 
 #: Most points, bars or wedges one series draws with its effect (dev/plans/path_effects_plan.txt, G): each effect
@@ -519,7 +540,8 @@ def _apply_panel_labels(
     if not options.get("panel_labels"):
         return
     ordered = sorted(base_axes, key=lambda axis_desc: (int(axis_desc.index), int(axis_desc.id)))
-    panel_labels.apply_panel_labels([ax_by_id[int(a.id)] for a in ordered if int(a.id) in ax_by_id], options)
+    panel_labels.apply_panel_labels([ax_by_id[int(a.id)] for a in ordered if int(a.id) in ax_by_id], options,
+                                    scale=grid_scale_factor(descriptor))
 
 
 def _twin_targets(axes: list[AxisDescriptor]) -> dict[int, int]:
@@ -1108,6 +1130,8 @@ def _apply_figure_options(figure: Figure, fig_desc: FigureDescriptor) -> None:
         align = multialignment(options, "suptitle_multialignment")
         figure.suptitle(display_text(suptitle.strip()), **({"multialignment": align} if align else {}))
 
+    watermark.apply_watermark(figure, options)
+
 
 def _apply_border(figure: Figure, options: dict[str, Any]) -> None:
     """Border (Figure properties): a line round the whole figure, or none.
@@ -1138,6 +1162,44 @@ def font_scale_option(options: Any) -> float:
         return 1.0
     low, high = FONT_SCALE_RANGE
     return min(max(value, low), high) if value == value else 1.0
+
+
+#: The figure option that makes text and markers smaller as the grid grows; on unless set to False.
+OPT_SCALE_TO_GRID = "scale_to_grid"
+#: What each row or column past the first takes off the sizes, and the smallest factor reached.
+GRID_SCALE_STEP = get_constant("grid_scale_step", 0.15)
+GRID_SCALE_MIN = get_constant("grid_scale_min", 0.4)
+
+
+def grid_scale_factor(descriptor: FigureDescriptor) -> float:
+    """The factor on text and markers for the figure's grid: less by a step for each of max(rows, cols) past 1."""
+    options = descriptor.options if isinstance(descriptor.options, dict) else {}
+    if not options.get(OPT_SCALE_TO_GRID, True):
+        return 1.0
+    _placed, nrows, ncols, _valid = _normalized_axes_for_grid(descriptor)
+    return max(GRID_SCALE_MIN, 1.0 - GRID_SCALE_STEP * (max(1, nrows, ncols) - 1))
+
+
+def _scale_artist_markers(artist: Any, factor: float) -> None:
+    """Multiply by *factor* the marker size of a line or of scattered points (their area by its square)."""
+    if isinstance(artist, Line2D):
+        artist.set_markersize(artist.get_markersize() * factor)
+        return
+    get_sizes = getattr(artist, "get_sizes", None)
+    if get_sizes is not None and len(sizes := get_sizes()):
+        artist.set_sizes(np.asarray(sizes) * factor * factor)
+
+
+def _scale_axes_markers(ax: Any, factor: float) -> None:
+    """Every marker of an axes, its legend's and its picture markers', *factor* times as large."""
+    legend = ax.get_legend()
+    handles = list(getattr(legend, "legend_handles", ())) if legend is not None else []
+    for artist in [*ax.lines, *ax.collections, *handles]:
+        _scale_artist_markers(artist, factor)
+    for artist in ax.artists:
+        if getattr(artist, "_chartlibre_picture", None) is not None:
+            image = artist.offsetbox
+            image.set_zoom(image.get_zoom() * factor)
 
 
 def _scale_axes_text(ax: Any, factor: float) -> None:
@@ -1172,28 +1234,37 @@ def _apply_font_scale(
 ) -> None:
     """Grow or shrink all text: the figure's "font_scale" times each axis's own.
 
+    The axes' text and markers are also made smaller for a large grid (grid_scale_factor);
+    the figure's own text (its title) is not.
+
     Applied once per render, on a figure that render_figure_from_descriptor
     has just cleared and rebuilt, so the factor never compounds. Axes the
     descriptor does not know (a colorbar's) take the figure's factor.
     """
     figure_factor = font_scale_option(descriptor.options)
+    grid_factor = grid_scale_factor(descriptor)
     known: set[int] = set()
     for axis_desc in axes:
         ax = ax_by_id.get(int(axis_desc.id))
         if ax is None or id(ax) in known:
             continue
         known.add(id(ax))
-        factor = figure_factor * font_scale_option(axis_desc.options)
+        factor = figure_factor * grid_factor * font_scale_option(axis_desc.options)
+        if abs(grid_factor - 1.0) > 1e-9:
+            try:
+                _scale_axes_markers(ax, grid_factor)
+            except Exception:
+                applogger.exception("Failed to scale the markers of axis id=%r", axis_desc.id)
         if abs(factor - 1.0) > 1e-9:
             try:
                 _scale_axes_text(ax, factor)
             except Exception:
                 applogger.exception("Failed to scale the fonts of axis id=%r", axis_desc.id)
+    for ax in figure.axes:
+        if id(ax) not in known:  # a colour bar's
+            _scale_axes_text(ax, figure_factor * grid_factor)
     if abs(figure_factor - 1.0) <= 1e-9:
         return
-    for ax in figure.axes:
-        if id(ax) not in known:
-            _scale_axes_text(ax, figure_factor)
     # figure.texts already holds the suptitle; each text is scaled once.
     for text in {id(t): t for t in figure.texts}.values():  # pyright: ignore[reportAttributeAccessIssue]
         text.set_fontsize(text.get_fontsize() * figure_factor)
@@ -1344,10 +1415,10 @@ def _apply_axis_runtime_options(ax: Any, axis_desc: AxisDescriptor) -> None:
 
 # Matplotlib scales that need no extra arguments beyond the base, and "reciprocal":
 # the 1/x scale (an Arrhenius plot's 1/T), built on Matplotlib's function scale.
-SUPPORTED_AXIS_SCALES: tuple[str, ...] = ("linear", "log", "symlog", "logit", "reciprocal")
+SUPPORTED_AXIS_SCALES: tuple[str, ...] = ("linear", "log", "symlog", "asinh", "logit", "reciprocal", "function")
 
 #: How a scale is named in a list, where its own name is not what people read.
-AXIS_SCALE_LABELS: dict[str, str] = {"reciprocal": "1/x"}
+AXIS_SCALE_LABELS: dict[str, str] = {"reciprocal": "1/x", "function": "Formula"}
 
 
 def _reciprocal(values: Any) -> Any:
@@ -1390,18 +1461,29 @@ def _apply_scales(ax: Any, options: dict[str, Any]) -> None:
                         kwargs["base"] = base_value
                 except (TypeError, ValueError):
                     applogger.warning("Invalid log base for %s axis: %r", axis_name, base)
-        if scale == "symlog":
+        if scale in {"symlog", "asinh"}:
             threshold = options.get(f"{axis_name}_linthresh", options.get("linthresh"))
             if threshold is not None:
                 try:
                     threshold_value = float(threshold)
                     if threshold_value > 0.0:
-                        kwargs["linthresh"] = threshold_value
+                        kwargs["linthresh" if scale == "symlog" else "linear_width"] = threshold_value
                 except (TypeError, ValueError):
                     applogger.warning("Invalid linthresh for %s axis: %r", axis_name, threshold)
 
+        functions = None
+        if scale == "function":
+            text = options.get(f"{axis_name}_scale_formula")
+            functions = scale_formula.parse(text)
+            if functions is None:
+                applogger.warning("The %s scale formula %r is not \"forward; inverse\"; the scale stays linear.",
+                                  axis_name, text)
+                continue
+
         try:
-            if scale == "reciprocal":
+            if functions is not None:
+                setter("function", functions=functions)
+            elif scale == "reciprocal":
                 setter("function", functions=(_reciprocal, _reciprocal))
             else:
                 setter(scale, **kwargs)
@@ -1542,6 +1624,29 @@ def _apply_ticks(ax: Any, options: dict[str, Any]) -> None:
                 _tick_params(ax, axis=axis, which=which, direction=setting)
 
     _apply_tick_sizes(ax, options)
+    _apply_tick_and_grid_colours(ax, options)
+
+
+def _apply_tick_and_grid_colours(ax: Any, options: dict[str, Any]) -> None:
+    """Each coordinate's grid and tick colours, major and minor apart (axis_options.colour_key). Through
+    tick_params: a colour turns no grid or tick on that is off."""
+    from matplotlib.colors import is_color_like
+
+    for axis in axis_options.AXES:
+        if axis == "z" and not hasattr(ax, "zaxis"):
+            continue
+        for which in axis_options.WHICH:
+            for kind, keyword in (("grid", "grid_color"), ("tick", "color")):
+                colour = str(options.get(axis_options.colour_key(axis, kind, which)) or "").strip()
+                if not colour:
+                    continue
+                if not is_color_like(colour):
+                    applogger.warning("Invalid %s %s %s colour: %r", axis, which, kind, colour)
+                    continue
+                try:
+                    _tick_params(ax, axis=axis, which=which, **{keyword: colour})
+                except (TypeError, ValueError):
+                    applogger.warning("Invalid %s %s %s colour: %r", axis, which, kind, colour)
 
 
 def _hide_3d_tick_marks(ax: Any, axis: str) -> None:
@@ -1631,6 +1736,26 @@ def _register_xkcd_font() -> bool:
     return bool(files)
 
 
+def _extra_legend_entries(text: str) -> list[Any]:
+    """The handles of "name, colour[, look]; ...": look is a patch (none given), a line style or a marker."""
+    handles: list[Any] = []
+    for entry in text.split(";"):
+        parts = [part.strip() for part in entry.split(",")]
+        if len(parts) < 2 or not parts[0]:
+            continue
+        label, color, look = parts[0], parts[1], parts[2] if len(parts) > 2 else ""
+        if not is_color_like(color):
+            applogger.warning("Unknown colour in a legend entry: %r", color)
+            continue
+        if look in ("-", "--", ":", "-."):
+            handles.append(Line2D([], [], color=color, linestyle=look, label=label))
+        elif look in MarkerStyle.markers and look:
+            handles.append(Line2D([], [], color=color, marker=look, linestyle="none", label=label))
+        else:
+            handles.append(Patch(color=color, label=label))
+    return handles
+
+
 def _apply_axis_legend(ax: Any, options: dict[str, Any]) -> None:
     """The axis' legend as its properties ask: hidden, shown, placed, in columns, with a title, a frame, a size.
 
@@ -1644,10 +1769,19 @@ def _apply_axis_legend(ax: Any, options: dict[str, Any]) -> None:
     size = int(options.get("legend_size") or 0)
     frame = bool(options.get("legend_frame", True))
     legend = ax.get_legend()
+    extra = _extra_legend_entries(str(options.get("legend_extra") or ""))
     if show == "hide":
         if legend is not None:
             legend.remove()
         return
+    if extra:
+        # Entries of the user's own, after those the chart drew (or alone, when it drew no legend).
+        if legend is not None:
+            handles, labels = list(legend.legend_handles), [text.get_text() for text in legend.get_texts()]
+        else:
+            handles, labels = ax.get_legend_handles_labels()
+        ax.legend([*handles, *extra], [*labels, *(handle.get_label() for handle in extra)])
+        legend = ax.get_legend()
     if legend is None and show == "show":
         handles, _labels = ax.get_legend_handles_labels()
         if handles:

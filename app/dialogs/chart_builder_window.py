@@ -78,6 +78,8 @@ QPushButton#chartBuilderRole[required="true"] { font-weight: 600; }
 #: The roles that hold what a chart measures, first found first; and those it is drawn against.
 MEASURED_ROLES = ("y", "value", "z", "size", "x")
 BY_ROLES = ("x", "group", "category", "color")
+#: The key of the Group by button among the roles held: no role, a column the series is split by.
+GROUP_BY: str = "group by"
 
 
 def _measured(roles: dict[str, str]) -> str:
@@ -87,7 +89,12 @@ def _measured(roles: dict[str, str]) -> str:
 
 def _axis_title(group: Sequence[SeriesDraft]) -> str:
     """"body_mass_g by species": what the axis' series measure, and what they are drawn against."""
-    measured = list(dict.fromkeys(draft.name for draft in group if draft.name))
+    # A series split by Group by is named after a value: the title says what it measures, and the value only when
+    # the axis holds that one series (a chart of one series per axis: each axis is a value).
+    if len(group) == 1 and group[0].group_by:
+        return f"{_axis_title([SeriesDraft(_measured(group[0].roles), '', group[0].roles)])} ({group[0].name})"
+    measured = list(dict.fromkeys(_measured(draft.roles) if draft.group_by else draft.name
+                                  for draft in group if draft.name))
     by = next((draft.roles[role] for draft in group for role in BY_ROLES
                if draft.roles.get(role) and draft.roles[role] not in measured), "")
     what = ", ".join(measured[:3]) + ("..." if len(measured) > 3 else "")
@@ -389,6 +396,9 @@ class ChartBuilderWindow(PanelDialog):
         renderer = self._renderer()
         names = chart_draft.role_names(renderer, "all")
         required = {name.lower() for name in chart_draft.role_names(renderer, "required")}
+        # Group by only for a chart without a group role of its own: one way to ask for groups, as New Chart.
+        if names and "group" not in {name.lower() for name in names}:
+            names = [*names, GROUP_BY]
         for index, roles in enumerate(self._series):
             held = {role.lower(): columns for role, columns in roles.items()}
             self._series[index] = {name: held[name.lower()] for name in names if name.lower() in held}
@@ -406,7 +416,8 @@ class ChartBuilderWindow(PanelDialog):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             button.setFixedHeight(ROLE_HEIGHT)
-            button.setToolTip(chart_draft.role_tooltip(renderer, name))
+            button.setToolTip(_("Split the series into one per value of this column, each with its own colour and "
+                                "legend entry.") if name == GROUP_BY else chart_draft.role_tooltip(renderer, name))
             button.clicked.connect(lambda _checked=False, role=name: self.press_role(role))
             self._roles_grid.addWidget(button, index // 3, index % 3)
             self._role_buttons[name] = button
@@ -418,7 +429,8 @@ class ChartBuilderWindow(PanelDialog):
     def _paint_roles(self) -> None:
         for name, button in self._role_buttons.items():
             columns = self._roles.get(name, [])
-            button.setText(f"{name} ({len(columns)})" if len(columns) > 1 else name)
+            text = _("Group by") if name == GROUP_BY else name
+            button.setText(f"{text} ({len(columns)})" if len(columns) > 1 else text)
             if button.property("assigned") != bool(columns):
                 button.setProperty("assigned", bool(columns))
                 repolish_widget(button)
@@ -429,6 +441,9 @@ class ChartBuilderWindow(PanelDialog):
             del self._roles[role]
         elif not self._columns or not self._table:
             self._status.setText(_("Select the columns in the Data page first, then press a role."))
+            return
+        elif role == GROUP_BY and len(self._columns) > 1:
+            self._status.setText(_("Group by takes one column: select only one."))
             return
         else:
             if self._roles_table and self._roles_table != self._table:
@@ -466,8 +481,10 @@ class ChartBuilderWindow(PanelDialog):
 
     def _series_drafts(self, held: dict[str, list[str]]) -> list[SeriesDraft]:
         """One series' drafts: one per column of the role holding most, the other roles shared."""
+        held = dict(held)
+        group_by = next(iter(held.pop(GROUP_BY, [])), None)
         if not held:
-            return [SeriesDraft("", "", {})]
+            return [SeriesDraft("", "", {}, group_by=group_by)]
         source = self._repo.get_data_source(self._roles_table) if self._roles_table else None
         count = max(len(columns) for columns in held.values())
         many = next((role for role, columns in held.items() if len(columns) == count), "")
@@ -475,7 +492,8 @@ class ChartBuilderWindow(PanelDialog):
         for index in range(count):
             roles = {role: columns[min(index, len(columns) - 1)] for role, columns in held.items()}
             name = roles[many] if count > 1 else _measured(roles)
-            drafts.append(SeriesDraft(name=name, sql=chart_draft.series_sql(source, roles), roles=dict(roles)))
+            drafts.append(SeriesDraft(name=name, sql=chart_draft.series_sql(source, roles), roles=dict(roles),
+                                      group_by=group_by))
         return drafts
 
     def problems(self) -> list[str]:
@@ -486,7 +504,24 @@ class ChartBuilderWindow(PanelDialog):
             return []  # the axes kept are the chart; nothing drafted after them
         empty = [_("Series {number}: no roles yet").format(number=n + 1)
                  for n, roles in enumerate(self._series) if not roles and self._held()]
-        return empty + chart_draft.problems(chart_draft.ChartDraft(self.chart_type, self._roles_table, self.drafts()))
+        found = empty + chart_draft.problems(
+            chart_draft.ChartDraft(self.chart_type, self._roles_table, self.drafts()))
+        if not found:
+            try:
+                self._split(self.drafts())
+            except chart_draft.GroupError as exc:
+                found = [self._group_problem(exc)]
+        return found
+
+    def _split(self, drafts: list[SeriesDraft]) -> list[SeriesDraft]:
+        """*drafts* as they are written: those with a Group by column, one per value of it."""
+        return chart_draft.split_by_group(self._repo, self._roles_table, drafts, limit=chart_draft.MAX_GROUPS)
+
+    def _group_problem(self, error: chart_draft.GroupError) -> str:
+        if error.reason:
+            return _("Could not group by {column}: {reason}").format(column=error.column, reason=error.reason)
+        return _("{column} has more than {limit} values: too many to group by.").format(
+            column=error.column, limit=chart_draft.MAX_GROUPS)
 
     def _complete_drafts(self) -> list[SeriesDraft]:
         """The drafts of the series that have all their required roles."""
@@ -626,11 +661,17 @@ class ChartBuilderWindow(PanelDialog):
             # The series that have their roles are the chart; one still being pressed joins it when it has them.
             # Only with none complete is a sketch drawn instead.
             drafts = self._complete_drafts()
+            complete = bool(drafts)
+            try:
+                drafts = self._split(drafts)
+            except chart_draft.GroupError as exc:
+                self._status.setText(self._group_problem(exc))
+                drafts = []
             if drafts:
                 groups = chart_draft.axis_groups(self._renderer(), drafts)
                 plan = (chosen, groups, None)
             else:
-                sketch = self._sketch()
+                sketch = None if complete else self._sketch()
                 plan = (sketch[0], [sketch[1]], [sketch[2]]) if sketch else None
             if plan is not None:
                 chart_type, groups, titles = plan

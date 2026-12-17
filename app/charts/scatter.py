@@ -12,6 +12,7 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 from matplotlib import rcParams
+from matplotlib.colors import to_hex
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Ellipse
 from matplotlib.transforms import Affine2D
@@ -19,9 +20,10 @@ from matplotlib.transforms import Affine2D
 from app.utils.logger import applogger
 from app.plugin_api.charts import marker_rotation
 from app.plugin_api.charts.dashes import line_ends
-from app.plugin_api.charts.markers import edge_of
+from app.plugin_api.charts.markers import FACE, edge_of
 from app.plugin_api.charts.base import (
     ERROR_BAR_KWARGS,
+    ERROR_LIMITS,
     BaseAxisRenderer,
     SeriesArtistTags,
     SeriesData,
@@ -77,6 +79,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         # Error bars: one column for a symmetric half-width, or a low/high pair
         # for an asymmetric interval.  See BaseAxisRenderer.error_values.
         "xerr",
+        *ERROR_LIMITS,
         "xerr_low",
         "xerr_high",
         "yerr",
@@ -351,19 +354,26 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             series_label = self._series_label(sd, style, options)
 
             marker_style, has_marker = self.series_marker(
-                style, options, rcparam="scatter.marker"
+                style, options, rcparam="scatter.marker", layer_index=series_index
             )
-            line_style, has_line = self.series_linestyle(style, options)
+            line_style, has_line = self.series_linestyle(style, options, series_index)
 
             # Neither a marker nor a line would draw nothing at all: fall
             # back to the style sheet's own scatter marker (None lets
             # Matplotlib read rcParams), a plain dot when that is "none".
-            if not has_marker and not has_line:
+            # Not when both were turned off on purpose - No line ("none") and No marker in Series properties
+            # (issue #43): that series draws nothing.
+            if not has_marker and not has_line and not self._both_turned_off(style):
                 rc_marker = str(rcParams.get("scatter.marker", "") or "").strip()
                 marker_style = None if rc_marker.lower() not in ("", "none") else "."
                 has_marker = True
 
             flat_color = str(style.get("color", "") or "").strip()
+            # One colour for the series' points and its line: its own, else its place's in the palette, as its error
+            # bars and the other charts take theirs. Matplotlib's points and lines each follow a cycle of their own,
+            # and the two part as soon as a series draws only one of them: the next line came out in the colour of
+            # other markers than its own (issue #43).
+            series_colour = flat_color or to_hex(self.series_color(style, series_index), keep_alpha=True)
 
             # Drawn first, and with no marker or line of their own, so the
             # markers below sit on top of them and only one artist per series
@@ -378,11 +388,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 legend_handles_found |= self._draw_markers(
                     ax, sd, style, options, base_kwargs, draw_kwargs, x_values, y_values,
                     marker_style, color_values, color_is_discrete, size_values, flat_color, label, picture_values,
-                    turn_values)
+                    turn_values, series_colour=series_colour)
 
             if has_line:
                 label = series_label if show_in_legend and series_label else None
-                legend_handles_found |= self._draw_line(ax, style, x_values, y_values, line_style, flat_color, label)
+                legend_handles_found |= self._draw_line(ax, style, x_values, y_values, line_style, series_colour,
+                                                        label)
 
         tags.done()
         if temporal:
@@ -472,7 +483,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             x_error = _reorder_error(x_error, order)
             y_error = _reorder_error(y_error, order)
 
-        error_kwargs = self.error_kwargs(base_kwargs)
+        error_kwargs = self.series_error_kwargs(base_kwargs, style)
         error_kwargs.setdefault(
             "ecolor", flat_color or self.series_color(style, series_index)
         )
@@ -482,15 +493,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             error_kwargs["zorder"] = style["zorder"]
 
         try:
-            ax.errorbar(
-                x_values,
-                y_values,
-                xerr=x_error,
-                yerr=y_error,
-                fmt="none",
-                label="_nolegend_",
-                **error_kwargs,
-            )
+            self.draw_error_bars(ax, sd.df, mask, x_values, y_values, x_error, y_error, error_kwargs,
+                                 order=order if bool(style.get("sort_x", False)) else None)
         except Exception:
             applogger.exception(
                 "Failed to draw error bars for series '%s'.", sd.name
@@ -500,8 +504,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                       x_values: np.ndarray, y_values: np.ndarray, marker_style: Any,
                       color_values: np.ndarray | None, color_is_discrete: bool, size_values: np.ndarray | None,
                       flat_color: str, label: str | None, picture_values: np.ndarray | None = None,
-                      turn_values: np.ndarray | None = None) -> bool:
-        """The series' markers; True when they are in the legend."""
+                      turn_values: np.ndarray | None = None, series_colour: str = "") -> bool:
+        """The series' markers; True when they are in the legend.
+
+        *flat_color*: the series' own colour, "" for none - a picture keeps its own colours then; plain markers
+        take *series_colour*, the one its line is drawn in.
+        """
         flat_color = str(style.get("markercolor") or "").strip() or flat_color  # the markers' own colour
         from app.plugin_api.charts import picture_markers
 
@@ -577,8 +585,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 if vmax not in (None, "") and isinstance(vmax, (int, float)):
                     scatter_kwargs["vmax"] = float(vmax)
         else:
-            if flat_color:
-                scatter_kwargs["c"] = flat_color
+            if flat_color or series_colour:
+                scatter_kwargs["c"] = flat_color or series_colour
             else:
                 scatter_kwargs.pop("c", None)
 
@@ -632,10 +640,18 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         return in_legend(scatter_collection)
 
     @staticmethod
+    def _both_turned_off(style: dict) -> bool:
+        """No line and No marker both chosen: the line stored as "none" (the No line box), the marker as none. An
+        older series' empty line and marker keep meaning the style's points."""
+        line, marker = style.get("linestyle"), style.get("marker")
+        return (isinstance(line, str) and line.strip().lower() == "none"
+                and isinstance(marker, str) and marker.strip().lower() in ("", "none"))
+
+    @staticmethod
     def _marker_edge(scatter_kwargs: dict[str, Any], style: dict) -> None:
         """The series' own edge on its points, in scatter's words; an unfilled marker (+, x) is all edge, so the
         edge colour is the marker's."""
-        edge = edge_of(style)
+        edge = edge_of(style, face=True)
         if "markeredgewidth" in edge:
             for key in ("linewidth", "lw"):
                 scatter_kwargs.pop(key, None)
@@ -644,7 +660,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             return
         scatter_kwargs.pop("edgecolor", None)
         marker = scatter_kwargs.get("marker")
-        if MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled():
+        filled = MarkerStyle(rcParams["scatter.marker"] if marker is None else marker).is_filled()
+        if edge["markeredgecolor"] == FACE:  # Same as the fill: whatever colours the points, a column's too
+            if filled:
+                scatter_kwargs["edgecolors"] = FACE
+            return  # an unfilled marker is all edge: it keeps its own colour
+        if filled:
             scatter_kwargs["edgecolors"] = edge["markeredgecolor"]
         else:
             for key in ("edgecolors", "facecolors", "color", "cmap", "norm", "vmin", "vmax"):

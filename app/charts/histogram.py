@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import numpy as np
+from matplotlib.ticker import FuncFormatter
 
 from app.utils.logger import applogger
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
@@ -173,6 +174,15 @@ class HistogramAxisRenderer(BaseAxisRenderer):
             "description": (
                 "bar: grouped bars side by side; barstacked: stacked bars; "
                 "step: unfilled outline; stepfilled: filled outline."
+            ),
+        },
+        "arrangement": {
+            "default": "grouped",
+            "type": ["grouped", "mirrored", "side by side"],
+            "group": "Appearance",
+            "description": (
+                "grouped: the data sets share the bins. mirrored: every second one hangs the other way from "
+                "zero. side by side: each has its own place, centred, with the values going up."
             ),
         },
         "stacked": {
@@ -463,6 +473,43 @@ class HistogramAxisRenderer(BaseAxisRenderer):
             x, y, marker, transform = values, np.full(len(values), 0.015), "|", ax.get_xaxis_transform()
         ax.scatter(x, y, c=colors, marker=marker, s=160, linewidths=2.0, transform=transform, zorder=3)
 
+    def _draw_apart(self, ax: Any, datasets: list[np.ndarray], weights: list[np.ndarray] | None,
+                    arrangement: str, hist_kwargs: dict[str, Any]) -> None:
+        """Data sets mirrored about zero, or each in its own place: shared bins, one outline per set."""
+        edges = np.histogram_bin_edges(np.concatenate(datasets), bins=hist_kwargs["bins"],
+                                       range=hist_kwargs.get("range"))
+        density = hist_kwargs["density"]
+        counted = []
+        for index, values in enumerate(datasets):
+            counts = np.histogram(values, bins=edges, density=density,
+                                  weights=None if weights is None else weights[index])[0].astype(float)
+            if hist_kwargs["cumulative"]:
+                counts = np.cumsum(counts * np.diff(edges) if density else counts)
+            counted.append(counts)
+        style = {key: hist_kwargs[key] for key in ("alpha", "linewidth", "edgecolor", "zorder") if key in hist_kwargs}
+        fill = hist_kwargs["histtype"] != "step"
+        horizontal = hist_kwargs["orientation"] == "horizontal"
+        count_label = "Density" if density else "Count"
+        width = 1.15 * max((float(counts.max()) for counts in counted), default=1.0) or 1.0
+
+        for index, (counts, label, colour) in enumerate(zip(counted, hist_kwargs["label"], hist_kwargs["color"])):
+            look = dict(style, label=label, fill=fill)
+            look["facecolor" if fill else "edgecolor"] = colour
+            if arrangement == "mirrored":
+                ax.stairs(counts if index % 2 == 0 else -counts, edges,
+                          orientation="horizontal" if horizontal else "vertical", **look)
+            else:  # centred on the set's own place, the values going up
+                ax.stairs(index * width + counts / 2, edges, baseline=index * width - counts / 2,
+                          orientation="horizontal", **look)
+
+        if arrangement == "mirrored":
+            axis = ax.xaxis if horizontal else ax.yaxis
+            axis.set_major_formatter(FuncFormatter(lambda value, _position: f"{abs(value):g}"))
+            (ax.axvline if horizontal else ax.axhline)(0, color="black", linewidth=0.8)
+            (ax.set_xlabel if horizontal else ax.set_ylabel)(count_label)
+        else:
+            ax.set_xticks([index * width for index in range(len(counted))], hist_kwargs["label"])
+
     def render_axis(self, ax, series: list[SeriesData], options: dict) -> None:
         """Draw every data set of every visible series in one hist call."""
         base_kwargs = self.get_kwargs(options)
@@ -570,6 +617,14 @@ class HistogramAxisRenderer(BaseAxisRenderer):
         # rather than leave a control that appears to do nothing.
         if histtype in {"step", "stepfilled"}:
             hist_kwargs.pop("rwidth", None)
+
+        arrangement = str(base_kwargs.get("arrangement") or "grouped")
+        if arrangement != "grouped":
+            self._draw_apart(ax, datasets, weights if any_weights else None, arrangement, hist_kwargs)
+            if legend_wanted and arrangement == "mirrored" and bool(base_kwargs.get("show_legend", True)):
+                ax.legend()
+            self.apply_annotations(ax, options or {})
+            return
 
         try:
             ax.hist(datasets, **hist_kwargs)

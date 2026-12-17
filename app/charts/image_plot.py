@@ -3,7 +3,7 @@
 ``imshow`` / ``matshow`` read a matrix as it is laid out: each row of the
 table is a row of the picture and each numeric column a column, coloured by
 its value. For a correlation matrix, a plate reader's wells, a spectrogram
-computed elsewhere or a camera frame stored as a grid. Not Heatmap, which
+computed elsewhere or a camera frame stored as a grid. With "spy", only where the values are not zero (a matrix's sparsity pattern). Not Heatmap, which
 takes x, y, z triples and pivots them onto a grid; here the table already is
 the grid. Alternatively an image file (png, jpg, tif...), shown as it is, or as
 grey values through a colormap.
@@ -19,8 +19,11 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
+from matplotlib.patches import Circle, Ellipse, FancyBboxPatch
+from matplotlib.transforms import Affine2D
 
 from app.utils.logger import applogger
+from app.plugin_api.charts.color_scale import COLOR_SCALE_OPTIONS, color_norm
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
 from app.utils.coercion import column_of, to_numbers
 
@@ -37,7 +40,7 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
         "A table of numbers as an image - each row a row, each numeric column a column, coloured by "
         "value - or an image file, with a colorbar."
     )
-    Keywords: str = "imshow matshow image matrix matrice immagine picture pixel grid camera"
+    Keywords: str = "imshow matshow spy sparsity sparse sparsità image matrix matrice immagine picture pixel grid camera"
     Goals: ClassVar[list[str]] = ["describe"]
     Link: str = "https://matplotlib.org/stable/plot_types/arrays/imshow.html"
 
@@ -72,16 +75,33 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                      "description": "Add a colorbar for the values. Left out for a colour image file."},
         "colorbar_label": {"default": None, "type": str, "group": "Colorbar",
                            "description": "Label written alongside the colorbar."},
+        **COLOR_SCALE_OPTIONS,
+        "fade_weak": {"default": False, "type": bool, "group": "Colour scale",
+                      "description": "Small values fade out: the opacity grows with the value's size."},
         "annotate": {"default": False, "type": bool, "group": "Cells",
                      "description": "Write each cell's value in it, for a small matrix."},
         "annotate_format": {"default": ".2g", "type": str, "group": "Cells",
                             "description": "Format of the written value, e.g. .2f or .0f."},
+        "spy": {"default": "off", "type": ["off", "squares", "dots"], "group": "Spy",
+                "description": "Show only where the values are not zero: the matrix's sparsity pattern."},
+        "spy_precision": {"default": 0.0, "type": float, "min": 0.0, "group": "Spy",
+                          "description": "Values this close to zero, or closer, count as zero."},
+        "spy_markersize": {"default": 5.0, "type": float, "min": 0.5, "max": 40.0, "group": "Spy",
+                           "description": "The size of the dots."},
+        "rotate": {"default": 0.0, "type": float, "min": -360.0, "max": 360.0, "group": "Shape",
+                   "description": "Turn the picture about its middle, in degrees."},
+        "shear": {"default": 0.0, "type": float, "min": -75.0, "max": 75.0, "group": "Shape",
+                  "description": "Slant the picture sideways, in degrees."},
+        "clip": {"default": "none", "type": ["none", "circle", "ellipse", "rounded"], "group": "Shape",
+                 "description": "Show only the part of the picture inside this shape."},
         "origin": {"default": "upper", "type": ["upper", "lower"], "group": "Cells",
                    "description": "Where the first row is: at the top, as a table, or at the bottom, as a graph."},
     }
 
     #: Past this many cells no value is written into them.
     MAX_ANNOTATED_CELLS: int = 2500
+    #: At most this many column names are written under the picture.
+    MAX_COLUMN_LABELS: int = 20
 
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         options = options or {}
@@ -129,15 +149,42 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
         if origin == "upper":
             data = data[::-1]
             rows = rows[::-1]
+        spy = str(self.opt("spy", style) or "off")
+        if spy != "off" and data.ndim == 2:
+            filled = np.abs(np.nan_to_num(data.astype(float))) > float(self.opt("spy_precision", style) or 0.0)
+            if spy == "dots":
+                row, column = np.nonzero(filled)
+                ax.plot(column, row, linestyle="none", marker="s", color=self.series_color(style, 0),
+                        markersize=float(self.opt("spy_markersize", style) or 5.0))
+                ax.set_xlim(-0.5, data.shape[1] - 0.5)
+                ax.set_ylim(-0.5, data.shape[0] - 0.5)
+                if str(kwargs.get("aspect")) == "equal":
+                    ax.set_aspect("equal")
+            else:
+                ax.imshow(filled, origin="lower", cmap="binary", vmin=0, vmax=1, interpolation="nearest",
+                          aspect=kwargs.get("aspect", "auto"))
+            # Many columns: their numbers, as matplotlib's spy; a few keep their names.
+            self._name_cells(ax, names if len(names) <= self.MAX_COLUMN_LABELS else [], rows)
+            self.apply_annotations(ax, options)
+            return
+
+        if data.ndim == 2:  # a colour picture has no values to scale
+            chosen = {name: self.opt(name, style) for name in COLOR_SCALE_OPTIONS}
+            norm = color_norm(data, chosen, kwargs.get("vmin"), kwargs.get("vmax"))
+            if norm is not None:
+                kwargs.pop("vmin", None)
+                kwargs.pop("vmax", None)
+                kwargs["norm"] = norm
+            if bool(self.opt("fade_weak", style)):
+                size = np.abs(np.nan_to_num(data.astype(float)))
+                kwargs["alpha"] = size / (size.max() or 1.0)
         image = ax.imshow(data, origin="lower", **kwargs)
 
-        if names:
-            ax.set_xticks(np.arange(len(names)), names)
-            if len(names) > 8:
-                ax.tick_params(axis="x", rotation=45)
-        if rows and len(rows) <= 60:
-            ax.set_yticks(np.arange(len(rows)), rows)
-        ax.grid(False)
+        placed = self._shape_image(ax, image, data.shape[:2], style)
+        if placed is None:
+            self._name_cells(ax, names, rows)
+        else:  # a turned picture's columns are no longer along the axis: numbers, not names
+            ax.grid(False)
 
         if bool(self.opt("annotate", style)) and data.ndim == 2 and data.size <= self.MAX_ANNOTATED_CELLS:
             pattern = str(self.opt("annotate_format", style) or ".2g")
@@ -151,8 +198,49 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                 red, green, blue, _alpha = image.cmap(image.norm(value))
                 dark = 0.299 * red + 0.587 * green + 0.114 * blue < 0.5
                 ax.text(column, row, text, ha="center", va="center", fontsize="x-small",
-                        color="white" if dark else "black")
+                        color="white" if dark else "black", clip_on=True, **({} if placed is None else
+                                                                              {"transform": placed}))
 
         if bool(self.opt("colorbar", style)) and data.ndim == 2:
             self.add_colorbar(ax, image, style)
         self.apply_annotations(ax, options)
+
+    def _shape_image(self, ax: Any, image: Any, size: tuple[int, int], style: dict[str, Any]) -> Any:
+        """Turn, slant and clip the picture as asked; the transform it was turned by, None when it was not."""
+        rows, columns = size
+        middle = ((columns - 1) / 2.0, (rows - 1) / 2.0)
+        turn = float(self.opt("rotate", style) or 0.0)
+        slant = float(self.opt("shear", style) or 0.0)
+        placed = None
+        if turn or slant:
+            move = (Affine2D().translate(-middle[0], -middle[1]).skew_deg(slant, 0.0).rotate_deg(turn)
+                    .translate(*middle))
+            placed = move + ax.transData
+            image.set_transform(placed)
+            corners = move.transform([(x, y) for x in (-0.5, columns - 0.5) for y in (-0.5, rows - 0.5)])
+            ax.set_xlim(corners[:, 0].min(), corners[:, 0].max())
+            ax.set_ylim(corners[:, 1].min(), corners[:, 1].max())
+            ax._chartlibre_keep_aspect_box = True  # filling the axes would cut the turned picture
+
+        shape = str(self.opt("clip", style) or "none")
+        where = placed if placed is not None else ax.transData
+        if shape == "circle":
+            image.set_clip_path(Circle(middle, min(rows, columns) / 2.0, transform=where))
+        elif shape == "ellipse":
+            image.set_clip_path(Ellipse(middle, columns, rows, transform=where))
+        elif shape == "rounded":
+            corner = min(rows, columns) * 0.15
+            image.set_clip_path(FancyBboxPatch((-0.5 + corner, -0.5 + corner), columns - 2 * corner,
+                                               rows - 2 * corner, boxstyle=f"round,pad={corner}", transform=where))
+        return placed
+
+    def _name_cells(self, ax: Any, names: list[str], rows: list[str]) -> None:
+        """The column names under the picture and the row names beside it, as far as they fit; no grid."""
+        if names:
+            step = -(-len(names) // self.MAX_COLUMN_LABELS)  # every step-th name: more would overlap
+            ax.set_xticks(np.arange(0, len(names), step), names[::step])
+            if len(names) > 8:
+                ax.tick_params(axis="x", rotation=45)
+        if rows and len(rows) <= 60:
+            ax.set_yticks(np.arange(len(rows)), rows)
+        ax.grid(False)

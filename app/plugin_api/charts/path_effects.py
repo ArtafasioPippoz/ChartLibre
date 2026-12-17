@@ -132,6 +132,28 @@ def _marker_aware_effects() -> tuple[type, type]:
     return MarkerShadow, MarkerHalo
 
 
+def _gap_aware_ticks() -> type:
+    """TickedStroke that survives a gap in the data: matplotlib's measures the whole path, a NaN in it makes the
+    length NaN and the chart fails to draw. Each finite stretch gets its own ticks."""
+    import numpy as np
+    from matplotlib import patheffects as pe
+    from matplotlib.path import Path
+
+    class GapTicks(pe.TickedStroke):
+        def draw_path(self, renderer, gc, tpath, affine, rgbFace):
+            finite = np.isfinite(tpath.vertices).all(axis=1)
+            if finite.all():
+                super().draw_path(renderer, gc, tpath, affine, rgbFace)
+                return
+            edges = np.flatnonzero(np.diff(np.r_[False, finite, False].astype(int)))
+            for start, stop in zip(edges[::2], edges[1::2]):
+                if stop - start > 1:  # a lone point has no length to put ticks on
+                    super().draw_path(renderer, gc, Path(tpath.vertices[start:stop]), affine, rgbFace)
+
+    GapTicks.__name__ = GapTicks.__qualname__ = "TickedStroke"
+    return GapTicks
+
+
 def to_matplotlib(text: str, artist: str = "line") -> list[Any] | None:
     """The path effects matplotlib draws for *text* on an *artist* - "line", "patch" or "text" - ending with the
     artist itself; [] for no effect; None when the text does not parse (the option is then left out).
@@ -163,7 +185,7 @@ def to_matplotlib(text: str, artist: str = "line") -> list[Any] | None:
             for step in range(GLOW_STEPS, 0, -1):  # widest and faintest first
                 drawn.append(pe.Stroke(linewidth=arguments["width"] * step / GLOW_STEPS, alpha=GLOW_ALPHA, **extra))
         elif name == "ticked":
-            drawn.append(pe.TickedStroke(angle=arguments["angle"], length=arguments["length"],
+            drawn.append(_gap_aware_ticks()(angle=arguments["angle"], length=arguments["length"],
                                          spacing=arguments["spacing"]))
     drawn.append(pe.Normal())
     return drawn

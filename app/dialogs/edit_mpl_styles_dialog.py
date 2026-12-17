@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import ast
 import os
-import re
 import tempfile
 from collections.abc import Callable, Iterable
 from enum import Enum
@@ -41,7 +40,6 @@ import matplotlib as mpl
 import numpy as np
 
 from app.dialogs.two_panels_dialog_base import SettingsTableDialog
-from app.utils.logger import applogger
 from app.styles.style import (
     MARGIN_CARD,
     action_presentation,
@@ -83,6 +81,10 @@ from app.widgets import mpl_cursors  # noqa: F401 - imported for its effect: nat
 from app.plugin_api.charts.path_effects import STYLE_KEY as TEXT_EFFECT_KEY
 from app.plugin_api.charts.path_effects import style_line, style_text_effect
 from app.widgets.dictionary_editor import DictEditorPanel
+from app.styles.prop_cycle import add_hash as _add_hash
+from app.styles.prop_cycle import cycler_to_text
+from app.styles.prop_cycle import parse_cycler_text as _parse_cycler_text
+from app.styles.prop_cycle import strip_hash as _strip_hash
 
 PREVIEW_KINDS: tuple[tuple[str, str], ...] = (
     ("Representative", "representative"),
@@ -322,31 +324,6 @@ def _rcparam_kind(key: str) -> str:
 # Value-formatting helpers
 # ---------------------------------------------------------------------------
 
-def _strip_hash(s: str) -> str:
-    """Remove leading ``#`` from a CSS hex color string; no-op otherwise."""
-    if not isinstance(s, str):
-        return s
-    t = s.strip()
-    if (t.startswith("#")
-        and len(t) in (4, 5, 7, 9)
-        and all(c in "0123456789aAbBcCdDeEfF" for c in t[1:])):
-        return t[1:]
-    return s
-
-def _add_hash(s: str) -> str:
-    """Add ``#`` to a bare CSS hex string for use in rcParams."""
-    if not isinstance(s, str):
-        return s
-    t = s.strip()
-    if t.startswith("#"):
-        return t
-    if (len(t) in (3, 4, 6, 8)
-        and all(c in "0123456789aAbBcCdDeEfF" for c in t)):
-        return "#" + t
-    return s
-
-
-
 def _coerce_rc_color(value: object) -> object:
     """Return a Matplotlib-valid color object, accepting bare hex strings.
 
@@ -370,70 +347,10 @@ def _coerce_rc_color(value: object) -> object:
         return rgba_tuple
     raise TypeError(f"Invalid Matplotlib color value: {value!r}")
 
-def _cycler_item_to_str(prop: str, value: object) -> str:
-    """One cycler entry as text for the table: a colour tuple as bare hex, not "(0.1, 0.2, 0.3)".
-
-    A cycler can hold colours as RGB(A) tuples (a style written by another tool,
-    or Matplotlib's own conversion). Written as the tuple's repr they could not be
-    read back - "invalid RGBA argument" - so they are written as hex.
-    """
-    if prop == "color" and isinstance(value, (list, tuple)) and len(value) in (3, 4):
-        try:
-            from matplotlib.colors import to_hex
-
-            return _strip_hash(to_hex(tuple(float(v) for v in value), keep_alpha=len(value) == 4))
-        except (TypeError, ValueError):
-            pass
-    return _strip_hash(str(value))
-
-
-def _cycler_color_from_text(text: object) -> str:
-    """A cycler colour read from the table: bare hex, a name, or an RGB(A) tuple written out."""
-    raw = str(text).strip()
-    if raw[:1] in ("(", "["):
-        try:
-            parsed = ast.literal_eval(raw)
-            if isinstance(parsed, (list, tuple)) and len(parsed) in (3, 4):
-                from matplotlib.colors import to_hex
-
-                return to_hex(tuple(float(v) for v in parsed), keep_alpha=len(parsed) == 4)
-        except (ValueError, SyntaxError, TypeError):
-            pass
-    return _add_hash(raw)
-
-
-_CYCLER_PATTERN = (
-    r"^cycler\(\s*['\"]?(\w*)['\"]?\s*,\s*"
-    r"(\[(?:\s*['\"][^'\"]+['\"]\s*,?)*\])"
-    r"\s*\)$"
-)
-
-
-def _parse_cycler_text(raw: str) -> _cycler.Cycler | None:
-    """The cycler a "cycler('color', [...])" table string stands for; None if it is not one."""
-    match = re.match(_CYCLER_PATTERN, raw)
-    if not match:
-        return None
-    prop = match.group(1) or "color"
-    values = ast.literal_eval(match.group(2))
-    if prop.strip().lower() == "color":
-        values = [_cycler_color_from_text(v) for v in values]
-    return _cycler.cycler(prop, values)
-
-
 def _to_table_str(val: object) -> str:
     """Stable, hash-free string for display in the editor table."""
     if isinstance(val, _cycler.Cycler):
-        keys = list(val.keys)
-        if len(keys) == 1:
-            prop = keys[0]
-            items = [_cycler_item_to_str(prop, d[prop]) for d in val]
-            return f"cycler('{prop}', {items!r})"
-        parts = [
-            f"cycler('{p}', {[ _cycler_item_to_str(p, d[p]) for d in val ]!r})"
-            for p in keys
-        ]
-        return " + ".join(parts)
+        return cycler_to_text(val)
     if isinstance(val, (list, tuple)):
         return repr([_strip_hash(str(x)) for x in val])
     s = _strip_hash(str(val))
@@ -935,8 +852,8 @@ class MplStyleEditorDialog(SettingsTableDialog):
                     if raw.startswith("cycler("):
                         parsed_cycler = _parse_cycler_text(raw)
                         if parsed_cycler is None:
-                            applogger.error("Invalid cycler() syntax")
-                            return  {}, []
+                            # An invalid entry of its own key: the other parameters are still applied.
+                            raise ValueError("not a valid cycler(...) expression")
                         val_obj = parsed_cycler
                     elif (
                         (raw.startswith("[") and raw.endswith("]"))

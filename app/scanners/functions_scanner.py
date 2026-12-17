@@ -179,6 +179,13 @@ class FunctionScanner:
                 params = np.asarray(p, dtype=float).reshape(-1)
                 return np.asarray(execute(x, y, params), dtype=float)
 
+            derivatives = getattr(execute, "jacobian", None)
+            if derivatives is not None:
+
+                def surface_jacobian(x_or_xy: np.ndarray, p: np.ndarray) -> np.ndarray | None:
+                    x, y = self._split_xy(np.asarray(x_or_xy, dtype=float))
+                    return derivatives(x, y, np.asarray(p, dtype=float).reshape(-1))
+                surface_model.jacobian = surface_jacobian  # type: ignore[attr-defined]
             return surface_model
 
         def model(x_or_xy: np.ndarray, p: np.ndarray) -> np.ndarray:
@@ -186,6 +193,11 @@ class FunctionScanner:
             params = np.asarray(p, dtype=float).reshape(-1)
             return np.asarray(execute(x, params), dtype=float)
 
+        derivatives = getattr(execute, "jacobian", None)
+        if derivatives is not None:
+            # The library's expressions carry their analytic derivatives (library.analytic_jacobian).
+            model.jacobian = lambda x_or_xy, p: derivatives(  # type: ignore[attr-defined]
+                self._primary_x(np.asarray(x_or_xy, dtype=float)), np.asarray(p, dtype=float).reshape(-1))
         return model
 
     def _family(self) -> PluginFamily:

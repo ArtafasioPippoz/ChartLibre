@@ -525,8 +525,12 @@ def _native_mac_controls(app: QApplication, qss: str, dark: bool) -> str:
 #: widget's top and 8 above its bottom, its face starting at that rect's top; it counts a coloured one the same
 #: way in a plain row, so there the coloured one is the face alone and lines up (Localization's New language...
 #: and Remove...). A dialog's button box counts the coloured one by its whole widget: there 4 points above the
-#: face put it on the Cocoa one's line. The Fluent sheet's took their shape from its plain-button rule, gone on
-#: macOS.
+#: face put it on the Cocoa one's line. A red one is counted by its whole widget everywhere, its face 4 points
+#: down as in the box (mark_destructive_button): the margins a layout reads were Cocoa's only until the button
+#: changed parent, then none. Across, a Cocoa button's face fills its widget: no side margin, or a red or blue
+#: one stood 6 points further in than its neighbours (Clear log, Restore, Delete off the dialog's edge, 14
+#: points from the next button instead of 8). The Fluent sheet's took their shape from its plain-button rule,
+#: gone on macOS.
 _MAC_COLOURED_BUTTONS = """
 QPushButton[primary="true"], QPushButton[accent="true"], QPushButton[destructive="true"],
 QDialogButtonBox QPushButton[primary="true"], QMessageBox QPushButton[primary="true"],
@@ -535,17 +539,16 @@ QPushButton#primaryDialogButton {
   padding: 2px 14px;
   min-height: 18px;
   max-height: 18px;
-  margin: 0px 6px;
+  margin: 0px;
   font-weight: normal;
 }
 QDialogButtonBox QPushButton[primary="true"], QDialogButtonBox QPushButton[accent="true"],
-QDialogButtonBox QPushButton[destructive="true"], QDialogButtonBox QPushButton#primaryDialogButton {
-  margin: 4px 6px 0px 6px;
+QPushButton[destructive="true"], QDialogButtonBox QPushButton#primaryDialogButton {
+  margin: 4px 0px 0px 0px;
 }
 /* Up, Down and Delete share a narrow panel's row: the red one keeps its whole word. */
 QFrame#seriesSelectorCard QPushButton[destructive="true"] {
   padding: 2px 4px;
-  margin: 0px 4px;
 }
 """
 
