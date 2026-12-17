@@ -24,9 +24,18 @@ def dialog(qapp, repo):
 def _run(qapp, dialog, *, commit: bool) -> bool:
     done: list[bool] = []
     dialog._run_operation(commit=commit, then=done.append)
-    deadline = time.monotonic() + 30
+    # The job shares a thread pool with the rest of the suite: wait for it, however long it queues, and stop at
+    # once when it has failed (then is only called on success).
+    deadline = time.monotonic() + 180
+    idle_since = None
     while not done and time.monotonic() < deadline:
         qapp.processEvents()
+        if dialog.job_running:
+            idle_since = None
+        elif idle_since is None:
+            idle_since = time.monotonic()
+        elif time.monotonic() - idle_since > 2:  # the answer is delivered just after the job ends
+            break
         time.sleep(0.01)
     return bool(done and done[0])
 
@@ -184,5 +193,33 @@ def test_an_events_table_is_set_against_the_charts(qapp, repo, dialog):
         names = [str(name) for _figure, name in repo.load_figures_from_db()]
         assert any(name.endswith("fill_g and events") for name in names)
         assert "4 hours" in built._results.text()
+    finally:
+        built.close()
+
+
+def test_a_control_chart_on_daily_values_draws_its_limits(qapp, repo):
+    """The line chart cuts gaps wider than 2 h: daily limits showed only as a rolling average."""
+    from app.data_operations.quality.control_chart_dialog import SeriesControlChartDialog
+
+    days = pd.date_range("2026-04-01", periods=12, freq="D").strftime("%Y-%m-%d")
+    repo.import_dataframe(pd.DataFrame({"day": days, "y": [3, 4, 2, 5, 3, 4, 3, 2, 4, 3, 5, 4]}), table_name="daily",
+                          normalize_columns=False)
+    figure = repo.create_figure_descriptor(name="daily")
+    axis = repo.create_axis_descriptor(figure_id=figure, axis_index=0, chart_type="Time Series", title="y",
+                                       x_label="day", y_label="y", options={})
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="y", roles={"x": "x", "y": "y"},
+                                  sql_query='SELECT day AS x, y FROM "daily"', style={})
+    built = SeriesControlChartDialog(repo=repo, figure_id=figure, parent=None)
+    try:
+        built.series_selector.select_all_series()
+        done: list[bool] = []
+        built.apply(then=done.append)
+        deadline = time.monotonic() + 60
+        while not done and time.monotonic() < deadline:
+            qapp.processEvents()
+            time.sleep(0.01)
+        assert done == [True]
+        charted = repo.load_figure_descriptor(figure).axes[-1].options
+        assert charted["show_rolling"] is False and charted["gap_threshold"] == "432000s"
     finally:
         built.close()

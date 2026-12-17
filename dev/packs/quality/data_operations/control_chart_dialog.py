@@ -63,6 +63,7 @@ import numpy as np
 import pandas as pd
 from PySide6.QtWidgets import QComboBox, QWidget
 
+from app.analysis import time_series as tsa
 from app.analysis import special_charts as special
 from app.analysis.capability import Capability, capability, parse_limit
 from app.analysis.control_charts import (
@@ -695,6 +696,30 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     #: Shared by every series this operation draws, so that
     #: remove_previous_generated_series takes the whole chart away rather than
     #: leaving orphaned limit lines behind when it is re-applied.
+    def apply_results_to_axis(self, axis_id: int, results: Sequence[Any]) -> None:
+        super().apply_results_to_axis(axis_id, results)
+        self._fit_line_options(axis_id, results)
+
+    def preview_results_to_axis(self, axis_id: int, results: Sequence[Any]) -> None:
+        super().preview_results_to_axis(axis_id, results)
+        self._fit_line_options(axis_id, results)
+
+    def _fit_line_options(self, axis_id: int, results: Sequence[Any]) -> None:
+        """A control chart is its points and limits: no rolling average over them, and on dates a gap is several
+        typical steps - the line chart's own 2 h would cut daily limits into nothing."""
+        figure = self._repo.load_figure_descriptor(self._figure_id)
+        axis = next((a for a in figure.axes if int(a.id) == int(axis_id)), None) if figure else None
+        drawn = [series for series in axis.series if str(series.name).endswith(results[0].result_name)] \
+            if axis is not None and results else []
+        if not drawn:
+            return
+        options = {**(axis.options or {}), "show_rolling": False}
+        # The values as written, dates and all: the result carries them as numbers.
+        x = self._repo.query_df(drawn[0].sql_query).iloc[:, 0]
+        if not pd.api.types.is_numeric_dtype(x):
+            options.update(tsa.gap_options(x))
+        self._repo.set_axis_options(int(axis_id), options)
+
     def _series_style(self, result: ControlChartResult, **overrides: Any) -> dict[str, Any]:
         style: dict[str, Any] = {
             **self.generated_style_filter,

@@ -493,6 +493,16 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         category="Quality and Process",
     ),
     DemoProject(
+        "SPC troubleshooting - drift, season, events, failed pieces and particles",
+        "Control charts that go wrong, each for a known reason, on simulated data: four ovens measured every hour "
+        "(one steady, one drifting, one with a daily cycle, one whose level jumps with a new resin lot) studied by "
+        "Advanced SPC with their events table; the share of pieces failing inspection (p chart); particles on wafers "
+        "(c chart and particle map), which grow until the chamber is cleaned.",
+        (),
+        builder="dev.demo.demo_spc_troubleshooting:build_spc_troubleshooting_demo",
+        preview="and events",
+    ),
+    DemoProject(
         "Advanced SPC - control limits of three filling machines",
         "One fill weight measured hourly on three filling heads, on simulated data with the variation built in "
         "known: machine C fills 3 g high, and machine B has one reading taken while its nozzle was blocked. "
