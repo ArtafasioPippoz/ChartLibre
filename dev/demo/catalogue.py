@@ -498,6 +498,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_spc_troubleshooting:build_spc_troubleshooting_demo",
         preview="and events",
+        category="Quality and Process",
     ),
     DemoProject(
         "Advanced SPC - control limits of three filling machines",

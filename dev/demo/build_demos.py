@@ -39,7 +39,7 @@ import pandas as pd
 
 from app.data.demos import DEMO_DIR, DemoProject, project_side_files
 from dev.demo.catalogue import DEMO_PROJECTS
-from app.data.sqlite_repo import SqliteRepo
+from app.data.sqlite_repo import SqliteRepo, read_project_info
 from app.utils.logger import applogger
 from app.plugin_api.charts import layout_presets
 
@@ -3184,9 +3184,11 @@ def build_demo_projects(directory: Path) -> list[Path]:
     target.mkdir(parents=True, exist_ok=True)
 
     written: list[Path] = []
-    to_describe: list[tuple[DemoProject, Path]] = []
+    to_describe: list[tuple[DemoProject, Path, str | None]] = []
     for demo in DEMO_PROJECTS:
         kept = target / demo.path_name
+        # A category already in the file is the file's own word: it is kept on a rebuild.
+        stored = read_project_info(kept).get("category") if kept.is_file() else None
         if demo.path_name in HAND_EDITED and kept.is_file():
             applogger.info("Demo: kept the hand-edited %s", demo.path_name)
             written.append(kept)
@@ -3200,13 +3202,13 @@ def build_demo_projects(directory: Path) -> list[Path]:
             path = build_demo_project(kept, demo.figures)
         applogger.info("Demo: wrote %s - %s", path.name, demo.summary)
         written.append(path)
-        to_describe.append((demo, path))
-    for demo, path in to_describe:
-        describe_demo(demo, path)
+        to_describe.append((demo, path, stored))
+    for demo, path, stored in to_describe:
+        describe_demo(demo, path, stored)
     return written
 
 
-def describe_demo(demo: DemoProject, path: Path) -> None:
+def describe_demo(demo: DemoProject, path: Path, stored: str | None = None) -> None:
     """Write *demo*'s information into its built project, and its preview.
 
     Author, notes (the demo's summary), references and the creation date go
@@ -3224,7 +3226,7 @@ def describe_demo(demo: DemoProject, path: Path) -> None:
             "notes": demo.summary,
             "references": json.dumps(list(demo.references), ensure_ascii=False) if demo.references else None,
             # What the application's Load demo list reads back: the catalogue is the demo/ folder.
-            "category": demo.category,
+            "category": stored or demo.category,
             "preview": demo.preview,
         })
         figures = repo.load_figures_from_db()
