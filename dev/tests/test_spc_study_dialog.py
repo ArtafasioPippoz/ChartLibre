@@ -1,0 +1,188 @@
+"""Advanced SPC's window: the outliers proposed and ticked, Preview rolled back, OK keeping the limits."""
+from __future__ import annotations
+
+import time
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.analysis import spc_study as spc
+from dev.demo.demo_quality import filling_machines
+from dev.packs.quality.data_operations.spc_study_dialog import SpcStudyDialog
+
+
+@pytest.fixture
+def dialog(qapp, repo):
+    repo.import_dataframe(filling_machines(), table_name="filling", normalize_columns=False)
+    built = SpcStudyDialog(repo=repo, table="filling")
+    built.roles_widget.set_casting({"response": ["fill_g"], "machine": ["machine"], "time": ["hour"]})
+    yield built
+    built.close()
+
+
+def _run(qapp, dialog, *, commit: bool) -> bool:
+    done: list[bool] = []
+    dialog._run_operation(commit=commit, then=done.append)
+    deadline = time.monotonic() + 30
+    while not done and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+    return bool(done and done[0])
+
+
+def _tables(repo) -> set[str]:
+    return set(repo.list_user_tables()["Table"])
+
+
+def test_a_preview_leaves_nothing_and_ok_keeps_the_limits_with_the_cause(qapp, repo, dialog):
+    dialog.find_outliers()
+    assert dialog.exclusions.rowCount() == 1
+    assert (dialog.exclusions.item(0, 1).text(), dialog.exclusions.item(0, 3).text()) == ("B", "2026-03-02 18:00")
+    dialog.exclusions.item(0, 5).setText("blocked nozzle")
+
+    assert _run(qapp, dialog, commit=False)
+    dialog.discard_unapplied()
+    assert spc.LIMITS_TABLE not in _tables(repo)
+
+    assert _run(qapp, dialog, commit=True)
+    table = repo.table_frame(spc.LIMITS_TABLE)
+    machine_b = table[table["Source"] == "B"].iloc[0]
+    row = 12 * 3 + 2  # the 13th hour, the second machine; the table's own row id counts from 1
+    assert machine_b["Excluded rows"] == f"[{row}]"
+    assert machine_b["Causes"] == f'{{"{row}": "blocked nozzle"}}'
+    assert len(table) == 5
+    assert "blocked nozzle" in dialog._results.text()
+    assert "centres differ" in dialog._results.text()
+    by_machine, by_period, compared = dialog.created_figure_ids
+    assert [axis.name for axis in repo.load_figure_descriptor(by_period).axes] == \
+        ["Time Series", "Time Series", "Forest Plot", "Time Series", "Time Series"]  # hourly: one value a cell
+    assert "Analysis of means: A, B, C differ" in dialog._results.text()  # C high, so A and B are below the mean
+    assert [axis.title for axis in repo.load_figure_descriptor(by_machine).axes] == \
+        ["A", "A - MR", "B", "B - MR", "C", "C - MR"]
+    assert [axis.name for axis in repo.load_figure_descriptor(compared).axes] == \
+        ["Time Series", "Time Series", "Forest Plot"]
+    # No empty cell: three machines stacked, and the last of three panels across the row.
+    stacked, side = repo.load_figure_descriptor(by_machine), repo.load_figure_descriptor(compared)
+    assert (stacked.nrows, stacked.ncols) == (3, 2)
+    assert (side.axes[-1].options or {})["col_span"] == 2
+
+
+def test_unticked_points_stay_and_other_columns_forget_the_exclusions(dialog):
+    from PySide6.QtCore import Qt
+
+    dialog.find_outliers()
+    dialog.exclusions.item(0, 0).setCheckState(Qt.CheckState.Unchecked)
+    assert dialog.excluded_rows() == {}
+
+    dialog.roles_widget.set_casting({"response": ["fill_g"]})
+    dialog.inputs_changed()
+    assert dialog.exclusions.rowCount() == 0
+
+
+def test_a_chart_that_does_not_fit_the_subgroups_is_said(qapp, dialog):
+    dialog._parameter_form_spec.set_values({"chart": "X-bar and R"})
+
+    assert not _run(qapp, dialog, commit=True)
+    assert "Subgroup" in dialog._results.text()
+
+
+def test_a_shift_as_period_gives_the_spread_inside_a_cell(qapp, repo, dialog):
+    dialog._parameter_form_spec.set_values({"period": "shift"})
+
+    assert _run(qapp, dialog, commit=True)
+    by_period = dialog.created_figure_ids[1]
+    assert len(repo.load_figure_descriptor(by_period).axes) == 6
+
+
+def test_troubleshooting_ranks_the_machines_and_saves_no_limits(qapp, repo, dialog):
+    dialog._parameter_form_spec.set_values({"activity": "troubleshoot", "period": "shift"})
+
+    assert _run(qapp, dialog, commit=True)
+    assert spc.LIMITS_TABLE not in _tables(repo)
+    assert "Where to look first" in dialog._results.text()
+    diagnosed = [repo.load_figure_descriptor(figure) for figure in dialog.created_figure_ids]
+    names = [[axis.name for axis in figure.axes] for figure in diagnosed]
+    assert ["Box Plot", "ECDF", "Multi-Vari Chart"] in names
+    assert ["Box Plot", "Pareto Chart", "Time Series"] in names
+    assert "separated mostly by Machine" in dialog._results.text()
+    assert "Patterns in time" in dialog._results.text()
+    assert "Behind the record" in dialog._results.text()
+    assert any(figure[:2] == ["Time Series", "Scatter Plot"] for figure in names)
+
+
+def test_troubleshooting_against_saved_limits(qapp, repo, dialog):
+    dialog._parameter_form_spec.set_values({"activity": "troubleshoot", "limits_from": "saved"})
+    assert not _run(qapp, dialog, commit=True)
+    assert "No limits are saved" in dialog._results.text()
+
+    dialog._parameter_form_spec.set_values({"activity": "limits", "limits_from": ""})
+    assert _run(qapp, dialog, commit=True)
+    saved = repo.table_frame(spc.LIMITS_TABLE)
+    dialog._parameter_form_spec.set_values({"activity": "troubleshoot", "limits_from": "saved"})
+
+    assert _run(qapp, dialog, commit=True)
+    assert "saved in the project" in dialog._results.text()
+    assert repo.table_frame(spc.LIMITS_TABLE).equals(saved)
+    assert "At a signal" in dialog._results.text()
+    log = repo.table_frame(spc.LOG_TABLE)
+    assert set(log["Machine"]) <= {"A", "B", "C"} and len(log) and (log["Cause"] == "").all()
+
+    # A second run adds nothing and leaves what was written there.
+    log.loc[0, "Cause"] = "blocked nozzle"
+    repo.import_dataframe(log, table_name=spc.LOG_TABLE, normalize_columns=False)
+    assert _run(qapp, dialog, commit=True)
+    again = repo.table_frame(spc.LOG_TABLE)
+    assert len(again) == len(log) and again.loc[0, "Cause"] == "blocked nozzle"
+
+
+def test_values_that_follow_each_other_get_a_residual_figure(qapp, repo):
+    rng = np.random.default_rng(2)
+    values = np.zeros(120)
+    for i in range(1, 120):
+        values[i] = 0.8 * values[i - 1] + rng.normal()
+    repo.import_dataframe(pd.DataFrame({"x": values + 10}), table_name="wave", normalize_columns=False)
+    built = SpcStudyDialog(repo=repo, table="wave")
+    try:
+        built.roles_widget.set_casting({"response": ["x"]})
+        built._parameter_form_spec.set_values({"activity": "troubleshoot"})
+
+        assert _run(qapp, built, commit=True)
+        titles = [axis.title for figure in built.created_figure_ids
+                  for axis in repo.load_figure_descriptor(figure).axes]
+        assert any("residuals of AR(1)" in title for title in titles)
+    finally:
+        built.close()
+
+
+def test_the_guided_analysis_offers_it_with_the_columns_cast():
+    from app.plugin_api.data_operations import guided_plan
+    from app.plugin_api.data_operations.table_profile import TableProfile
+
+    profile = TableProfile(table="filling", rows=120, measures=["fill_g"], groups=["machine"], times=["hour"], kinds={"machine": "nominal"})
+    idea = next(q for q in guided_plan.plan(profile, ["fill_g", "machine", "hour"]).questions
+                if q.key == "analysis:Advanced SPC")
+
+    assert idea.roles == {"response": ["fill_g"], "machine": ["machine"], "time": ["hour"]}
+
+
+def test_an_events_table_is_set_against_the_charts(qapp, repo, dialog):
+    moments = pd.date_range("2026-03-02 08:00", periods=5, freq="5h")
+    repo.import_dataframe(pd.DataFrame({"date": moments.astype(str), "machine": "C", "event": "refill"}),
+                          table_name="events", normalize_columns=False)
+    built = SpcStudyDialog(repo=repo, table="filling")
+    try:
+        built.roles_widget.set_casting({"response": ["fill_g"], "machine": ["machine"], "time": ["hour"]})
+        built.events_table.setCurrentIndex(built.events_table.findData("events"))
+        assert built._events_choice() == {"table": "events", "lasting": {"refill": "p5"}, "date": "date",
+                                          "machine": "machine", "kind": "event"}
+        lasts = built.events_kinds.cellWidget(0, 1)
+        lasts.setCurrentIndex(lasts.findData("t14400"))
+
+        assert _run(qapp, built, commit=True)
+        assert "Events and the charts" in built._results.text()
+        names = [str(name) for _figure, name in repo.load_figures_from_db()]
+        assert any(name.endswith("fill_g and events") for name in names)
+        assert "4 hours" in built._results.text()
+    finally:
+        built.close()

@@ -1,0 +1,165 @@
+ADVANCED SPC - PLAN
+===================
+Written 2026-12-17. Status 2026-12-17: steps 1-10 and G1-G6 of section 6b done (app/analysis/spc_study.py, spc_groups.py, spc_compare.py, spc_partition.py, spc_patterns.py and spc_process.py, the quality pack's
+spc_study_dialog.py, the demo "Advanced SPC - control limits of three filling machines"), with the answers
+proposed in section 8; the owner has not confirmed them one by one. The window is the application's analysis
+window (pages Data, Outliers, Chart, with Preview, OK and undo), not a back/next wizard. Not yet: EWMA and
+CUSUM as a choice and the calendar heatmap.
+Added after the plan: events of another table set against the charts (app/analysis/spc_events.py).
+
+
+1. WHAT IT IS
+-------------
+One guided analysis, "Advanced SPC", for a parameter measured by one or several machines (data sources). It picks
+the chart, then does one of two activities: set the control limits, or troubleshoot. The single-chart operation
+(Control Chart) stays as it is; this one compares and combines charts and reuses its arithmetic
+(app/analysis/control_charts.py).
+
+Where: the quality pack (dev/packs/quality/data_operations/spc_study_dialog.py), arithmetic in
+app/analysis/spc_study.py (no Qt). An entry in catalog.py under the guided analysis goals, listed only with the
+pack on, and a question in guided_plan when the columns are one measure + a group and/or a time:
+"Set the limits or find what changed for {measure}?".
+
+
+2. THE STEPS (a wizard, back/next, one page each, fits 1280x720)
+---------------------------------------------------------------
+1. Data: table, measure (or count + sample size), time or row order, optional subgroup column (batch, wafer, shift),
+   optional specification limits.
+2. Sources: (a) one machine; (b) several machines. For (b) either a "machine" column in one table (first version)
+   or several tables with the same columns, stacked into one with a source column (a later step).
+3. Chart: proposed from the data, the person can change it. Rules:
+     counts              -> p / np / c / u (by constant or variable sample size)
+     subgroups of 1      -> I-MR
+     subgroups 2-8       -> X-bar R
+     subgroups 9 or more -> X-bar S
+     small shifts wanted -> EWMA or CUSUM
+   The page says why, and warns: strong autocorrelation (limits too tight), strong non-normality on individuals,
+   fewer than 20 subgroups.
+4. Activity: (A) Calculate limits, (B) Troubleshooting and data analysis.
+
+
+3. ACTIVITY A - CALCULATE LIMITS
+--------------------------------
+A1. Remove outliers.
+    Per machine, iterative (phase I): flag beyond 3 sigma (optionally run rules), show the points, the person
+    ticks which to exclude and may write a cause; recompute until nothing new, at most 5 passes. Also offer the
+    detectors of app/analysis/outliers.py for gross errors, before the chart. Rows are never deleted: the
+    exclusions are kept with the result. Report: points removed per machine; warn above 10-15 %.
+
+A2. Limits per chart and "global" limits.
+    Per machine: n, mean, within sigma, overall sigma, CL, LCL, UCL, Cp/Cpk and Pp/Ppk if spec limits.
+    Global, two kinds, both shown and named, because they answer different questions:
+      pooled within  - grand mean, sigma from the pooled within-machine dispersion (the machines' offsets do not
+                       widen the limits; a machine off centre signals)
+      overall        - mean and sigma of all the data stacked (includes the difference between machines)
+    Figures: (i) small multiples, one chart per machine with SHARED y axis, global limits dashed over each;
+    (ii) one axis, one colour per machine, global limits; x by time, or by position within the machine;
+    (iii) a standardised chart (z = (x - machine mean) / machine sigma) when the machines' levels differ.
+    Comparison table and plot: CL with LCL/UCL per machine as intervals against the global ones.
+    Tests: Levene (spread), ANOVA or Welch / Kruskal-Wallis (level), with pairs; and a plain sentence: "one set
+    of limits for all" / "same spread, different centres: a centre per machine" / "limits per machine".
+
+A3. Machines as subgroups.
+    Each period (day, shift, batch) x machine. Three figures, because a subgroup made of different machines is
+    not rational and alone would hide them:
+      - X-bar/S with the period as subgroup and the machines inside it (dispersion includes machine to machine:
+        said in the report)
+      - X-bar/S with the machine as subgroup (are the machines alike?) - analysis of means (ANOM)
+      - three-way chart: machine means, moving range of the means, within S
+    With variance components: between machines, between periods, machine x period, within.
+
+(A3 as built: ANOM is drawn as an interval per machine that misses the grand mean when the machine differs,
+     with Student's t and Sidak in place of Nelson's table; unequal cells by their harmonic mean.)
+
+A4. Result: a limits table saved in the project (machine or "global", chart type, CL, LCL, UCL, sigma, n, period,
+    excluded rows, date) so that phase II, and activity B, can monitor new data against fixed limits.
+
+
+4. ACTIVITY B - TROUBLESHOOTING AND DATA ANALYSIS
+-------------------------------------------------
+Input: the data, with limits computed now or a saved limits table.
+
+B1. Compare the machines.
+    The charts side by side with shared axis; table of mean, sigma within/overall, violations per rule, Cpk,
+    stability index (overall / within sigma); box plot and multi-vari chart; CDF / normal probability plot by
+    machine; the tests of A2; a ranking "which machine to look at first", with the reason in words.
+B2. Partitioning.
+    app/analysis/partition.py. Response: the measure, or violation yes/no. Factors: machine and the other
+    columns the person ticks (shift, operator, material lot, recipe), plus derived from the time: hour, weekday,
+    month, week number, run order. Output: the tree, contributions, and each leaf's rows marked on the chart.
+    Warn that a factor confounded with time cannot be told apart from drift.
+
+
+5. SUGGESTED ADDITIONS: SEASONALITY AND NON-RANDOM VARIATION
+------------------------------------------------------------
+In activity B, a page "Patterns in time", each test per machine, verdict in words first:
+  N1 Run rules      Nelson / Western Electric summary by rule and machine; what each rule usually means.
+  N2 Randomness     runs, turning points, Durbin-Watson, Ljung-Box (app/analysis/randomness.py); ACF with bands.
+  N3 Trend, shifts  Mann-Kendall + Sen slope and Pettitt (app/analysis/change.py); several change points by
+                    binary segmentation; CUSUM of deviations from the mean.
+  N4 Seasonality    by hour of day, shift, weekday, month: box plots and Kruskal-Wallis for each calendar factor;
+                    periodogram (spectral.py) for periods with no name; calendar heatmap.
+  (N1-N4 as built: no calendar heatmap yet; one box plot, by the factor that separates the values most.)
+  N5 Decomposition  STL: trend, season, remainder (statsmodels, already a requirement);
+                    a control chart of the remainder.
+  (N5 as built: only when the places in a season differ beyond chance; N6 fits an AR(1), on the STL remainder
+  when there is a season, not a full ARIMA.)
+  N6 Autocorrelated process  residual chart from an AR/ARIMA fit (time_series.py), for data where the Shewhart
+                    limits give false alarms.
+  N7 Spread in time S or MR chart trend, Levene between periods.
+  N8 Between machines  cross-correlation of the machines on the same period: a common cause (room, material)
+                    moves them together, a machine's own cause does not.
+  N9 Sampling and data  gaps, repeated values, rounding (too few distinct values), mixture / bimodality,
+                    stratification (rule 7 hugging the centre = mixed streams in a subgroup).
+
+Also worth it, later: events (maintenance, lot change) as vertical lines with before/after comparison;
+matched-machine tolerance check (equivalence test, TOST, against a difference the person gives); Gage R&R link,
+when the measurement system may explain the difference between machines; multivariate T2 for several parameters.
+
+
+6. OUTPUT
+---------
+Figures and tables in the project as any operation does, and one report (report_html) with: data used, chart
+chosen and why, exclusions, limits, comparison, verdicts, "how to read it". Never a claim of cause: "differs",
+"changed", "coincides with".
+
+
+6b. FROM THE SPC GUIDE (learnleansigma.com, read 2026-12-17, the owner's PDF)
+-----------------------------------------------------------------------------
+Already covered: phase I / phase II, sigma from moving ranges or subgroups, exclusions with a cause, limits
+apart from specifications, 20 points, autocorrelation, run rules chosen or not. Capability is now said to be
+descriptive for a machine that still signals. Missing, to add:
+  G1 The dispersion chart of the pair (MR, R or S) beside each location chart: today only the location one.
+  G2 Re-baseline: saving replaces a measure's limits. Keep the earlier ones, with effective date and reason.
+  G3 Choice of the run rules (all eight raise false alarms); proposed default: rules 1 and 2.
+  G4 A signal log for phase II: data checked, cause confirmed or not, action (with activity B).
+  G5 Data checks before the chart: missing timestamps, resolution/rounding (N9), mixed products.
+  G6 A response plan and measurement-system note in the report (link to Gage R&R).
+G1-G3 done 2026-12-17: the MR, R or S chart beside each machine; replaced limits kept in the SPC limits
+table (Status, Until, Version, Reason); signals chosen, by default rules 1 and 2.
+
+
+7. STEPS (one commit each, with the tests of its area)
+------------------------------------------------------
+ 1 spc_study.py: split by machine, per-machine and global limits (pooled, overall), chart proposal; tests with
+   values checked by hand.
+ 2 Iterative outlier exclusion, the limits table saved and read back.
+ 3 Dialog: wizard pages 1-4, activity A up to the tables (A1, A2); demo project with 3 machines.
+ 4 Figures of A2 (small multiples, overlaid, standardised, intervals) and report.
+ 5 A3: subgroups, ANOM, three-way chart, variance components.
+ 6 B1: comparison and ranking.
+ 7 B2: partitioning with the calendar factors and the marked leaves.
+ 8 N1-N4 (rules, randomness, trend and change points, seasonality).
+ 9 N5-N9.
+10 (Several tables as sources: dropped, the owner joins them with a Union; the machine is always a column.)
+   catalog and guided_plan entries; manual; developer notes.
+Steps 1 to 4 are a usable first release.
+
+
+8. QUESTIONS FOR THE OWNER
+--------------------------
+a) Machines: is a column in one table enough for the first version (tables stacked in step 10)?
+b) Attribute charts in the multi-machine study from the start, or measurements first? (proposed: measurements)
+c) Typical data: subgroups of which size, how many machines, how many points? (decides page layout and ANOM)
+d) Quality pack (proposed) or a pack of its own, "Advanced SPC"?
+e) Should saved limits also be usable by the plain Control Chart operation? (proposed: yes, after step 2)
