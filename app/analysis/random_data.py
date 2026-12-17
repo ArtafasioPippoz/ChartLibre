@@ -274,7 +274,6 @@ EXPRESSION_FUNCTIONS: dict[str, Callable[..., Any]] = {
         "log10", "log2", "sqrt", "abs", "sign", "floor", "ceil", "hypot", "minimum", "maximum")
 }
 EXPRESSION_CONSTANTS: dict[str, float] = {"pi": float(np.pi), "e": float(np.e)}
-EXPRESSION_VARIABLES = ("x", "y")
 MAX_EXPRESSION_LENGTH = 500
 _BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
            ast.Pow: operator.pow, ast.Mod: operator.mod}

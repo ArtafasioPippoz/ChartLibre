@@ -218,8 +218,6 @@ def read_file(path: str) -> dict[str, Any]:
 
 def _formula_expression(formula: str) -> Any:
     """The formula as SymPy; ValueError when it cannot be read."""
-    import sympy
-
     from app.functions import library
 
     text = formula.replace("^", "**")

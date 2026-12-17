@@ -45,24 +45,14 @@ from app.plugin_api.charts import layout_edit
 from app.data.repo.images import ImagesMixin
 from app.data.repo.markers import MarkersMixin
 from app.data.repo._common import (
-    _RETURNS_ROWS_RE,
     READ_FAILURES,
-    ROW_ID,
-    DatabaseError,
-    DatabasePragmaInfo,
-    DatabaseReport,
-    SavedQuery,
-    StoredFunction,
+    ROW_ID,  # noqa: F401 - re-exported: other modules import it from here
+    DatabaseError,  # noqa: F401 - re-exported: other modules import it from here
     _dumps_json,
-    _is_ident,
     _loads_json,
-    _quote_ident,
-    check_sql_expression,
     descriptor_write_wrapper,
     ensure_connection_wrapper,
-    ensure_read_only_select,
     is_read_only_select,
-    read_only,
     sql_guard_enabled,
 )
 from app.data.repo.function_sql import register as register_function_sql

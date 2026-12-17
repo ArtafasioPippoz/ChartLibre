@@ -1674,13 +1674,6 @@ class ProjectMixin(_Host):
         ).fetchall()
         return [{"name": str(r[0]), "code": str(r[1]), "description": str(r[2]), "created": str(r[3])} for r in rows]
 
-    @ensure_connection_wrapper
-    def delete_analysis_function(self, name: str) -> None:
-        assert self._con is not None
-        self.create_analysis_functions_table()
-        self._con.execute(f"DELETE FROM {ANALYSIS_FUNCTIONS_TABLE} WHERE name = ?", (str(name),))
-        self._commit()
-
     # ==================================================================
     # Models: the ``__models__`` record (app/analysis/models.py writes and reads it).
     # ==================================================================

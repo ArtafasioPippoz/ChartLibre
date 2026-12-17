@@ -58,7 +58,6 @@ def parse(text: str) -> Formula:
     from sympy.parsing.sympy_parser import (
         convert_xor,
         implicit_multiplication_application,
-        parse_expr,
         standard_transformations,
     )
 

@@ -43,7 +43,6 @@ from app.data.data_source import DataSource
 from app.data.repo._common import ensure_read_only_select
 from app.data.sqlite_repo import SqliteRepo
 from app.dialogs.two_panels_dialog_base import Column, ColumnsDialog
-from app.utils.logger import applogger
 from app.plugin_api.charts.base import BaseAxisRenderer
 from app.scanners.axis_renderer_scanner import (
     get_renderer,
@@ -969,10 +968,6 @@ class NewPlotTabDialog(ColumnsDialog):
         """Return all renderer roles, required first and then optional."""
         return chart_draft.role_names(self._current_renderer_class(), "all")
 
-    def _role_value(self, draft: SeriesDraft, role: str) -> str | None:
-        """Return a draft role value, matching role names case-insensitively."""
-        return chart_draft.role_value(draft, role)
-
     def _role_is_required(self, role: str) -> bool:
         """Return True when the role belongs to renderer.required."""
         required = {
@@ -1181,24 +1176,12 @@ class NewPlotTabDialog(ColumnsDialog):
             return False
         return True
 
-    def _series_roles(self, draft: SeriesDraft) -> dict[str, str]:
-        """Return only assigned renderer roles for descriptor persistence."""
-        return chart_draft.series_roles(draft)
-
     #: The chart types written without a frame, and in 3D: kept here by name for the callers that read them.
     CHART_TYPES_WITHOUT_AXIS_CHROME: frozenset[str] = chart_draft.CHART_TYPES_WITHOUT_AXIS_CHROME
     CHART_TYPES_NEEDING_3D_AXES: frozenset[str] = chart_draft.CHART_TYPES_NEEDING_3D_AXES
 
     def _default_axis_options(self, chart_type: str) -> dict[str, Any] | None:
         return chart_draft.default_axis_options(chart_type)
-
-    def _axis_title_from_series(self, drafts: list[SeriesDraft]) -> str:
-        """Infer a readable axis title from selected series names."""
-        return chart_draft.axis_title_from_series(drafts)
-
-    def _axis_label_for_role(self, drafts: list[SeriesDraft], role_name: str) -> str:
-        """Infer an axis label from the first mapped role value."""
-        return chart_draft.axis_label_for_role(drafts, role_name)
 
     def _on_accept(self) -> None:
         """Validate and persist the figure/axis/series descriptors."""

@@ -47,8 +47,6 @@ class ChangeAnswer:
     #: Sen's slope per unit of the order (per day for dates, per row for the row order).
     slope: float
     change_p: float
-    #: Position (0-based, in order) of the last value before the change.
-    change_index: int
     rows: int
     temporal: bool
     #: "drift" (a steady trend), "step" (a single change) or "" (no change shown).
@@ -198,5 +196,5 @@ def has_changed(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER) -> Cha
         "Segment": segment,
         "Segment median": np.where(segment == "Before", before_median, after_median),
     })
-    return ChangeAnswer("Has it changed over time?", verdict, sentences, series, trend_p, slope, change_p, at, n,
+    return ChangeAnswer("Has it changed over time?", verdict, sentences, series, trend_p, slope, change_p, n,
                         temporal, "drift" if drifts else "step" if steps else "")

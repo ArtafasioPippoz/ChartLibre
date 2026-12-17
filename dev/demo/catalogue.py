@@ -28,9 +28,6 @@ def reference(citation: str, *, doi: str = "", url: str = "") -> Reference:
 REF_PENGUINS = reference(
     "Horst A. M., Hill A. P., Gorman K. B. (2020). palmerpenguins: Palmer Archipelago (Antarctica) penguin data.",
     doi="10.5281/zenodo.3960218", url="https://allisonhorst.github.io/palmerpenguins/")
-REF_ANTIBIOTICS = reference("Burtin W. (1951). Antibiotic effectiveness against sixteen bacteria. Scope (Upjohn).")
-REF_YEAST = reference("Nakai K. (1991). Yeast. UCI Machine Learning Repository.",
-                      doi="10.24432/C5KG68", url="https://archive.ics.uci.edu/dataset/110/yeast")
 REF_ANSCOMBE = reference("Anscombe F. J. (1973). Graphs in statistical analysis. The American Statistician 27(1), 17-21.",
                          doi="10.1080/00031305.1973.10478966")
 REF_CO2 = reference("Keeling C. D. et al.; NOAA Global Monitoring Laboratory. Mauna Loa CO2 monthly mean data.",
