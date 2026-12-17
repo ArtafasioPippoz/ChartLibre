@@ -80,6 +80,18 @@ def test_dbscan_finds_the_blobs_without_being_told_how_many() -> None:
     assert _agrees_with_truth(labels)
 
 
+def test_hdbscan_finds_the_blobs_and_labels_noise_like_dbscan() -> None:
+    points = np.vstack((F, [[-30.0, -30.0], [30.0, 30.0]]))
+    for tool in (cl.SKLEARN_DBSCAN, cl.SKLEARN_HDBSCAN):
+        labels, _meta = cl.cluster_sklearn(
+            points, sklearn_tool=tool, clusters=0, linkage_method="ward", metric="euclidean",
+            eps=0.8, min_samples=4, min_cluster_size=12,
+        )
+        assert _agrees_with_truth(labels[:-2])
+        assert labels[-2:].tolist() == [1, 1]
+        assert 1 not in labels[:-2]
+
+
 def test_cluster_ids_are_stable_and_start_at_one() -> None:
     assert cl.stable_cluster_ids(np.array([7, -1, 7, 3])).tolist() == [3, 1, 3, 2]
 

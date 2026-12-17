@@ -68,6 +68,7 @@ from app.analysis.clustering import (
     SKLEARN_BISECTING_KMEANS,
     SKLEARN_DBSCAN,
     SKLEARN_GAUSSIAN_MIXTURE,
+    SKLEARN_HDBSCAN,
     SKLEARN_KMEANS,
     SKLEARN_MEANSHIFT,
     SKLEARN_MINIBATCH_KMEANS,
@@ -175,6 +176,7 @@ CLUSTER_METHODS: dict[str, ClusterMethod] = {
             SKLEARN_BISECTING_KMEANS: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.BisectingKMeans.html",
             SKLEARN_AGGLOMERATIVE: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.AgglomerativeClustering.html",
             SKLEARN_DBSCAN: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html",
+            SKLEARN_HDBSCAN: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.HDBSCAN.html",
             SKLEARN_OPTICS: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.OPTICS.html",
             SKLEARN_BIRCH: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.Birch.html",
             SKLEARN_MEANSHIFT: "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.MeanShift.html",
@@ -244,7 +246,7 @@ CLUSTER_PARAMS = (
              tooltip="Number of clusters to request."),
     BoolParam("automatic_k", "Choose k automatically", default_value=False,
               tooltip="Try every k from 2 to the largest and keep the one with the best mean silhouette. "
-                      "DBSCAN, OPTICS and MeanShift find their own number of clusters."),
+                      "DBSCAN, HDBSCAN, OPTICS and MeanShift find their own number of clusters."),
     IntParam("k_max", "Largest k", default_value=8, minimum=2, maximum=50,
              visible_if=lambda v: bool(v.get("automatic_k")),
              tooltip="The largest number of clusters tried."),
@@ -265,7 +267,7 @@ CLUSTER_PARAMS = (
                 visible_if=lambda v: _hierarchical(v) or v.get("tool") == SKLEARN_AGGLOMERATIVE),
     ChoiceParam("metric", "Distance metric", choices=tuple(HIERARCHY_METRICS), default_value="euclidean",
                 visible_if=lambda v: _hierarchical(v) or v.get("tool") in (
-                    SKLEARN_AGGLOMERATIVE, SKLEARN_DBSCAN, SKLEARN_OPTICS)),
+                    SKLEARN_AGGLOMERATIVE, SKLEARN_DBSCAN, SKLEARN_HDBSCAN, SKLEARN_OPTICS)),
     ChoiceParam("criterion", "Cut criterion", choices=tuple(HIERARCHY_CRITERIA), default_value="maxclust",
                 visible_if=_hierarchical),
     FloatParam("distance_threshold", "Cut threshold", default_value=0.0, minimum=0.0, maximum=1e18, decimals=6,
@@ -275,9 +277,12 @@ CLUSTER_PARAMS = (
     FloatParam("sklearn_eps", "Neighborhood radius", default_value=0.5, minimum=0.0, maximum=1e18, decimals=6,
                step=0.001, special_text="auto", visible_if=lambda v: v.get("tool") == SKLEARN_DBSCAN,
                tooltip="Neighborhood radius for DBSCAN. 0 uses the default 0.5."),
+    IntParam("sklearn_min_cluster_size", "Min cluster size", default_value=5, minimum=2, maximum=1_000_000,
+             visible_if=lambda v: v.get("tool") == SKLEARN_HDBSCAN,
+             tooltip="Fewest rows that can form a cluster in HDBSCAN."),
     IntParam("sklearn_min_samples", "Min samples", default_value=5, minimum=1, maximum=1_000_000,
-             visible_if=lambda v: v.get("tool") in (SKLEARN_DBSCAN, SKLEARN_OPTICS),
-             tooltip="Minimum samples for DBSCAN/OPTICS core points."),
+             visible_if=lambda v: v.get("tool") in (SKLEARN_DBSCAN, SKLEARN_HDBSCAN, SKLEARN_OPTICS),
+             tooltip="Number of samples used to estimate local density, including the point itself."),
     BoolParam(CHART_PROJECTION, "Clusters on two principal components", default_value=True, tab="charts",
               visible_if=_extra_axes,
               tooltip="The rows on the first two principal components of the features, coloured by cluster."),
@@ -315,7 +320,7 @@ class SeriesClusterDialog(DataOperationDialogBase):
 
     Icon = SVG.CLUSTER
     Keywords: str = (
-        "cluster clustering raggruppamento gruppi groups k-means kmeans k means dbscan hierarchical gerarchico "
+        "cluster clustering raggruppamento gruppi groups k-means kmeans k means dbscan hdbscan hierarchical gerarchico "
         "ward normal mixtures miscele normali gaussian mixture silhouette segmentation segmentazione"
     )
     Goals: ClassVar[list[str]] = ["groups"]

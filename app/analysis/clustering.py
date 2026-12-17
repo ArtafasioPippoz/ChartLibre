@@ -1,7 +1,7 @@
 """Clustering: the arithmetic behind the Clustering data operation.
 
 SciPy's k-means and vector quantisation, its hierarchical linkages, and
-scikit-learn's algorithms (k-means, DBSCAN, OPTICS, mean shift, spectral,
+scikit-learn's algorithms (k-means, DBSCAN, HDBSCAN, OPTICS, mean shift, spectral,
 agglomerative, BIRCH, Gaussian mixtures...) over a feature matrix built from a
 series' columns, with stable 1-based cluster ids and an optional time limit.
 No Qt, no repository, nothing logged: a request the data cannot
@@ -39,6 +39,7 @@ SKLEARN_MINIBATCH_KMEANS: str = "sklearn.MiniBatchKMeans"
 SKLEARN_BISECTING_KMEANS: str = "sklearn.BisectingKMeans"
 SKLEARN_AGGLOMERATIVE: str = "sklearn.AgglomerativeClustering"
 SKLEARN_DBSCAN: str = "sklearn.DBSCAN"
+SKLEARN_HDBSCAN: str = "sklearn.HDBSCAN"
 SKLEARN_OPTICS: str = "sklearn.OPTICS"
 SKLEARN_BIRCH: str = "sklearn.Birch"
 SKLEARN_MEANSHIFT: str = "sklearn.MeanShift"
@@ -303,6 +304,7 @@ def cluster_sklearn(
     metric: str,
     eps: float,
     min_samples: int,
+    min_cluster_size: int = 5,
     timeout_seconds: float = 0.0,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Cluster observations with scikit-learn algorithms when available."""
@@ -318,6 +320,7 @@ def cluster_sklearn(
         try:
             from sklearn.cluster import (
                 DBSCAN,
+                HDBSCAN,
                 OPTICS,
                 AgglomerativeClustering,
                 Birch,
@@ -364,6 +367,14 @@ def cluster_sklearn(
             model = DBSCAN(eps=eps_value, min_samples=min_samples_value, metric=metric_name)
             labels = model.fit_predict(matrix)
             extra = {"eps": eps_value, "min_samples": min_samples_value}
+        elif tool == SKLEARN_HDBSCAN:
+            size = max(2, int(min_cluster_size))
+            # HDBSCAN passes p=None to its neighbour search unless the Minkowski order is explicit.
+            metric_params = {"p": 2} if metric_name == "minkowski" else None
+            model = HDBSCAN(min_cluster_size=size, min_samples=min_samples_value, metric=metric_name,
+                            metric_params=metric_params, copy=True)
+            labels = model.fit_predict(matrix)
+            extra = {"min_cluster_size": size, "min_samples": min_samples_value}
         elif tool == SKLEARN_OPTICS:
             model = OPTICS(min_samples=min_samples_value, metric=metric_name)
             labels = model.fit_predict(matrix)
@@ -389,7 +400,7 @@ def cluster_sklearn(
             raise ValueError(f"Unsupported scikit-learn clustering algorithm: {tool}")
 
         raw = np.asarray(labels, dtype=int)
-        # DBSCAN/OPTICS noise is -1. Keep it as a stable positive cluster id
+        # DBSCAN, HDBSCAN and OPTICS mark noise with -1. Keep it as a stable positive cluster id
         # rather than NULL so renderers can color it consistently.
         cluster_ids = stable_cluster_ids(raw)
         metadata: dict[str, Any] = {

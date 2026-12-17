@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from app.analysis.cluster_series import CLUSTER_COLUMN, CLUSTER_SKLEARN
+from app.analysis.clustering import SKLEARN_DBSCAN, SKLEARN_HDBSCAN
 from app.data.sqlite_repo import SqliteRepo
 from dev.packs.multivariate.data_operations.cluster_dialog import SeriesClusterDialog
 
@@ -34,6 +36,32 @@ def _dialog(repo: SqliteRepo, figure: int, destination: str = "new_figure", **va
 
 def _figures(repo: SqliteRepo) -> set[int]:
     return {int(figure_id) for figure_id, _name in repo.load_figures_from_db()}
+
+
+def test_hdbscan_uses_the_dialog_settings_and_selects_its_own_clusters(qapp, repo: SqliteRepo, blobs: int) -> None:
+    dialog = _dialog(repo, blobs, automatic_k=True)
+    try:
+        dialog.method_combo.setCurrentText(CLUSTER_SKLEARN)
+        dialog.scipy_tool_combo.setCurrentText(SKLEARN_HDBSCAN)
+        form = dialog._parameter_form_spec
+        assert not form.field("sklearn_min_cluster_size").isHidden()
+        assert not form.field("sklearn_min_samples").isHidden()
+        assert form.field("sklearn_eps").isHidden()
+        form.set_values({"sklearn_min_cluster_size": 12, "sklearn_min_samples": 4, "metric": "minkowski"})
+        (result,) = dialog.compute_results()
+        assert result.summary["Clusters"] == 3 and len(result.k_table) == 1
+        assert result.metadata["metric"] == "minkowski"
+        assert result.metadata["min_cluster_size"] == 12 and result.metadata["min_samples"] == 4
+
+        # None of the three 40-row blobs qualifies at this threshold.
+        form.set_values({"sklearn_min_cluster_size": 50})
+        (result,) = dialog.compute_results()
+        assert result.frame[CLUSTER_COLUMN].tolist() == [1] * 120
+        dialog.scipy_tool_combo.setCurrentText(SKLEARN_DBSCAN)
+        assert form.field("sklearn_min_cluster_size").isHidden()
+        assert not form.field("sklearn_eps").isHidden()
+    finally:
+        dialog.close()
 
 
 def test_the_report_gives_the_scores_the_clusters_and_what_next(qapp, repo: SqliteRepo, blobs: int) -> None:
