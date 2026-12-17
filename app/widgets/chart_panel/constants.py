@@ -3,12 +3,9 @@ from __future__ import annotations
 
 from typing import Any, Final
 
-from PySide6.QtCore import QSize
-
 from app.utils.config import get_constant
 from app.widgets import mpl_cursors  # noqa: F401 - imported for its effect: native cursors before any canvas
 
-TOOLBAR_ICON_SIZE: Final[QSize] = QSize(*get_constant("toolbar_icon_size", [24, 24]))
 TOOLBAR_ACTIONS_TO_REMOVE: Final[set[str]] = {"Save","Subplots", "Customize", "Configure subplots", "Edit axis", "Edit colors"}
 DEFAULT_ASPECT_RATIO: Final[float] = get_constant("default_aspect_ratio", 16.0 / 9.0)
 CONFIG_SECTION: Final[str] = "chart_panel"

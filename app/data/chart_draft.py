@@ -49,8 +49,6 @@ class ChartDraft:
     series: list[SeriesDraft] = field(default_factory=list)
     #: The figure the axis goes into; None for a figure still to be made.
     figure_id: int | None = None
-    #: The axis the new one goes beside (None: the figure's last) and on which side of it.
-    beside_axis_id: int | None = None
     side: str = "below"
 
 

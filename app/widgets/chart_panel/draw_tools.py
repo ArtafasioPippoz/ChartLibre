@@ -887,7 +887,7 @@ class DrawToolsMixin:
                     items[index] = {**items[index], "value": float(nodes[0][1] if horizontal else nodes[0][0])}
                     return
                 if self._edit_what == "measurements":
-                    (x0, y0, _h0, _v0), (x1, y1, _h1, _v1) = nodes[0], nodes[1]
+                    (x0, y0, *_), (x1, y1, *_) = nodes[0], nodes[1]
                     items[index] = {**items[index], "x0": float(x0), "y0": float(y0), "x1": float(x1), "y1": float(y1)}
                     return
                 entry = {**items[index], "x": float(nodes[0][0]), "y": float(nodes[0][1])}

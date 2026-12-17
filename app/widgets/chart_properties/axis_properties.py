@@ -1412,7 +1412,7 @@ class AxisPropertiesWidget(BaseProperties):
         def __enter__(self) -> None:
             self._blockers = [QSignalBlocker(widget) for widget in self._widgets]
 
-        def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        def __exit__(self, *_exc: object) -> None:
             self._blockers.clear()
 
     def _form_signal_blocker(self) -> _FormSignalBlocker:
