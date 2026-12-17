@@ -16,7 +16,8 @@ computed by the classes' numpy helpers and differentiated as each says:
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from app.functions import safe_formula
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -65,6 +66,18 @@ class finite(_Guard):
 GUARDS: dict[str, type[_Guard]] = {"pos": pos, "nz": nz, "safe": safe, "finite": finite}
 
 
+class voigt(sp.Function):
+    """voigt(u, sigma, gamma): the Voigt profile - a Gaussian of *sigma* convolved with a Lorentzian of half
+    width *gamma*, at *u* from its centre, of area 1 - which SymPy has no form of: computed by scipy's
+    voigt_profile, Re[wofz((u + i gamma) / (sigma sqrt 2))] / (sigma sqrt(2 pi))."""
+
+    nargs = 3
+
+
+#: The functions of their own an expression may call besides SymPy's, by name: what SymPy has no form of.
+SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt}
+
+
 def _pos(value: Any) -> np.ndarray:
     arr = np.asarray(value, dtype=float)
     return np.where(np.abs(arr) < EPS, EPS, np.abs(arr))
@@ -84,6 +97,12 @@ def _finite(value: Any) -> np.ndarray:
     return np.nan_to_num(np.asarray(value, dtype=float), nan=0.0, posinf=0.0, neginf=0.0)
 
 
+def _voigt(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
+    from scipy.special import voigt_profile
+
+    return voigt_profile(np.asarray(u, dtype=float), np.asarray(sigma, dtype=float), np.asarray(gamma, dtype=float))
+
+
 def _maximum(*values: Any) -> Any:
     result = values[0]
     for value in values[1:]:
@@ -100,7 +119,7 @@ def _minimum(*values: Any) -> Any:
 
 #: What lambdify reads the expressions with: the guards as the classes computed them, Max/Min element-wise.
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
-                             "Min": _minimum}, "scipy", "numpy"]
+                             "Min": _minimum, "voigt": _voigt}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -128,7 +147,7 @@ def _callable(name: str, params: list[str], ndim: int, code: str, kind: str, fun
     variables = [sp.Symbol("x")] if ndim == 1 else [sp.Symbol("x"), sp.Symbol("y")]
     symbols = [sp.Symbol(param) for param in params]
     if kind == "expression":
-        body = sp.sympify(str(code).replace("^", "**"),
+        body = safe_formula.sympify(str(code).replace("^", "**"),
                           locals=sympy_locals(params, ndim, code=code, functions=functions, chain=chain))
         return sp.Lambda((*variables, *symbols), body)
     numeric_function = numeric({"name": name, "kind": "code", "code": code, "params": params, "ndim": ndim})
@@ -139,6 +158,22 @@ def _callable(name: str, params: list[str], ndim: int, code: str, kind: str, fun
     return implemented_function(sp.Function(name), implementation)
 
 
+def _stored_code_callable(name: str, info: Mapping[str, Any], functions: Mapping[str, Mapping]) -> Any:
+    """A project's code function as an expression calls it: numeric (no exact derivative), through the model
+    the store makes of it."""
+    from sympy.utilities.lambdify import implemented_function
+
+    from app.data_operations import sympy_store
+
+    model = sympy_store.make_model({**info, "name": name}, functions)
+    if int(info["ndim"]) == 2:
+        implementation = lambda x, y, *p: model(np.column_stack(np.broadcast_arrays(  # noqa: E731
+            np.asarray(x, dtype=float), np.asarray(y, dtype=float))), np.asarray(p, dtype=float))
+    else:
+        implementation = lambda x, *p: model(np.asarray(x, dtype=float), np.asarray(p, dtype=float))  # noqa: E731
+    return implemented_function(sp.Function(name), implementation)
+
+
 def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
                  functions: Mapping[str, Mapping] | None = None, chain: tuple[str, ...] = ()) -> dict[str, Any]:
     """The names an expression is read with: x (and y), its parameters, the guards - and the functions *code*
@@ -146,7 +181,7 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
     library's. *chain* is who is calling, to refuse a function that calls itself."""
     names: dict[str, Any] = {"x": sp.Symbol("x"), "y": sp.Symbol("y"), "z": sp.Symbol("z")}
     for name in called_names(code):
-        if name in GUARDS or name in parameters or hasattr(sp, name):
+        if name in GUARDS or name in SPECIAL or name in parameters or hasattr(sp, name):
             continue  # pos, a parameter, exp, sin...: not a function of the project or the library
         if name in chain:
             raise CallError(f"{' -> '.join((*chain, name))}: a function cannot call itself.")
@@ -157,6 +192,9 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
             if not sympy_store.is_trusted(row):
                 raise CallError(f"'{name}' is not trusted on this computer: it cannot be called.")
             info = sympy_store.payload(row)
+            if str(info["source_type"]) == "code":  # a class or a def: run as Fit Curve runs it
+                names[name] = _stored_code_callable(name, info, functions or {})
+                continue
             names[name] = _callable(name, list(info["params"]), int(info["ndim"]), str(info["code_string"]),
                                     str(info["source_type"]), functions or {}, (*chain, name))
             continue
@@ -165,6 +203,7 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
             names[name] = _callable(name, list(entry["params"]), int(entry["ndim"]), str(entry["code"]),
                                     str(entry["kind"]), functions or {}, (*chain, name))
     names.update(GUARDS)
+    names.update(SPECIAL)
     names.update({name: sp.Symbol(name) for name in parameters})
     del ndim
     return names
@@ -174,7 +213,7 @@ def expression(entry: Mapping[str, Any]) -> sp.Expr:
     """An "expression" entry's formula as SymPy, its guards as the functions pos, nz, safe and finite."""
     if entry.get("kind") != "expression":
         raise ValueError(f"'{entry.get('name')}' is a code function: it has no SymPy expression.")
-    return sp.sympify(str(entry["code"]), locals=sympy_locals(list(entry["params"]), int(entry.get("ndim", 1)),
+    return safe_formula.sympify(str(entry["code"]), locals=sympy_locals(list(entry["params"]), int(entry.get("ndim", 1)),
                                                               code=str(entry["code"]), chain=(str(entry["name"]),)))
 
 
@@ -184,15 +223,55 @@ def numeric(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
     ndim = int(entry.get("ndim", 1))
     variables = (sp.Symbol("x"),) if ndim == 1 else (sp.Symbol("x"), sp.Symbol("y"))
     if entry.get("kind") == "expression":
-        function = sp.lambdify((*variables, *params), expression(entry), modules=NUMPY_MODULES)
+        formula = expression(entry)
+        function = sp.lambdify((*variables, *params), formula, modules=NUMPY_MODULES)
 
         def evaluate(*args: Any) -> np.ndarray:
             *coordinates, p = args
             arrays = [np.asarray(value, dtype=float) for value in coordinates]
             value = function(*arrays, *np.asarray(p, dtype=float))
             return np.broadcast_to(np.asarray(value, dtype=float), np.broadcast(*arrays).shape).copy()
+        evaluate.jacobian = analytic_jacobian(formula, variables, params)  # type: ignore[attr-defined]
         return evaluate
     return _code_function(entry)
+
+
+def analytic_jacobian(formula: sp.Expr, variables: Sequence[sp.Symbol], params: Sequence[sp.Symbol],
+                      ) -> Callable[..., np.ndarray | None]:
+    """The derivatives of *formula* with respect to each parameter, as numpy: J(x, p) - J(x, y, p) for a surface.
+
+    J gives one row per point and one column per parameter, or None where SymPy cannot differentiate the
+    formula or numpy cannot evaluate the derivatives (voigt has no derivative here): the fit then takes finite
+    differences, as for a code function. Differentiated and compiled on the first call, not with the model:
+    a function only drawn never pays for it.
+    """
+    compiled: list[Any] = []
+
+    def jacobian(*args: Any) -> np.ndarray | None:
+        if not compiled:
+            try:
+                derivatives = [sp.diff(formula, symbol) for symbol in params]
+                if any(term.has(sp.Derivative, sp.Subs) for term in derivatives):
+                    compiled.append(None)
+                else:
+                    compiled.append(sp.lambdify((*variables, *params), derivatives, modules=NUMPY_MODULES))
+            except Exception:
+                compiled.append(None)
+        if compiled[0] is None:
+            return None
+        *coordinates, p = args
+        arrays = [np.asarray(value, dtype=float) for value in coordinates]
+        shape = np.broadcast(*arrays).shape
+        try:
+            with np.errstate(all="ignore"):
+                columns = compiled[0](*arrays, *np.asarray(p, dtype=float))
+            matrix = np.empty((int(np.prod(shape)), len(params)), dtype=float)
+            for index, column in enumerate(columns):
+                matrix[:, index] = np.broadcast_to(np.asarray(column, dtype=float), shape).ravel()
+        except Exception:
+            return None
+        return matrix if np.all(np.isfinite(matrix)) else None
+    return jacobian
 
 
 def _code_function(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
@@ -1061,12 +1140,8 @@ ENTRIES: tuple[dict, ...] = ({'name': 'Arctan sigmoid',
   'ndim': 1,
   'guess': '',
   'class_name': 'voigt_peak',
-  'kind': 'code',
-  'code': 'sigma = _pos(p[2])\n'
-          'gamma = _pos(p[3])\n'
-          'z = ((x - p[1]) + 1j * gamma) / (sigma * np.sqrt(2.0))\n'
-          'v = np.real(spsp.wofz(z)) / (sigma * np.sqrt(2.0 * np.pi))\n'
-          'return p[0] * v + p[4]\n'},
+  'kind': 'expression',
+  'code': 'A*voigt(x - center, pos(sigma), pos(gamma)) + offset'},
  {'name': 'Weibull CDF',
   'category': 'Statistical distributions',
   'description': 'Scaled Weibull cumulative distribution plus offset.',

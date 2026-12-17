@@ -7,6 +7,7 @@ stored beside the first one, it draws for any of their values.
 """
 from __future__ import annotations
 
+from app.functions import safe_formula
 from collections.abc import Mapping, Sequence
 
 import numpy as np
@@ -23,7 +24,7 @@ def _parse(expression: str, parameters: Sequence[str], functions: Functions | No
     x = sp.Symbol("x")
     symbols = [sp.Symbol(name) for name in parameters]
     local = library.sympy_locals(list(parameters), code=str(expression), functions=functions)
-    return sp.sympify(str(expression).replace("^", "**"), locals=local), x, symbols
+    return safe_formula.sympify(str(expression).replace("^", "**"), locals=local), x, symbols
 
 
 def _exact(result: sp.Expr) -> sp.Expr:

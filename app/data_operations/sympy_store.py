@@ -1,6 +1,7 @@
 """Stored SymPy/Python functions shared by Function and Fit dialogs."""
 from __future__ import annotations
 
+from app.functions import safe_formula
 import ast
 import hashlib
 import json
@@ -16,11 +17,30 @@ from app.utils.config import get_value, set_value
 
 
 def _scientific_import(name: str, globals: Any = None, locals: Any = None, fromlist: tuple[str, ...] = (), level: int = 0) -> Any:
-    """Allow imports only from NumPy and SymPy inside stored Code models."""
+    """Allow imports only from NumPy, SciPy and SymPy inside stored Code models (math, cmath: the standard
+    library's numbers)."""
     root = str(name).split(".", 1)[0]
-    if root not in {"numpy", "sympy"}:
-        raise ImportError("Stored function code may import only numpy and sympy.")
+    if root not in {"numpy", "scipy", "sympy", "math", "cmath"}:
+        raise ImportError("Stored function code may import only numpy, scipy, sympy, math and cmath.")
     return __import__(name, globals, locals, fromlist, level)
+
+
+#: The built-ins stored code may use: numbers, sequences and what a class needs - no files, no eval.
+_SAFE_BUILTINS: dict[str, Any] = {
+    name: __builtins__[name] if isinstance(__builtins__, dict) else getattr(__builtins__, name)
+    for name in ("abs", "all", "any", "bool", "dict", "enumerate", "float", "int", "isinstance", "len", "list",
+                 "map", "max", "min", "pow", "range", "reversed", "round", "sorted", "sum", "tuple", "zip",
+                 "staticmethod", "classmethod", "property", "object", "super", "__build_class__",
+                 "ValueError", "ZeroDivisionError", "ArithmeticError", "Exception", "None", "True", "False")
+    if (name in __builtins__ if isinstance(__builtins__, dict) else hasattr(__builtins__, name))
+}
+_SAFE_BUILTINS["__import__"] = _scientific_import
+
+
+def _code_env() -> dict[str, Any]:
+    """Where stored code runs: NumPy and SymPy, the safe built-ins."""
+    return {"np": np, "numpy": np, "sp": sp, "sympy": sp, "__builtins__": dict(_SAFE_BUILTINS),
+            "__name__": "stored_function"}
 
 TABLE = "__sympy__"
 IMPLICIT = ("x", "y", "z")
@@ -81,6 +101,7 @@ def save(repo: Any, data: Mapping[str, str]) -> None:
         int(float(data.get("points", "200"))), str(data.get("description", "")),
         float(data.get("y_from", "0")), float(data.get("y_to", "10")), int(float(data.get("y_points", "200"))),
         json.dumps(values, sort_keys=True) if (values := stored_values(data)) else "",
+        str(data.get("reference", "")),
     )
     trust([data])  # made on this computer
 
@@ -150,11 +171,39 @@ def parameter_names(text: str) -> list[str]:
     return [name for name in names if name not in IMPLICIT]
 
 
-def _code_info(code: str, wanted: str) -> tuple[ast.FunctionDef, list[str], int]:
+def class_info(code: str, wanted: str) -> tuple[list[str], int] | None:
+    """The class *wanted* of *code*, as a fit function class: its ``params`` (a list of names, read as a literal,
+    nothing run) and its dimension (execute(x, p): 1; execute(x, y, p): 2). None when *code* has no such class;
+    ValueError when it has one without params or execute."""
     tree = ast.parse(code, mode="exec")
+    node = next((item for item in tree.body if isinstance(item, ast.ClassDef) and item.name == wanted), None)
+    if node is None:
+        return None
+    params: list[str] | None = None
+    ndim = 0
+    for item in node.body:
+        if isinstance(item, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "params" for t in item.targets):
+            try:
+                params = [str(name) for name in ast.literal_eval(item.value)]
+            except ValueError:
+                raise ValueError(f"class {wanted}: params must be a list of names, as ['a', 'b'].") from None
+        if isinstance(item, ast.FunctionDef) and item.name == "execute":
+            arguments = [arg.arg for arg in item.args.args if arg.arg not in ("self", "cls")]
+            ndim = 2 if len(arguments) >= 3 else 1
+    if params is None:
+        raise ValueError(f"class {wanted} needs params = ['a', 'b', ...]: the names of its parameters.")
+    if not ndim:
+        raise ValueError(f"class {wanted} needs execute(x, p): the model, p the parameters' values.")
+    return params, ndim
+
+
+def _code_info(code: str, wanted: str) -> tuple[ast.AST, list[str], int]:
+    tree = ast.parse(code, mode="exec")
+    if (info := class_info(code, wanted)) is not None:
+        return tree, info[0], info[1]
     node = next((item for item in tree.body if isinstance(item, ast.FunctionDef) and item.name == wanted), None)
     if node is None:
-        raise ValueError(f"Code must define def {wanted}(...).")
+        raise ValueError(f"Code must define def {wanted}(...) or class {wanted}.")
     params = [arg.arg for arg in node.args.args if arg.arg not in IMPLICIT]
     names = {item.id for item in ast.walk(node) if isinstance(item, ast.Name)}
     ndim = 2 if "y" in names else 1
@@ -188,7 +237,7 @@ def payload(data: Mapping[str, str]) -> dict[str, Any]:
         "name": name, "description": str(data.get("description", "")) or "Stored SymPy function", "expression": code,
         "params": params, "p0": [stored_values(data).get(param, 1.0) for param in params], "ndim": ndim,
         "_sympy_stored": True, "source_type": kind, "symbols": ",".join(params), "code_string": code,
-        "keywords": f"stored sympy {name}",
+        "keywords": f"stored sympy {name}", "reference": str(data.get("reference", "")),
     }
 
 
@@ -264,7 +313,7 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
         x, y = sp.symbols("x y")
         p_symbols = [sp.Symbol(param) for param in params]
         local = library.sympy_locals(params, ndim, code=code, functions=functions, chain=(name,))
-        expr = sp.sympify(code, locals=local)
+        expr = safe_formula.sympify(code, locals=local)
         args = (x, y, *p_symbols) if ndim == 2 else (x, *p_symbols)
         numeric = sp.lambdify(args, expr, modules=library.NUMPY_MODULES)
 
@@ -273,13 +322,25 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
             arr = np.asarray(independent, dtype=float)
             value = numeric(arr[:, 0], arr[:, 1], *p) if ndim == 2 else numeric(arr, *p)
             return np.asarray(value, dtype=float)
+        derivatives = library.analytic_jacobian(expr, (x, y) if ndim == 2 else (x,), p_symbols)
+
+        def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+            arr = np.asarray(independent, dtype=float)
+            return derivatives(arr[:, 0], arr[:, 1], theta) if ndim == 2 else derivatives(arr, theta)
+        model.jacobian = jacobian  # type: ignore[attr-defined]
         return model
 
     _node, signature_params, _ndim = _code_info(code, name)
     if not params:
         params = signature_params
-    env: dict[str, Any] = {"np": np, "numpy": np, "sp": sp, "sympy": sp, "__builtins__": {"__import__": _scientific_import}}
+    env = _code_env()
     exec(compile(code, "<stored-sympy>", "exec"), env, env)
+    if isinstance(env.get(name), type):
+        model = _class_model(env[name], ndim, len(params))
+        if not hasattr(model, "jacobian"):
+            # No jacobian written: SymPy's, from execute, when it can follow it.
+            model.jacobian = _symbolic_jacobian(code, name)  # type: ignore[attr-defined]
+        return model
     func = env[name]
 
     def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
@@ -290,4 +351,105 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
             env["x"] = arr
         p = np.asarray(theta, dtype=float)
         return np.asarray(func(*p), dtype=float)
+    return model
+
+
+class _SymbolicNumpy:
+    """np for execute read by SymPy: its functions as SymPy's, so the model comes out as a formula. A name it
+    does not know is an AttributeError: that model cannot be differentiated symbolically."""
+
+    def __getattr__(self, name: str) -> Any:
+        known = {
+            "exp": sp.exp, "log": sp.log, "log10": lambda v: sp.log(v, 10), "log2": lambda v: sp.log(v, 2),
+            "sqrt": sp.sqrt, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan, "arcsin": sp.asin,
+            "arccos": sp.acos, "arctan": sp.atan, "arctan2": sp.atan2, "sinh": sp.sinh,
+            "cosh": sp.cosh, "tanh": sp.tanh, "abs": sp.Abs, "absolute": sp.Abs,
+            "power": sp.Pow, "square": lambda v: v ** 2, "pi": sp.pi, "e": sp.E, "inf": sp.oo,
+            "maximum": sp.Max, "minimum": sp.Min, "sign": sp.sign, "heaviside": lambda v, *_: sp.Heaviside(v),
+            "where": lambda c, a, b: sp.Piecewise((a, c), (b, True)), "asarray": lambda v, *a, **k: v,
+            "array": lambda v, *a, **k: v, "float64": lambda v: v, "ones_like": lambda v, *a, **k: sp.Integer(1),
+            "zeros_like": lambda v, *a, **k: sp.Integer(0), "erf": sp.erf,
+        }
+        if name not in known:
+            raise AttributeError(name)
+        return known[name]
+
+
+def symbolic_execute(code: str, name: str) -> tuple[sp.Expr, int, list[str]]:
+    """The class *name* of *code* with its execute run on SymPy symbols - x (and y), its params - instead of
+    arrays: the model as a formula, its dimension, its parameters. Raises whatever stops it: a loop over the
+    data, scipy, a NumPy function SymPy has not (_SymbolicNumpy)."""
+    info = class_info(code, name)
+    if info is None:
+        raise ValueError(f"No class {name} in the code.")
+    params, ndim = info
+    env = _code_env()
+    env["np"] = env["numpy"] = _SymbolicNumpy()
+    exec(compile(code, "<symbolic>", "exec"), env, env)
+    variables = sp.symbols("x y")[:ndim]
+    return sp.sympify(env[name]().execute(*variables, [sp.Symbol(param) for param in params])), ndim, params
+
+
+def _symbolic_jacobian(code: str, name: str) -> Callable[[np.ndarray, np.ndarray], np.ndarray | None]:
+    """A class's jacobian written by SymPy from its execute, on the first call: J(independent, theta), or
+    None when SymPy cannot follow execute (the fit then takes finite differences)."""
+    from app.functions import library
+
+    found: list[Any] = []
+
+    def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+        if not found:
+            try:
+                expression, ndim, params = symbolic_execute(code, name)
+                variables = sp.symbols("x y")[:ndim]
+                found.append((library.analytic_jacobian(expression, variables, [sp.Symbol(p) for p in params]),
+                              ndim))
+            except Exception:
+                found.append(None)
+        if found[0] is None:
+            return None
+        derivatives, ndim = found[0]
+        arr = np.asarray(independent, dtype=float)
+        return derivatives(arr[:, 0], arr[:, 1], theta) if ndim == 2 else derivatives(arr, theta)
+    return jacobian
+
+
+def _class_model(cls: type, ndim: int, count: int) -> Callable[[np.ndarray, np.ndarray], np.ndarray]:
+    """A fit function class as a model: execute(x, p) - execute(x, y, p) for a surface - and, when the class has
+    them, its initial_guess (model.initial_guess(x, y), or (x, y, z)) and its jacobian (model.jacobian, one
+    column per parameter; finite differences where it is missing or gives the wrong shape)."""
+    instance = cls()
+
+    def split(independent: np.ndarray) -> tuple[np.ndarray, ...]:
+        arr = np.asarray(independent, dtype=float)
+        return (arr[:, 0], arr[:, 1]) if ndim == 2 else (arr,)
+
+    def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
+        coordinates = split(independent)
+        value = np.asarray(instance.execute(*coordinates, np.asarray(theta, dtype=float)), dtype=float)
+        return np.broadcast_to(value, coordinates[0].shape).copy()
+
+    if callable(getattr(instance, "jacobian", None)):
+        def jacobian(independent: np.ndarray, theta: np.ndarray) -> np.ndarray | None:
+            coordinates = split(independent)
+            try:
+                value = np.asarray(instance.jacobian(*coordinates, np.asarray(theta, dtype=float)), dtype=float)
+            except Exception:
+                return None
+            n = coordinates[0].shape[0]
+            if value.shape == (count, n) and count != n:
+                value = value.T  # a row per parameter: turned
+            return value if value.shape == (n, count) and np.all(np.isfinite(value)) else None
+        model.jacobian = jacobian  # type: ignore[attr-defined]
+    if callable(getattr(instance, "initial_guess", None)):
+        def initial_guess(*data: np.ndarray) -> list[float] | None:
+            try:
+                guess = instance.initial_guess(*(np.asarray(value, dtype=float) for value in data))
+            except Exception:
+                return None
+            if guess is None:
+                return None
+            values = [float(value) for value in np.asarray(guess, dtype=float).ravel()]
+            return values if len(values) == count and all(np.isfinite(values)) else None
+        model.initial_guess = initial_guess  # type: ignore[attr-defined]
     return model

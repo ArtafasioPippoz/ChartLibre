@@ -26,8 +26,12 @@ def _run(repo, y=("y",), **options):
     return analysis_api.run_analysis(repo, "Fit Curve", "growth", {"x": ["x"], "y": list(y)}, **options)
 
 
-def _curves(repo, tables):
-    return [repo.query_df(f'SELECT x, y_fit FROM "{table}" ORDER BY x, y_fit') for table in tables]
+def _curves(repo, record):
+    """The fitted curves *record* drew, as their series read them: the function with the fitted parameters, or
+    the table of a model that is none (several peaks)."""
+    axes = list(dict.fromkeys(int(item["axis_id"]) for item in record.results))
+    series = [s for axis in axes for s in repo.get_series(axis) if str(s["name"]).startswith("Fit: ")]
+    return [repo.query_df(f'SELECT x, y FROM ({s["sql_query"]}) ORDER BY x, y') for s in series]
 
 
 def _again(repo, record, how):
@@ -63,12 +67,12 @@ def test_the_same_fit_again(project, how, model, y) -> None:
     result = _run(project, y=y, model=model)
     first = project.operations()[-1]
     assert first.parameters["model"] == model
-    before = _curves(project, [item["table"] for item in first.results])
+    before = _curves(project, first)
     second, _outcome = _again(project, first, how)
     assert second.id != first.id and second.parameters["model"] == model
     assert second.entries["fit_setup"] == first.entries["fit_setup"]
-    after = _curves(project, [item["table"] for item in second.results])
-    assert len(after) == len(before) == len(result.tables)
+    after = _curves(project, second)
+    assert len(after) == len(before) == len(first.results)
     for old, new in zip(before, after):
         np.testing.assert_allclose(new.to_numpy(float), old.to_numpy(float), rtol=1e-9)
 
@@ -110,10 +114,10 @@ def test_what_the_window_applied_is_what_runs_again(project, qapp, fitted, monke
     if fitted:
         assert setup["table"][0][0] == "2.5"  # where the fit started, not where it ended
     assert (setup["loss"], setup["max_nfev"]) == ("soft_l1", "500")
-    before = _curves(project, [first.results[0]["table"]])[0]
+    before = _curves(project, first)[0]
     second, _outcome = _again(project, first, "code")
     assert second.entries["fit_setup"] == setup
-    np.testing.assert_allclose(_curves(project, [second.results[0]["table"]])[0].to_numpy(float),
+    np.testing.assert_allclose(_curves(project, second)[0].to_numpy(float),
                                before.to_numpy(float), rtol=1e-9)
 
 
@@ -168,8 +172,8 @@ def test_a_global_fits_layout_runs_again(project, qapp, mode) -> None:
         analysis_api._drop_scratch(project, dialog)
     first = project.operations()[-1]
     assert first.entries["fit_setup"]["optimise"] is True
-    before = _curves(project, [item["table"] for item in first.results])
+    before = _curves(project, first)
     second, _outcome = _again(project, first, "run_again")
     assert second.entries["fit_setup"] == first.entries["fit_setup"]
-    for old, new in zip(before, _curves(project, [item["table"] for item in second.results]), strict=True):
+    for old, new in zip(before, _curves(project, second), strict=True):
         np.testing.assert_allclose(new.to_numpy(float), old.to_numpy(float), rtol=1e-9)

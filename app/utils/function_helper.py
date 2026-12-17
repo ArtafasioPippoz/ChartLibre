@@ -10,6 +10,7 @@ No Qt here: ``suggestions()`` is plain functions over a formula, so it is tested
 
 from __future__ import annotations
 
+from app.functions import safe_formula
 import re
 from dataclasses import dataclass
 from app.utils.logger import applogger
@@ -63,7 +64,7 @@ def parse(text: str) -> Formula:
 
     transformations = standard_transformations + (implicit_multiplication_application, convert_xor)
     try:
-        expression = parse_expr(text, transformations=transformations)
+        expression = safe_formula.parse_expr(text, transformations=transformations)
     except Exception as error:  # SyntaxError, TypeError, TokenError...
         failure = BadFormula(f"Cannot read it as a formula ({type(error).__name__})")
         applogger.warning("%s", failure, exc_info=error)

@@ -14,6 +14,7 @@ Step 2 of dev/plans/sympy_library_plan.txt. Three tries, the first that works ke
 """
 from __future__ import annotations
 
+from app.functions import safe_formula
 import re
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -144,7 +145,7 @@ def generic_guess(code: str, params: Sequence[str], values: Sequence[float], x: 
     x, y = x[keep], y[keep]
     if x.size < len(params) or x.size < 2:
         return [float(value) for value in values]
-    expression = sp.sympify(str(code).replace("^", "**"),
+    expression = safe_formula.sympify(str(code).replace("^", "**"),
                             locals=library.sympy_locals(list(params), code=str(code), functions=functions))
     exact = linear_solution(expression, params, x, y)
     if exact is not None:

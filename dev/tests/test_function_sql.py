@@ -330,38 +330,40 @@ def _function_dialog(repo: SqliteRepo):
     return dialog, axis_id
 
 
-def test_function_opens_on_a_new_function_and_keeps_it_only_when_it_is_usable(qapp, repo: SqliteRepo) -> None:
-    sympy_store.save(repo, {"function_name": "Function1", "source_type": "expression", "symbols": "",
-                            "code_string": "x"})
+def _on(dialog, repo: SqliteRepo, name: str, code: str, symbols: str = "a", **values: float) -> None:
+    """*name* stored in the project (Functions and scripts makes it) and chosen in the Function tab."""
+    sympy_store.save(repo, {"function_name": name, "source_type": "expression", "symbols": symbols,
+                            "code_string": code, "values": values})
+    dialog._refresh_stored_combo()
+    dialog._model_tabs.setCurrentIndex(1)
+    dialog._stored_combo.setCurrentIndex(dialog._stored_combo.findData(name))
+
+
+def test_function_opens_on_a_stored_function_shown_not_edited(qapp, repo: SqliteRepo) -> None:
+    dialog, _axis_id = _function_dialog(repo)  # none stored: none made either
+    assert dialog._current_function_name == "" and dialog._stored_combo.count() == 1
+    dialog.reject()
+    assert sympy_store.rows(repo) == []
+
+    sympy_store.save(repo, {"function_name": "Function1", "source_type": "expression", "symbols": "a",
+                            "code_string": "a*x", "values": {"a": 3.0}})
     dialog, axis_id = _function_dialog(repo)
     try:
-        assert dialog._current_function_name == "Function2"  # the first name free
-        assert dialog._stored_combo.itemText(0) == "Function2 (new)"
+        assert dialog._current_function_name == "Function1"  # the first stored
+        assert dialog._editor.text.isReadOnly() and dialog._editor.symbols.isReadOnly()
+        assert not dialog._editor.kind.isEnabled()
         dialog._model_tabs.setCurrentIndex(1)
-        dialog._editor.symbols.setText("a=1")
-        dialog._editor.text.setPlainText("a*x")
-        _values(dialog, a=3.0)
         dialog.ok()
     finally:
         dialog.deleteLater()
-    assert sympy_store.get(repo, "Function2")["code_string"] == "a*x"
+    assert sympy_store.get(repo, "Function1")["code_string"] == "a*x"
     assert repo.query_df(repo.get_series(axis_id)[0]["sql_query"])["y"].iloc[1] > 0
-
-    # Left empty, or wrong: not kept.
-    dialog, _axis_id = _function_dialog(repo)
-    assert dialog._current_function_name == "Function3"
-    repo.save_sympy_function("Function3", "expression", "", "a*(x")  # as a wrong one would be
-    dialog.reject()
-    assert sympy_store.get(repo, "Function3") is None and sympy_store.get(repo, "Function2") is not None
 
 
 def test_function_draws_an_expression_of_x_and_y_as_a_live_surface(qapp, repo: SqliteRepo) -> None:
     dialog, axis_id = _function_dialog(repo)
     try:
-        dialog._model_tabs.setCurrentIndex(1)
-        dialog._editor.symbols.setText("a=1")
-        dialog._editor.text.setPlainText("x*a + y")
-        _values(dialog, a=2.0)
+        _on(dialog, repo, "Plane", "x*a + y", a=2.0)
         dialog._editor.x_row.set_grid(GridRange(0.0, 1.0, 2))
         dialog._editor.y_row.set_grid(GridRange(10.0, 20.0, 2))
         result = dialog.compute_results()[0]
@@ -390,11 +392,9 @@ def test_a_surface_goes_where_a_surface_can_and_as_the_chart_asked(qapp, repo: S
     dialog, _axis_id = _function_dialog(repo)
     try:
         offered = lambda: [dialog.destination_combo.itemData(i) for i in range(dialog.destination_combo.count())]
-        dialog._model_tabs.setCurrentIndex(1)
-        dialog._editor.symbols.setText("a=1")
-        dialog._editor.text.setPlainText("x*a")
+        _on(dialog, repo, "Line", "x*a")
         assert offered() == [dialog.DEST_SAME_AXIS, dialog.DEST_NEW_AXIS, dialog.DEST_NEW_FIGURE]
-        dialog._editor.text.setPlainText("x*a + y")  # a surface: not on the axis of a curve
+        _on(dialog, repo, "Plane", "x*a + y")  # a surface: not on the axis of a curve
         assert offered() == [dialog.DEST_NEW_AXIS, dialog.DEST_NEW_FIGURE]
         assert dialog.destination_combo.currentData() == dialog.DEST_NEW_FIGURE
 
@@ -431,15 +431,13 @@ def test_a_surface_goes_where_a_surface_can_and_as_the_chart_asked(qapp, repo: S
 def test_function_computes_with_the_declared_parameters_and_names_an_undeclared_one(qapp, repo: SqliteRepo) -> None:
     dialog, _axis_id = _function_dialog(repo)
     try:
-        dialog._model_tabs.setCurrentIndex(1)
-        dialog._editor.symbols.setText("a=1")
-        dialog._editor.text.setPlainText("x*a + y")
+        _on(dialog, repo, "Plane", "x*a + y")
         dialog._editor.x_row.set_grid(GridRange(0.0, 1.0, 2))
         dialog._editor.y_row.set_grid(GridRange(0.0, 1.0, 2))
         result = dialog.compute_results()[0]
         assert result.params == {"a": 1.0} and list(dialog._editor.parameters()) == ["a"]  # the rows: the declaration
 
-        dialog._editor.text.setPlainText("x*a + b")
+        _on(dialog, repo, "Wrong", "x*a + b")  # stored elsewhere with b undeclared
         with pytest.raises(ValueError, match="b: not among the parameters"):
             dialog.compute_results()
     finally:
@@ -447,11 +445,12 @@ def test_function_computes_with_the_declared_parameters_and_names_an_undeclared_
 
 
 def test_function_reopens_on_the_remembered_function_with_its_parameters(qapp, repo: SqliteRepo) -> None:
+    sympy_store.save(repo, {"function_name": "First", "source_type": "expression", "symbols": "b",
+                            "code_string": "x*b"})
     sympy_store.save(repo, {"function_name": "Kept", "source_type": "expression", "symbols": "a",
                             "code_string": "x*a", "values": {"a": 4.0}})
     dialog, _axis_id = _function_dialog(repo)
     dialog._stored_combo.setCurrentIndex(dialog._stored_combo.findData("Kept"))
-    dialog._editor.text.setPlainText("x*a + 1")  # edited, not saved
     dialog.remember_window()
     dialog.close()
 
@@ -461,19 +460,6 @@ def test_function_reopens_on_the_remembered_function_with_its_parameters(qapp, r
         assert again._editor.parameters() == {"a": 4.0}
     finally:
         again.close()
-
-    # The new function remembered: a new one again, Parameters in step with it.
-    again, _axis_id = _function_dialog(repo)
-    again._stored_combo.setCurrentIndex(0)
-    again._editor.symbols.setText("b=1")
-    again.remember_window()
-    again.close()
-    third, _axis_id = _function_dialog(repo)
-    try:
-        assert third._stored_combo.currentIndex() == 0 and third._stored_combo.itemText(0).endswith("(new)")
-        assert third._editor.symbols.text() == "" and third._editor.parameters() == {}
-    finally:
-        third.close()
 
 
 def test_the_stored_functions_bar_and_editor_are_on_the_function_tab_only(qapp, repo: SqliteRepo) -> None:
@@ -511,7 +497,14 @@ def test_a_library_function_drawn_is_copied_into_the_project_and_drawn_from_it(r
 
     sympy_store.save(repo, {**row, "code_string": "x"})  # the project's own, different, function of that name
     assert sympy_store.library_row(repo, "Gaussian peak", values, x, x)["function_name"].endswith("_2")
-    assert sympy_store.library_row(repo, "Voigt peak", [1.0] * 5, x, x) is None  # code: drawn as a table
+    # Voigt too, a SymPy function now (voigt(), scipy's voigt_profile): drawn from the project by SQLite.
+    voigt = sympy_store.library_row(repo, "Voigt peak", [2.0, 1.0, 0.5, 0.3, 0.1], x, x)
+    assert voigt is not None and "voigt(" in voigt["code_string"]
+    sympy_store.save(repo, voigt)
+    from scipy.special import voigt_profile
+
+    drawn = repo.query_df(f"SELECT * FROM ({sympy_store.source_sql(voigt)})")
+    np.testing.assert_allclose(drawn["y"], 2.0 * voigt_profile(drawn["x"] - 1.0, 0.5, 0.3) + 0.1, rtol=1e-12)
 
 
 def test_a_failed_code_function_says_how_its_code_is_written(qapp, repo: SqliteRepo) -> None:

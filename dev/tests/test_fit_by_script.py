@@ -23,12 +23,20 @@ def _series_of(repo, figure_id):
     return [series for axis in repo.load_figure_descriptor(figure_id).axes for series in axis.series]
 
 
+def _curve(repo, result):
+    """The fitted curve as its series draws it - the chosen function with the fitted parameters (issue #44)."""
+    series = next(s for figure in result.figures for s in _series_of(repo, figure) if s.name.startswith("Fit: "))
+    assert "chartlibre_function" in str(series.sql_query)
+    return repo.query_df(series.sql_query)
+
+
 @pytest.mark.parametrize("draw_on", ["new_figure", "same_axis"])
 def test_the_fit_is_optimised_and_its_curve_drawn(project, draw_on) -> None:
     result = analysis_api.run_analysis(project, "Fit Curve", "birds", {"x": ["x"], "y": ["y"]}, draw_on=draw_on)
     assert "Evaluated at the current parameters" not in result.report_text
-    curve = project.query_df(f'SELECT x, y_fit FROM "{result.tables[0]}"')
-    slope, intercept = np.polyfit(curve["x"], curve["y_fit"], 1)
+    assert not result.tables  # no table: the curve is the function
+    curve = _curve(project, result)
+    slope, intercept = np.polyfit(curve["x"], curve["y"], 1)
     data = project.query_df("SELECT x, y FROM birds")
     expected = np.polyfit(data["x"], data["y"], 1)
     assert slope == pytest.approx(expected[0], rel=1e-4)
@@ -61,11 +69,9 @@ def test_repeated_x_are_fitted_row_by_row(project) -> None:
     y = -5780.0 + 49.7 * x + rng.normal(0.0, 400.0, x.size)
     project.import_dataframe(pd.DataFrame({"x": x, "y": y}), table_name="ties", normalize_columns=False)
     result = analysis_api.run_analysis(project, "Fit Curve", "ties", {"x": ["x"], "y": ["y"]}, draw_on="same_axis")
-    rows = project.query_df(f'SELECT x, y, y_fit FROM "{result.tables[0]}" WHERE y IS NOT NULL')
-    assert len(rows) == x.size
+    curve = _curve(project, result)
     expected = np.polyfit(x, y, 1)
-    at_rows = np.polyval(expected, rows["x"])
-    np.testing.assert_allclose(rows["y_fit"], at_rows, rtol=1e-8)
+    np.testing.assert_allclose(curve["y"], np.polyval(expected, curve["x"]), rtol=1e-8)
     assert f"{x.size - 2} residual degrees of freedom" in result.report_text
 
 

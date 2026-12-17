@@ -15,6 +15,7 @@ No Qt here: plain functions, tested without a window.
 
 from __future__ import annotations
 
+from app.functions import safe_formula
 import re
 from dataclasses import dataclass
 
@@ -78,7 +79,7 @@ def parse(text: str) -> Equations:
                 if m.group(1) == unknown else m.group(0), source)
             source = re.sub(rf"(?<![A-Za-z_]){unknown}(?![A-Za-z_0-9]|\s*\()", f"{unknown}({independent})", source)
         try:
-            return parse_expr(source, transformations=transformations,
+            return safe_formula.parse_expr(source, transformations=transformations,
                               local_dict={unknown: function} if function is not None else None)
         except Exception as error:
             failure = BadFormula(f"Cannot read '{source}' ({type(error).__name__})")

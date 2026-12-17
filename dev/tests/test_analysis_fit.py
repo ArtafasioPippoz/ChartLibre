@@ -148,3 +148,85 @@ def test_an_unknown_optimizer_is_an_error_even_for_a_linear_model() -> None:
     """A line is solved exactly without an optimiser; a misspelt one is still caught."""
     with pytest.raises(ValueError, match="Unknown optimizer"):
         fit.fit_curve(lambda x, p: p[0] * x, MISRA1A_X, MISRA1A_Y, np.array([1.0]), optimizer="levenberg-marquardt")
+
+
+def test_an_expression_model_brings_its_analytic_jacobian() -> None:
+    """SymPy's derivative, broadcast to the data: it agrees with central
+    differences, steers the optimiser, and gives way to them where it fails."""
+    from app.functions import library
+    from app.plugin_api.functions import optimizers
+
+    x = np.linspace(0.5, 4.0, 30)
+    p = np.array([2.0, 0.7, 0.3])
+    model = library.numeric({"name": "t", "kind": "expression", "code": "a*exp(-b*x) + c",
+                             "params": ["a", "b", "c"], "ndim": 1})
+    exact = fit.analytic_jacobian(model, x, p, x.size)
+    assert exact is not None and exact.shape == (30, 3)
+    assert np.allclose(exact[:, 2], 1.0)  # a constant derivative, broadcast
+    assert np.allclose(fit.model_jacobian(model, x, p), exact)
+    assert np.allclose(exact, fit.model_jacobian(lambda xs, ps: model(xs, ps), x, p), rtol=1e-6, atol=1e-9)
+
+    calls = []
+    original = optimizers.central_jacobian
+    optimizers.central_jacobian = lambda *a, **k: calls.append(1) or original(*a, **k)
+    try:
+        target = model(x, p)
+        result = fit.fit_curve(model, x, target, np.array([1.0, 1.0, 0.0]))
+        assert np.allclose(result.params, p, atol=1e-8) and not calls
+        # No derivative of voigt: differences, and the fit still runs.
+        voigt = library.numeric({"name": "v", "kind": "expression", "code": "a*voigt(x - c, 1, 0.5)",
+                                 "params": ["a", "c"], "ndim": 1})
+        assert fit.analytic_jacobian(voigt, x, np.array([1.0, 2.0])) is None
+        fit.fit_curve(voigt, x, voigt(x, np.array([1.0, 2.0])), np.array([0.8, 1.9]))
+        assert calls
+    finally:
+        optimizers.central_jacobian = original
+    # Not finite (log at 0): None, so the caller takes differences.
+    log = library.numeric({"name": "l", "kind": "expression", "code": "log(a*x)", "params": ["a"], "ndim": 1})
+    assert fit.analytic_jacobian(log, np.array([0.0, 1.0]), np.array([0.0])) is None
+
+
+def _sine(x: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return p[0] * np.sin(p[1] * x + p[2]) + p[3]
+
+
+def _peak_on_slope(x: np.ndarray, p: np.ndarray) -> np.ndarray:
+    return p[0] * np.exp(-0.5 * ((x - p[1]) / p[2]) ** 2) + p[3] + p[4] * x
+
+
+_CASES_MONTE_CARLO_FINDS_THE_VALLEY = [
+    # Five cycles of sin(x) from a frequency five times too high, and a peak at
+    # 70 searched from 20: drawing all four or five parameters at once found
+    # neither; drawing only the non-linear ones, solving the rest and
+    # polishing the best draws finds both.
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 5.0, 0.0, 0.0]),
+    (_peak_on_slope, np.linspace(0, 100, 300), [5.0, 70.0, 3.0, 1.0, 0.02], [1.0, 20.0, 1.0, 0.0, 0.0]),
+    # Fifty times too high: found by the draws spread over orders of
+    # magnitude. Twenty times too low: outside the first window, found by the
+    # round in one ten times wider.
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 50.0, 0.0, 0.0]),
+    (_sine, np.linspace(0, 10 * np.pi, 250), [1.0, 1.0, 0.0, 0.0], [1.0, 0.05, 0.0, 0.0]),
+]
+
+
+@pytest.mark.parametrize("model, x, truth, start", _CASES_MONTE_CARLO_FINDS_THE_VALLEY)
+def test_monte_carlo_finds_the_valley_from_a_bad_start(model, x, truth, start) -> None:
+    from app.plugin_api.functions.optimizers import run_optimizer
+
+    y = model(x, np.array(truth))
+    found = run_optimizer("monte-carlo", lambda p: y - model(x, p), start,
+                          np.full(len(start), -np.inf), np.full(len(start), np.inf), seed=0)
+    assert np.allclose(model(x, found.params), y, atol=1e-6)
+
+
+def test_monte_carlo_solves_the_linear_parameters_and_draws_the_rest() -> None:
+    from app.plugin_api.functions.monte_carlo import linear_parameters
+
+    x = np.linspace(0, 10, 50)
+    y = np.sin(x)
+    rng = np.random.default_rng(0)
+    low, high, free = np.full(4, -10.0), np.full(4, 10.0), np.ones(4, dtype=bool)
+    # Amplitude and offset are linear, frequency and phase are not.
+    assert linear_parameters(lambda p: y - _sine(x, p), low, high, free, rng) == [0, 3]
+    # a*b*x is linear in each, not in both: neither is solved.
+    assert linear_parameters(lambda p: y - p[0] * p[1] * x, low[:2], high[:2], free[:2], rng) == []
