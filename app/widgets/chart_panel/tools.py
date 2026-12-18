@@ -1414,9 +1414,22 @@ class ChartToolsMixin(_Host):
             f"QFrame#ChartPanel {{ background-color: {color_name}; }} "
             f"QWidget#chartArea {{ background-color: {color_name}; }}"
         )
+        # The scrollbar rules are not decoration: on the Mac the native bars
+        # are overlays that hide until you scroll, and in FIXED mode the wheel
+        # zooms, so with none showing there was no way to move the picture.
+        # Any QScrollBar rule makes Qt draw them itself, always visible.
         self._fixed_scroll_area.setStyleSheet("QScrollArea#chartScrollArea { "
             f"background-color: {color_name}; border: none; "
-            "}"
+            "} "
+            "QScrollBar:vertical { background: transparent; width: 12px; margin: 0px; } "
+            "QScrollBar:horizontal { background: transparent; height: 12px; margin: 0px; } "
+            "QScrollBar::handle { background: rgba(128, 128, 128, 0.55); "
+            "border-radius: 4px; margin: 2px; } "
+            "QScrollBar::handle:hover { background: rgba(128, 128, 128, 0.8); } "
+            "QScrollBar::handle:vertical { min-height: 24px; } "
+            "QScrollBar::handle:horizontal { min-width: 24px; } "
+            "QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; } "
+            "QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }"
         )
         self._fixed_scroll_area.viewport().setStyleSheet(f"background-color: {color_name};")
 

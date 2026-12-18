@@ -123,3 +123,19 @@ def test_the_first_hover_after_a_redraw_needs_no_draw_of_its_own(panel: ChartPan
     _settle()
     assert panel._hover_background is not None
     assert draws == [id(panel._canvas)]
+
+
+def test_fixed_mode_scrollbars_stay_visible(qapp, showcase) -> None:
+    """On the Mac the native bars hide until you scroll, and the wheel zooms in
+    FIXED mode: the bars must be drawn by the style sheet, so always there."""
+    repo, ids = showcase
+    widget = ChartPanel(repo, ids["Scatter Plot"])
+    widget.resize(600, 400)
+    widget.show()
+    widget.set_resize_mode("FIXED", persist=False)
+    widget.set_zoom_percent(300)
+    _settle()
+    area = widget._fixed_scroll_area
+    assert "QScrollBar" in area.styleSheet()
+    assert area.horizontalScrollBar().isVisible() and area.verticalScrollBar().isVisible()
+    widget.close()
