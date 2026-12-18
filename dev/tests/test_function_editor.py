@@ -50,6 +50,9 @@ def test_the_editor_shows_a_function_and_gives_it_back(qapp) -> None:
         editor.text.setPlainText("a*sin(x) + y")  # sympy's sin is not a parameter; y makes it a surface
         assert editor.problem() == "" and editor.ndim() == 2 and editor._form.isRowVisible(editor.y_row)
         assert not editor._symbols_note.property("problem")
+        editor.symbols.setText("B=1, A=1, offset=0")  # pos(A) is a guard called, not a parameter named pos
+        editor.text.setPlainText("B*log(Max(1.0e-12, x*pos(A))) + offset")
+        assert editor.problem() == ""
 
         editor.set_formula_visible(False)  # New Chart: values and range only
         assert not editor._form.isRowVisible(editor.text) and editor._form.isRowVisible(editor.symbols)

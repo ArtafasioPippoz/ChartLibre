@@ -348,8 +348,13 @@ class FunctionEditor(QFrame):
                 return ""
             import sympy  # its names - sin, exp, pi - are the formula's own, not parameters
 
-            used = _names_in(ast.parse(text.replace("^", "**"), mode="eval"))
-            unknown = sorted(name for name in used - set(values) - set(COORDINATES) if not hasattr(sympy, name))
+            tree = ast.parse(text.replace("^", "**"), mode="eval")
+            # pos(A), Gaussian_peak(x, ...): a name that is called is a function - the guards', the library's, the
+            # project's - resolved when the formula is built, never a parameter.
+            called = {node.func.id for node in ast.walk(tree) if isinstance(node, ast.Call)
+                      and isinstance(node.func, ast.Name)}
+            unknown = sorted(name for name in _names_in(tree) - called - set(values) - set(COORDINATES)
+                             if not hasattr(sympy, name))
             if unknown:
                 return _("{names}: not among the parameters - add it with its value ({first}=1).").format(
                     names=", ".join(unknown), first=unknown[0])
