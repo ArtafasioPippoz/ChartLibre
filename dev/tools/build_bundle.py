@@ -349,9 +349,9 @@ def clean_runtime_state(folder: Path) -> None:
             path.unlink()
     for log in (folder / "app" / "logs").glob("*.log*"):
         log.unlink()
+    # Bytecode caches everywhere, the bundled Python's included: they are written again on first run.
     for cache in folder.rglob("__pycache__"):
-        if ".python" not in cache.parts:
-            shutil.rmtree(cache, ignore_errors=True)
+        shutil.rmtree(cache, ignore_errors=True)
 
 
 def package_developer_tools(folder: Path, key: str, version: str) -> Path:
