@@ -6,14 +6,17 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.4.0
+## New since 0.4.1
 
-- **Check for Updates** (Help menu): finds a newer ChartLibre on GitHub and installs it, keeping your settings.
-- **Windows portable on a USB stick**: the portable version keeps everything in its own folder - settings, cache, new projects in `projects` - and finds its projects again when the stick gets another drive letter.
-- **Fit Y by X, logistic**: the log odds of the second level against the first, as JMP gives them; saved models predict the same.
-- **Chart builder**: its charts look like the ones drawn in one step - grid on, each series named by its column, the axis titled.
-- **Linux**: a "Linux" style in Settings, with Ubuntu's own controls.
-- Fixes: a surface not drawn while its z column was still being read; markers with no fill (x, a tick) without a stray edge colour.
+- **Advanced SPC** (Analysis menu): a guided study of one parameter on one or several machines - limits per machine, signals, data checks, and a report with the steps to follow at a signal. A demo shows it.
+- **Functions and scripts**: Fit Curve's functions are real functions of the project - a fitted curve is the chosen function with its parameters, and Fit Model saves each response's model as a function. Symbolic derivatives come from SymPy.
+- **Fit Curve** steers by SymPy's derivatives and tries a wider Monte Carlo search, so more starting points find the right valley.
+- **Series properties** redesigned: Draw as (Default, Line, Markers, Line and markers, Nothing), and an option to edit all the series of an axis together.
+- **Cycler editor** for the style's property cycle; a series on Default takes its line style and marker from the cycle.
+- **Grid and tick colours** per axis.
+- **Matplotlib gallery**: more examples covered, with new line styles and chart types; a SPC troubleshooting demo.
+- **Validation** in the README and the manual: NIST and JMP reports as pages, with each number judged.
+- Translations for the new strings in Italian, German, Spanish and French.
 
 ## Download
 
