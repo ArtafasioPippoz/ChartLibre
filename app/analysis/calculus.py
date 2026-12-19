@@ -113,7 +113,10 @@ def differentiate(
     if method == DERIVATIVE_GRADIENT:
         # np.gradient, not np.diff: it takes x explicitly, so it is correct on
         # unevenly sampled data, and it returns one value per input point.
-        return Derivative(np.asarray(np.gradient(y, x, edge_order=2), dtype=float), "central difference")
+        values = np.asarray(y, dtype=float)
+        for _ in range(max(1, int(order))):  # the second derivative is the gradient of the first...
+            values = np.asarray(np.gradient(values, x, edge_order=2), dtype=float)
+        return Derivative(values, "central difference" if order <= 1 else f"central difference, {order} times")
 
     if method == DERIVATIVE_SPLINE:
         spline = UnivariateSpline(x, y, k=min(5, max(order + 1, 3)), s=float(smoothing))
@@ -123,7 +126,7 @@ def differentiate(
 
     if method != DERIVATIVE_SAVGOL:
         raise ValueError(f"Unsupported derivative: {method}")
-    window, polyorder = savgol_window(x.size, window, polyorder)
+    window, polyorder = savgol_window(x.size, window, max(int(polyorder), order))  # a lower one has no such derivative
     spacing, note = uniform_spacing(x)
     # delta scales the result into units of y per unit of x. Without it savgol
     # returns a derivative per sample index, off by the sampling interval.

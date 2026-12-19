@@ -24,6 +24,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.functions import complex_field
 from app.data.repo.function_sql import LINEAR, LOG, GridRange
 from app.styles.style import stdSizeAndlayout
 from app.utils.i18n import _
@@ -92,6 +94,45 @@ class _GrowingText(QPlainTextEdit):
         self._fit()  # wrapped lines change with the width
 
 
+class ComplexFieldRow(QWidget):
+    """Complex field, a tick - and what is drawn of the complex value, shown once ticked."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        stdSizeAndlayout(layout)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.box = QCheckBox(_("Complex field"), self)
+        self.box.setToolTip(_("Draw f over the complex plane: x becomes x + iy, with a range for its real "
+                              "part and one for its imaginary part."))
+        self.part = QComboBox(self)
+        for label, part in (("|f|", complex_field.MODULUS), ("ln |f|", complex_field.LOG_MODULUS),
+                            ("arg f", complex_field.ARGUMENT), ("Re f", complex_field.REAL),
+                            ("Im f", complex_field.IMAGINARY)):
+            self.part.addItem(label, part)
+        self.part.setToolTip(_("What is drawn of the complex value. ln |f| keeps the poles in view."))
+        self.part.setVisible(False)
+        layout.addWidget(self.box)
+        layout.addWidget(self.part)
+        layout.addStretch(1)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+    def read(self, code: str) -> str:
+        """Set from a stored formula, nothing signalled; the f(x) to show in its place."""
+        field = complex_field.unwrap(code)
+        for widget in (self.box, self.part):
+            widget.blockSignals(True)
+        self.box.setChecked(field is not None)
+        if field is not None:
+            self.part.setCurrentIndex(self.part.findData(field[1]))
+        for widget in (self.box, self.part):
+            widget.blockSignals(False)
+        return field[0] if field is not None else code
+
+    def wrapped(self, formula: str) -> str:
+        return complex_field.wrap(formula, str(self.part.currentData()))
+
+
 class RangeRow(QWidget):
     """xmin, xmax (or ymin, ymax) - and under them how many points and how they are spaced: two short lines, not one wide one."""
 
@@ -115,9 +156,11 @@ class RangeRow(QWidget):
         self.spacing.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.spacing.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.points.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        ends.addWidget(QLabel(f"{axis}min", self))
+        self._ends = (QLabel(self), QLabel(self))
+        self.set_axis(axis)
+        ends.addWidget(self._ends[0])
         ends.addWidget(self.start, 1)
-        ends.addWidget(QLabel(f"{axis}max", self))
+        ends.addWidget(self._ends[1])
         ends.addWidget(self.stop, 1)
         layout.addLayout(ends)
         # Points and Scale a line each, labelled: Chart properties is narrow, and a label beside an expanding
@@ -136,6 +179,11 @@ class RangeRow(QWidget):
             box.valueChanged.connect(self.changed)
         self.points.valueChanged.connect(self.changed)
         self.spacing.currentIndexChanged.connect(self.changed)
+
+    def set_axis(self, axis: str) -> None:
+        """What the range is of: x, y - or Re and Im, for a complex field."""
+        for label, end in zip(self._ends, ("min", "max"), strict=True):
+            label.setText(f"{axis}{end}" if len(axis) == 1 else f"{axis} {end}")
 
     def set_grid(self, grid: GridRange) -> None:
         for widget in (self.start, self.stop, self.points, self.spacing):
@@ -225,6 +273,9 @@ class FunctionEditor(QFrame):
         self._symbols_note.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.text = _GrowingText(self)
         self._text_label = QLabel(field_label(_("Expression")), self)
+        # f(x) over the complex plane: x + iy for x, and what is drawn of the complex value.
+        self.complex_row = ComplexFieldRow(self)
+        self.complex_box, self.complex_part = self.complex_row.box, self.complex_row.part
         self.x_row = RangeRow(self)
         self.y_row = RangeRow(self, axis="y")
         form.addRow(field_label(_("Kind")), self.kind)
@@ -232,6 +283,7 @@ class FunctionEditor(QFrame):
         form.addRow(field_label(_("Parameters")), self.symbols)
         form.addRow("", self._symbols_note)
         form.addRow(self._text_label, self.text)
+        form.addRow(self.complex_row)
         form.addRow(self.x_row)
         form.addRow(self.y_row)
         self._form = form
@@ -239,6 +291,8 @@ class FunctionEditor(QFrame):
         self.kind.currentIndexChanged.connect(self._formula_changed)
         self.symbols.textChanged.connect(self._formula_changed)
         self.text.textChanged.connect(self._formula_changed)
+        self.complex_box.toggled.connect(self._complex_toggled)
+        self.complex_part.currentIndexChanged.connect(self._formula_changed)
         self.description.textChanged.connect(self.changed)
         self.x_row.changed.connect(self.changed)
         self.y_row.changed.connect(self.changed)
@@ -260,6 +314,7 @@ class FunctionEditor(QFrame):
             widget.setReadOnly(read_only)
         self.symbols.setReadOnly(read_only)
         self.kind.setEnabled(not read_only)
+        self.complex_row.setEnabled(not read_only)
 
     # -- Loading -----------------------------------------------------------
 
@@ -276,7 +331,9 @@ class FunctionEditor(QFrame):
         try:
             kind = str(function.get("source_type", EXPRESSION)).lower()
             self.kind.setCurrentIndex(max(0, self.kind.findData(kind)))
-            self.text.setPlainText(str(function.get("code_string", "")))
+            text = str(function.get("code_string", ""))
+            text = self.complex_row.read(text) if kind == EXPRESSION else text
+            self.text.setPlainText(text)
             self.description.setPlainText(str(function.get("description", "")))
             known = {**stored_values(function), **dict(values or {})}
             if kind == CODE:
@@ -305,6 +362,18 @@ class FunctionEditor(QFrame):
     def source_type(self) -> str:
         return str(self.kind.currentData() or EXPRESSION)
 
+    def is_complex(self) -> bool:
+        """Drawn over the complex plane: ticked, for an expression of x alone."""
+        return self.complex_box.isChecked() and self._can_be_complex()
+
+    def _can_be_complex(self) -> bool:
+        return self.source_type() == EXPRESSION and complex_field.is_drawable(self.text.toPlainText())
+
+    def code(self) -> str:
+        """The formula as it is stored and drawn: the text, or for a complex field the part of f(x + iy) drawn."""
+        text = self.text.toPlainText()
+        return self.complex_row.wrapped(text) if self.is_complex() else text
+
     def declared_parameters(self) -> list[str]:
         """The parameters: a Code's def arguments, an expression's names in Parameters; ValueError if wrong."""
         if self.source_type() == CODE:
@@ -320,6 +389,8 @@ class FunctionEditor(QFrame):
 
     def ndim(self) -> int:
         """2 for z = f(x, y), 1 for y = f(x) - read from the text, never run."""
+        if self.is_complex():
+            return 2
         try:
             if self.source_type() == CODE:
                 return 2 if "y" in _names_in(_code_def(self.text.toPlainText(), self._name)) else 1
@@ -355,6 +426,9 @@ class FunctionEditor(QFrame):
                       and isinstance(node.func, ast.Name)}
             unknown = sorted(name for name in _names_in(tree) - called - set(values) - set(COORDINATES)
                              if not hasattr(sympy, name))
+            real_only = sorted(called & complex_field.REAL_ONLY) if self.is_complex() else []
+            if real_only:
+                return _("{names}: not a function of a complex number.").format(names=", ".join(real_only))
             if unknown:
                 return _("{names}: not among the parameters - add it with its value ({first}=1).").format(
                     names=", ".join(unknown), first=unknown[0])
@@ -385,7 +459,7 @@ class FunctionEditor(QFrame):
         return {
             "function_name": self._name, "source_type": self.source_type(),
             "symbols": ",".join(values) if self.source_type() == EXPRESSION else "",
-            "code_string": self.text.toPlainText(), "description": self.description.toPlainText(),
+            "code_string": self.code(), "description": self.description.toPlainText(),
             "from": str(x.start), "to": str(x.stop), "points": str(x.points),
             "y_from": str(y.start), "y_to": str(y.stop), "y_points": str(y.points),
             "values": values,
@@ -407,6 +481,13 @@ class FunctionEditor(QFrame):
 
         return stored_values(self._stored)
 
+    def _complex_toggled(self, on: bool) -> None:
+        """Ticked with the ranges a new function has (0..10): a square around 0 instead."""
+        if on and all((row.start.value(), row.stop.value()) == (0.0, 10.0) for row in (self.x_row, self.y_row)):
+            for row in (self.x_row, self.y_row):
+                row.set_grid(GridRange(-5.0, 5.0, row.points.value(), LINEAR))
+        self._formula_changed()
+
     def _formula_changed(self, *_args: Any) -> None:
         code = self.source_type() == CODE
         self._text_label.setText(field_label(_("Code")) if code else field_label(_("Expression")))
@@ -423,4 +504,9 @@ class FunctionEditor(QFrame):
             self._symbols_note.style().unpolish(self._symbols_note)
             self._symbols_note.style().polish(self._symbols_note)
         self._form.setRowVisible(self.y_row, self.ndim() == 2)
+        is_complex = self.is_complex()
+        self._form.setRowVisible(self.complex_row, self._formula and self._can_be_complex())
+        self.complex_part.setVisible(is_complex)
+        self.x_row.set_axis("Re" if is_complex else "x")
+        self.y_row.set_axis("Im" if is_complex else "y")
         self.changed.emit()

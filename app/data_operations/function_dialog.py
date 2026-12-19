@@ -411,7 +411,7 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         Code typed or imported here is the user's own; a stored function from a project made elsewhere runs
         only once trusted on this computer.
         """
-        current = {"source_type": self._editor.source_type(), "code_string": self._editor.text.toPlainText()}
+        current = {"source_type": self._editor.source_type(), "code_string": self._editor.code()}
         wanted = stored_fingerprint(current)
         stored = next((row for row in stored_untrusted(self._repo) if stored_fingerprint(row) == wanted), None)
         if stored is None:
@@ -444,7 +444,7 @@ class SeriesFunctionDialog(DataOperationDialogBase):
             from app.data_operations.sympy_store import functions_by_name
             from app.functions import library
 
-            expr_text = self._editor.text.toPlainText().strip()
+            expr_text = self._editor.code().strip()
             # Calls to the library's functions and the project's, resolved as every expression's are.
             local_symbols = library.sympy_locals(list(parameters), code=expr_text,
                                                  functions=functions_by_name(self._repo), chain=(name,))
@@ -572,8 +572,19 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         self._selected_function = payload
         self._rebuild_params_table(payload)
         self._expression_label.setText(str(payload.get("expression", "") or ""))
+        self._show_plane(payload)
         set_doc_link(self._doc_link, str(payload.get("name", "")), str(payload.get("doc_url", "") or ""))
         self.mark_results_stale()
+
+    def _show_plane(self, payload: Mapping[str, Any]) -> None:
+        """A complex function's range: the part of the plane worth seeing, not 0..10."""
+        from app.functions import library
+
+        plane = (library.get(str(payload.get("name", ""))) or {}).get("plane")
+        if plane is not None:
+            values = dict(zip(("start", "stop", "y_start", "y_stop"), plane, strict=True))
+            for form in self.parameter_forms():
+                form.set_values(values)
 
     def _rebuild_params_table(self, payload: Mapping[str, Any]) -> None:
         names = [str(n) for n in (payload.get("params") or [])]

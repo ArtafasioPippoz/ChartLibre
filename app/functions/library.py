@@ -289,14 +289,21 @@ def _code_function(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
     return namespace["execute"]
 
 
+def _all() -> tuple[dict, ...]:
+    """The fit models, then the complex functions - drawn, never fitted."""
+    from app.functions import complex_library
+
+    return ENTRIES + complex_library.ENTRIES
+
+
 def entries(*, ndim: int | None = None) -> tuple[dict, ...]:
     """The library's functions; only the curves (1) or the surfaces (2) with *ndim*."""
-    return tuple(entry for entry in ENTRIES if ndim is None or int(entry["ndim"]) == ndim)
+    return tuple(entry for entry in _all() if ndim is None or int(entry["ndim"]) == ndim)
 
 
 def get(name: str) -> dict | None:
     """The function called *name* (its name, or the class it was translated from)."""
-    return next((entry for entry in ENTRIES if name in (entry["name"], entry.get("class_name"))), None)
+    return next((entry for entry in _all() if name in (entry["name"], entry.get("class_name"))), None)
 
 
 def function_class(name: str) -> type:

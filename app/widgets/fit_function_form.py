@@ -13,10 +13,10 @@ without being run.
 
 from __future__ import annotations
 
-from app.functions import safe_formula
+from app.functions import complex_field, safe_formula
 import ast
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.i18n import _
-from app.widgets.function_editor import format_assignments, parse_assignments
+from app.widgets.function_editor import ComplexFieldRow, format_assignments, number_box, parse_assignments
 
 #: The coordinates: never parameters.
 _COORDINATES = ("x", "y", "z")
@@ -178,11 +178,21 @@ def write_file(path: str, data: Mapping[str, Any]) -> None:
     if not code:
         lines.append(f"formula = {str(data['code_string'])!r}")
     lines += [f"values = {values!r}",
-              f"x_range = ({float(data.get('from', X_FROM))!r}, {float(data.get('to', X_TO))!r})", ""]
+              f"x_range = ({float(data.get('from', X_FROM))!r}, {float(data.get('to', X_TO))!r})",
+              f"y_range = ({float(data.get('y_from', X_FROM))!r}, {float(data.get('y_to', X_TO))!r})", ""]
     if code:  # the function itself, as Python: x (and y) and np are given when Fit Curve runs it
         lines += ["", str(data["code_string"]).rstrip(), ""]
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
+
+
+def _plane_of(found: Mapping[str, Any]) -> tuple[float, ...]:
+    """The x and y ranges a file gives, as one rectangle; the usual one when it does not."""
+    try:
+        (left, right), (low, high) = found["x_range"], found["y_range"]
+        return float(left), float(right), float(low), float(high)
+    except (KeyError, TypeError, ValueError):
+        return complex_field.PLANE
 
 
 def read_file(path: str) -> dict[str, Any]:
@@ -212,7 +222,7 @@ def read_file(path: str) -> dict[str, Any]:
     values = found.get("values") if isinstance(found.get("values"), dict) else {}
     return {"name": str(found.get("name") or (definition.name if definition else "")),
             "description": str(found.get("description") or ""), "reference": str(found.get("reference") or ""),
-            "kind": kind, "formula": text,
+            "kind": kind, "formula": text, "plane": _plane_of(found),
             "values": {str(k): float(v) for k, v in values.items()}}
 
 
@@ -340,6 +350,18 @@ class FitFunctionForm(QWidget):
         form.addRow(_("Description"), self.description)
         form.addRow(_("Reference"), self.reference)
         form.addRow("y =", self.formula)
+        # f over the complex plane: what is drawn of it, and the rectangle of the plane.
+        self.complex_row = ComplexFieldRow(self)
+        form.addRow("", self.complex_row)
+        self.plane_row = QWidget(self)
+        plane = QHBoxLayout(self.plane_row)
+        plane.setContentsMargins(0, 0, 0, 0)
+        self.plane = tuple(number_box(self.plane_row, value) for value in complex_field.PLANE)
+        for label, box in zip(("Re", "…", "Im", "…"), self.plane, strict=True):
+            plane.addWidget(QLabel(label, self.plane_row))
+            plane.addWidget(box, 1)
+        self.plane_row.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        form.addRow(_("Range"), self.plane_row)
         self._form = form
         column.addLayout(form)
 
@@ -421,6 +443,10 @@ class FitFunctionForm(QWidget):
         self.formula.textChanged.connect(self._formula_changed)
         self.code.textChanged.connect(self._formula_changed)
         self.kind.currentIndexChanged.connect(self._kind_changed)
+        self.complex_row.box.toggled.connect(self._formula_changed)
+        self.complex_row.part.currentIndexChanged.connect(self._formula_changed)
+        for box in self.plane:
+            box.valueChanged.connect(lambda: self._timer.start())
         self._kind_changed()
         self.parameters.textChanged.connect(lambda: self._timer.start())
         self.refresh_models((COMMON, "exp_decay"))
@@ -439,8 +465,19 @@ class FitFunctionForm(QWidget):
         return str(self.kind.currentData())
 
     def source(self) -> str:
-        """The formula, or the code: what the function runs."""
-        return self.formula.text().strip() if self.kind_of() == FORMULA else self.code.toPlainText()
+        """The formula - for a complex field, what is drawn of f(x + iy) - or the code: what the function runs."""
+        if self.kind_of() == CODE:
+            return self.code.toPlainText()
+        text = self.formula.text().strip()
+        return self.complex_row.wrapped(text) if text and self.is_complex() else text
+
+    def is_complex(self) -> bool:
+        return self.kind_of() == FORMULA and self.complex_row.box.isChecked() \
+            and complex_field.is_drawable(self.formula.text())
+
+    def set_plane(self, plane: Sequence[float]) -> None:
+        for box, value in zip(self.plane, plane, strict=True):
+            box.setValue(float(value))
 
     def _kind_changed(self, *_args: Any) -> None:
         """The formula's row or the code's; a code function starts from an example."""
@@ -529,7 +566,10 @@ class FitFunctionForm(QWidget):
 
             if not allowed_to_run(self, self._repo(), row):
                 row = None
+        plane = complex_field.PLANE
         if kind == PROJECT and row is not None:
+            plane = tuple(float(row.get(end) or value) for end, value in
+                          zip(("from", "to", "y_from", "y_to"), (X_FROM, X_TO, X_FROM, X_TO), strict=True))
             name, formula = key, str(row.get("code_string", ""))
             source_type = CODE if str(row.get("source_type")) == CODE else FORMULA
             values = sympy_store.stored_values(row)
@@ -537,6 +577,7 @@ class FitFunctionForm(QWidget):
         elif kind == LIBRARY and (entry := library.get(key)) is not None:
             name, formula = self._free_name(library.identifier(str(entry.get("class_name") or key))), str(entry["code"])
             values = dict(zip(entry["params"], (float(v) for v in entry["values"])))
+            plane = entry.get("plane", plane)
             description, reference = _(str(entry.get("description") or key)), ""
         elif kind == COMMON:
             _key, shown, formula, values = next(m for m in MODELS if m[0] == key)
@@ -546,6 +587,9 @@ class FitFunctionForm(QWidget):
             source_type = self.kind_of()  # New keeps the kind chosen
             if source_type == CODE:
                 formula = CODE_TEMPLATE.replace("my_function", name)
+        if complex_field.unwrap(formula) is None:
+            plane = complex_field.PLANE  # the stored range is of x and y: not of a plane ticked later
+        self.set_plane(plane)
         self.fill(name, formula, values, source_type)
         self.description.setText(description)
         self.reference.setText(reference)
@@ -559,7 +603,7 @@ class FitFunctionForm(QWidget):
         self.kind.blockSignals(False)
         self.formula.blockSignals(True)
         self.code.blockSignals(True)
-        self.formula.setText(text if kind == FORMULA else "")
+        self.formula.setText(self.complex_row.read(text) if kind == FORMULA else "")
         self.code.setPlainText(text if kind == CODE else "")
         self.formula.blockSignals(False)
         self.code.blockSignals(False)
@@ -600,10 +644,15 @@ class FitFunctionForm(QWidget):
         """The parameters follow the formula or the def: a new name comes in at 1, a value written stays; the
         formula's label says y = or z =, a surface."""
         self.derivatives.setVisible(False)  # asked again for the function as it is now
+        is_complex = self.is_complex()
+        self._form.setRowVisible(self.complex_row, self.kind_of() == FORMULA
+                                 and complex_field.is_drawable(self.formula.text()))
+        self._form.setRowVisible(self.plane_row, is_complex)
+        self.complex_row.part.setVisible(is_complex)
         surface = uses_y(self.kind_of(), self.source())
         label = self._form.labelForField(self.formula)
         if label is not None:
-            label.setText("z =" if surface else "y =")
+            label.setText("f =" if is_complex else "z =" if surface else "y =")
         try:
             names = self.parameter_names()
         except ValueError:
@@ -633,7 +682,11 @@ class FitFunctionForm(QWidget):
             return str(error)
         if self.kind_of() == FORMULA and "z" in _names_in(self.source()):
             return _("A function of x and y gives z: z cannot be in it. Three variables are not supported.")
-        if not names:
+        if self.is_complex():
+            real_only = sorted(_names_in(self.source()) & complex_field.REAL_ONLY)
+            if real_only:
+                return _("{names}: not a function of a complex number.").format(names=", ".join(real_only))
+        elif not names:
             return _("The formula has no parameters for the fit to find (a, b...).") if self.kind_of() == FORMULA \
                 else _("The def has no parameters for the fit to find: def name(a, b): ...")
         _values, problem = parse_assignments(self.parameters.text())
@@ -648,12 +701,13 @@ class FitFunctionForm(QWidget):
         if self.kind_of() == CODE:
             # The first class (or def) under the function's name: the store runs it by that name.
             text = re.sub(r"^(class|def)\s+\w+", rf"\1 {name}", self.source(), count=1, flags=re.M).rstrip() + "\n"
+        plane = [box.value() for box in self.plane] if self.is_complex() else [X_FROM, X_TO, X_FROM, X_TO]
         return {
             "function_name": name, "source_type": self.kind_of(), "symbols": ",".join(names),
             "code_string": text, "description": self.description.text().strip(),
             "reference": self.reference.text().strip(),
-            "from": str(X_FROM), "to": str(X_TO), "points": "200",
-            "y_from": str(X_FROM), "y_to": str(X_TO), "y_points": "50",
+            "from": str(plane[0]), "to": str(plane[1]), "points": "200",
+            "y_from": str(plane[2]), "y_to": str(plane[3]), "y_points": "200" if self.is_complex() else "50",
             "values": {name: written.get(name, 1.0) for name in names},
         }
 
@@ -666,11 +720,12 @@ class FitFunctionForm(QWidget):
         import sympy
 
         try:
-            found = variable_derivatives(self.kind_of(), self.source())
+            # Of a complex field, the function's own derivative, f'(z).
+            found = variable_derivatives(self.kind_of(), self.formula.text() if self.is_complex() else self.source())
         except ValueError as error:
             self._say(str(error), error=True)
             return False
-        top = "z" if len(found) == 2 else "y"
+        top = "z" if len(found) == 2 else "f" if self.is_complex() else "y"
         mark = "∂" if len(found) == 2 else "d"
         rows = "".join(f"<tr><td>{mark}{top}/{mark}{name}&nbsp;=&nbsp;</td><td><code>"
                        f"{html.escape(sympy.sstr(value))}</code></td></tr>" for name, value in found.items())
@@ -699,7 +754,8 @@ class FitFunctionForm(QWidget):
         except Exception as error:  # the store refuses it: its reason is the answer
             self._say(str(error), error=True)
             return None
-        self._say(_("Saved: Fit Curve lists {name} among the project's functions.").format(name=name))
+        self._say((_("Saved: Function draws {name}.") if self.is_complex() else
+                   _("Saved: Fit Curve lists {name} among the project's functions.")).format(name=name))
         self.refresh_models((PROJECT, name))
         self.saved.emit(name)
         return name
@@ -741,6 +797,7 @@ class FitFunctionForm(QWidget):
         self.model.blockSignals(True)
         self.model.setCurrentIndex(0)  # Empty: the form is the file's, no model of the list
         self.model.blockSignals(False)
+        self.set_plane(found["plane"] if complex_field.unwrap(found["formula"]) else complex_field.PLANE)
         self.fill(name, found["formula"], found["values"], found["kind"])
         self.description.setText(found["description"])
         self.reference.setText(found["reference"])
@@ -768,8 +825,9 @@ class FitFunctionForm(QWidget):
             self.preview.setWordWrap(True)
             return
         try:
-            image = _render(self.formula.text(), parse_assignments(self.parameters.text())[0],
-                            self.devicePixelRatioF(), "#ffffff", "#1f2937")
+            plane = tuple(box.value() for box in self.plane) if self.is_complex() else None
+            image = _render(self.source(), parse_assignments(self.parameters.text())[0],
+                            self.devicePixelRatioF(), "#ffffff", "#1f2937", plane)
         except Exception:
             image = None
         if image is None:
@@ -788,8 +846,10 @@ class FitFunctionForm(QWidget):
         self.preview.setPixmap(pixmap)
 
 
-def _render(formula: str, values: dict[str, float], ratio: float, background: str, ink: str) -> QImage | None:
-    """The formula's maths over its curve, as an image; None when it cannot be read or drawn."""
+def _render(formula: str, values: dict[str, float], ratio: float, background: str, ink: str,
+            plane: tuple[float, ...] | None = None) -> QImage | None:
+    """The formula's maths over its curve, as an image; None when it cannot be read or drawn. *plane*: the
+    rectangle of the complex plane of a complex field (complex_field.wrap's formula)."""
     import numpy as np
     import sympy
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -811,11 +871,14 @@ def _render(formula: str, values: dict[str, float], ratio: float, background: st
     axes = figure.add_subplot()
     axes.set_facecolor(background)
     if surface:  # z = f(x, y): a map of colours over the square
-        grid = np.linspace(X_FROM, X_TO, 80)
-        xs, ys = np.meshgrid(grid, grid)
+        left, right, low, high = plane or (X_FROM, X_TO, X_FROM, X_TO)
+        xs, ys = np.meshgrid(np.linspace(left, right, 120 if plane else 80), np.linspace(low, high, 120 if plane else 80))
         with np.errstate(all="ignore"):
             zs = np.asarray(sympy.lambdify((x, y), fixed, modules=library.NUMPY_MODULES)(xs, ys),
                             dtype=float) * np.ones_like(xs)
+        if plane:  # a pole, or the point beside it, would take the whole scale
+            zs = np.where(np.isfinite(zs), zs, np.nan)
+            zs = np.clip(zs, *np.nanpercentile(zs, (1, 99)))
         mesh = axes.pcolormesh(xs, ys, zs, cmap="viridis", shading="auto")
         figure.colorbar(mesh, ax=axes).ax.tick_params(labelsize=6, colors=ink)
     else:
@@ -828,12 +891,19 @@ def _render(formula: str, values: dict[str, float], ratio: float, background: st
     for spine in axes.spines.values():
         spine.set_color(ink)
         spine.set_alpha(0.3)
+    field = complex_field.unwrap(formula) if plane else None
     try:
-        axes.set_title(f"${'z' if surface else 'y'} = {sympy.latex(expression)}$", fontsize=10, color=ink)
-        figure.tight_layout(pad=0.4)
-        figure.canvas.draw()
+        if field is not None:
+            own = safe_formula.sympify(field[0].replace("^", "**"), locals=library.sympy_locals(names, code=text))
+            axes.set_title(f"$f = {sympy.latex(own)}$", fontsize=10, color=ink)
+            figure.tight_layout(pad=0.4)
+            figure.canvas.draw()
+        else:
+            axes.set_title(f"${'z' if surface else 'y'} = {sympy.latex(expression)}$", fontsize=10, color=ink)
+            figure.tight_layout(pad=0.4)
+            figure.canvas.draw()
     except Exception:  # mathtext cannot write it: the formula as typed
-        axes.set_title(f"{'z' if surface else 'y'} = {formula}", fontsize=9, color=ink)
+        axes.set_title(f"f = {field[0]}" if field else f"{'z' if surface else 'y'} = {formula}", fontsize=9, color=ink)
         figure.tight_layout(pad=0.4)
         figure.canvas.draw()
     width, height = figure.canvas.get_width_height(physical=True)
