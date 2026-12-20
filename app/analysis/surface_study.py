@@ -11,11 +11,11 @@ import sympy as sp
 from app.analysis import symbolic_calculus as symbolic
 
 DX, DY, DXX, DYY, DXY = "dx", "dy", "dxx", "dyy", "dxy"
-LAPLACIAN, HESSIAN, DIVERGENCE, CURL = "laplacian", "hessian", "divergence", "curl"
+GRADIENT, LAPLACIAN, HESSIAN, DIVERGENCE, CURL = "gradient", "laplacian", "hessian", "divergence", "curl"
 #: The operators, and how each is written.
 OPERATORS: dict[str, str] = {
-    DX: "∂f/∂x", DY: "∂f/∂y", DXX: "∂²f/∂x²", DYY: "∂²f/∂y²", DXY: "∂²f/∂x∂y", LAPLACIAN: "∇²f", HESSIAN: "det H",
-    DIVERGENCE: "∇·(f, v)", CURL: "∇×(f, v)",
+    DX: "∂f/∂x", DY: "∂f/∂y", DXX: "∂²f/∂x²", DYY: "∂²f/∂y²", DXY: "∂²f/∂x∂y",
+    GRADIENT: "|∇f|", LAPLACIAN: "∇²f", HESSIAN: "det H", DIVERGENCE: "∇·(f, v)", CURL: "∇×(f, v)",
 }
 #: Of a field (f, v): they need its other component.
 FIELD_OPERATORS = (DIVERGENCE, CURL)
@@ -36,6 +36,8 @@ def _apply(operator: str, f, v, d):  # noqa: ANN001, ANN202 - a formula or a gri
         return d(f, operator[1])
     if operator in (DXX, DYY, DXY):
         return d(d(f, operator[1]), operator[2])
+    if operator == GRADIENT:
+        return (d(f, "x") ** 2 + d(f, "y") ** 2) ** (sp.S.Half if isinstance(f, sp.Basic) else 0.5)
     if operator == LAPLACIAN:
         return d(d(f, "x"), "x") + d(d(f, "y"), "y")
     if operator == HESSIAN:

@@ -35,7 +35,7 @@ from app.utils.import_cleaning import AUTO, convert_dates, date_kind, matches_mi
 #: The columns of __sympy__, in StoredFunction's order (their names are older than the class: kept for the
 #: projects already written).
 _FUNCTION_COLUMNS = ('function_name, source_type, symbols, code_string, "From", "To", Points, Description, '
-                     '"YFrom", "YTo", YPoints, "Values", Reference')
+                     '"YFrom", "YTo", YPoints, "Values", Reference, Integrals')
 
 
 def _stored_function(row: Any) -> StoredFunction:
@@ -44,7 +44,7 @@ def _stored_function(row: Any) -> StoredFunction:
         code=str(row["code_string"] or ""), x_from=float(row["From"]), x_to=float(row["To"]),
         x_points=int(row["Points"]), description=str(row["Description"] or ""), y_from=float(row["YFrom"]),
         y_to=float(row["YTo"]), y_points=int(row["YPoints"]), values=str(row["Values"] or ""),
-        reference=str(row["Reference"] or ""),
+        reference=str(row["Reference"] or ""), integrals=str(row["Integrals"] or ""),
     )
 
 
@@ -989,7 +989,8 @@ class ProjectMixin(_Host):
                 "YTo"         REAL NOT NULL DEFAULT 10.0,
                 YPoints       INTEGER NOT NULL DEFAULT 200,
                 "Values"      TEXT NOT NULL DEFAULT '',
-                Reference     TEXT NOT NULL DEFAULT ''
+                Reference     TEXT NOT NULL DEFAULT '',
+                Integrals     TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -1007,6 +1008,8 @@ class ProjectMixin(_Host):
             ("Values", """ALTER TABLE __sympy__ ADD COLUMN "Values" TEXT NOT NULL DEFAULT ''"""),
             # Where the function comes from: a book, a paper, a page (Wikipedia, Wolfram MathWorld).
             ("Reference", """ALTER TABLE __sympy__ ADD COLUMN Reference TEXT NOT NULL DEFAULT ''"""),
+            # Its antiderivatives, found once: SymPy can take many seconds.
+            ("Integrals", """ALTER TABLE __sympy__ ADD COLUMN Integrals TEXT NOT NULL DEFAULT ''"""),
         )
         for column, statement in migrations:
             if column not in columns:
@@ -1045,6 +1048,7 @@ class ProjectMixin(_Host):
                  "YFrom", "YTo", YPoints, "Values", Reference)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(function_name) DO UPDATE SET
+                Integrals = CASE WHEN code_string = excluded.code_string THEN Integrals ELSE '' END,
                 source_type = excluded.source_type,
                 symbols = excluded.symbols,
                 code_string = excluded.code_string,
@@ -1062,6 +1066,13 @@ class ProjectMixin(_Host):
              float(from_value), float(to_value), int(points), description,
              float(y_from_value), float(y_to_value), int(y_points), str(values or ""), str(reference or "")),
         )
+        self._commit()
+
+    @ensure_connection_wrapper
+    def save_function_integrals(self, function_name: str, integrals: str) -> None:
+        """Keep a stored function's antiderivatives (JSON) with it."""
+        assert self._con is not None
+        self._con.execute("UPDATE __sympy__ SET Integrals = ? WHERE function_name = ?", (integrals, function_name))
         self._commit()
 
     @ensure_connection_wrapper

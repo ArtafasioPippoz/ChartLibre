@@ -39,6 +39,7 @@ def pivot_to_grid(
     x_role: str = "x",
     y_role: str = "y",
     z_role: str = "z",
+    gaps: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
     """Pivot x/y/z rows into ``(X, Y, Z)`` grids, or None if they are not a grid.
 
@@ -56,6 +57,10 @@ def pivot_to_grid(
     raising.  Duplicate (x, y) pairs are averaged: repeated measurements at one
     site are a real thing, and their mean is the one summary that does not
     depend on row order.
+
+    *gaps*: a pair that is there with no z - a function at its pole - is a cell
+    left empty (NaN), for a chart that draws around it; a pair that is not
+    there is still not a grid.
     """
     frame = pd.DataFrame(
         {
@@ -63,8 +68,8 @@ def pivot_to_grid(
             "y": to_numbers(column_of(df, y_role)),
             "z": to_numbers(column_of(df, z_role)),
         }
-    ).dropna()
-    if frame.empty:
+    ).dropna(subset=["x", "y"] if gaps else None)
+    if frame.empty or not frame["z"].notna().any():
         return None
 
     x_values = np.sort(frame["x"].unique())
@@ -108,7 +113,11 @@ def pivot_to_grid(
     pivot = pivot.reindex(index=y_values, columns=x_values)
     # Counting cannot catch every hole: duplicates at one site can make the
     # totals agree while some other pair is missing entirely.
-    if pivot.isna().to_numpy().any():
+    if gaps:
+        holes = len(frame.drop_duplicates(["x", "y"])) < cells
+    else:
+        holes = bool(pivot.isna().to_numpy().any())
+    if holes:
         return None
 
     x_grid, y_grid = np.meshgrid(x_values, y_values)

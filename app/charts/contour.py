@@ -313,7 +313,7 @@ class ContourAxisRenderer(BaseAxisRenderer):
         if sd is None:
             return
 
-        grid = pivot_to_grid(sd.df)
+        grid = pivot_to_grid(sd.df, gaps=True)
         if grid is None:
             applogger.error(
                 "Contour Plot needs a complete grid: every x value paired "

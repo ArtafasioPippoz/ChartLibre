@@ -29,20 +29,23 @@ read its bounds, integrate between them here.
 
 from __future__ import annotations
 
-import html
 import re
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
+from PySide6.QtGui import QStandardItemModel
 
 from app import SVG
 from app.analysis import calculus as calc
 from app.analysis import complex_study, surface_study
 from app.analysis import symbolic_calculus as symbolic
-from app.data.repo.function_sql import FunctionQuery, function_sql, parse_function_sql
+from app.data.repo.function_sql import FunctionQuery, GridRange, function_sql, parse_function_sql
+from app.data_operations import calculus_panels as drawing
+from app.data_operations import calculus_report
+from app.data_operations.calculus_panels import Panel
 from app.functions import complex_field
 from app.utils.logger import applogger
 from app.plugin_api import reading_guide
@@ -78,9 +81,10 @@ INTEGRAL_DEFINITE = "Integral (total area)"
 #: fails per-row with a clear error (see compute_results), the same way
 #: every other row-level mismatch here already does.
 DERIV_GRADIENT_SURFACE = "Derivative (surface gradient)"
-#: Not a derivative or an integral but what they are for: where a stored function has its zeros, maxima, minima,
-#: inflections and limits - SymPy's, on the series' own x range. Only for a series drawn from a stored function.
-STUDY = "Function study (SymPy)"
+#: SymPy's, of the formula: only for a series drawn from a stored function, of x, of x and y, or complex. With
+#: "Function study" ticked they draw the function's study instead, an axis for each thing chosen.
+DERIV_ANALYTIC = "Analytic derivative (SymPy)"
+INTEGRAL_ANALYTIC = "Analytic integral, antiderivative (SymPy)"
 INTEGRAL_VOLUME_SURFACE = "Integral (surface volume)"
 SURFACE_OPERATOR = "Surface operators (Laplacian, divergence, curl...)"
 
@@ -110,6 +114,11 @@ CALCULUS_MODELS: dict[str, CalculusModel] = {
         doc_url="https://en.wikipedia.org/wiki/Smoothing_spline",
         kind="derivative",
     ),
+    DERIV_ANALYTIC: CalculusModel(
+        doc_title="Derivative",
+        doc_url="https://en.wikipedia.org/wiki/Derivative",
+        kind="derivative",
+    ),
     DERIV_GRADIENT_SURFACE: CalculusModel(
         doc_title="Gradient",
         doc_url="https://en.wikipedia.org/wiki/Gradient",
@@ -132,197 +141,51 @@ CALCULUS_MODELS: dict[str, CalculusModel] = {
         doc_url="https://en.wikipedia.org/wiki/Simpson%27s_rule",
         kind="integral",
     ),
+    INTEGRAL_ANALYTIC: CalculusModel(
+        doc_title="Antiderivative",
+        doc_url="https://en.wikipedia.org/wiki/Antiderivative",
+        kind="integral",
+    ),
     INTEGRAL_VOLUME_SURFACE: CalculusModel(
         doc_title="Simpson's rule",
         doc_url="https://en.wikipedia.org/wiki/Simpson%27s_rule",
         kind="integral",
         surface=True,
     ),
-    STUDY: CalculusModel(
-        doc_title="Curve sketching",
-        doc_url="https://en.wikipedia.org/wiki/Curve_sketching",
-        kind="study",
-    ),
 }
 
-#: The one-dimensional integrals: the models the baseline choice applies to.
+ANALYTIC = (DERIV_ANALYTIC, INTEGRAL_ANALYTIC)
+#: What the selected series draws: a function of x, of x and y, a complex one, or no stored function.
+CURVE, SURFACE, COMPLEX, NO_FUNCTION = "curve", "surface", "complex", "points"
+
+#: The one-dimensional integrals of points: the models the baseline choice applies to.
 INTEGRALS = tuple(
-    name for name, model in CALCULUS_MODELS.items() if model.kind == "integral" and not model.surface
+    name for name, model in CALCULUS_MODELS.items()
+    if model.kind == "integral" and not model.surface and name not in ANALYTIC
 )
 
 
-def _can_add_study(values: Mapping[str, Any]) -> bool:
-    """Every model but the study itself can have the function's study added to its report."""
-    return str(values.get("model") or DERIV_SAVGOL) != STUDY
+def _studies(values: Mapping[str, Any], *kinds: str) -> bool:
+    """The function study is asked for, of a function of one of *kinds* (any, without them)."""
+    return values.get("model") in ANALYTIC and bool(values.get("full_study")) and (
+        not kinds or (values.get("source_kind") or CURVE) in kinds)
 
 
-def _studies(values: Mapping[str, Any]) -> bool:
-    """A study of f(x) is made: as the model, or added to a derivative or an integral."""
-    model = str(values.get("model") or DERIV_SAVGOL)
-    return model == STUDY or (not CALCULUS_MODELS[model].surface and bool(values.get("full_study")))
+def _derives(values: Mapping[str, Any], model: str, *kinds: str) -> bool:
+    """One analytic result is asked for (no study): *model*, of a function of one of *kinds*."""
+    return values.get("model") == model and not values.get("full_study") \
+        and (values.get("source_kind") or CURVE) in kinds
 
 
-def _readable(text: str) -> str:
-    """A SymPy formula as one reads it: 1e-12 for 1.0e-12, x^2, a·x, n for the guard pos(n)."""
-    text = re.sub(r"\d+\.\d+(?:e[+-]?\d+)?", lambda match: f"{float(match.group()):.6g}", text)
-    text = re.sub(r"\b(?:pos|nz|safe|finite)\((\w+)\)", r"\1", text)
-    text = re.sub(r"\boo\b", "∞", re.sub(r"\bpi\b", "π", text))
-    return re.sub(r"\bAbs\(([^()]+)\)", r"|\1|", text).replace("**", "^").replace("*", "·")
+def _picks_operator(values: Mapping[str, Any]) -> bool:
+    return values.get("model") == SURFACE_OPERATOR or _derives(values, DERIV_ANALYTIC, SURFACE)
 
 
-def _readable_domain(text: str) -> str:
-    """SymPy's Interval(...) and Union(...) as brackets."""
-    brackets = {"": "[]", ".open": "()", ".Lopen": "(]", ".Ropen": "[)"}
-
-    def interval(match: re.Match) -> str:
-        left, right = brackets[match.group(1) or ""]
-        return f"{left}{float(match.group(2)):.6g}, {float(match.group(3)):.6g}{right}"
-
-    text = re.sub(r"Interval(\.open|\.Lopen|\.Ropen)?\(([^,()]+), ([^,()]+)\)", interval, text)
-    if text.startswith("Union(") and text.endswith(")"):
-        text = text[len("Union("):-1].replace("), [", ") ∪ [").replace("], (", "] ∪ (").replace("), (", ") ∪ (")
-    return text
-
-
-def _symmetry_lines(symmetry: symbolic.Symmetry) -> list[tuple[str, str]]:
-    """Parity, period, axes and centres, as label and value."""
-    parity = {"even": _("Even: f(-x) = f(x)"), "odd": _("Odd: f(-x) = -f(x)"), "both": _("Even and odd: f(x) = 0")}
-    lines = [(_("Parity"), parity.get(symmetry.parity, _("Neither even nor odd")))]
-    if symmetry.period is None:
-        lines.append((_("Period"), _("No period found")))
-    else:
-        text, length = _readable(symmetry.period[0]), f"{symmetry.period[1]:.6g}"
-        lines.append((_("Period"), text if text == length else f"{text} = {length}"))
-        if symmetry.half_wave:
-            lines.append((_("Half-wave"), "f(x + T/2) = -f(x)"))
-
-    def listed(items: list[str]) -> str:
-        return ", ".join(items[:8]) + (", ..." if len(items) > 8 else "") if items else _("None in this interval.")
-
-    # + 0.0: no "-0".
-    lines.append((_("Axes of symmetry"), listed([f"x = {round(c, 9) + 0.0:.6g}" for c in symmetry.axes])))
-    lines.append((_("Centres of symmetry"), listed([f"({round(c, 9) + 0.0:.6g}; {round(d, 9) + 0.0:.6g})"
-                                                    for c, d in symmetry.centres])))
-    return lines
-
-
-def _study_sections(result: CalculusResult) -> str:
-    """One series' study: the formulas, then zeros, extrema, inflections and limits, a table each."""
-    study = result.study or {}
-    if "missing" in study:
-        return report_html.section(result.source_name, report_html.note(study["missing"]))
-    if "critical" in study:
-        return _surface_study_sections(result.source_name, study)
-    number = report_html.format_number
-
-    def table(title: str, headers: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
-        return report_html.section(title, report_html.table(
-            headers, rows, align=("left",) + ("right",) * (len(headers) - 1),
-            empty_message=_("None in this interval.")))
-
-    start, stop = study["interval"]
-    about = [(_("Interval"), f"[{start:.6g}, {stop:.6g}]"), (_("Domain"), _readable_domain(study["domain"]))]
-    if study["parameters"]:
-        about.append((_("Parameters"), ", ".join(f"{key} = {value:.6g}" for key, value in study["parameters"].items())))
-    points = study["points"]
-    kinds = {"maximum": _("Maximum"), "minimum": _("Minimum"), "stationary": _("Stationary"),
-             "inflection": _("Inflection")}
-    asymptote_kinds = {"vertical": _("Vertical"), "horizontal": _("Horizontal"), "oblique": _("Oblique")}
-    formulas = report_html.table(
-        ("", _("Formula")), [(html.escape(label), html.escape(_readable(text) if text else _("not found")))
-                             for label, text in study["formulas"]], align=("left", "left"), wrap=True)
-    return "".join((
-        report_html.section(result.source_name, report_html.summary_table(about),
-                            report_html.note(study["note"]) if study["note"] else ""),
-        report_html.section(_("Formulas"), formulas),
-        report_html.section(_("Symmetries"), report_html.summary_table(_symmetry_lines(study["symmetry"]))),
-        table(_("Zeros"), ("x",), [(number(x),) for x, _y, kind in points if kind == "zero"]),
-        table(_("Maxima and minima"), (_("Kind"), "x", "f(x)"),
-              [(kinds[kind], number(x), number(y)) for x, y, kind in points
-               if kind in ("maximum", "minimum", "stationary")]),
-        table(_("Inflections"), ("x", "f(x)"), [(number(x), number(y)) for x, y, kind in points
-                                                if kind == "inflection"]),
-        report_html.section(_("Asymptotes"), report_html.table(
-            (_("Kind"), _("Equation"), _("Where")),
-            [(asymptote_kinds[kind], html.escape(_readable(equation)),
-              html.escape(where.replace("->", "→").replace("oo", "∞")))
-             for kind, equation, where in study["asymptotes"]],
-            align=("left", "left", "left"), empty_message=_("None found.")),
-            "" if study["asymptotes_complete"] else report_html.note(
-                _("Not every limit could be computed: there may be others."))),
-        table(_("Limits"), ("", _("Value")),
-              [(html.escape(label.replace("->", "→").replace("oo", "∞")), html.escape(_readable(value)))
-               for label, value in study["limits"].items()]),
-        _complex_sections(study["complex"]) if study.get("complex") is not None else "",
-    ))
-
-
-def _complex_number(value: complex) -> str:
-    """1 + 2i, with what is only rounding left out."""
-    tiny = 1e-9 * max(1.0, abs(value))
-    real, imaginary = (0.0 if abs(part) < tiny else part for part in (value.real, value.imag))
-    size = "" if f"{abs(imaginary):.6g}" == "1" else f"{abs(imaginary):.6g}"
-    if not imaginary:
-        return f"{real:.6g}"
-    if not real:
-        return f"{'-' if imaginary < 0 else ''}{size}i"
-    return f"{real:.6g} {'-' if imaginary < 0 else '+'} {size}i"
-
-
-def _complex_sections(found: complex_study.ComplexStudy) -> str:
-    """The function on the complex plane: its zeros, and its singularities with order and residue."""
-    title = _("Complex plane")
-    if found.refused:
-        return report_html.section(title, report_html.note(
-            _("Not studied - {reason}.").format(reason=found.refused)))
-    kinds = {"pole": _("Pole"), "essential": _("Essential"), "removable": _("Removable"),
-             "branch point": _("Branch point")}
-    if found.region is None:
-        where = _("The whole plane")
-    else:
-        left, right, low, high = found.region
-        where = f"Re z: {left:.4g} … {right:.4g}, Im z: {low:.4g} … {high:.4g}"
-    notes = "" if found.complete else report_html.note(
-        _("The count could not be confirmed: there may be other zeros or singularities."))
-    return "".join((
-        report_html.section(title, report_html.summary_table([(_("Region"), where)]), notes),
-        report_html.section(_("Singularities"), report_html.table(
-            (_("Kind"), "z", _("Order"), _("Residue")),
-            [(kinds[point.kind], _complex_number(point.at), str(point.order or ""),
-              "" if point.residue is None else _complex_number(point.residue)) for point in found.singularities],
-            align=("left", "right", "right", "right"), empty_message=_("None found."))),
-        report_html.section(_("Complex zeros"), report_html.table(
-            ("z", _("Multiplicity")), [(_complex_number(at), str(times)) for at, times in found.zeros],
-            align=("right", "right"), empty_message=_("None found."))),
-    ))
-
-
-def _surface_study_sections(name: str, study: Mapping[str, Any]) -> str:
-    """The study of f(x, y): its formulas and its critical points - and the complex function it draws, if any."""
-    number = report_html.format_number
-    kinds = {"maximum": _("Maximum"), "minimum": _("Minimum"), "saddle": _("Saddle"), "undecided": _("Undecided")}
-    (x_low, x_high), (y_low, y_high) = study["ranges"]
-    about = [(_("Interval"), f"x: [{x_low:.6g}, {x_high:.6g}], y: [{y_low:.6g}, {y_high:.6g}]")]
-    if study["parameters"]:
-        about.append((_("Parameters"), ", ".join(f"{key} = {value:.6g}" for key, value in study["parameters"].items())))
-    if study.get("complex_formula"):
-        about.append(("f(z)", _readable(re.sub(r"(?<![\w.])x(?!\w)", "z", study["complex_formula"]))))
-    sections = [report_html.section(name, report_html.summary_table(about))]
-    if study["formulas"]:
-        sections.append(report_html.section(_("Formulas"), report_html.table(
-            ("", _("Formula")), [(html.escape(label), html.escape(_readable(text) if text else _("not found")))
-                                 for label, text in study["formulas"]], align=("left", "left"), wrap=True)))
-    if study.get("complex") is not None:
-        return "".join(sections) + _complex_sections(study["complex"])
-    points, complete = study["critical"]
-    sections.append(report_html.section(_("Critical points"), report_html.table(
-        (_("Kind"), "x", "y", "f(x, y)"),
-        [(kinds[point.kind], number(round(point.x, 9) + 0.0), number(round(point.y, 9) + 0.0), number(point.z))
-         for point in points],
-        align=("left", "right", "right", "right"), empty_message=_("None in this interval.")),
-        "" if complete else report_html.note(
-            _("The gradient is zero along a line, or at too many points: not all are listed."))))
-    return "".join(sections)
+def _needs_field(values: Mapping[str, Any]) -> bool:
+    """The divergence or the curl is asked for: the field's second component is needed."""
+    if _studies(values, SURFACE):
+        return bool(values.get("axis_divergence") or values.get("axis_curl"))
+    return _picks_operator(values) and values.get("operator") in surface_study.FIELD_OPERATORS
 
 
 # Re-exported from the base so this module's callers and tests can name them
@@ -383,6 +246,8 @@ class CalculusResult(TableResult):
     query: FunctionQuery | None = None
     #: A function study, for its report: the formulas and the points.
     study: dict[str, Any] | None = None
+    #: A function study's axes; None for a result drawn as one series.
+    panels: list[Panel] | None = None
 
     def to_df(self) -> pd.DataFrame:
         if self.z is not None:
@@ -395,12 +260,31 @@ class CalculusResult(TableResult):
         return pd.DataFrame({"x": self.x, "y": self.y})
 
 
+@dataclass(frozen=True, slots=True)
+class _Derived:
+    """A formula derived from the series' one."""
+
+    #: To compute with, and to read (without the library's numerical guards).
+    text: str
+    written: str
+    #: Added to the function's name (_d1), and how the quantity is written (d²y/dx²).
+    suffix: str
+    label: str
+
+
+def _kind_of(function: tuple[Mapping[str, Any], list[str], FunctionQuery]) -> str:
+    stored, _parameters, query = function
+    if query.y is None:
+        return CURVE
+    return COMPLEX if complex_field.unwrap(str(stored["code_string"])) is not None else SURFACE
+
+
 class SeriesCalculusDialog(DataOperationDialogBase):
     """Differentiate or integrate a chart series."""
 
     #: Where the result goes: the Charts tab's "Draw on".
-    DESTINATIONS = (DataOperationDialogBase.DEST_SAME_AXIS, DataOperationDialogBase.DEST_NEW_AXIS, DataOperationDialogBase.DEST_NEW_FIGURE)
-    DEFAULT_DESTINATION = DataOperationDialogBase.DEST_NEW_AXIS
+    DESTINATIONS = (DEST_SAME_AXIS, DEST_NEW_AXIS, DEST_NEW_FIGURE)
+    DEFAULT_DESTINATION = DEST_NEW_AXIS
 
     MODELS = CALCULUS_MODELS
     MODEL_TOOLTIP = "Choose the calculation."
@@ -426,6 +310,7 @@ class SeriesCalculusDialog(DataOperationDialogBase):
                     "and the one written below.",
             choices=(
                 ("Laplacian", surface_study.LAPLACIAN),
+                ("Gradient magnitude", surface_study.GRADIENT),
                 ("Partial derivative in x", surface_study.DX),
                 ("Partial derivative in y", surface_study.DY),
                 ("Second derivative in x", surface_study.DXX),
@@ -436,14 +321,14 @@ class SeriesCalculusDialog(DataOperationDialogBase):
                 ("Curl of (f, v)", surface_study.CURL),
             ),
             default_value=surface_study.LAPLACIAN,
-            visible_for={"model": (SURFACE_OPERATOR,)},
+            visible_if=_picks_operator,
         ),
         TextParam(
             "field_v",
             "v(x, y)",
             tooltip="The field's second component, as a formula of x and y; the first is the series' function.",
             placeholder="x*y",
-            visible_for={"model": (SURFACE_OPERATOR,), "operator": surface_study.FIELD_OPERATORS},
+            visible_if=_needs_field,
         ),
         IntParam(
             "window",
@@ -474,7 +359,8 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             default_value=1,
             minimum=1,
             maximum=4,
-            visible_for={"model": (DERIV_SAVGOL, DERIV_GRADIENT, DERIV_SPLINE)},
+            visible_if=lambda values: values.get("model") in (DERIV_SAVGOL, DERIV_GRADIENT, DERIV_SPLINE)
+            or _derives(values, DERIV_ANALYTIC, CURVE, COMPLEX),
         ),
         IntParam(
             "integral_order",
@@ -483,7 +369,15 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             default_value=1,
             minimum=1,
             maximum=3,
-            visible_for={"model": (INTEGRAL_CUMULATIVE,)},
+            visible_if=lambda values: values.get("model") == INTEGRAL_CUMULATIVE
+            or _derives(values, INTEGRAL_ANALYTIC, CURVE, COMPLEX),
+        ),
+        ChoiceParam(
+            "integral_over",
+            "Integrate over",
+            tooltip="The variable of the antiderivative of f(x, y), or both.",
+            choices=(("x and y", "xy"), ("x", "x"), ("y", "y")),
+            visible_if=lambda values: _derives(values, INTEGRAL_ANALYTIC, SURFACE),
         ),
         IntParam(
             "smoothing",
@@ -525,23 +419,47 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             "symbolic",
             "Exact for a stored function",
             tooltip=(
-                "A series drawn from a stored SymPy function is differentiated or integrated as a "
-                "formula - d/dx (a*x**2) = 2*a*x; for f(x, y) the gradient and the double integral - rather "
-                "than from its points; the result is a stored function too. Off: as any series."
+                "A series drawn from a stored SymPy function is integrated, or differentiated, as a formula "
+                "rather than from its points. Off: as any series."
             ),
             default_value=True,
-            visible_if=lambda values: str(values.get("model") or DERIV_SAVGOL) != STUDY,
+            visible_for={"model": (INTEGRAL_DEFINITE, INTEGRAL_VOLUME_SURFACE, DERIV_GRADIENT_SURFACE,
+                                   SURFACE_OPERATOR)},
         ),
         BoolParam(
             "full_study",
-            "Full function study",
+            "Function study",
             tooltip=(
-                "For a series drawn from a stored function: the report adds the study of the function - for "
-                "f(x, y) its derivatives and critical points; for f(x) domain, "
-                "symmetries, zeros, maxima, minima, inflections, asymptotes, limits and the formulas."
+                "Draws the function with its maxima, minima, inflections, zeros and asymptotes, and the axes "
+                "chosen below; the report has the formulas, domain, symmetries, limits and the rest. Off: only "
+                "the derivative, or the integral, is drawn."
             ),
             default_value=False,
-            visible_if=lambda values: _can_add_study(values),
+            visible_for={"model": ANALYTIC},
+        ),
+        *(BoolParam(name, label, default_value=ticked, section="Axes to draw",
+                    visible_if=lambda values, kinds=kinds: _studies(values, *kinds))
+          for name, label, ticked, kinds in (
+              ("axis_function", "The function, its points marked", True, (CURVE, SURFACE, COMPLEX)),
+              ("axis_first", "First derivative", True, (CURVE, COMPLEX)),
+              ("axis_second", "Second derivative", True, (CURVE, COMPLEX)),
+              ("axis_integral", "Antiderivative", True, (CURVE, COMPLEX)),
+              ("axis_dx", "Partial derivative in x", True, (SURFACE,)),
+              ("axis_dy", "Partial derivative in y", True, (SURFACE,)),
+              ("axis_gradient", "Gradient magnitude", False, (SURFACE,)),
+              ("axis_laplacian", "Laplacian", True, (SURFACE,)),
+              ("axis_hessian", "Hessian determinant", False, (SURFACE,)),
+              ("axis_divergence", "Divergence of (f, v)", False, (SURFACE,)),
+              ("axis_curl", "Curl of (f, v)", False, (SURFACE,)),
+          )),
+        BoolParam(
+            "from_start",
+            "Zero at the start of the interval",
+            tooltip="Off: the antiderivative with its constant 0. On: the integral from the start of the interval "
+                    "to x, the area so far.",
+            default_value=False,
+            visible_if=lambda values: _derives(values, INTEGRAL_ANALYTIC, CURVE)
+            or (_studies(values, CURVE) and bool(values.get("axis_integral"))),
         ),
         BoolParam(
             "study_complex",
@@ -549,7 +467,7 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             tooltip="The function with x complex: its zeros, poles with their order and residue, essential "
                     "singularities and branch points.",
             default_value=False,
-            visible_if=lambda values: _studies(values),
+            visible_if=lambda values: _studies(values, CURVE),
         ),
         IntParam(
             "study_order",
@@ -558,35 +476,28 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             default_value=2,
             minimum=1,
             maximum=4,
-            visible_if=lambda values: _studies(values),
-        ),
-        BoolParam(
-            "study_integral",
-            "Antiderivative",
-            tooltip="Write the formula of the integral of f from the start of the interval, when there is one.",
-            default_value=True,
-            visible_if=lambda values: _studies(values),
+            visible_if=lambda values: _studies(values, CURVE),
         ),
         BoolParam(
             "study_range",
             "Choose the interval",
             tooltip="Off: the study runs over the series' own x range.",
             default_value=False,
-            visible_if=lambda values: _studies(values),
+            visible_if=lambda values: _studies(values, CURVE),
         ),
         FloatParam(
             "study_from",
             "From x",
             default_value=-10.0,
             decimals=4,
-            visible_if=lambda values: _studies(values) and bool(values.get("study_range")),
+            visible_if=lambda values: _studies(values, CURVE) and bool(values.get("study_range")),
         ),
         FloatParam(
             "study_to",
             "To x",
             default_value=10.0,
             decimals=4,
-            visible_if=lambda values: _studies(values) and bool(values.get("study_range")),
+            visible_if=lambda values: _studies(values, CURVE) and bool(values.get("study_range")),
         ),
     )
 
@@ -603,8 +514,48 @@ class SeriesCalculusDialog(DataOperationDialogBase):
     # Computation
     # ------------------------------------------------------------------
 
+    #: What the selected series draws (CURVE...), as the parameters' rules read it.
+    _source_kind: str = ""
+
+    def parameter_context(self) -> Mapping[str, Any]:
+        return {**super().parameter_context(), "source_kind": self._source_kind}
+
+    def connect_operation_signals(self) -> None:
+        super().connect_operation_signals()
+        self.series_selector.selection_changed.connect(lambda *_args: self._refresh_visibility())
+        if self.source_chart_radio is not None:
+            self.source_chart_radio.toggled.connect(lambda *_args: self._refresh_visibility())
+
+    def _refresh_visibility(self, *_ignored: Any) -> None:
+        """The analytic models are offered for a stored function only, and are then the ones to start from."""
+        kind = self._selected_kind()
+        if kind != self._source_kind:
+            self._source_kind = kind
+            items = self.model_combo.model()
+            for model in ANALYTIC:
+                if isinstance(items, QStandardItemModel) and (index := self.model_combo.findText(model)) >= 0:
+                    items.item(index).setEnabled(kind != NO_FUNCTION)
+            model = self.current_model()
+            if kind == NO_FUNCTION and model in ANALYTIC:
+                self.model_combo.setCurrentText(DERIV_SAVGOL)
+            elif kind != NO_FUNCTION and model == DERIV_SAVGOL:
+                self.model_combo.setCurrentText(DERIV_ANALYTIC)
+        super()._refresh_visibility()
+
+    def _selected_kind(self) -> str:
+        """What the first selected series that draws a stored function draws; NO_FUNCTION for points."""
+        if self.reads_table():
+            return NO_FUNCTION
+        for row in self.series_selector.selected_series():
+            found = self._function_of_row(row)
+            if found is not None:
+                return _kind_of(found)
+        return NO_FUNCTION
+
     def read_series(self, row: Any, name: str) -> Any:
         self._stored_function_of(row, name)
+        if self.current_model() in ANALYTIC:
+            return None  # the formula is all it needs
         if CALCULUS_MODELS[self.current_model()].surface:
             return self.series_grid_xyz(row, name)
         return self.series_xy(row, name)
@@ -622,85 +573,274 @@ class SeriesCalculusDialog(DataOperationDialogBase):
         self._project_functions = sympy_store.functions_by_name(self._repo)
         self._result_stem = self.output_stem()  # read here, on the GUI thread: the worker reads no widget
         functions.pop(name, None)
+        found = self._function_of_row(row)
+        model = self.current_model()
+        if found is not None and (model in ANALYTIC or (found[2].y is not None) == CALCULUS_MODELS[model].surface):
+            functions[name] = found
+            symbolic.remember_integrals(str(found[0].get("integrals", "")))
+
+    def _function_of_row(self, row: Any) -> tuple[Mapping[str, Any], list[str], FunctionQuery] | None:
+        """(the stored formula, its parameters, the query) a series draws; None for points, code or an untrusted one."""
+        from app.data_operations import sympy_store
+
         query = parse_function_sql(str(row["sql_query"] or ""))
-        surface = CALCULUS_MODELS[self.current_model()].surface
-        stored = sympy_store.get(self._repo, query.name) if query is not None and (query.y is not None) == surface \
-            else None
-        if stored is None or str(stored.get("source_type", "")).lower() != "expression":
-            return
+        stored = sympy_store.get(self._repo, query.name) if query is not None else None
+        if query is None or stored is None or str(stored.get("source_type", "")).lower() != "expression":
+            return None
         info = sympy_store.payload(stored)
-        if int(info["ndim"]) == (2 if surface else 1) and sympy_store.is_trusted(info):
-            functions[name] = (stored, list(info["params"]), query)
+        if int(info["ndim"]) > (1 if query.y is None else 2) or not sympy_store.is_trusted(info):
+            return None
+        return stored, list(info["params"]), query
 
     def compute_series(
         self, name: str, data: Any, settings: tuple[str, dict[str, Any]]
     ) -> CalculusResult:
         model, params = settings
         function = getattr(self, "_series_functions", {}).get(name)
-        if CALCULUS_MODELS[model].surface:
-            result = self._compute_surface(name, data, model, params, function)
-            if params.get("full_study"):
-                result.study = self._study_or_why_not(name, function, lambda: self._surface_study(name, *function))
-            return result
-        x_values, y_values = data
-        if model == STUDY:
+        if model in ANALYTIC:
             if function is None:
-                raise ValueError(_("A function study needs a series drawn from a stored function (a formula)."))
-            return self._compute_study(name, x_values, params, *function)
-        result = self._compute_curve(name, x_values, y_values, model, params, function)
-        if params.get("full_study"):
-            result.study = self._study_or_why_not(
-                name, function, lambda: self._compute_study(name, x_values, params, *function).study)
-        return result
+                raise ValueError(_("The analytic derivative and integral need a series drawn from a stored function "
+                                   "(a formula), not points."))
+            if params.get("full_study"):
+                return self._compute_study(name, model, params, function)
+            return self._compute_analytic(name, model, params, function)
+        if CALCULUS_MODELS[model].surface:
+            return self._compute_surface(name, data, model, params, function)
+        x_values, y_values = data
+        if model == INTEGRAL_DEFINITE and function is not None and params.get("symbolic", True) \
+                and str(params.get("baseline", BASELINE_NONE)) == BASELINE_NONE:
+            try:
+                return self._exact_area(name, x_values, *function)
+            except (ValueError, TypeError, ArithmeticError) as exc:
+                applogger.warning(f"{name}: computed from the points - {exc}")  # no closed form: as any series
+        return self._compute_one(name, x_values, y_values, model, params)
+
+    def _exact_area(self, name: str, x_values: np.ndarray, stored: Mapping[str, Any], parameters: list[str],
+                    query: FunctionQuery) -> CalculusResult:
+        expression, start, stop = str(stored["code_string"]), float(x_values[0]), float(x_values[-1])
+        total, exact = symbolic.definite(expression, parameters, query.parameters, start, stop,
+                                         functions=self._project_functions)
+        return CalculusResult(
+            source_name=name, result_name=f"{name} - area", model=INTEGRAL_DEFINITE, x=np.array([start, stop]),
+            y=np.array([total, total]), total=total,
+            metadata={"symbolic": f"∫ {expression} dx from a_ to b_ = {exact}"})
+
+    # --- The analytic models --------------------------------------------
+
+    def _derived(self, function: Any, quantity: str, params: Mapping[str, Any], order: int = 1) -> _Derived:
+        """*quantity* of the series' formula: "derivative", "integral", or an operator of surface_study."""
+        stored, parameters, query = function
+        expression, functions = str(stored["code_string"]), self._project_functions
+        kind = _kind_of(function)
+
+        def result(suffix: str, label: str, text: str, written: Callable[[], str]) -> _Derived:
+            try:
+                readable = written()
+            except Exception:  # noqa: BLE001 - only how it reads: the formula computed with says the same
+                readable = text
+            return _Derived(text, readable, suffix, label)
+
+        if quantity in surface_study.OPERATORS:
+            other = self._second_component(quantity, params)
+
+            def operator(readable: bool) -> str:
+                return surface_study.formula(quantity, expression, parameters, other=other, readable=readable,
+                                             functions=functions)
+
+            return result(f"_{quantity}", surface_study.OPERATORS[quantity], operator(False), lambda: operator(True))
+        if kind == COMPLEX:
+            inner, part = complex_field.unwrap(expression) or (expression, complex_field.MODULUS)
+            if quantity == "derivative":
+                return result(f"_d{order}", f"f{'′' * order}(z)", complex_field.wrap(
+                    symbolic.derivative(inner, parameters, order, functions=functions), part),
+                    lambda: drawing.in_z(symbolic.written(inner, parameters, order=order, functions=functions)))
+            text = symbolic.primitive(inner, parameters, variables=("x",) * order, on_plane=True, functions=functions)
+            return result("_int" if order == 1 else f"_int{order}", f"{'∫' * order}f(z) dz{_power(order)}",
+                          complex_field.wrap(text, part),
+                          lambda: drawing.in_z(symbolic.written(text, parameters, functions=functions)))
+        if quantity == "derivative":
+            power = _power(order)
+            return result(f"_d{order}", f"d{power}y/dx{power}",
+                          symbolic.derivative(expression, parameters, order, functions=functions),
+                          lambda: symbolic.written(expression, parameters, order=order, functions=functions))
+        interval = float(query.x.start), float(query.x.stop)
+        if kind == CURVE:
+            suffix, label = "_int" if order == 1 else f"_int{order}", _integral_sign(order)
+            text = symbolic.checked_primitive(expression, parameters, query.parameters, interval,
+                                              variables=("x",) * order, from_start=bool(params.get("from_start")),
+                                              functions=functions)
+        else:
+            over = str(params.get("integral_over") or "xy")
+            suffix, label = f"_int_{over}", "∬f dx dy" if over == "xy" else f"∫f d{over}"
+            text = symbolic.checked_primitive(expression, parameters, query.parameters, interval,
+                                              variables=tuple(over),
+                                              across=(float(query.y.start), float(query.y.stop)), functions=functions)
+        return result(suffix, label, text, lambda: symbolic.written(text, parameters, functions=functions))
 
     @staticmethod
-    def _study_or_why_not(name: str, function: Any, job: Any) -> dict[str, Any]:
-        """The study *job* makes - or, in its place, why there is none: the derivative or the integral is still good."""
-        if function is None:
-            return {"missing": _("No function study: the series is not drawn from a stored function (a formula).")}
+    def _second_component(operator: str, params: Mapping[str, Any]) -> str:
+        """v(x, y), which only the divergence and the curl of (f, v) need."""
+        other = str(params.get("field_v") or "").strip()
+        if operator in surface_study.FIELD_OPERATORS and not other:
+            raise ValueError(_("The divergence and the curl need the field's second component, v(x, y)."))
+        return other
+
+    def _stored_as(self, function: Any, derived: _Derived) -> dict[str, Any]:
+        """*derived* as a stored function of the same parameters, named as the Charts tab's Result name says, when
+        one is typed; else after the function (Curve_d1)."""
+        stored = function[0]
+        stem = getattr(self, "_result_stem", "") or stored["function_name"]
+        return {**dict(stored), "function_name": f"{stem}{derived.suffix}", "code_string": derived.text,
+                "description": f"{derived.label} of {stored['function_name']}"}
+
+    def _values(self, text: str, function: Any, query: FunctionQuery) -> tuple[np.ndarray, np.ndarray, Any]:
+        """(x, y, None), or (x, y, z) for a function of x and y, at the points the series draws."""
+        parameters, functions, x = function[1], self._project_functions, drawing.grid_values(query.x)
+        with np.errstate(all="ignore"):
+            if query.y is None:
+                return x, symbolic.evaluate(text, parameters, query.parameters, x, functions=functions), None
+            x_grid, y_grid = (grid.ravel() for grid in np.meshgrid(x, drawing.grid_values(query.y)))
+            return x_grid, y_grid, symbolic.evaluate2d(text, parameters, query.parameters, x_grid, y_grid,
+                                                       functions=functions)
+
+    def _compute_analytic(self, name: str, model: str, params: Mapping[str, Any], function: Any) -> CalculusResult:
+        """The derivative or the antiderivative of the series' formula: a stored function of its own, drawn live."""
+        kind, query = _kind_of(function), function[2]
+        if model == INTEGRAL_ANALYTIC:
+            derived = self._derived(function, "integral", params,
+                                    1 if kind == SURFACE else int(params.get("integral_order", 1)))
+        elif kind == SURFACE:
+            derived = self._derived(function, str(params.get("operator") or surface_study.LAPLACIAN), params)
+        else:
+            derived = self._derived(function, "derivative", params, int(params.get("order", 1)))
+        x, y, z = self._values(derived.text, function, query)
+        running = model == INTEGRAL_ANALYTIC and kind == CURVE and params.get("from_start")
+        return CalculusResult(
+            source_name=name, result_name=f"{name} - {derived.label}", model=model, x=x, y=y, z=z,
+            total=float(y[-1]) if running else None, function=self._stored_as(function, derived), query=query,
+            metadata={"symbolic": derived.text, "written": derived.written, "label": derived.label})
+
+    # --- The function study ---------------------------------------------
+
+    def _compute_study(self, name: str, model: str, params: Mapping[str, Any], function: Any) -> CalculusResult:
+        """The study of the series' function, for the report, and its axes: the ones ticked."""
+        stored, _parameters, query = function
+        kind = _kind_of(function)
+        if kind == CURVE and params.get("study_range"):
+            start, stop = float(params["study_from"]), float(params["study_to"])
+            if not start < stop:
+                raise ValueError(_("The interval must start before it ends."))
+            spacing = query.x.spacing if start > 0 else GridRange().spacing
+            query = replace(query, x=replace(query.x, start=start, stop=stop, spacing=spacing))
+            function = (stored, _parameters, query)
+        job = self._curve_study if kind == CURVE else self._surface_study
         try:
-            return job()
-        except Exception as exc:  # noqa: BLE001 - as above
+            study = job(name, params, function)
+        except Exception as exc:  # noqa: BLE001 - SymPy fails in many ways: the axes are still good
             applogger.warning(f"{name}: no function study - {exc}")
-            return {"missing": _("No function study: {reason}").format(reason=exc)}
+            study = {"missing": _("No function study: {reason}").format(reason=exc)}
+        x, y, z = self._values(str(stored["code_string"]), function, query)
+        study["not_drawn"] = missing = []
+        wanted = [("derivative", 1, "axis_first"), ("derivative", 2, "axis_second"), ("integral", 1, "axis_integral")] \
+            if kind != SURFACE else [(operator, 1, f"axis_{operator}") for operator in (
+                surface_study.DX, surface_study.DY, surface_study.GRADIENT, surface_study.LAPLACIAN,
+                surface_study.HESSIAN, surface_study.DIVERGENCE, surface_study.CURL)]
+        panels = [self._function_panel(name, study, query, stored, kind, y if z is None else z)] \
+            if params.get("axis_function", True) else []
+        for quantity, order, tick in wanted:
+            if not params.get(tick):
+                continue
+            try:
+                panels.append(self._derived_panel(name, study, self._derived(function, quantity, params, order),
+                                                  function, query))
+            except Exception as exc:  # noqa: BLE001 - one that has no closed form leaves the others
+                label = surface_study.OPERATORS.get(quantity) \
+                    or ("∫f" if quantity == "integral" else f"f{'′' * order}")
+                applogger.warning(f"{name}: {label} not drawn - {exc}")
+                missing.append((label, str(exc)))
+        return CalculusResult(source_name=name, result_name=f"{name} - study", model=model, x=x, y=y, z=z,
+                              study=study, panels=panels)
+
+    def _function_panel(self, name: str, study: Mapping[str, Any], query: FunctionQuery, stored: Mapping[str, Any],
+                        kind: str, values: np.ndarray) -> Panel:
+        """f itself, with what the study found marked on it."""
+        panel = Panel(title=name, y_label="f(x)", name=name, function_name=str(stored["function_name"]), query=query)
+        if kind == CURVE:
+            points, asymptotes = study.get("points", ()), study.get("asymptotes", ())
+            level = [float(line.split("=")[1]) for of, line, _where in asymptotes
+                     if of == "horizontal" and re.fullmatch(r"y = -?[\d.]+", line)]
+            view = drawing.view_of(values, also=[*(point[1] for point in points), *level])
+            if any(of == "vertical" for of, *_rest in asymptotes):
+                panel.options = drawing.limits(view)
+            panel.marks = drawing.asymptote_marks(asymptotes, (float(query.x.start), float(query.x.stop)), view) \
+                + drawing.point_marks(points)
+            return panel
+        panel.y_label, panel.levels = "Im z" if kind == COMPLEX else "y", drawing.levels(values)
+        panel.x_label = "Re z" if kind == COMPLEX else "x"
+        names = calculus_report.kind_names()
+        if kind == COMPLEX and study.get("complex") is not None:
+            plane = study["complex"]
+            found = [(at.at.real, at.at.imag, at.kind, names[at.kind]) for at in plane.singularities]
+            found += [(at.real, at.imag, "zero", names["zero"]) for at, _times in plane.zeros]
+        else:
+            found = [(at.x, at.y, at.kind, names[at.kind]) for at in study.get("critical", ((), True))[0]]
+        assert query.y is not None
+        panel.options = {"annotations": drawing.map_notes([
+            note for note in found if query.x.start <= note[0] <= query.x.stop
+            and query.y.start <= note[1] <= query.y.stop])}
+        return panel
+
+    def _derived_panel(self, name: str, study: Mapping[str, Any], derived: _Derived, function: Any,
+                       query: FunctionQuery) -> Panel:
+        """A derivative, the antiderivative or an operator: the function to store, on an axis of its own."""
+        stored = self._stored_as(function, derived)
+        kind = _kind_of(function)
+        _x, y, z = self._values(derived.text, function, query)
+        if not np.isfinite(y if z is None else z).any():
+            raise ValueError(_("it has no real values here"))
+        panel = Panel(title=f"{name}: {derived.label}", y_label=derived.label, name=f"{name} - {derived.label}",
+                      function_name=str(stored["function_name"]), query=query, function=stored)
+        if kind != CURVE:
+            panel.x_label, panel.y_label = ("Re z", "Im z") if kind == COMPLEX else ("x", "y")
+            panel.levels = drawing.levels(z)
+            return panel
+        vertical = [line for line in study.get("asymptotes", ()) if line[0] == "vertical"]
+        if vertical:
+            view = drawing.view_of(y)
+            panel.options = drawing.limits(view)
+            panel.marks = drawing.asymptote_marks(vertical, (float(query.x.start), float(query.x.stop)), view)
+        return panel
 
     def _compute_surface(self, name: str, data: Any, model: str, params: Mapping[str, Any],
                          function: Any) -> CalculusResult:
         """A surface's operator or volume: the formula's when there is one, else the grid's."""
         exact = function is not None and params.get("symbolic", True)
         if model == SURFACE_OPERATOR:
-            operator, other = str(params.get("operator") or surface_study.LAPLACIAN), str(params.get("field_v") or "")
-            if operator in surface_study.FIELD_OPERATORS and not other.strip():
-                raise ValueError(_("The divergence and the curl need the field's second component, v(x, y)."))
+            operator = str(params.get("operator") or surface_study.LAPLACIAN)
+            other = self._second_component(operator, params)
             if exact:
                 try:
-                    return self._operator_formula(name, data, operator, other, *function)
+                    return self._operator_formula(name, data, operator, params, function)
                 except (ValueError, TypeError, ArithmeticError) as exc:
                     applogger.warning(f"{name}: computed from the points - {exc}")
             return self._operator_on_grid(name, data, operator, other, function)
         if exact:
             try:
-                return self._compute_symbolic_3d(name, data, model, *function)
+                return self._compute_symbolic_3d(name, data, model, function)
             except (ValueError, TypeError, ArithmeticError) as exc:
                 applogger.warning(f"{name}: computed from the points - {exc}")
         return self._compute_one_3d(data, name, model)
 
-    def _operator_formula(self, name: str, grid: Any, operator: str, other: str, stored: Mapping[str, Any],
-                          parameters: list[str], query: FunctionQuery) -> CalculusResult:
+    def _operator_formula(self, name: str, grid: Any, operator: str, params: Mapping[str, Any],
+                          function: Any) -> CalculusResult:
         """*operator* of the series' f(x, y) as a formula: a stored function of its own, drawn live."""
-        expression, functions = str(stored["code_string"]), self._project_functions
-        result_expression = surface_study.formula(operator, expression, parameters, other=other, functions=functions)
-        written = surface_study.formula(operator, expression, parameters, other=other, readable=True,
-                                        functions=functions)
+        derived, query = self._derived(function, operator, params), function[2]
         x, y = grid[0].ravel(), grid[1].ravel()
-        z = symbolic.evaluate2d(result_expression, parameters, query.parameters, x, y, functions=functions)
-        label = surface_study.OPERATORS[operator]
-        stem = getattr(self, "_result_stem", "")
-        function = {**dict(stored), "function_name": f"{stem or stored['function_name']}_{operator}",
-                    "code_string": result_expression, "description": f"{label} of {stored['function_name']}"}
-        return CalculusResult(source_name=name, result_name=f"{name} - {label}", model=SURFACE_OPERATOR, x=x, y=y, z=z,
-                              metadata={"symbolic": result_expression, "written": written, "operator": label},
-                              function=function, query=query)
+        z = symbolic.evaluate2d(derived.text, function[1], query.parameters, x, y, functions=self._project_functions)
+        return CalculusResult(
+            source_name=name, result_name=f"{name} - {derived.label}", model=SURFACE_OPERATOR, x=x, y=y, z=z,
+            metadata={"symbolic": derived.text, "written": derived.written, "operator": derived.label},
+            function=self._stored_as(function, derived), query=query)
 
     def _operator_on_grid(self, name: str, grid: Any, operator: str, other: str, function: Any) -> CalculusResult:
         """*operator* of the points, by central differences."""
@@ -717,138 +857,81 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             metadata={"operator": label, "detail": "central differences over the x/y grid",
                       "interpolated": bool(interpolated)})
 
-    def _surface_study(self, name: str, stored: Mapping[str, Any], parameters: list[str],
-                       query: FunctionQuery) -> dict[str, Any]:
+    @staticmethod
+    def _formula(name: str, job: Callable[[], str]) -> str:
+        """The formula *job* writes, or "": one that SymPy cannot write leaves the rest of the study."""
+        try:
+            return str(job())
+        except Exception as exc:  # noqa: BLE001 - SymPy fails in many ways
+            applogger.warning(f"{name}: no formula - {exc}")
+            return ""
+
+    def _surface_study(self, name: str, params: Mapping[str, Any], function: Any) -> dict[str, Any]:
         """f(x, y): its derivatives' formulas and its critical points. For a complex field, f(z): its poles."""
+        stored, parameters, query = function
         assert query.y is not None
         expression, values, functions = str(stored["code_string"]), query.parameters, self._project_functions
         ranges = ((float(query.x.start), float(query.x.stop)), (float(query.y.start), float(query.y.stop)))
         found: dict[str, Any] = {"parameters": dict(values), "ranges": ranges, "formulas": [], "critical": ((), True)}
         field_of = complex_field.unwrap(expression)
         if field_of is not None:
-            formula = symbolic.written(field_of[0], parameters, functions=functions)
-            return {**found, "complex_formula": formula, "complex": complex_study.study(
-                field_of[0], parameters, values, *ranges[0], imaginary=ranges[1], functions=functions)}
+            inner = field_of[0]
+            found["formulas"] = [("f(z)", drawing.in_z(self._formula(
+                name, lambda: symbolic.written(inner, parameters, functions=functions))))]
+            for label, quantity, order in (("f′(z)", "derivative", 1), ("f″(z)", "derivative", 2),
+                                           ("∫f(z) dz", "integral", 1)):
+                found["formulas"].append((label, self._formula(name, lambda quantity=quantity, order=order: (
+                    self._derived(function, quantity, params, order).written))))
+            return {**found, "complex": complex_study.study(
+                inner, parameters, values, *ranges[0], imaginary=ranges[1], functions=functions)}
         formulas = [("f(x, y)", symbolic.written(expression, parameters, functions=functions))]
-        for operator in (surface_study.DX, surface_study.DY, surface_study.DXX, surface_study.DXY, surface_study.DYY,
-                         surface_study.LAPLACIAN, surface_study.HESSIAN):
-            try:
-                text = surface_study.formula(operator, expression, parameters, readable=True, functions=functions)
-            except Exception as exc:  # noqa: BLE001 - one formula SymPy cannot write leaves the rest
-                applogger.warning(f"{name}: no formula - {exc}")
-                text = ""
-            formulas.append((surface_study.OPERATORS[operator], text))
+        formulas += [(surface_study.OPERATORS[operator], self._formula(name, lambda operator=operator: (
+            surface_study.formula(operator, expression, parameters, readable=True, functions=functions))))
+            for operator in (surface_study.DX, surface_study.DY, surface_study.DXX, surface_study.DXY,
+                             surface_study.DYY, surface_study.LAPLACIAN, surface_study.HESSIAN)]
         return {**found, "formulas": formulas, "critical": surface_study.critical_points(
             expression, parameters, values, *ranges, functions=functions)}
 
-    def _compute_curve(self, name: str, x_values: np.ndarray, y_values: np.ndarray, model: str,
-                       params: Mapping[str, Any], function: Any) -> CalculusResult:
-        """The derivative or the integral: the formula's when there is one, else the points'."""
-        if function is not None and params.get("symbolic", True):
-            try:
-                return self._compute_symbolic(name, x_values, model, params, *function)
-            except (ValueError, TypeError, ArithmeticError) as exc:
-                # No closed form, or a baseline only the points can take: as any series.
-                applogger.warning(f"{name}: computed from the points - {exc}")
-        return self._compute_one(name, x_values, y_values, model, params)
-
-    def _compute_symbolic(self, name: str, x_values: np.ndarray, model: str, params: Mapping[str, Any],
-                          stored: Mapping[str, Any], parameters: list[str], query: FunctionQuery) -> CalculusResult:
-        """The derivative or integral of the series' formula; the curves a stored function of their own."""
-        expression, values = str(stored["code_string"]), query.parameters
-        if CALCULUS_MODELS[model].kind == "derivative":
-            order = int(params.get("order", 1))
-            result_expression = symbolic.derivative(expression, parameters, order, functions=self._project_functions)
-            as_written: dict[str, Any] = {"order": order}
-            power = _power(order)
-            suffix, result_name = f"_d{order}", f"{name} - d{power}y/dx{power}"
-        else:
-            if str(params.get("baseline", BASELINE_NONE)) != BASELINE_NONE:
-                raise ValueError("a baseline is taken from the points")
-            if model == INTEGRAL_DEFINITE:
-                total, exact = symbolic.definite(expression, parameters, values, float(x_values[0]),
-                                                 float(x_values[-1]), functions=self._project_functions)
-                return CalculusResult(
-                    source_name=name, result_name=f"{name} - area", model=model,
-                    x=np.array([float(x_values[0]), float(x_values[-1])]), y=np.array([total, total]), total=total,
-                    metadata={"symbolic": f"∫ {expression} dx from a_ to b_ = {exact}"})
-            times = int(params.get("integral_order", 1)) if model == INTEGRAL_CUMULATIVE else 1
-            result_expression = symbolic.antiderivative(expression, parameters, float(query.x.start), order=times,
-                                                        functions=self._project_functions)
-            as_written = {"integral_from": float(query.x.start), "times": times}
-            suffix, result_name = ("_int" if times == 1 else f"_int{times}"), f"{name} - {_integral_sign(times)}"
-        y = symbolic.evaluate(result_expression, parameters, values, x_values, functions=self._project_functions)
-        try:
-            written = symbolic.written(expression, parameters, functions=self._project_functions, **as_written)
-        except Exception:  # noqa: BLE001 - only how it reads: the formula computed with says the same
-            written = result_expression
-        # Named as the Charts tab's Result name says, when one is typed; else after the function (Curve_d1).
-        stem = getattr(self, "_result_stem", "")
-        function = {**dict(stored), "function_name": f"{stem or stored['function_name']}{suffix}",
-                    "code_string": result_expression,
-                    "description": f"{result_name.split(' - ', 1)[-1]} of {stored['function_name']}"}
-        return CalculusResult(
-            source_name=name, result_name=result_name, model=model, x=x_values, y=y,
-            total=float(y[-1]) if CALCULUS_MODELS[model].kind == "integral" and y.size else None,
-            metadata={"symbolic": result_expression, "written": written}, function=function, query=query)
-
-    def _compute_study(self, name: str, x_values: np.ndarray, params: Mapping[str, Any], stored: Mapping[str, Any],
-                       parameters: list[str], query: FunctionQuery) -> CalculusResult:
-        """Zeros, maxima, minima, inflections and limits of the series' formula on its x range, exact."""
+    def _curve_study(self, name: str, params: Mapping[str, Any], function: Any) -> dict[str, Any]:
+        """Zeros, maxima, minima, inflections, asymptotes and limits of the series' formula on its x range, exact."""
+        stored, parameters, query = function
         expression, functions = str(stored["code_string"]), self._project_functions
-        start, stop = float(x_values[0]), float(x_values[-1])
-        if params.get("study_range"):
-            start, stop = float(params["study_from"]), float(params["study_to"])
-            if not start < stop:
-                raise ValueError(_("The interval must start before it ends."))
+        start, stop = float(query.x.start), float(query.x.stop)
         study = symbolic.study(expression, parameters, query.parameters, start, stop, functions=functions)
 
-        def formula(job: Any) -> str:
-            try:
-                return str(job())
-            except Exception as exc:  # noqa: BLE001 - one formula SymPy cannot write leaves the rest of the study
-                applogger.warning(f"{name}: no formula - {exc}")
-                return ""
-
-        formulas = [("f(x)", formula(lambda: symbolic.written(expression, parameters, functions=functions))
+        formulas = [("f(x)", self._formula(name, lambda: symbolic.written(expression, parameters, functions=functions))
                      or expression)]
         for order in range(1, int(params.get("study_order", 2)) + 1):
-            formulas.append((f"f{'′' * order}(x)", formula(
-                lambda order=order: symbolic.written(expression, parameters, order=order, functions=functions))))
-        if params.get("study_integral", True):
-            formulas.append((f"∫f(x) dx, {start:.6g} → x", formula(
-                lambda: symbolic.written(expression, parameters, integral_from=start, functions=functions))))
-        points = sorted(study.points)
+            formulas.append((f"f{'′' * order}(x)", self._formula(
+                name, lambda order=order: symbolic.written(expression, parameters, order=order, functions=functions))))
+        if params.get("axis_integral", True):
+            formulas.append((f"∫f(x) dx, {start:.6g} → x" if params.get("from_start") else "∫f(x) dx",
+                             self._formula(name, lambda: self._derived(function, "integral", params).written)))
         on_plane = complex_study.study(expression, parameters, query.parameters, start, stop, functions=functions) \
             if params.get("study_complex") else None
-        found = {"complex": on_plane, "formulas": formulas, "parameters": dict(query.parameters), "interval": (start, stop),
-                 "domain": study.domain, "points": points, "limits": dict(study.limits), "note": study.note,
-                 "symmetry": study.symmetry, "asymptotes": study.asymptotes, "asymptotes_complete": study.asymptotes_complete}
-        return CalculusResult(
-            source_name=name, result_name=f"{name} - study", model=STUDY, study=found,
-            x=np.array([point[0] for point in points], dtype=float),
-            y=np.array([point[1] for point in points], dtype=float))
+        return {"complex": on_plane, "formulas": formulas, "parameters": dict(query.parameters),
+                "interval": (start, stop), "domain": study.domain, "points": sorted(study.points),
+                "limits": dict(study.limits), "note": study.note, "symmetry": study.symmetry,
+                "asymptotes": study.asymptotes, "asymptotes_complete": study.asymptotes_complete}
 
     # --- The report -----------------------------------------------------
 
     def format_results(self, results: Sequence[Any]) -> str:
-        """The study model: its sections per series. The others: the results table, each exact formula, and the
-        function study when it was asked for."""
-        if results and results[0].model == STUDY:
-            return self.results_document(self.current_model(), *(_study_sections(result) for result in results))
+        """A function study: its sections per series. The others: the results table, and each exact formula."""
+        if self._draws_report_panels(results):
+            return self.results_document(_("Function study"), *map(calculus_report.study_sections, results))
         report = super().format_results(results)
-        exact = [(result.result_name, _readable(str(result.metadata.get("written") or result.metadata["symbolic"])))
+        exact = [(result.result_name,
+                  calculus_report.readable(str(result.metadata.get("written") or result.metadata["symbolic"])))
                  for result in results if result.metadata.get("symbolic")]
         added = report_html.section(_("Exact formula"), report_html.summary_table(exact)) if exact else ""
-        added += "".join(_study_sections(result) for result in results if result.study is not None)
         return report.replace("</body>", f"{added}</body>")
 
     def _compute_symbolic_3d(self, name: str, grid: tuple[np.ndarray, np.ndarray, np.ndarray, bool], model: str,
-                             stored: Mapping[str, Any], parameters: list[str], query: FunctionQuery,
-                             ) -> CalculusResult:
+                             function: Any) -> CalculusResult:
         """The gradient or the double integral of the series' f(x, y), exact."""
+        stored, parameters, query = function
         expression, values, functions = str(stored["code_string"]), query.parameters, self._project_functions
-        x_grid, y_grid = grid[0], grid[1]
         if model == INTEGRAL_VOLUME_SURFACE:
             assert query.y is not None
             total, exact = symbolic.double_definite(
@@ -858,20 +941,15 @@ class SeriesCalculusDialog(DataOperationDialogBase):
                 source_name=name, result_name=f"{name} - volume under surface", model=model,
                 x=np.array([float(query.x.start), float(query.x.stop)]), y=np.array([total, total]), total=total,
                 metadata={"symbolic": f"∬ {expression} dx dy over the rectangle = {exact}"})
-        result_expression = symbolic.gradient_magnitude(expression, parameters, functions=functions)
-        dz_dx_text, dz_dy_text = symbolic.partials(expression, parameters, functions=functions)
-        x_flat, y_flat = x_grid.ravel(), y_grid.ravel()
-
-        def at_points(text: str) -> np.ndarray:
-            return symbolic.evaluate2d(text, parameters, values, x_flat, y_flat, functions=functions)
-
-        stem = getattr(self, "_result_stem", "")
-        function = {**dict(stored), "function_name": f"{stem or stored['function_name']}_grad",
-                    "code_string": result_expression, "description": f"|grad z| of {stored['function_name']}"}
+        x, y = grid[0].ravel(), grid[1].ravel()
+        text, *parts = (surface_study.formula(operator, expression, parameters, functions=functions)
+                        for operator in (surface_study.GRADIENT, surface_study.DX, surface_study.DY))
+        z, dz_dx, dz_dy = (symbolic.evaluate2d(part, parameters, values, x, y, functions=functions)
+                           for part in (text, *parts))
         return CalculusResult(
-            source_name=name, result_name=f"{name} - |grad z|", model=model, x=x_flat, y=y_flat,
-            z=at_points(result_expression), dz_dx=at_points(dz_dx_text), dz_dy=at_points(dz_dy_text),
-            metadata={"symbolic": result_expression}, function=function, query=query)
+            source_name=name, result_name=f"{name} - |grad z|", model=model, x=x, y=y, z=z, dz_dx=dz_dx, dz_dy=dz_dy,
+            metadata={"symbolic": text}, function=self._stored_as(function, _Derived(text, text, "_grad", "|grad z|")),
+            query=query)
 
     def _compute_one(
         self,
@@ -1071,8 +1149,9 @@ class SeriesCalculusDialog(DataOperationDialogBase):
         A new axis on the same figure, not a new tab: the result is a second
         view of this chart's data and belongs beside it.
         """
-        is_surface_gradient = bool(results and results[0].model in (DERIV_GRADIENT_SURFACE, SURFACE_OPERATOR))
-        if is_surface_gradient:
+        if self._draws_report_panels(results):
+            return selected_axis_id  # the study makes its own axes
+        if results and results[0].z is not None:
             # Contour Plot, not Surface: the magnitude is a scalar field
             # over (x, y), which is exactly what a contour map shows, and
             # (unlike Surface/Scatter3D) it needs no 3D projection.
@@ -1105,10 +1184,9 @@ class SeriesCalculusDialog(DataOperationDialogBase):
         first = results[0]
         order = int(first.metadata.get("order", 1) or 1)
         spec = CALCULUS_MODELS.get(first.model)
-        if first.model == STUDY:
-            self.label_result_axis(title=_("Function study (SymPy)"), y_label="f(x)")
-            return
-        if spec is not None and spec.kind == "derivative" and not spec.surface:
+        if "label" in first.metadata:
+            y_label = str(first.metadata["label"])
+        elif spec is not None and spec.kind == "derivative" and not spec.surface:
             y_label = f"d{_power(order)}y/dx{_power(order)}"
         elif first.model == DERIV_GRADIENT_SURFACE:
             y_label = "|\u2207z|"
@@ -1137,13 +1215,49 @@ class SeriesCalculusDialog(DataOperationDialogBase):
         from app.data_operations import sympy_store
 
         for result in results:
-            if getattr(result, "function", None) is not None:
-                sympy_store.save(self._repo, result.function)
+            for function in self._functions_made(result):
+                sympy_store.save(self._repo, function)
+            source = getattr(self, "_series_functions", {}).get(result.source_name)
+            if source is not None and result.model in ANALYTIC:
+                sympy_store.keep_integrals(self._repo, source[0])
+
+    @staticmethod
+    def _functions_made(result: Any) -> list[dict[str, Any]]:
+        """The stored functions *result* is drawn from: its own, or its study's axes'."""
+        made = [getattr(result, "function", None), *(panel.function for panel in getattr(result, "panels", None) or ())]
+        return [function for function in made if function is not None]
+
+    @staticmethod
+    def _draws_report_panels(results: Sequence[Any]) -> bool:
+        return bool(results) and all(getattr(result, "panels", None) is not None for result in results)
+
+    def recorded_table(self, axis_id: int, result: Any) -> str:
+        return "" if getattr(result, "panels", None) is not None else super().recorded_table(axis_id, result)
+
+    def draw_report_panels(self, results: Sequence[Any]) -> None:
+        """The study's axes. On the same axis: what is marked on f, added to the curve already there."""
+        panels = [panel for result in results for panel in result.panels or ()]
+        if not panels:
+            return
+        self.current_figure_id = self._figure_id  # what create_report_figure adds the axes to
+        descriptor = self._repo.load_figure_descriptor(self._figure_id)
+        place, style = self.draw_on(), dict(self.generated_style_filter)
+        if place == self.DEST_SAME_AXIS and any(axis.name == "Scatter Plot" for axis in descriptor.axes):
+            own = [panel for panel in panels if panel.function is None and panel.query.y is None]
+            marks = [mark for panel in own for mark in panel.report_panel(style, curve=False)[4]]
+            drawn = [(*panels[0].report_panel(style)[:4], marks)] if own else [panels[0].report_panel(style)]
+        else:
+            drawn = [panel.report_panel(style) for panel in panels]
+            if place != self.DEST_NEW_FIGURE and len(drawn) > 1 and int(descriptor.ncols or 1) == 1 \
+                    and len(descriptor.axes) == 1:
+                self._repo.set_figure_grid(self._figure_id, nrows=1, ncols=2)  # beside the chart, not one thin column
+        names = ", ".join(result.source_name for result in results)
+        self.create_report_figure(f"{_('Function study')} · {names}", self.format_results(results), drawn)
 
     def undo_tables(self, results: Sequence[Any]) -> list[str]:
         from app.data_operations import sympy_store
 
-        return [sympy_store.TABLE] if any(getattr(result, "function", None) for result in results) else []
+        return [sympy_store.TABLE] if any(map(self._functions_made, results)) else []
 
     def apply_results_to_axis(self, axis_id: int, results: Sequence[Any]) -> None:
         self._save_result_functions(results)
@@ -1176,8 +1290,6 @@ class SeriesCalculusDialog(DataOperationDialogBase):
                 roles={"x": "x", "y": "y"},
                 style=self.result_style(result, **self.RESULT_STYLE),
             )
-        if result.model == STUDY:  # the special points, marked
-            return self.curve_spec(table_name, result, linestyle="", marker="o", markersize=7)
         if result.z is not None:
             return ResultSeriesSpec(
                 name=result.result_name,

@@ -42,7 +42,17 @@ def test_a_grid_already_under_the_budget_is_left_alone() -> None:
 def test_a_grid_with_a_hole_is_not_thinned_so_it_is_still_refused() -> None:
     frame = _grid(600).drop(index=5)  # one (x, y) pair missing
     assert grid_thinning_mask(frame, max_cells=BUDGET) is None
+    assert pivot_to_grid(frame) is None and pivot_to_grid(frame, gaps=True) is None
+
+
+def test_a_point_with_no_value_is_an_empty_cell_where_the_chart_takes_one() -> None:
+    """A function at its pole: the pair is there, its z is not. A pair that is not there is still no grid."""
+    frame = _grid(5).astype({"z": float})
+    frame.loc[7, "z"] = np.nan
     assert pivot_to_grid(frame) is None
+    _x, _y, z = pivot_to_grid(frame, gaps=True)
+    assert z.shape == (5, 5) and int(np.isnan(z).sum()) == 1
+    assert pivot_to_grid(frame.drop(index=3), gaps=True) is None
 
 
 def test_the_step_is_the_smallest_that_meets_the_budget() -> None:

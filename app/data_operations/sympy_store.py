@@ -106,6 +106,21 @@ def save(repo: Any, data: Mapping[str, str]) -> None:
     trust([data])  # made on this computer
 
 
+def keep_integrals(repo: Any, data: Mapping[str, Any]) -> None:
+    """Write the antiderivatives found of a stored formula in its row: the next time they are read, not looked for."""
+    from app.analysis import symbolic_calculus
+    from app.functions import complex_field
+
+    code, name = str(data["code_string"]), str(data["function_name"])
+    stored = get(repo, name)
+    if stored is None or stored["code_string"] != code:
+        return
+    field = complex_field.unwrap(code)  # a complex field is integrated as its f(z)
+    found = symbolic_calculus.integrals_of(field[0] if field else code)
+    if found and found != stored["integrals"]:
+        repo.save_function_integrals(name, found)
+
+
 def callers(repo: Any, name: str) -> list[str]:
     """The stored functions whose expression calls *name*."""
     return sorted(str(row["function_name"]) for row in rows(repo)

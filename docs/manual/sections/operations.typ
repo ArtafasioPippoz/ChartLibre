@@ -341,13 +341,15 @@ Finds every x at which the series crosses a chosen *level* — the zeros of y(x)
 On a *surface*, Roots traces the *level curve* z = level — a contour line — instead of a list of points.
 
 === Calculus — differentiate or integrate
-Computes the numerical derivative or integral of a series. Two things that are easy to get wrong are built in:
+Computes the derivative or the integral of a series: exact, as a formula, for a series drawn from a stored function; numerical, from the points, for any series. Two things that are easy to get wrong are built into the numerical ones:
 
 - *Smoothing inside the derivative.* Differentiation amplifies noise: a finite difference divides by a small step, so small noise becomes large noise. The default derivative fits a low-order polynomial over a moving window and differentiates that (Savitzky–Golay), smoothing and differentiating in one step.
 - *Baseline removal inside the integral.* The area under a peak is meaningless if the signal does not return to zero, because a constant offset adds offset × width to the area.
 
 #defs(
-  [*Derivative (Savitzky-Golay)*], [Default. *Window* (points per local fit; larger smooths more), *polynomial order*, and *derivative order* (1 for the slope, 2 for the curvature).],
+  [*Analytic derivative (SymPy)*], [For a stored function only, and its default: the derivative as a formula, of *order* 1, 2, 3… The result is a new stored function of the same parameters. For a function of x and y, *Operator* chooses the partial derivatives, the gradient magnitude, the Laplacian, the Hessian determinant, or the divergence and the curl of the field (f, v), where you type *v(x, y)*. For a complex field it is the complex derivative f′(z).],
+  [*Analytic integral, antiderivative (SymPy)*], [For a stored function only: the antiderivative as a formula, its constant 0, or 0 at the start of the interval. For a function of x and y: in x, in y, or in both. For a complex field: the complex antiderivative. A curve's or a surface's result is compared with the area under the function over the interval drawn, and refused when the two differ. Many functions have no closed form: the message says so, and the numerical integrals remain. What is found is kept with the function in the project, so the next time is immediate.],
+  [*Derivative (Savitzky-Golay)*], [Default for points. *Window* (points per local fit; larger smooths more), *polynomial order*, and *derivative order* (1 for the slope, 2 for the curvature).],
   [*Derivative (finite difference)*], [Plain central differences: exact on clean data, noisy on measured data.],
   [*Derivative (spline)*], [Differentiates a smoothing spline; *smoothing* 0 passes through every point, larger values allow the spline to depart from noisy data.],
   [*Integral (cumulative)*], [The running integral (trapezoidal rule), as a new curve.],
@@ -355,6 +357,8 @@ Computes the numerical derivative or integral of a series. Two things that are e
   [*Derivative (surface gradient)*], [For a surface: the gradient magnitude at each point, with ∂z/∂x and ∂z/∂y alongside.],
   [*Integral (surface volume)*], [For a surface: the volume under it.],
 )
+
+*Function study*, a tick box of the two analytic models, draws instead a figure with the axes you tick. For a curve: the function with its zeros, maxima, minima, inflections and asymptotes marked, the first and second derivatives, the antiderivative. For a function of x and y: the function with its critical points, and a map for each operator. For a complex field: the field with its zeros and poles, the derivatives and the antiderivative. The report lists the formulas, the domain, the symmetries and period, the limits, the points and the asymptotes, and is kept with the figure.
 
 Derivatives are drawn on a new axis by default (a slope is in different units from the data). On a date axis, the derivative is expressed per natural unit of the sampling interval — per day for daily data — rather than per second.
 

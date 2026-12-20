@@ -345,6 +345,8 @@ class StoredFunction:
     values: str = ""
     #: Where it comes from (a book, a paper, a web page): shown, never run, not part of the fingerprint.
     reference: str = ""
+    #: Its antiderivatives, once looked for (symbolic_calculus.integrals_of, as JSON): empty when its code changes.
+    integrals: str = ""
 
     def to_dict(self) -> dict[str, str]:
         return {
@@ -352,7 +354,7 @@ class StoredFunction:
             "code_string": self.code, "from": str(self.x_from), "to": str(self.x_to),
             "points": str(self.x_points), "description": self.description, "y_from": str(self.y_from),
             "y_to": str(self.y_to), "y_points": str(self.y_points), "values": self.values,
-            "reference": self.reference,
+            "reference": self.reference, "integrals": self.integrals,
         }
 
 

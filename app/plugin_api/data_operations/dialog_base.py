@@ -3194,8 +3194,11 @@ class DataOperationDialogBase(QDialog):
     ) -> None:
         """Refresh UI and update the results pane after Preview/Apply."""
         self.store_cached_results(results)
-        self._refresh_after_preview_state_change()
         formatted = self.results_report(results) or f"{verb}: {len(results)} result(s)."
+        if verb == "Applied" and self._result_figure_id is not None:
+            # Before the window opens its tab: the new figure is the one shown, and said "No analysis".
+            self._keep_report_on_figure(int(self._result_figure_id), self.results_report_html(formatted, results))
+        self._refresh_after_preview_state_change()
         self.publish_results(formatted)
 
         # Applying is the point at which the report stops being scratch work,
@@ -3204,6 +3207,18 @@ class DataOperationDialogBase(QDialog):
         # results that no longer exist is worse than no note.
         if verb == "Applied":
             self.results_published.emit(self.results_report_html(formatted, results))
+
+    def _keep_report_on_figure(self, figure_id: int, markup: str) -> None:
+        """Put the report in the notes of the new figure its result is drawn on."""
+        from app.widgets.chart_panel import FIGURE_VIEW_OPTIONS_KEY
+
+        try:
+            options = self._repo.get_figure_options(figure_id)
+            view = options.get(FIGURE_VIEW_OPTIONS_KEY)
+            options[FIGURE_VIEW_OPTIONS_KEY] = {**(view if isinstance(view, dict) else {}), "notes_html": markup}
+            self._repo.set_figure_options(figure_id, options)
+        except Exception:
+            applogger.exception("%s: the report could not be kept on the new figure.", self.operation_label)
 
     def results_report_html(self, formatted: str, results: Sequence[Any]) -> str:
         """Wrap one run's output in a titled block for the chart's notes pane.

@@ -247,7 +247,7 @@ class SurfaceAxisRenderer(BaseAxisRenderer):
         if sd is None:
             return
         merged = self.merge_style(axis_options, sd.style or {})
-        grid = pivot_to_grid(sd.df)
+        grid = pivot_to_grid(sd.df, gaps=True)
         if grid is None:
             applogger.error(
                 "Surface Plot needs a complete grid: every x value paired "

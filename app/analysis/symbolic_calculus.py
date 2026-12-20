@@ -7,16 +7,35 @@ stored beside the first one, it draws for any of their values.
 """
 from __future__ import annotations
 
+import ctypes
+import json
+import threading
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-
-from app.functions import safe_formula
-from collections.abc import Mapping, Sequence
+from functools import lru_cache
+from typing import Any, TypeVar
 
 import numpy as np
 import sympy as sp
 
+from app.functions import safe_formula
+from app.utils.logger import applogger
+
+_T = TypeVar("_T")
+
 #: The project's functions by name, for the calls in an expression (set by the caller for one calculation).
 Functions = Mapping[str, Mapping]
+
+#: How long SymPy may look for one integral.
+SECONDS_PER_INTEGRAL = 12.0
+
+#: The last integrals looked for, found or not: the study, its report and Apply after Preview ask again. A stored
+#: function keeps its own in the project (integrals_of, remember_integrals).
+_LOOKED_FOR: dict[tuple, str | ValueError] = {}
+
+
+class NotInTime(ValueError):
+    """SymPy was stopped: another time, or on another computer, it may find the integral."""
 
 
 def parse(expression: str, parameters: Sequence[str], functions: Functions | None = None,
@@ -49,22 +68,32 @@ def smooth(expr: sp.Expr) -> sp.Expr:
     return expr.replace(sp.DiracDelta, lambda *_args: sp.S.Zero)
 
 
-def _number(expr: sp.Expr, x: sp.Symbol, point: float) -> float:
-    """*expr* at *point*, computed as it is drawn (NumPy, the guards' own); nan where it is not a real number."""
-    from app.functions import library
-
-    with np.errstate(all="ignore"):
-        value = np.asarray(sp.lambdify(x, expr, modules=library.NUMPY_MODULES)(np.float64(point)))
+def _real(value: Any) -> np.ndarray:
+    """*value* as real numbers: nan where it is complex, as for a root of a negative one."""
+    value = np.asarray(value)
     if np.iscomplexobj(value):
         value = np.where(np.abs(value.imag) < 1e-12, value.real, np.nan)
-    return float(value)
+    return np.asarray(value, dtype=float)
 
 
-def _real_logs(primitive: sp.Expr, x: sp.Symbol, start: sp.Expr) -> sp.Expr:
-    """1/(x - 1) integrates to log(x - 1), complex left of 1: log|x - 1| when *start* is there."""
-    if not sp.N(primitive.subs(x, start)).has(sp.I):
-        return primitive
-    return primitive.replace(sp.log, lambda arg: sp.log(sp.Abs(arg)) if arg.has(x) else sp.log(arg))
+@lru_cache(maxsize=256)
+def _numeric(expr: sp.Expr, *variables: sp.Symbol) -> Callable[..., np.ndarray]:
+    """*expr* as a NumPy function of *variables*, the guards' own included; compiled once, as the study asks for
+    the same few at many points."""
+    from app.functions import library
+
+    compiled = sp.lambdify(variables, expr, modules=library.NUMPY_MODULES)
+
+    def values(*at: Any) -> np.ndarray:
+        with np.errstate(all="ignore"):
+            return np.broadcast_to(_real(compiled(*at)), np.shape(at[0]))
+
+    return values
+
+
+def _number(expr: sp.Expr, x: sp.Symbol, point: float) -> float:
+    """*expr* at *point*, computed as it is drawn; nan where it is not a real number."""
+    return float(_numeric(expr, x)(np.float64(point)))
 
 
 def _is_tiny(expr: sp.Expr) -> bool:
@@ -86,10 +115,9 @@ def _whole_floats(expr: sp.Expr) -> sp.Expr:
                           if float(number) * 2 == int(number * 2)})
 
 
-def written(expression: str, parameters: Sequence[str], *, order: int = 0, integral_from: float | None = None,
-            times: int = 1, functions: Functions | None = None) -> str:
-    """The formula to read, not to compute with: f, its *order*-th derivative, or its integral from
-    *integral_from* (*times* over) - without the guards, so d/dx K*x**(1/n) has no Heaviside and no Max."""
+def written(expression: str, parameters: Sequence[str], *, order: int = 0, functions: Functions | None = None) -> str:
+    """The formula to read, not to compute with: f, or its *order*-th derivative - without the guards, so
+    d/dx K*x**(1/n) has no Heaviside and no Max."""
     from app.functions import library
 
     expr, x, symbols = parse(expression, parameters, functions)
@@ -103,17 +131,6 @@ def written(expression: str, parameters: Sequence[str], *, order: int = 0, integ
     bare, x = _whole_floats(bare.xreplace(positive)), positive.get(x, x)
     if order:
         bare = sp.simplify(smooth(sp.diff(bare, x, int(order))))
-    if integral_from is not None:
-        start = _whole_floats(sp.Float(integral_from))
-        for _ in range(max(1, int(times))):
-            primitive = sp.integrate(bare, x)
-            if primitive.has(sp.Integral):
-                raise ValueError(f"No closed-form integral of {expression}.")
-            primitive = _real_logs(primitive, x, start)
-            at_start = primitive.subs(x, start)
-            if at_start.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
-                at_start = sp.limit(primitive, x, start, "+")
-            bare = sp.simplify(primitive - at_start)
     return str(exact(bare))
 
 
@@ -128,85 +145,311 @@ def _far(expr: sp.Expr, x: sp.Symbol, point: sp.Expr) -> sp.Expr:
     return expr.replace(sp.Max, winner(max)).replace(sp.Min, winner(min))
 
 
-def antiderivative(expression: str, parameters: Sequence[str], start: float, *, order: int = 1,
-                   functions: Functions | None = None) -> str:
-    """The integral from *start* to x, as text: F(x) - F(start) - *order* times over for the repeated integral.
+class _TimeUp(BaseException):
+    """Not an Exception: SymPy catches those and goes on."""
 
-    ValueError when SymPy finds no closed form.
+
+def within_time(work: Callable[[], _T], seconds: float) -> _T:
+    """work(), or ValueError after *seconds*: SymPy can look for an integral for hours, and cannot be told to stop."""
+    thread = ctypes.c_ulong(threading.get_ident())
+    lock, over = threading.Lock(), False
+
+    def stop() -> None:
+        with lock:
+            if not over:
+                ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, ctypes.py_object(_TimeUp))
+
+    timer = threading.Timer(seconds, stop)
+    timer.daemon = True
+    try:
+        timer.start()
+        try:
+            return work()
+        finally:
+            with lock:
+                over = True
+            timer.cancel()
+            ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, None)  # one sent, not yet raised
+    except _TimeUp:
+        raise NotInTime(f"No closed-form integral found in {seconds:g} seconds.") from None
+
+
+def primitive(expression: str, parameters: Sequence[str], *, variables: Sequence[str] = ("x",),
+              on_plane: bool = False, readable: bool = False, functions: Functions | None = None) -> str:
+    """An antiderivative, its constant 0, as text: in x, or in each of *variables* in turn (("x", "y"): ∬ dx dy;
+    ("x", "x"): twice in x). *on_plane*: x is complex, and log(x) stays the complex logarithm; for a real x it is
+    log|x|, real on both sides of 0. *readable*: without the library's guards - to read, not to compute with.
+
+    ValueError when SymPy finds no closed form, or not in SECONDS_PER_INTEGRAL.
     """
-    expr, x, _symbols = parse(expression, parameters, functions)
-    for _ in range(max(1, int(order))):
-        primitive = exact(sp.integrate(expr, x))
-        if primitive.has(sp.Integral):
-            raise ValueError(f"No closed-form integral of {expression}.")
-        primitive = _real_logs(primitive, x, sp.Float(start))
-        expr = sp.simplify(primitive - primitive.subs(x, sp.Float(start)))
+    if readable:  # the same question when there are no guards to leave out
+        readable = written(expression, parameters, functions=functions) != str(
+            parse(expression, parameters, functions)[0])
+    key = (expression, ",".join(parameters), ",".join(variables), on_plane, readable, _called(expression, functions))
+    found = _LOOKED_FOR.get(key)
+    if found is None:
+        try:
+            found = within_time(lambda: _primitive(expression, parameters, variables, on_plane, readable, functions),
+                                SECONDS_PER_INTEGRAL)
+        except ValueError as exc:
+            found = exc
+        while len(_LOOKED_FOR) >= 500:
+            _LOOKED_FOR.pop(next(iter(_LOOKED_FOR)), None)  # the oldest
+        _LOOKED_FOR[key] = found
+    if isinstance(found, ValueError):
+        raise type(found)(str(found))
+    return found
+
+
+def _called(expression: str, functions: Functions | None) -> str:
+    """The code of the project's functions *expression* calls, and of those they call: what its integral is of."""
+    from app.functions import library
+
+    found: dict[str, str] = {}
+    waiting = [expression]
+    while waiting:
+        for name in library.called_names(waiting.pop()):
+            if functions and name in functions and name not in found:
+                found[name] = str(functions[name].get("code_string", ""))
+                waiting.append(found[name])
+    return "\n".join(f"{name}: {found[name]}" for name in sorted(found))
+
+
+def integrals_of(expression: str) -> str:
+    """What is known of the integrals of *expression*, and of their own integrals, as JSON - to keep with the
+    function. One that was not found in time is left out: it is worth another try."""
+    kept, reached, waiting = [], {expression}, [expression]
+    while waiting:
+        text = waiting.pop()
+        for key, found in list(_LOOKED_FOR.items()):
+            if key[0] != text or isinstance(found, NotInTime):
+                continue
+            failed = isinstance(found, ValueError)
+            kept.append([*key, "" if failed else found, str(found) if failed else ""])
+            if not failed and found not in reached:
+                reached.add(found)
+                waiting.append(found)
+    return json.dumps(kept) if kept else ""
+
+
+def remember_integrals(text: str) -> None:
+    """Read what integrals_of() wrote: they are not looked for again."""
+    try:
+        for *key, found, failure in json.loads(text) if text else ():
+            if len(key) == 6:
+                _LOOKED_FOR.setdefault(tuple(key), ValueError(failure) if failure else str(found))
+    except (ValueError, TypeError):
+        applogger.warning("The integrals kept with a function could not be read: they are looked for again.")
+
+
+def _primitive(expression: str, parameters: Sequence[str], variables: Sequence[str], on_plane: bool, readable: bool,
+               functions: Functions | None) -> str:
+    text = written(expression, parameters, functions=functions) if readable else expression
+    expr = parse(text, parameters, functions)[0]
+    # Real, unless x is complex: SymPy then integrates |x|, and picks the real branch of a root.
+    symbols = {name: sp.Symbol(name, real=None if on_plane else True) for name in (*parameters, "x", "y")}
+    expr = expr.xreplace({sp.Symbol(name): symbol for name, symbol in symbols.items()})
+    for name in variables:
+        expr = _one_integral(expr, symbols[name])
+        if not on_plane:
+            expr = expr.replace(sp.log, _log_modulus)
+    expr = sp.simplify(expr)
+    # A decimal again, where the fraction is not one anybody writes.
+    expr = expr.xreplace({number: sp.Float(number) for number in expr.atoms(sp.Rational)
+                          if number.q > 1000 or abs(number.p) > 10**6})
     return str(expr)
+
+
+def _one_integral(expr: sp.Expr, variable: sp.Symbol) -> sp.Expr:
+    """An antiderivative of *expr* in *variable*. ValueError when SymPy has none."""
+    integrand, stands_for = _integrable(expr, variable)
+    # exp(-(x**2 + y**2)) as a product: SymPy then sees the factor that does not depend on x.
+    for form in dict.fromkeys((sp.expand_power_exp(integrand), integrand)):
+        found = exact(sp.integrate(form, variable))
+        if not found.has(sp.Integral):
+            # The meaning of one may hold another.
+            while any(found.has(symbol) for symbol in stands_for):
+                found = found.xreplace(stands_for)
+            return found
+    raise ValueError(f"No closed-form integral of {expr}.")
+
+
+def _integrable(expr: sp.Expr, variable: sp.Symbol) -> tuple[sp.Expr, dict[sp.Basic, sp.Basic]]:
+    """*expr* as SymPy integrates it best - fractions for decimals, a symbol for each guard or Min without
+    *variable*, and for each sum that is never negative (the y**2 + 1 of 1/(x**2 + y**2 + 1)) - and what those
+    symbols stand for."""
+    from app.functions import library
+
+    stands_for: dict[sp.Basic, sp.Basic] = {}
+
+    def constant(part: sp.Basic) -> sp.Basic:
+        known = next((symbol for symbol, meaning in stands_for.items() if meaning == part), None)
+        if known is None:
+            positive = isinstance(part, library.GUARDS["pos"]) or part.is_nonnegative
+            known = sp.Dummy("c", positive=True) if positive else sp.Dummy("c", real=True, nonzero=True)
+            stands_for[known] = part
+        return known
+
+    def sum_(*terms: sp.Expr) -> sp.Expr:
+        fixed = sp.Add(*(term for term in terms if not term.has(variable)))
+        moving = [term for term in terms if term.has(variable)]
+        if not moving or fixed.is_number or fixed.is_Symbol or not fixed.is_nonnegative:
+            return sp.Add(*terms)
+        return sp.Add(constant(fixed), *moving)
+
+    expr = expr.xreplace({number: sp.Rational(str(number)) for number in expr.atoms(sp.Float)})
+    # log|u| integrates as log(u) does; the modulus is put back after.
+    expr = expr.replace(lambda part: isinstance(part, sp.log) and isinstance(part.args[0], sp.Abs),
+                        lambda part: sp.log(part.args[0].args[0]))
+    outer = [part for part in expr.atoms(sp.Max, sp.Min, *library.GUARDS.values()) if not part.has(variable)]
+    outer = [part for part in outer if not any(part != other and other.has(part) for other in outer)]
+    return expr.xreplace({part: constant(part) for part in outer}).replace(sp.Add, sum_), stands_for
+
+
+def checked_primitive(expression: str, parameters: Sequence[str], values: Mapping[str, float],
+                      interval: tuple[float, float], *, variables: Sequence[str] = ("x",),
+                      across: tuple[float, float] | None = None, from_start: bool = False,
+                      functions: Functions | None = None) -> str:
+    """primitive(), that is one: after each of *variables* compared with the area under the function, piece by
+    piece over *interval* (in y: over *across*, a surface's). SymPy's may have the wrong sign on one side, or
+    jump where f does not. The formula is tried as it is computed, then without the library's guards, which
+    often hide the integral. *from_start*: 0 at the start of *interval*, for a curve.
+
+    ValueError when there is no closed form, or none that is the integral of f here.
+    """
+    text = expression
+    for name in variables:
+        found, failure = "", ValueError(f"No closed-form integral of {expression}.")
+        for readable in (False, True):
+            try:
+                candidate = primitive(text, parameters, variables=(name,), readable=readable, functions=functions)
+                if from_start:
+                    expr, x, _symbols = parse(candidate, parameters, functions)
+                    at_start = expr.subs(x, sp.Float(interval[0]))
+                    if at_start.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                        raise ValueError("The integral from the start of the interval is infinite, or not defined.")
+                    candidate = str(sp.simplify(expr - at_start))
+                if _is_integral_of(candidate, text, parameters, values, interval, functions, name, across):
+                    found = candidate
+                    break
+                failure = ValueError("The antiderivative SymPy finds is not the integral of the function over this "
+                                     "interval.")
+            except Exception as exc:  # noqa: BLE001 - SymPy fails in many ways: the other form may do
+                if isinstance(exc, ValueError):
+                    failure = exc
+        if not found:
+            raise failure
+        text = found
+    return text
+
+
+def _is_integral_of(candidate: str, expression: str, parameters: Sequence[str], values: Mapping[str, float],
+                    interval: tuple[float, float], functions: Functions | None = None, variable: str = "x",
+                    across: tuple[float, float] | None = None) -> bool:
+    """Whether F(b) - F(a) is the area under f on each piece of the interval - for a surface along some lines in
+    *variable*, *across* the other one."""
+    variables = ("x",) if across is None else ("x", "y")
+    f, primitive_of_f = (numeric(text, parameters, values, variables=variables, functions=functions)
+                         for text in (expression, candidate))
+    if across is None:
+        found = [_areas_agree(f, primitive_of_f, np.linspace(*interval, 401))]
+    else:
+        along, other = (interval, across) if variable == "x" else (across, interval)
+
+        def on_line(of: Callable[..., np.ndarray], fixed: float) -> Callable[[np.ndarray], np.ndarray]:
+            return (lambda at: of(at, np.full(np.shape(at), fixed))) if variable == "x" \
+                else (lambda at: of(np.full(np.shape(at), fixed), at))
+
+        # Not the middle or the ends: an axis of symmetry is where a formula is most often undefined.
+        lines = [float(other[0] + share * (other[1] - other[0]))
+                 for share in (0.037, 0.213, 0.391, 0.618, 0.787, 0.959)]
+        found = [_areas_agree(on_line(f, fixed), on_line(primitive_of_f, fixed), np.linspace(*along, 101))
+                 for fixed in lines]
+    return False not in found and True in found
+
+
+def _areas_agree(f: Callable[[np.ndarray], np.ndarray], primitive_of_f: Callable[[np.ndarray], np.ndarray],
+                 edges: np.ndarray) -> bool | None:
+    """Whether the areas under *f* between the *edges* are the differences of *primitive_of_f*. A piece with a pole,
+    a corner or a gap, where the area cannot be computed well, says nothing; None when no piece says anything."""
+    nodes, weights = np.polynomial.legendre.leggauss(5)
+    half = np.diff(edges) / 2.0
+
+    def areas(left: np.ndarray, width: np.ndarray) -> np.ndarray:
+        return f(left[:, None] + width[:, None] * (nodes + 1.0)) @ weights * width
+
+    with np.errstate(all="ignore"):
+        # Each piece whole, then in two: the rule is trusted where they agree.
+        whole = areas(edges[:-1], half)
+        split = areas(edges[:-1], half / 2.0) + areas(edges[:-1] + half, half / 2.0)
+        ends = primitive_of_f(edges)
+        scale = float(np.nanmax(np.abs(np.where(np.isfinite(split), split, np.nan)), initial=0.0)) or 1e-300
+        known = np.isfinite(split) & (np.abs(whole - split) <= 1e-8 * np.abs(split) + 1e-12 * scale)
+        rounding = 1e-11 * np.nanmax(np.abs(np.where(np.isfinite(ends), ends, 0.0)))
+        wrong = known & ~(np.abs(np.diff(ends) - split) <= 1e-5 * np.abs(split) + 1e-7 * scale + rounding)
+    # One piece at each end may touch a point where F is not defined (log at 0).
+    if wrong[1:-1].any():
+        return False
+    return True if known.any() else None
+
+
+def _log_modulus(arg: sp.Expr) -> sp.Expr:
+    """log|arg| for an *arg* that is real when its symbols are, and may be negative; log(arg) for any other."""
+    real = arg.xreplace({symbol: sp.Symbol(symbol.name, real=True) for symbol in arg.free_symbols})
+    return sp.log(sp.Abs(arg)) if arg.free_symbols and real.is_real and not real.is_nonnegative else sp.log(arg)
 
 
 def definite(expression: str, parameters: Sequence[str], values: Mapping[str, float], start: float,
              stop: float, *, functions: Functions | None = None) -> tuple[float, str]:
     """The area from *start* to *stop* for these parameter values: (the number, the integral's exact form)."""
-    expr, x, symbols = parse(expression, parameters, functions)
-    integral = exact(sp.integrate(expr, (x, sp.Float(start), sp.Float(stop))))
-    if integral.has(sp.Integral):
-        raise ValueError(f"No closed-form integral of {expression}.")
-    number = integral.subs({symbol: float(values.get(str(symbol), 1.0)) for symbol in symbols})
-    return float(sp.N(number)), str(sp.simplify(sp.integrate(expr, (x, sp.Symbol("a_"), sp.Symbol("b_")))))
-
-
-def evaluate(expression: str, parameters: Sequence[str], values: Mapping[str, float], x: np.ndarray, *,
-             functions: Functions | None = None) -> np.ndarray:
-    """The expression at each x, for these parameter values."""
-    from app.functions import library
-
-    expr, x_symbol, symbols = parse(expression, parameters, functions)
-    numeric = sp.lambdify((x_symbol, *symbols), expr, modules=library.NUMPY_MODULES)
-    result = numeric(np.asarray(x, dtype=float), *(float(values.get(str(s), 1.0)) for s in symbols))
-    return np.broadcast_to(np.asarray(result, dtype=float), np.shape(x)).copy()
-
-
-# --- f(x, y): the gradient and the double integral ------------------------------------------------------------
-
-def partials(expression: str, parameters: Sequence[str], *, functions: Functions | None = None) -> tuple[str, str]:
-    """df/dx and df/dy of f(x, y), simplified, as text."""
-    expr, x, _symbols = parse(expression, parameters, functions)
-    y = sp.Symbol("y")
-    return (str(exact(sp.simplify(sp.diff(expr, x)))), str(exact(sp.simplify(sp.diff(expr, y)))))
-
-
-def gradient_magnitude(expression: str, parameters: Sequence[str], *, functions: Functions | None = None) -> str:
-    """|grad f| = sqrt(fx**2 + fy**2) of f(x, y), as text."""
-    fx, fy = partials(expression, parameters, functions=functions)
-    return str(sp.simplify(sp.sqrt(safe_formula.sympify(fx, locals={"x": sp.Symbol("x"), "y": sp.Symbol("y")}) ** 2
-                                   + safe_formula.sympify(fy, locals={"x": sp.Symbol("x"), "y": sp.Symbol("y")}) ** 2)))
+    return _definite(expression, parameters, values, [("x", start, stop, "a_", "b_")], functions)
 
 
 def double_definite(expression: str, parameters: Sequence[str], values: Mapping[str, float],
                     x_range: tuple[float, float], y_range: tuple[float, float], *,
                     functions: Functions | None = None) -> tuple[float, str]:
     """The volume under f(x, y) over the rectangle: (the number, the double integral's exact form)."""
-    expr, x, symbols = parse(expression, parameters, functions)
-    y = sp.Symbol("y")
-    integral = exact(sp.integrate(expr, (x, sp.Float(x_range[0]), sp.Float(x_range[1])),
-                                (y, sp.Float(y_range[0]), sp.Float(y_range[1]))))
-    if integral.has(sp.Integral):
-        raise ValueError(f"No closed-form integral of {expression}.")
-    number = integral.subs({symbol: float(values.get(str(symbol), 1.0)) for symbol in symbols})
-    general = sp.integrate(expr, (x, sp.Symbol("a_"), sp.Symbol("b_")), (y, sp.Symbol("c_"), sp.Symbol("d_")))
-    return float(sp.N(number)), str(sp.simplify(general))
+    return _definite(expression, parameters, values, [("x", *x_range, "a_", "b_"), ("y", *y_range, "c_", "d_")],
+                     functions)
+
+
+def _definite(expression: str, parameters: Sequence[str], values: Mapping[str, float],
+              ranges: Sequence[tuple[str, float, float, str, str]], functions: Functions | None) -> tuple[float, str]:
+    """Over *ranges* (variable, from, to, and the names of the two in the exact form). ValueError when there is no
+    closed form, or none found in SECONDS_PER_INTEGRAL."""
+    expr, _x, symbols = parse(expression, parameters, functions)
+
+    def work() -> tuple[float, str]:
+        integral = exact(sp.integrate(expr, *((sp.Symbol(name), sp.Float(low), sp.Float(high))
+                                              for name, low, high, _a, _b in ranges)))
+        if integral.has(sp.Integral):
+            raise ValueError(f"No closed-form integral of {expression}.")
+        number = integral.subs({symbol: float(values.get(str(symbol), 1.0)) for symbol in symbols})
+        general = sp.integrate(expr, *(sp.symbols((name, a, b)) for name, _low, _high, a, b in ranges))
+        return float(sp.N(number)), str(sp.simplify(general))
+
+    return within_time(work, SECONDS_PER_INTEGRAL)
+
+
+def numeric(expression: str, parameters: Sequence[str], values: Mapping[str, float], *,
+            variables: Sequence[str] = ("x",), functions: Functions | None = None) -> Callable[..., np.ndarray]:
+    """The expression as a function of arrays, one for each of *variables*, for these parameter values."""
+    expr, _x, symbols = parse(expression, parameters, functions)
+    compiled = _numeric(expr, *(sp.Symbol(name) for name in variables), *symbols)
+    numbers = [float(values.get(str(symbol), 1.0)) for symbol in symbols]
+    return lambda *at: compiled(*(np.asarray(one, dtype=float) for one in at), *numbers)
+
+
+def evaluate(expression: str, parameters: Sequence[str], values: Mapping[str, float], x: np.ndarray, *,
+             functions: Functions | None = None) -> np.ndarray:
+    """The expression at each x, for these parameter values; nan where it is not a real number."""
+    return numeric(expression, parameters, values, functions=functions)(x).copy()
 
 
 def evaluate2d(expression: str, parameters: Sequence[str], values: Mapping[str, float], x: np.ndarray,
                y: np.ndarray, *, functions: Functions | None = None) -> np.ndarray:
-    """f(x, y) at each (x, y) pair, for these parameter values."""
-    from app.functions import library
-
-    expr, x_symbol, symbols = parse(expression, parameters, functions)
-    numeric = sp.lambdify((x_symbol, sp.Symbol("y"), *symbols), expr, modules=library.NUMPY_MODULES)
-    result = numeric(np.asarray(x, dtype=float), np.asarray(y, dtype=float),
-                     *(float(values.get(str(s), 1.0)) for s in symbols))
-    return np.broadcast_to(np.asarray(result, dtype=float), np.shape(x)).copy()
+    """f(x, y) at each (x, y) pair, for these parameter values; nan where it is not a real number."""
+    return numeric(expression, parameters, values, variables=("x", "y"), functions=functions)(x, y).copy()
 
 
 # --- Function study: domain, zeros, limits, extrema, inflections ----------------------------------------------
@@ -255,17 +498,18 @@ def _grid_roots(expr: sp.Expr, x: sp.Symbol, start: float, stop: float) -> list[
     """The real roots of *expr* in [start, stop] from the sign changes of a fine grid (and its exact zeros)."""
     from scipy.optimize import brentq
 
-    from app.functions import library
-
-    numeric = sp.lambdify(x, expr, modules=library.NUMPY_MODULES)  # pos, nz, safe, finite: the guards' own
+    f = _numeric(expr, x)
     grid = np.linspace(start, stop, 4001)
-    with np.errstate(all="ignore"):
-        values = np.broadcast_to(np.asarray(numeric(grid), dtype=float), grid.shape)
+    values = f(grid)
     roots = []
     for index, (left, right) in enumerate(zip(grid[:-1], grid[1:])):
         f_left, f_right = values[index], values[index + 1]
         if np.isfinite(f_left) and np.isfinite(f_right) and f_left * f_right < 0:
-            roots.append(float(brentq(lambda t: float(numeric(t)), left, right)))
+            roots.append(float(brentq(f, left, right)))
+    # The grid falls where it is not defined, and the sign changes across it: the slope at the tip of sqrt(|x|).
+    for index in np.flatnonzero(~np.isfinite(values[1:-1])) + 1:
+        if np.sign(values[index - 1]) * np.sign(values[index + 1]) < 0:
+            roots.append(float(grid[index]))
     # A zero the grid falls on - not a stretch of them (the flat part a Max leaves), which has no root to list.
     for index in np.flatnonzero(values == 0.0):
         near = values[max(0, index - 1):index + 2]
@@ -328,17 +572,7 @@ def _symmetry(expr: sp.Expr, x: sp.Symbol, start: float, stop: float, candidates
     By value, not by simplify(f(-x) - f(x)), which may not return. An axis or a centre can only be at a
     stationary point, an inflection, a zero or a singularity: those *candidates* are tried.
     """
-    from app.functions import library
-
-    numeric = sp.lambdify(x, expr, modules=library.NUMPY_MODULES)
-
-    def f(at: np.ndarray) -> np.ndarray:
-        with np.errstate(all="ignore"):
-            value = np.broadcast_to(np.asarray(numeric(at)), at.shape)
-        if np.iscomplexobj(value):
-            value = np.where(np.abs(value.imag) < 1e-12, value.real, np.nan)
-        return np.asarray(value, dtype=float)
-
+    f = _numeric(expr, x)
     span = (stop - start) or 1.0
     # Irregular distances: none a multiple of a period, or of the spacing of a grid.
     distances = span * np.geomspace(1.2345e-3, 2.71828, 157)
@@ -425,11 +659,19 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
 
     first = exact(smooth(sp.diff(expr, x)))
     second = exact(smooth(sp.diff(expr, x, 2)))
-    cut = False
     zeros, cut_zeros = _roots(expr, x, start, stop)
     stationary, cut_stationary = _roots(first, x, start, stop)
     bends, cut_bends = _roots(second, x, start, stop)
     cut = cut_zeros or cut_stationary or cut_bends
+
+    def pole(of: sp.Expr, root: float) -> bool:
+        """Whether *of* runs to infinity at *root*: larger and larger nearer to it."""
+        near = np.nanmax(np.abs([_number(of, x, root + sign * step * 1e-2) for sign in (-1, 1)]), initial=0.0)
+        return bool(near > 10.0 * np.nanmax(np.abs(sides(of, root)), initial=0.0))
+
+    zeros = [root for root in zeros if not pole(expr, root)]
+    stationary = [root for root in stationary if not pole(expr, root)]
+    bends = [root for root in bends if not pole(expr, root)]
     for root in zeros:
         if sides(expr, root) != (0.0, 0.0):
             points.append((root, 0.0, "zero"))
@@ -446,7 +688,8 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
         points.append((root, _number(expr, x, root), kind))
     for root in bends:
         before, after = sides(second, root)
-        if before * after < 0 and not any(kind == "stationary" and abs(root - other) < 1e-9 for other, _v, kind in points):
+        if before * after < 0 and not any(kind == "stationary" and abs(root - other) < 1e-9
+                                          for other, _value, kind in points):
             points.append((root, _number(expr, x, root), "inflection"))
 
     limits: dict[str, str] = {}
@@ -504,6 +747,9 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
                 infinite.append(side)
         if infinite:
             asymptotes.append(("vertical", f"x = {float(point):.6g}", " and ".join(infinite)))
+    # log|x| goes to infinity too slowly for pole(): no point of the curve lies on a vertical asymptote.
+    walls = [float(line.split("=")[1]) for of, line, _where in asymptotes if of == "vertical"]
+    points = [point for point in points if not any(abs(point[0] - wall) < 10.0 * step for wall in walls)]
     note = (f"it oscillates: only the first {MAX_POINTS_PER_KIND} points of each kind are listed" if cut else "")
     candidates = [0.0] if start <= 0.0 <= stop else []
     candidates += [point[0] for point in points] + [float(point) for point in singular]

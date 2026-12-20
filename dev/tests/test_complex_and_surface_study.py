@@ -106,9 +106,7 @@ def test_the_editors_complex_field(qapp) -> None:
     assert not again.is_complex() and again.code() == "x*y"
 
 
-def _surface_dialog(repo, code: str, model: str):
-    from PySide6.QtWidgets import QCheckBox
-
+def _surface_dialog(repo, code: str, model: str, **values):
     from app.data.repo.function_sql import GridRange, function_sql
     from app.data_operations import sympy_store
     from app.data_operations.calculus_dialog import SeriesCalculusDialog
@@ -125,20 +123,45 @@ def _surface_dialog(repo, code: str, model: str):
     dialog.source_chart_radio.setChecked(True)
     dialog.series_selector.select_all_series()
     dialog.model_combo.setCurrentText(model)
-    next(box for box in dialog.findChildren(QCheckBox) if box.text() == "Full function study").setChecked(True)
+    dialog._parameter_form_spec.set_values(values)
     return dialog
 
 
-def test_the_laplacian_and_the_surfaces_study(qapp, repo) -> None:
-    from app.data_operations.calculus_dialog import SURFACE_OPERATOR
+def test_the_analytic_results_of_a_surface(qapp, repo) -> None:
+    from app.data_operations.calculus_dialog import DERIV_ANALYTIC, INTEGRAL_ANALYTIC
 
-    dialog = _surface_dialog(repo, "a*x**2 - y**2*x", SURFACE_OPERATOR)
+    code = "a*x**2 - y**2*x"
+    for model, values, expected in (
+        (DERIV_ANALYTIC, {"operator": "laplacian"}, lambda x, y: 2 - 2 * x),
+        (DERIV_ANALYTIC, {"operator": "gradient"}, lambda x, y: np.hypot(2 * x - y**2, 2 * x * y)),
+        (DERIV_ANALYTIC, {"operator": "divergence", "field_v": "x*y"}, lambda x, y: 3 * x - y**2),
+        (INTEGRAL_ANALYTIC, {"integral_over": "y"}, lambda x, y: x**2 * y - y**3 * x / 3),
+        (INTEGRAL_ANALYTIC, {"integral_over": "xy"}, lambda x, y: x**3 * y / 3 - x**2 * y**3 / 6),
+    ):
+        dialog = _surface_dialog(repo, code, model, **values)
+        try:
+            (result,) = dialog.compute_results()
+            np.testing.assert_allclose(result.z, expected(result.x, result.y), atol=1e-9)
+            assert dialog.apply()
+        finally:
+            dialog.close()
+
+
+def test_the_study_of_a_surface_has_an_axis_for_each_operator(qapp, repo) -> None:
+    from app.data_operations.calculus_dialog import DERIV_ANALYTIC
+
+    dialog = _surface_dialog(repo, "a*x**2 - y**2*x", DERIV_ANALYTIC, full_study=True, axis_curl=True, field_v="x*y",
+                             axis_hessian=True)
     try:
         (result,) = dialog.compute_results()
-        np.testing.assert_allclose(result.z, 2.0 - 2.0 * result.x, atol=1e-12)
+        assert [panel.y_label for panel in result.panels] == ["y"] * 6
+        assert [panel.title for panel in result.panels][1:] == [
+            "Hill: ∂f/∂x", "Hill: ∂f/∂y", "Hill: ∇²f", "Hill: det H", "Hill: ∇×(f, v)"]
+        assert len(result.panels[0].options["annotations"]) == 1
         report = dialog.format_results([result])
         assert "Critical points" in report and "Undecided" in report
         assert dialog.apply()
+        assert len(repo.load_figure_descriptor(dialog._figure_id).axes) == 7
     finally:
         dialog.close()
 
@@ -161,17 +184,27 @@ def test_the_curl_with_a_typed_component(qapp, repo) -> None:
         dialog.close()
 
 
-def test_a_complex_fields_study_lists_its_poles(qapp, repo) -> None:
-    from app.data_operations.calculus_dialog import DERIV_GRADIENT_SURFACE
+def test_a_complex_field_has_a_complex_derivative_and_antiderivative(qapp, repo) -> None:
+    from app.data_operations.calculus_dialog import DERIV_ANALYTIC, INTEGRAL_ANALYTIC
 
-    dialog = _surface_dialog(repo, "Abs(a/((x + I*y)**2 + 1))", DERIV_GRADIENT_SURFACE)
+    for model, expected in ((DERIV_ANALYTIC, "re(2*a*(x + I*y))"), (INTEGRAL_ANALYTIC, "re(a*(x + I*y)**3/3)")):
+        dialog = _surface_dialog(repo, "re(a*(x + I*y)**2)", model)
+        try:
+            (result,) = dialog.compute_results()
+            assert result.function["code_string"] == expected
+            assert "z" in result.metadata["written"]
+        finally:
+            dialog.close()
+    dialog = _surface_dialog(repo, "Abs(a/((x + I*y)**2 + 1))", DERIV_ANALYTIC, full_study=True)
     try:
         (result,) = dialog.compute_results()
+        assert [panel.title for panel in result.panels] == ["Hill", "Hill: f′(z)", "Hill: f′′(z)", "Hill: ∫f(z) dz"]
+        assert ["Pole" in note["text"] for note in result.panels[0].options["annotations"]] == [True, True]
         report = dialog.format_results([result])
-        assert "Pole" in report and "-0.5i" in report and "1/(z^2 + 1)" in report.replace("a/", "1/")
+        assert "Pole" in report and "-0.5i" in report and "a/(z^2 + 1)" in report
+        assert dialog.apply()
     finally:
         dialog.close()
-
 
 def test_the_special_functions() -> None:
     poles = [p for p in complex_study.study("gamma(x)", [], {}, -3.5, 2.5).singularities]

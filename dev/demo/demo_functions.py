@@ -141,9 +141,9 @@ def build_functions_demo(directory: Path = DEMO_DIR) -> Path:
         repo.import_dataframe(_growth(), table_name="growth", normalize_columns=False)
         operations = (
             _curve("Damped", "Damped oscillation - its exact derivative", "a exp(-bx) cos(wx)",
-                   "calculus_dialog:SeriesCalculusDialog", _calculus("Derivative (finite difference)")),
+                   "calculus_dialog:SeriesCalculusDialog", _calculus("Analytic derivative (SymPy)")),
             _curve("Logistic", "Logistic growth - its exact integral", "L / (1 + exp(-k(x - x0)))",
-                   "calculus_dialog:SeriesCalculusDialog", _calculus("Integral (cumulative)")),
+                   "calculus_dialog:SeriesCalculusDialog", _calculus("Analytic integral, antiderivative (SymPy)")),
             OperationDemo(
                 "Noisy growth - the stored Logistic fitted", "Biomass by day", "growth",
                 "SELECT day AS x, biomass AS y FROM growth", {"x": "x", "y": "y"}, "day", "biomass (g)",
