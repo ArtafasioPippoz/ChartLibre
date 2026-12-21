@@ -28,6 +28,26 @@ OTHERS = {
     "Pseudo-Voigt peak": {"A": 2.0, "center": 0.4, "width": 0.7, "eta": 0.3, "offset": 0.2},
     "Rational 2/1": {"a0": 1.0, "a1": 2.0, "a2": 0.5, "b1": 0.7},
     "Voigt peak": {"A": 2.0, "center": 0.4, "sigma": 0.1, "gamma": 0.8, "offset": 0.2},
+    "Airy Ai": {"A": 2.0, "k": -1.3, "x0": 0.4, "offset": 0.2},
+    "Airy Bi": {"A": 2.0, "k": 0.7, "x0": 0.4, "offset": 0.2},
+    "Dawson function": {"A": 2.0, "x0": 0.4, "w": 0.6, "offset": 0.2},
+    "Fermi-Dirac integral": {"A": 2.0, "j": 1.5, "x0": 0.4, "w": -0.7, "offset": 0.2},
+    "Digamma": {"A": 2.0, "offset": 0.2},
+    "Jacobi sn": {"A": 2.0, "k": 1.7, "m": 0.4, "offset": 0.2},
+    "Jacobi cn": {"A": 2.0, "k": 1.7, "m": 0.4, "offset": 0.2},
+    "Jacobi dn": {"A": 2.0, "k": 1.7, "m": 0.4, "offset": 0.2},
+    "Student t PDF": {"A": 2.0, "x0": 0.4, "w": 0.7, "nu": 4.5, "offset": 0.2},
+    "Legendre polynomial": {"A": 2.0, "n": 3.0, "x0": 0.4, "w": 6.0, "offset": 0.2},
+    "Chebyshev polynomial": {"A": 2.0, "n": 1.0, "x0": 0.4, "w": 6.0, "offset": 0.2},
+    "Hermite polynomial": {"A": 2.0, "n": 3.0, "x0": 0.4, "w": 2.0, "offset": 0.2},
+    "Laguerre polynomial": {"A": 2.0, "n": 3.0, "x0": 0.4, "w": 2.0, "offset": 0.2},
+    "Spherical Bessel j": {"A": 2.0, "n": 2.0, "k": 1.7, "offset": 0.2},
+    "Square wave": {"A": 2.0, "f": 0.3, "phi": 0.7, "offset": 0.2},
+    "Triangle wave": {"A": 2.0, "f": 0.3, "phi": 0.7, "offset": 0.2},
+    "Sawtooth wave": {"A": 2.0, "f": 0.3, "phi": 0.7, "offset": 0.2},
+    "Rectangular pulse": {"A": 2.0, "x0": 0.4, "w": 1.7, "offset": 0.2},
+    "Ramp": {"slope": 2.0, "x0": 0.4, "offset": 0.2},
+    "Weierstrass function": {"A": 2.0, "a": 0.6, "b": 2.0, "offset": 0.2},
     "Weibull CDF": {"A": 2.0, "k": 3.3, "lam": 1.6, "x0": -1.0, "offset": 0.2},
     "Weibull PDF": {"A": 2.0, "k": 3.3, "lam": 1.6, "x0": -1.0, "offset": 0.2},
     "Weibull hazard": {"A": 2.0, "beta": 2.5, "eta": 1.7, "offset": 0.2},
@@ -53,6 +73,8 @@ def test_it_is_the_area_under_the_function(name: str, from_start: bool) -> None:
     for values in (dict(zip(names, entry["values"], strict=True)), OTHERS[name]):
         assert list(values) == names
         for interval in ((-5.0, 6.0), (0.1, 5.0)):
+            if from_start and name == "Digamma" and interval[0] == -5.0:
+                continue  # a pole of Γ: no area starts there
             text = symbolic.checked_primitive(code, names, values, interval, from_start=from_start)
             if from_start:
                 assert abs(symbolic.evaluate(text, names, values, np.array([interval[0]]))[0]) < 1e-9

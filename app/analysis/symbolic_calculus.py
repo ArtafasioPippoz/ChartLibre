@@ -482,9 +482,17 @@ def _is_integral_of(candidate: str, expression: str, parameters: Sequence[str], 
 
 def _areas_agree(f: Callable[[np.ndarray], np.ndarray], primitive_of_f: Callable[[np.ndarray], np.ndarray],
                  edges: np.ndarray) -> bool | None:
+    """Whether the areas under *f* are the differences of *primitive_of_f*: with few nodes, and with more where
+    those say nothing, as of a curve that turns many times in every piece."""
+    found = (_areas_agree_with(count, f, primitive_of_f, edges) for count in (5, 12, 48))
+    return next((one for one in found if one is not None), None)
+
+
+def _areas_agree_with(count: int, f: Callable[[np.ndarray], np.ndarray],
+                      primitive_of_f: Callable[[np.ndarray], np.ndarray], edges: np.ndarray) -> bool | None:
     """Whether the areas under *f* between the *edges* are the differences of *primitive_of_f*. A piece with a pole,
     a corner or a gap, where the area cannot be computed well, says nothing; None when no piece says anything."""
-    nodes, weights = np.polynomial.legendre.leggauss(5)
+    nodes, weights = np.polynomial.legendre.leggauss(count)
     half = np.diff(edges) / 2.0
 
     def areas(left: np.ndarray, width: np.ndarray) -> np.ndarray:

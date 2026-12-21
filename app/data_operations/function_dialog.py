@@ -35,8 +35,6 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -91,6 +89,7 @@ from app.styles.style import create_doc_link, mark_editor_panel, set_doc_link
 from app.utils import report_html
 from app.utils.i18n import _
 from app.widgets.function_editor import FunctionEditor
+from app.widgets.function_picker import FunctionPicker
 
 
 @dataclass(slots=True)
@@ -218,7 +217,10 @@ class SeriesFunctionDialog(DataOperationDialogBase):
     # ---------- UI ----------
     def init_operation_widgets(self) -> None:
         self._doc_link = cast(QLabel, create_doc_link(self))
-        self._function_tree = QTreeWidget(self)
+        self._picker = FunctionPicker(self, repo=lambda: self._repo)
+        self._picker.about_to_save.connect(lambda: self.cancel_operation_changes(refresh=True))
+        self._picker.saved.connect(self._function_written)
+        self._function_tree = self._picker.tree
         self._params_table = QTableWidget(0, 2, self)
         self._expression_label = QLabel("", self)
 
@@ -243,11 +245,8 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         # Library: original logic preserved.
         library = QWidget(self)
         ll = QVBoxLayout(library); ll.setContentsMargins(0, 0, 0, 0); ll.setSpacing(6)
-        self._function_tree.setHeaderLabels([_("Function"), _("Description")])
-        self._function_tree.setMinimumHeight(200)
         self._function_tree.currentItemChanged.connect(self._on_function_changed)
-        mark_editor_panel(self._function_tree)
-        ll.addWidget(self._function_tree, 1)
+        ll.addWidget(self._picker, 1)
         self._expression_label.setWordWrap(True)
         self._expression_label.setTextFormat(Qt.TextFormat.RichText)
         self._expression_label.setProperty("muted", True)
@@ -268,12 +267,12 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         self._stored_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         stored.addWidget(self._stored_combo, 1)
         bar.addLayout(stored)
-        # Functions are made and changed in Functions and scripts: here one is chosen and drawn, over a range.
-        note = QLabel(_("To create or change a function, use Functions and scripts."), self._stored_bar)
-        note.setWordWrap(True)
-        note.setProperty("muted", True)
-        bar.addWidget(note)
+        # Made and changed in the picker's form (Edit), as in Functions and scripts: here drawn, over a range.
         buttons = QHBoxLayout()
+        change = QPushButton(_("Edit..."), self._stored_bar)
+        change.setToolTip(_("Change the function's formula or code, or write a new one"))
+        change.clicked.connect(self._edit_function)
+        buttons.addWidget(change)
         export = QPushButton(_("Export..."), self._stored_bar)
         export.clicked.connect(self._export_text)
         buttons.addWidget(export)
@@ -545,25 +544,23 @@ class SeriesFunctionDialog(DataOperationDialogBase):
     def _reload_function_tree(self) -> None:
         self._function_tree.blockSignals(True)
         try:
-            self._function_tree.clear()
-            for category, functions in self._catalog_data().items():
-                parent = QTreeWidgetItem([category, ""])
-                parent.setFlags(parent.flags() & ~Qt.ItemFlag.ItemIsSelectable)
-                for payload in functions:
-                    child = QTreeWidgetItem([str(payload.get("name", "")), str(payload.get("description", ""))])
-                    child.setData(0, Qt.ItemDataRole.UserRole, payload); parent.addChild(child)
-                self._function_tree.addTopLevelItem(parent)
-            self._function_tree.expandAll(); self._function_tree.resizeColumnToContents(0)
+            self._picker.fill(self._catalog_data())
         finally:
             self._function_tree.blockSignals(False)
-        first = self._first_function_item()
-        if first is not None: self._function_tree.setCurrentItem(first)
+        if items := self._picker.items():
+            self._picker.select(items[0])
 
-    def _first_function_item(self) -> QTreeWidgetItem | None:
-        for index in range(self._function_tree.topLevelItemCount()):
-            parent = self._function_tree.topLevelItem(index)
-            if parent is not None and parent.childCount(): return parent.child(0)
-        return None
+    def _function_written(self, name: str) -> None:
+        """A function made or changed in the picker: shown in the Function tab, to be drawn."""
+        self._refresh_stored_combo()
+        self._stored_combo.setCurrentIndex(0)  # changed under the same name, it is loaded again
+        self.edit_stored(name)
+
+    def _edit_function(self) -> None:
+        """The stored function shown, in the form that changes it."""
+        name = str(self._stored_combo.currentData() or "")
+        self._picker.write(name, stored=True)
+        self._model_tabs.setCurrentIndex(0)
 
     def _on_function_changed(self, current: Any, _previous: Any = None) -> None:
         if self._model_tabs.currentIndex() != 0: return
@@ -577,12 +574,13 @@ class SeriesFunctionDialog(DataOperationDialogBase):
         self.mark_results_stale()
 
     def _show_plane(self, payload: Mapping[str, Any]) -> None:
-        """A complex function's range: the part of the plane worth seeing, not 0..10."""
+        """The range worth seeing of a complex function, a special one or a surface, not 0..10."""
         from app.functions import library
 
-        plane = (library.get(str(payload.get("name", ""))) or {}).get("plane")
-        if plane is not None:
-            values = dict(zip(("start", "stop", "y_start", "y_stop"), plane, strict=True))
+        entry = library.get(str(payload.get("name", ""))) or {}
+        seen = entry.get("plane") or entry.get("range")
+        if seen is not None:
+            values = dict(zip(("start", "stop", "y_start", "y_stop"), seen))
             for form in self.parameter_forms():
                 form.set_values(values)
 
@@ -665,7 +663,7 @@ class SeriesFunctionDialog(DataOperationDialogBase):
     def _current_serialised(self) -> dict[str, Any]:
         name = self._current_function_name.strip()
         if not name:
-            raise ValueError("Select a stored function first: Functions and scripts makes them.")
+            raise ValueError("Select a stored function first, or write one with Edit.")
         if self._model_tabs.currentIndex() != 1:
             raise ValueError("Library functions are read-only. Use New to create a stored function.")
         data = self._editor.function_data()

@@ -16,7 +16,7 @@ computed by the classes' numpy helpers and differentiated as each says:
 """
 from __future__ import annotations
 
-from app.functions import safe_formula
+from app.functions import safe_formula, special_numerics
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -118,6 +118,69 @@ class voigt_area(sp.Function):
         return voigt(*self.args)
 
 
+class dawson(sp.Function):
+    """dawson(x): exp(-x**2) times the integral of exp(t**2) from 0. SymPy's form, with erfi, overflows from 27 on."""
+
+    nargs = 1
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        del argindex
+        return 1 - 2 * self.args[0] * dawson(self.args[0])
+
+
+class _Elliptic(sp.Function):
+    """A function of (u, m), differentiated in u."""
+
+    nargs = 2
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        if argindex != 1:
+            raise sp.core.function.ArgumentIndexError(self, argindex)
+        return self._slope(*self.args)
+
+
+class jacobi_sn(_Elliptic):
+    """jacobi_sn(u, m): Jacobi's sine, m = k**2; with jacobi_cn, jacobi_dn, and the amplitude jacobi_am."""
+
+    def _slope(self, u: sp.Expr, m: sp.Expr) -> sp.Expr:
+        return jacobi_cn(u, m) * jacobi_dn(u, m)
+
+
+class jacobi_cn(_Elliptic):
+    def _slope(self, u: sp.Expr, m: sp.Expr) -> sp.Expr:
+        return -jacobi_sn(u, m) * jacobi_dn(u, m)
+
+
+class jacobi_dn(_Elliptic):
+    def _slope(self, u: sp.Expr, m: sp.Expr) -> sp.Expr:
+        return -m * jacobi_sn(u, m) * jacobi_cn(u, m)
+
+
+class jacobi_am(_Elliptic):
+    def _slope(self, u: sp.Expr, m: sp.Expr) -> sp.Expr:
+        return jacobi_dn(u, m)
+
+
+class airyai_area(sp.Function):
+    """airyai_area(x): the integral of Ai from 0."""
+
+    nargs = 1
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        del argindex
+        return sp.airyai(self.args[0])
+
+
+class airybi_area(sp.Function):
+    """airybi_area(x): the integral of Bi from 0."""
+
+    nargs = 1
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        del argindex
+        return sp.airybi(self.args[0])
+
+
 class hyp2f1(sp.Function):
     """hyp2f1(a, b, c, z): Gauss' hypergeometric function, computed by scipy - which SymPy's own, hyper, is not."""
 
@@ -154,7 +217,14 @@ def _betainc(a: Any, b: Any, start: Any, stop: Any) -> sp.Expr:
 
 #: The functions of their own an expression may call besides SymPy's, by name: what SymPy has no form of.
 SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt, "voigt_derivative": voigt_derivative,
-                                         "voigt_area": voigt_area, "hyp2f1": hyp2f1, "beta_cdf": beta_cdf}
+                                         "voigt_area": voigt_area, "hyp2f1": hyp2f1, "beta_cdf": beta_cdf,
+                                         "dawson": dawson, "jacobi_sn": jacobi_sn, "jacobi_cn": jacobi_cn,
+                                         "jacobi_dn": jacobi_dn, "jacobi_am": jacobi_am,
+                                         "airyai_area": airyai_area, "airybi_area": airybi_area}
+
+
+#: The functions of SPECIAL that are a routine's numbers: no formula SymPy could write in their place.
+ROUTINES: tuple[str, ...] = ("voigt", "voigt_derivative", "dawson", "jacobi_sn", "jacobi_cn", "jacobi_dn")
 
 
 def _pos(value: Any) -> np.ndarray:
@@ -237,7 +307,7 @@ def _hyper(above: Any, below: Any, z: Any) -> np.ndarray:
         return special.hyp2f1(*above, *below, z)
     total, term = np.ones_like(z), np.ones_like(z)
     # Beyond this the terms are so much larger than their sum that its digits are lost.
-    near = np.abs(z) <= (40.0 if len(above) <= len(below) else 0.5)
+    near = np.abs(z) <= (40.0 if len(above) < len(below) else 8.0 if len(above) == len(below) else 0.5)
     for n in range(200):
         factor = np.prod([a + n for a in above]) / (np.prod([b + n for b in below]) * (n + 1.0))
         term = np.where(near, term * factor * z, 0.0)
@@ -298,7 +368,8 @@ def _minimum(*values: Any) -> Any:
 #: What lambdify reads the expressions with: the guards as the classes computed them, Max/Min element-wise.
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
                              "Min": _minimum, "voigt": _voigt, "voigt_derivative": _voigt_derivative,
-                             "voigt_area": _voigt_area, "beta_cdf": _beta_cdf, "polygamma": _polygamma, "hyper": _hyper}, "scipy", "numpy"]
+                             "voigt_area": _voigt_area, "beta_cdf": _beta_cdf, "polygamma": _polygamma,
+                             "hyper": _hyper, **special_numerics.MODULES}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -470,10 +541,10 @@ def _code_function(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
 
 
 def _all() -> tuple[dict, ...]:
-    """The fit models, then the complex functions - drawn, never fitted."""
-    from app.functions import complex_library
+    """The fit models, the special functions and surfaces, then the complex functions - drawn, never fitted."""
+    from app.functions import complex_library, special_library
 
-    return ENTRIES + complex_library.ENTRIES
+    return ENTRIES + special_library.ENTRIES + complex_library.ENTRIES
 
 
 def entries(*, ndim: int | None = None) -> tuple[dict, ...]:

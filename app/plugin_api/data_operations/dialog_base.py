@@ -1071,6 +1071,9 @@ class DataOperationDialogBase(QDialog):
             self._busy_since = 0
             self._busy_timer.start()
             return
+        # Over for this window as its outcome arrives: the task calls itself finished one queued event later, and a
+        # run started in between was refused without a word.
+        self._job = None
         self._busy_timer.stop()
         self.stop_button.setVisible(False)
         self.progress_bar.setVisible(False)

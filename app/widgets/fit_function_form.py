@@ -305,6 +305,8 @@ class FitFunctionForm(QWidget):
     *file_box*, Import and Export.
     """
 
+    #: Save goes ahead: what the window drew inside a savepoint must go first, or the function would go with it.
+    about_to_save = Signal()
     #: Saved: the function's name.
     saved = Signal(str)
 
@@ -749,6 +751,7 @@ class FitFunctionForm(QWidget):
                                           _("A function named {name} exists. Replace it?").format(name=name))
             if answer != QMessageBox.StandardButton.Yes:
                 return None
+        self.about_to_save.emit()
         try:
             sympy_store.save(self._repo(), data)
         except Exception as error:  # the store refuses it: its reason is the answer

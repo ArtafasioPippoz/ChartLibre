@@ -41,8 +41,6 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -98,6 +96,7 @@ from app.styles.style import (
 from app.utils import report_html
 from app.utils.i18n import _
 from app.utils.messages import show_message
+from app.widgets.function_picker import FunctionPicker
 
 
 def _bound_text(value: float) -> str:
@@ -273,8 +272,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._source_x2_col: str | None = None
         self._source_y_col = "y"
 
-        self._model_search = QLineEdit(self)
-        self._models_tree = QTreeWidget(self)
+        self._picker = FunctionPicker(self, repo=lambda: self._repo)
+        self._models_tree = self._picker.tree
         self._function_expression_html = QLabel("", self)
         self._function_expression_html.setTextFormat(Qt.TextFormat.RichText)
         self._function_expression_html.setWordWrap(True)
@@ -328,15 +327,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     def build_model_selector(self) -> QWidget:
         panel = CardFrame(self, "fitModelCard")
         layout = panel.layout()
-        self._model_search.setPlaceholderText(_("Search models..."))
-        self._model_search.setToolTip(_("Filter the model catalog by name."))
-        layout.addWidget(self._model_search)
-        self._models_tree.setHeaderHidden(True)
-        self._models_tree.setMinimumHeight(170)
-        self._models_tree.setToolTip(_("Pick a scanned function model to populate the formula and parameters."))
-        self._models_tree.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        mark_editor_panel(self._models_tree)
-        layout.addWidget(self._models_tree)
+        layout.addWidget(self._picker)
 
         multi_box = QWidget(panel)
         multi_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -369,7 +360,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         multi_layout.addLayout(apply_row)
 
         layout.addWidget(multi_box)
-        layout.setStretchFactor(self._models_tree, 1)
+        self._picker.writing.connect(multi_box.setHidden)  # its room is the form's
+        layout.setStretchFactor(self._picker, 1)
         layout.setStretchFactor(multi_box, 0)
         return panel
 
@@ -381,7 +373,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             lambda *_args: self._refresh_default_output_name(force=True)
         )
         self.series_selector.selection_changed.connect(lambda *_args: self._relayout_params_table())
-        self._model_search.textChanged.connect(self._filter_model_catalog)
+        self._picker.about_to_save.connect(lambda: self.cancel_operation_changes(refresh=True))
+        self._picker.saved.connect(self._function_written)
         self._multi_apply_btn.clicked.connect(self.on_multi_peak)
         self._models_tree.itemSelectionChanged.connect(self._on_model_tree_selection)
         self._build_model_catalog()
@@ -1516,53 +1509,15 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         return dict(sorted(merged.items(), key=lambda item: item[0].lower()))
 
     def _build_model_catalog(self) -> None:
-        self._models_tree.clear()
-        catalog = self._catalog_data()
-        # The user's own functions first, open, in bold and the accent colour: the ones made for this fit.
-        own = "Stored functions"
-        order = ([own] if own in catalog else []) + [name for name in catalog if name != own]
-        for cat_name in order:
-            models = catalog[cat_name]
-            mine = cat_name == own
-            # Translated for display only. The payload keeps the English name,
-            # which is what a saved fit refers to and what the search below
-            # falls back on - a catalogue whose identities changed with the
-            # interface language would lose every fit saved in another one.
-            cat = QTreeWidgetItem([_("Your functions") if mine else _(str(cat_name))])
-            self._models_tree.addTopLevelItem(cat)
-            for payload in models:
-                item = QTreeWidgetItem([_(str(payload["name"]))])
-                item.setData(0, Qt.ItemDataRole.UserRole, payload)
-                if mine:
-                    item.setToolTip(0, _("Made in this project (SymPy panel)"))
-                    item.setForeground(0, self.palette().highlight())
-                cat.addChild(item)
-            if mine:
-                font = cat.font(0)
-                font.setBold(True)
-                cat.setFont(0, font)
-                cat.setForeground(0, self.palette().highlight())
-            cat.setExpanded(mine)
+        self._picker.fill(self._catalog_data())
 
-    def _filter_model_catalog(self, text: str) -> None:
-        needle = text.lower().strip()
-        for i in range(self._models_tree.topLevelItemCount()):
-            cat = self._models_tree.topLevelItem(i)
-            any_visible = False
-            if cat is None:
-                continue
-            for j in range(cat.childCount()):
-                child = cat.child(j)
-                if child is None:
-                    continue
-                payload = child.data(0, Qt.ItemDataRole.UserRole)
-                words = str(payload.get("keywords", "")) if isinstance(payload, dict) else ""
-                # The name, or the words the function declares (its keywords).
-                match = needle in child.text(0).lower() or needle in words.lower()
-                child.setHidden(not match)
-                any_visible = any_visible or match
-            cat.setHidden(not any_visible)
-            cat.setExpanded(bool(needle) and any_visible)
+    def _function_written(self, name: str) -> None:
+        """A function made or changed in the picker: listed, and the model from now on."""
+        blocked = self._models_tree.blockSignals(True)  # the list made again is no choice
+        self._build_model_catalog()
+        self._models_tree.setCurrentItem(None)
+        self._models_tree.blockSignals(blocked)
+        self.select_model(name, stored=True)
 
     def _select_first_model(self) -> None:
         """Select Linear by default, or the first model when there is none."""

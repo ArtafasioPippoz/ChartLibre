@@ -145,6 +145,22 @@ def test_troubleshooting_against_saved_limits(qapp, repo, dialog):
     assert len(again) == len(log) and again.loc[0, "Cause"] == "blocked nozzle"
 
 
+def test_a_run_started_as_the_last_one_ends_is_not_refused(qapp, dialog):
+    """The task was still "running" while its outcome was handed over: the next run was dropped in silence."""
+    started: list[bool] = []
+
+    def again(_succeeded: bool) -> None:
+        dialog._parameter_form_spec.set_values({"activity": "troubleshoot"})
+        started.append(dialog._run_operation(commit=True, then=started.append))
+
+    dialog._run_operation(commit=True, then=again)
+    deadline = time.monotonic() + 60
+    while len(started) < 2 and time.monotonic() < deadline:
+        qapp.processEvents()
+        time.sleep(0.01)
+    assert started == [True, True]
+
+
 def test_values_that_follow_each_other_get_a_residual_figure(qapp, repo):
     rng = np.random.default_rng(2)
     values = np.zeros(120)

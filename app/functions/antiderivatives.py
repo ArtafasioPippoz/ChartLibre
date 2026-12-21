@@ -13,6 +13,8 @@ from functools import lru_cache
 
 import sympy as sp
 
+from app.functions.special_library import PHASE, SCALED, WEIERSTRASS_TERMS
+
 
 def _phi(z: str) -> str:
     """The normal distribution function at *z*."""
@@ -80,6 +82,36 @@ FORMULAS: dict[str, str] = {
     "Weibull CDF":
         f"A*pos(lam)*({_WEIBULL} - lowergamma(1/pos(k), {_WEIBULL}**pos(k))/pos(k)) + offset*x",
     "Weibull PDF": f"-A*exp(-{_WEIBULL}**pos(k)) + offset*x",
+    "Airy Ai": "A*airyai_area(k*(x - x0))/nz(k) + offset*x",
+    "Airy Bi": "A*airybi_area(k*(x - x0))/nz(k) + offset*x",
+    "Dawson function":
+        "A*nz(w)*((x - x0)/nz(w))**2*hyper((1, 1), (3/2, 2), -((x - x0)/nz(w))**2)/2 + offset*x",
+    "Fermi-Dirac integral": "-A*nz(w)*polylog(j + 2, -exp((x - x0)/nz(w))) + offset*x",
+    "Digamma": "A*log(Abs(gamma(x))) + offset*x",
+    "Jacobi sn": "A*log(jacobi_dn(k*x, m) - sqrt(m)*jacobi_cn(k*x, m))/(nz(k)*sqrt(m)) + offset*x",
+    "Jacobi cn": "A*atan(sqrt(m)*jacobi_sn(k*x, m)/jacobi_dn(k*x, m))/(nz(k)*sqrt(m)) + offset*x",
+    "Jacobi dn": "A*jacobi_am(k*x, m)/nz(k) + offset*x",
+    "Student t PDF":
+        "A*gamma((pos(nu) + 1)/2)/(gamma(pos(nu)/2)*sqrt(pi*pos(nu))*pos(w))*(x - x0)"
+        "*hyp2f1(1/2, (pos(nu) + 1)/2, 3/2, -((x - x0)/pos(w))**2/pos(nu)) + offset*x",
+    "Legendre polynomial": f"A*nz(w)*(legendre(n + 1, {SCALED}) - legendre(n - 1, {SCALED}))/(2*n + 1) + offset*x",
+    "Chebyshev polynomial":
+        f"A*nz(w)*Piecewise(({SCALED}**2/2, Eq(n, 1)), (chebyshevt(n + 1, {SCALED})/(2*(n + 1))"
+        f" - chebyshevt(n - 1, {SCALED})/(2*nz(n - 1)), True)) + offset*x",
+    "Hermite polynomial": f"A*nz(w)*hermite(n + 1, {SCALED})/(2*(n + 1)) + offset*x",
+    "Laguerre polynomial": f"A*nz(w)*(laguerre(n, {SCALED}) - laguerre(n + 1, {SCALED})) + offset*x",
+    "Spherical Bessel j":
+        "A*sqrt(pi)*(k*x)**(n + 1)/(2**(n + 1)*gamma(n + 3/2)*(n + 1)*nz(k))"
+        "*hyper(((n + 1)/2,), (n + 3/2, (n + 3)/2), -(k*x)**2/4) + offset*x",
+    "Square wave": f"A*acos(cos({PHASE}))/(2*pi*nz(f)) + offset*x",
+    "Triangle wave":
+        f"A*sign(cos({PHASE}))*(asin(sin({PHASE}))**2 - pi**2/4)/(2*pi**2*nz(f)) + offset*x",
+    "Sawtooth wave": f"A*atan(tan({PHASE}/2))**2/(pi**2*nz(f)) + offset*x",
+    "Rectangular pulse": "A*Min(pos(w)/2, Max(-pos(w)/2, x - x0)) + offset*x",
+    "Ramp": "slope*Max(0, x - x0)**2/2 + offset*x",
+    "Weierstrass function":
+        "A*(" + " + ".join(f"a**{n}*sin(pi*b**{n}*x)/(pi*nz(b)**{n})" for n in range(WEIERSTRASS_TERMS))
+        + ") + offset*x",
     # Below 0 the hazard is held at its value at 1e-12.
     "Weibull hazard":
         f"A*(({_X}/pos(eta))**pos(beta) + (x - {_X})*pos(beta)/pos(eta)*({_X}/pos(eta))**(pos(beta) - 1)) + offset*x",

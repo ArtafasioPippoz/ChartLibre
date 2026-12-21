@@ -87,9 +87,9 @@ Five operations also work on surfaces: *Fit Curve*, *Function*, *Peaks*, *Roots*
 == Graph
 
 === Function — plot a function <function>
-Evaluates a function from the same library as Fit over a range and draws it, with no data and nothing fitted. Choose the function, type its parameter values, the *start* and *stop* of the range, the number of *points* and the *spacing* (linear, or logarithmic for log axes). For a surface function, the range is a grid in x and y.
+Evaluates a function from the same library as Fit over a range and draws it, with no data and nothing fitted. Choose the function in the *Library* list - searched, pictured and coloured as Fit Curve's - type its parameter values, the *start* and *stop* of the range, the number of *points* and the *spacing* (linear, or logarithmic for log axes). For a surface function, the range is a grid in x and y.
 
-Your own functions, a SymPy *Expression* or a Python *Code*, are on the *Function* tab - the stored ones chosen at its top (*Export* writes one to a file), each shown in one form, read only: its kind, its *Parameters* with their values (`a=1, b=2` - a parameter with no value is an error, said under the field), the expression or code, and the x range (and y, for a function of x and y), the one part changed here, under it - the library's Parameters and the ranges in Charts are hidden there - and kept in the project with their parameter values and range; Fit offers them under *Stored functions*, and New Chart as a data source. Function draws one as a live series: no table is written, the chart is evaluated from the function each time it is drawn, so a function saved again with a new formula redraws it. Functions are made and changed in *Functions and scripts* (its page *Function for the fit*); the window opens on the project's first one, and the Tables list's *Draw function...* opens it on the one chosen. An expression or a code that uses y is a surface, z = f(x, y), drawn over the x and y ranges of *Charts* as a *Surface Plot*, a *3D Scatter* or a (filled) *Contour*, on a new axis or a new figure - a curve can also go on the current axis. Past 100,000 points (x by y) Preview and OK ask first: a live series is computed again each time it is drawn. They run code on this computer when drawn or fitted, so the functions of a project made on another computer run only once trusted: their code is shown first, and the answer is remembered on this computer until the code changes. Functions saved on this computer are trusted already.
+Your own functions, a SymPy *Expression* or a Python *Code*, are on the *Function* tab - the stored ones chosen at its top (*Export* writes one to a file), each shown in one form, read only: its kind, its *Parameters* with their values (`a=1, b=2` - a parameter with no value is an error, said under the field), the expression or code, and the x range (and y, for a function of x and y), the one part changed here, under it - the library's Parameters and the ranges in Charts are hidden there - and kept in the project with their parameter values and range; Fit offers them under *Stored functions*, and New Chart as a data source. Function draws one as a live series: no table is written, the chart is evaluated from the function each time it is drawn, so a function saved again with a new formula redraws it. Functions are made and changed with *New* and *Edit*, here and in Fit Curve, or in *Functions and scripts* (its page *Function for the fit*), the same form; the window opens on the project's first one, and the Tables list's *Draw function...* opens it on the one chosen. An expression or a code that uses y is a surface, z = f(x, y), drawn over the x and y ranges of *Charts* as a *Surface Plot*, a *3D Scatter* or a (filled) *Contour*, on a new axis or a new figure - a curve can also go on the current axis. Past 100,000 points (x by y) Preview and OK ask first: a live series is computed again each time it is drawn. They run code on this computer when drawn or fitted, so the functions of a project made on another computer run only once trusted: their code is shown first, and the answer is remembered on this computer until the code changes. Functions saved on this computer are trusted already.
 
 A *Code* function is a Python function named like the stored function. Its arguments are the parameters only: `x` (and `y`, which makes it a surface) are given, not passed. It puts its result in `f_numeric` and returns it; `np` (NumPy) and `sp` (SymPy) are ready to use:
 
@@ -130,7 +130,7 @@ Fits a curve through a series with models that do not assume an algebraic formul
 === Fit Curve — fit a model to data
 Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. The curve is the model itself, a function of the project with the fitted parameters (see the *Function* section of Series properties), drawn over the data's x range - not a table of points. It is the most complete operation in ChartLibre.
 
-*The model.* The model tree lists the function library by family, with a search box:
+*The model.* The model list shows the function library by family, each function with its description and a small picture, blue for a formula and orange for one computed numerically. The search looks in the names, families, descriptions and keywords. *New* writes a function of your own there, a formula or Python code, and *Edit* changes the chosen one - one of the library's is copied into the project; once saved, it is the model. The library's:
 
 #defs(
   [*Basic functions*], [Constant, linear, polynomials up to degree 10, reciprocal, logarithmic, power law, rational.],
@@ -138,12 +138,16 @@ Fits a mathematical model y = f(x; parameters) to a series by least squares and 
   [*Sigmoidal curves*], [4- and 5-parameter logistic, Richards, Gompertz, error-function, tanh and arctan sigmoids, double-logistic pulse.],
   [*Peak functions*], [Gaussian, Lorentzian, pseudo-Voigt, Voigt, asymmetric Gaussian, Pearson VII.],
   [*Periodic functions*], [Sine, cosine, damped sine, linear chirp.],
-  [*Statistical distributions*], [Normal, lognormal, Weibull, gamma, beta and Cauchy densities and distribution functions.],
+  [*Statistical distributions*], [Normal, lognormal, Weibull, gamma, beta and Cauchy densities and distribution functions, Student's t density.],
+  [*Special functions*], [Sine, cosine, exponential and logarithmic integrals, Fresnel, Dawson, sinc, Airy, Bessel, elliptic integrals and Jacobi's functions, dilogarithm, Fermi–Dirac, log-gamma, digamma.],
+  [*Orthogonal polynomials*], [Legendre, Chebyshev, Hermite and Laguerre, of the degree you give.],
+  [*Waveforms*], [Square, triangle and sawtooth waves, rectangular pulse, ramp, Weierstrass.],
   [*Reliability models*], [Exponential and Weibull survival, Weibull hazard.],
   [*Semiconductor and process*], [Arrhenius, inverse-temperature linear, dose-response power, Poisson yield, process window.],
   [*Adsorption and surface*], [Langmuir, Freundlich, Temkin isotherms.],
   [*NIST reference models*], [The models of the NIST StRD nonlinear regression benchmarks.],
-  [*Surfaces*], [For z = f(x, y): plane, paraboloid, 2D Gaussian, saddle, ripple.],
+  [*Surfaces*], [For z = f(x, y): plane, with or without interaction, quadratic response surface, paraboloid, saddle, sigmoid, Gaussian (rotated too) and Lorentzian peaks, ripple, circular wave, Airy disc, sinc, laser beam and modes, drum mode, spherical harmonic, dipole, vortex.],
+  [*Test surfaces*], [For trying a drawing or an optimiser: Rosenbrock, Himmelblau, Rastrigin, Ackley, peaks, monkey saddle.],
   [*User functions / User surfaces*], [Your own, written with the Function Creator (see @advanced).],
 )
 
