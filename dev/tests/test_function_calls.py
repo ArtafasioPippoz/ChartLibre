@@ -45,8 +45,11 @@ def test_calculus_is_exact_through_calls_and_says_so_when_code_is_inside(repo: S
     _save(repo, "Ramp", "a*x**2", "a")
     functions = sympy_store.functions_by_name(repo)
     assert symbolic.derivative("Ramp(x, a) + Linear(x, b, m)", ["a", "b", "m"], functions=functions) == "2*a*x + m"
+    peak = symbolic.derivative("Voigt_peak(x, A, x0, s, g, 0)", ["A", "x0", "s", "g"], functions=functions)
+    assert "voigt_derivative(" in peak
+    _save(repo, "Rough", "a*zeta(x)", "a")
     with pytest.raises(ValueError, match="code"):
-        symbolic.derivative("Voigt_peak(x, A, x0, s, g, 0)", ["A", "x0", "s", "g"], functions=functions)
+        symbolic.derivative("Rough(x, a) + x", ["a"], functions=sympy_store.functions_by_name(repo))
 
 
 def test_a_library_function_reads_back_through_its_identifier() -> None:

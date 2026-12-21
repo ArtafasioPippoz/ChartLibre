@@ -19,7 +19,8 @@ _WRAPPED: dict[str, tuple[str, str]] = {
     IMAGINARY: ("im(", ")"),
 }
 #: Functions of a real number only: they compare, or round.
-REAL_ONLY = frozenset({"Max", "Min", "Heaviside", "floor", "ceiling", "voigt", "voigt_area", "beta_cdf", "Piecewise"})
+REAL_ONLY = frozenset({"Max", "Min", "Heaviside", "floor", "ceiling", "voigt", "voigt_derivative", "voigt_area",
+                       "beta_cdf", "Piecewise"})
 
 
 def is_drawable(formula: str) -> bool:

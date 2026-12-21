@@ -173,11 +173,19 @@ def test_an_expression_model_brings_its_analytic_jacobian() -> None:
         target = model(x, p)
         result = fit.fit_curve(model, x, target, np.array([1.0, 1.0, 0.0]))
         assert np.allclose(result.params, p, atol=1e-8) and not calls
-        # No derivative of voigt: differences, and the fit still runs.
-        voigt = library.numeric({"name": "v", "kind": "expression", "code": "a*voigt(x - c, 1, 0.5)",
+        # Voigt's are exact too, its widths' included.
+        voigt = library.numeric({"name": "v", "kind": "expression", "code": "a*voigt(x - c, pos(s), pos(g))",
+                                 "params": ["a", "c", "s", "g"], "ndim": 1})
+        q = np.array([1.0, 2.0, 0.8, 0.5])
+        exact = fit.analytic_jacobian(voigt, x, q)
+        assert exact is not None
+        assert np.allclose(exact, original(lambda ps: voigt(x, ps), q), rtol=1e-6, atol=1e-8)
+        assert np.allclose(fit.fit_curve(voigt, x, voigt(x, q), q * 1.1).params, q, atol=1e-6) and not calls
+        # No derivative of floor: differences, and the fit still runs.
+        steps = library.numeric({"name": "f", "kind": "expression", "code": "a*x + floor(c*x)",
                                  "params": ["a", "c"], "ndim": 1})
-        assert fit.analytic_jacobian(voigt, x, np.array([1.0, 2.0])) is None
-        fit.fit_curve(voigt, x, voigt(x, np.array([1.0, 2.0])), np.array([0.8, 1.9]))
+        assert fit.analytic_jacobian(steps, x, np.array([1.0, 2.0])) is None
+        fit.fit_curve(steps, x, steps(x, np.array([1.0, 2.0])), np.array([0.8, 1.9]))
         assert calls
     finally:
         optimizers.central_jacobian = original

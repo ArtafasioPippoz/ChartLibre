@@ -73,6 +73,39 @@ class voigt(sp.Function):
 
     nargs = 3
 
+    @classmethod
+    def eval(cls, u: Any, sigma: Any, gamma: Any) -> sp.Expr | None:
+        del sigma, gamma
+        return sp.S.Zero if u.is_infinite else None
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        return voigt_derivative(*self.args, 0, 0).fdiff(argindex)
+
+
+class voigt_derivative(sp.Function):
+    """voigt_derivative(u, sigma, gamma, n, m): the Voigt profile differentiated n times in u and m in gamma.
+
+    Exact, from w' = -2 z w + 2 i / sqrt(pi) for the w = wofz(z) the profile is the real part of: the first in u is
+    -(u V - gamma D) / sigma**2, V the profile and D the same with w's imaginary part. One in sigma is
+    sigma d²/du², as for any convolution with a Gaussian, so that these are all there are."""
+
+    nargs = 5
+
+    @classmethod
+    def eval(cls, u: Any, sigma: Any, gamma: Any, n: Any, m: Any) -> sp.Expr | None:
+        del sigma, gamma, n, m
+        return sp.S.Zero if u.is_infinite else None
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        u, sigma, gamma, n, m = self.args
+        if argindex == 1:
+            return voigt_derivative(u, sigma, gamma, n + 1, m)
+        if argindex == 2:
+            return sigma * voigt_derivative(u, sigma, gamma, n + 2, m)
+        if argindex == 3:
+            return voigt_derivative(u, sigma, gamma, n, m + 1)
+        raise sp.core.function.ArgumentIndexError(self, argindex)
+
 
 class voigt_area(sp.Function):
     """voigt_area(u, sigma, gamma): the area under the Voigt profile from its centre to *u*."""
@@ -120,8 +153,8 @@ def _betainc(a: Any, b: Any, start: Any, stop: Any) -> sp.Expr:
 
 
 #: The functions of their own an expression may call besides SymPy's, by name: what SymPy has no form of.
-SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt, "voigt_area": voigt_area, "hyp2f1": hyp2f1,
-                                         "beta_cdf": beta_cdf}
+SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt, "voigt_derivative": voigt_derivative,
+                                         "voigt_area": voigt_area, "hyp2f1": hyp2f1, "beta_cdf": beta_cdf}
 
 
 def _pos(value: Any) -> np.ndarray:
@@ -147,6 +180,31 @@ def _voigt(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
     from scipy.special import voigt_profile
 
     return voigt_profile(np.asarray(u, dtype=float), np.asarray(sigma, dtype=float), np.asarray(gamma, dtype=float))
+
+
+def _voigt_derivative(u: Any, sigma: Any, gamma: Any, n: Any, m: Any) -> np.ndarray:
+    """From w's derivatives: by their recurrence, and far out - where that loses the digits - term by term from
+    w's series in 1/z."""
+    from scipy.special import wofz
+
+    u, sigma, gamma = np.broadcast_arrays(*(np.asarray(value, dtype=float) for value in (u, sigma, gamma)))
+    order, width = int(n) + int(m), np.abs(sigma) * np.sqrt(2.0)
+    z = (u + 1j * np.abs(gamma)) / width
+    before, w = np.zeros_like(z), wofz(z)
+    for k in range(order):
+        before, w = w, -2.0 * z * w - 2.0 * k * before + (2j / np.sqrt(np.pi) if k == 0 else 0.0)
+    far = np.abs(z) > 8.0
+    if order and far.any():
+        at = z[far]
+        # i/sqrt(pi) * sum of (2k - 1)!!/2**k / z**(2k + 1), each differentiated *order* times.
+        factor, total = 1j / np.sqrt(np.pi), np.zeros_like(at)
+        for k in range(20):
+            falling = np.prod(np.arange(2 * k + 1, 2 * k + 1 + order, dtype=float))
+            total += factor * falling * (-1.0) ** order / at ** (2 * k + 1 + order)
+            factor *= (2 * k + 1) / 2.0
+        w = np.array(w)
+        w[far] = total
+    return np.real(1j ** int(m) * w) / (width ** (order + 1) * np.sqrt(np.pi))
 
 
 def _voigt_area(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
@@ -239,8 +297,8 @@ def _minimum(*values: Any) -> Any:
 
 #: What lambdify reads the expressions with: the guards as the classes computed them, Max/Min element-wise.
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
-                             "Min": _minimum, "voigt": _voigt, "voigt_area": _voigt_area,
-                             "beta_cdf": _beta_cdf, "polygamma": _polygamma, "hyper": _hyper}, "scipy", "numpy"]
+                             "Min": _minimum, "voigt": _voigt, "voigt_derivative": _voigt_derivative,
+                             "voigt_area": _voigt_area, "beta_cdf": _beta_cdf, "polygamma": _polygamma, "hyper": _hyper}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -363,7 +421,7 @@ def analytic_jacobian(formula: sp.Expr, variables: Sequence[sp.Symbol], params: 
     """The derivatives of *formula* with respect to each parameter, as numpy: J(x, p) - J(x, y, p) for a surface.
 
     J gives one row per point and one column per parameter, or None where SymPy cannot differentiate the
-    formula or numpy cannot evaluate the derivatives (voigt has no derivative here): the fit then takes finite
+    formula or numpy cannot evaluate the derivatives: the fit then takes finite
     differences, as for a code function. Differentiated and compiled on the first call, not with the model:
     a function only drawn never pays for it.
     """

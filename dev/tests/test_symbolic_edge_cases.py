@@ -108,3 +108,30 @@ def test_a_time_limit_python_dropped_once_is_given_again() -> None:
     with pytest.raises(symbolic.NotInTime):
         symbolic.within_time(work, 0.1)
     assert dropped and time.monotonic() < end
+
+
+def test_a_complex_antiderivative_does_not_jump_where_the_function_does_not() -> None:
+    text = symbolic.primitive("sqrt(x - 1)*sqrt(x + 1)", [], on_plane=True)
+    f = sp.lambdify(sp.Symbol("x"), symbolic.parse(text, [])[0], library.NUMPY_MODULES)
+    for line in (1.0, -3.0):
+        for height in (0.7, -2.0):
+            left, right = f(np.array([line - 1e-9 + 1j * height, line + 1e-9 + 1j * height]))
+            assert abs(left - right) < 1e-6
+
+
+def test_the_voigt_profile_has_exact_derivatives_of_every_order_near_and_far() -> None:
+    mp = mpmath.mp
+
+    def profile(u: mpmath.mpf, s: mpmath.mpf, g: mpmath.mpf) -> mpmath.mpf:
+        z = (u + 1j * g) / (s * mp.sqrt(2))
+        return mp.re(mp.exp(-z * z) * mp.erfc(-1j * z)) / (s * mp.sqrt(2 * mp.pi))
+
+    code, names, at = "A*voigt(x - c, pos(s), pos(g)) + b", ["A", "c", "s", "g", "b"], [2.0, 1.0, 0.5, 0.3, 0.1]
+    x = np.array([-60.0, -6.0, -0.4, 1.0, 1.3, 2.2, 5.0, 7.5, 40.0, 900.0])
+    with mp.workdps(60):
+        for order in (1, 2, 3, 4):
+            text = symbolic.derivative(code, names, order)
+            found = library.numeric({"name": "d", "kind": "expression", "code": text, "params": names, "ndim": 1})
+            exact = [float(2 * mp.diff(lambda u: profile(u, mp.mpf("0.5"), mp.mpf("0.3")), mp.mpf(float(v)) - 1, order))
+                     for v in x]
+            np.testing.assert_allclose(found(x, np.array(at)), exact, rtol=1e-8, atol=1e-13)

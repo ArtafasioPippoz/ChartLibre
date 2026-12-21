@@ -117,5 +117,6 @@
 #include "sections/advanced.typ"
 #include "sections/packs.typ"
 #include "sections/validation.typ"
+#include "sections/functions.typ"
 #include "sections/gallery.typ"
 #include "sections/equivalents.typ"

@@ -90,7 +90,8 @@ dev/                  Everything a developer needs and an end user never
   manual/             The manual's generated parts: make_screenshots.py
                       (the windows), make_examples.py (a chart per chart
                       type, operation and analysis), make_equivalents.py
-                      (sections/equivalents.typ).
+                      (sections/equivalents.typ), make_functions_table.py
+                      (sections/functions.typ).
   packs/              The source of those packs, one folder each (§7.6).
   tests/              The test suite (`python -m pytest dev/tests -q`);
                       results and artefacts go to dev/test_results/.

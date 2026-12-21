@@ -317,10 +317,49 @@ def _primitive(expression: str, parameters: Sequence[str], variables: Sequence[s
     symbols = {name: sp.Symbol(name, real=None if on_plane else True) for name in (*parameters, "x", "y")}
     expr = expr.xreplace({sp.Symbol(name): symbol for name, symbol in symbols.items()})
     for name in variables:
-        expr = _one_integral(expr, symbols[name])
-        if not on_plane:
+        integrand, expr = expr, _one_integral(expr, symbols[name])
+        if on_plane:
+            expr = _one_branch(expr, integrand, symbols[name])
+        else:
             expr = expr.replace(sp.log, _log_modulus)
     return expr
+
+
+def _one_branch(found: sp.Expr, integrand: sp.Expr, z: sp.Symbol) -> sp.Expr:
+    """*found*, an antiderivative on the complex plane, without the cases SymPy tells apart by z > 1: there is no
+    such order there, and the field would jump along Re z = 1. The case that is an antiderivative everywhere is
+    kept; ValueError when none is."""
+    def ordered(part: sp.Basic) -> bool:
+        return isinstance(part, sp.Piecewise) and any(
+            relation.has(z) and not isinstance(relation, (sp.Eq, sp.Ne))
+            for _value, condition in part.args for relation in condition.atoms(sp.core.relational.Relational))
+
+    cases = max((len(part.args) for part in found.atoms(sp.Piecewise) if ordered(part)), default=0)
+    if not cases:
+        return found
+    others = sorted((integrand.free_symbols | found.free_symbols) - {z}, key=str)
+    numbers = {symbol: sp.Float(1.3 + 0.17 * index) for index, symbol in enumerate(others)}
+    # On every side of the axes, near and far.
+    at = np.array([r * np.exp(1j * turn) for r in (0.4, 1.7, 4.3) for turn in np.arange(0.35, 6.2, 0.7)])
+    f, step = _on_plane(integrand.subs(numbers), z), 1e-4
+    for case in range(cases):
+        one = found.replace(ordered, lambda part, case=case: part.args[min(case, len(part.args) - 1)][0])
+        of = _on_plane(one.subs(numbers), z)
+        if np.allclose((of(at + step) - of(at - step)) / (2 * step), f(at), rtol=1e-5, atol=1e-6):
+            return one
+    raise ValueError("No closed-form integral that holds over the whole complex plane.")
+
+
+def _on_plane(expr: sp.Expr, z: sp.Symbol) -> Callable[[np.ndarray], np.ndarray]:
+    from app.functions import library
+
+    compiled = sp.lambdify(z, expr, modules=library.NUMPY_MODULES, cse=True)
+
+    def values(at: np.ndarray) -> np.ndarray:
+        with np.errstate(all="ignore"):
+            return np.broadcast_to(np.asarray(compiled(at), dtype=complex), at.shape)
+
+    return values
 
 
 def _decimals(text: str) -> str:
