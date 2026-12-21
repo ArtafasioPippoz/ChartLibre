@@ -77,3 +77,34 @@ def test_the_scratch_chart_stays_when_the_operation_drew_on_it(qapp, tmp_path: P
     finally:
         window.close()
         repo.close()
+
+
+def test_the_selected_chart_is_zoomed_to_fit_before_an_analysis_opens(qapp, tmp_path: Path) -> None:
+    repo, window = _window(qapp, tmp_path)
+    try:
+        if window._current_chart_panel() is None:
+            window._open_data_operation(_dialog_class(draws=True))
+        window.resize(1200, 700)
+        window.show()
+        qapp.processEvents()
+        panel = window._current_chart_panel()
+        panel.set_resize_mode("FIXED", persist=False)
+        panel._zoom_best_fit()
+        fitting = panel._zoom_percent
+        panel.set_zoom_percent(fitting + 40)
+        assert panel._zoom_percent != fitting
+
+        seen: list[int] = []
+        base = _dialog_class(draws=False)
+
+        class Dialog(base):  # type: ignore[misc, valid-type]
+            def __init__(self, *args, **kwargs) -> None:
+                super().__init__(*args, **kwargs)
+                seen.append(panel._zoom_percent)
+
+        window._open_data_operation(Dialog)
+        assert seen == [fitting]
+        assert not panel._zoom_fit_button.isChecked()
+    finally:
+        window.close()
+        repo.close()

@@ -919,6 +919,10 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             self._zoom_fit_button.setChecked(enabled)
             self._zoom_fit_button.blockSignals(False)
 
+    def zoom_to_fit(self) -> None:
+        """Show the whole chart, once: the fit button stays on or off as it is."""
+        self._zoom_best_fit()
+
     def _zoom_best_fit(self) -> None:
         """Fit the whole figure in the visible area - width *and* height.
 

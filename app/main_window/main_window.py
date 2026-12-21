@@ -1906,6 +1906,9 @@ class MainWindow(QMainWindow):
                 figure_id = scratch
             else:
                 figure_id = panel.figure_id
+        selected = self._current_chart_panel()
+        if selected is not None and selected.figure_id == figure_id:
+            selected.zoom_to_fit()  # the whole chart in sight while the analysis is open
 
         dialog = dialog_class(
             repo=self._repo,
