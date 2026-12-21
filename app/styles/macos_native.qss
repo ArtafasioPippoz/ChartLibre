@@ -358,16 +358,18 @@ QTabBar::tab:hover:!selected {
    Qt's QSS has no real blur, so the depth comes from gradients. */
 QTabBar::tab:selected {
   background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
-    stop: 0 rgba(255, 255, 255, 0.95), stop: 0.5 rgba(255, 255, 255, 0.72), stop: 1 rgba(255, 255, 255, 0.60));
+    stop: 0 rgba(255, 255, 255, 0.98), stop: 0.5 rgba(255, 255, 255, 0.78), stop: 1 rgba(255, 255, 255, 0.62));
   color: palette(text);
-  border: 0.5px solid rgba(255, 255, 255, 0.8);
-  border-bottom-color: rgba(@SHADOW_RGB@, 0.10);
+  border: 0.5px solid rgba(255, 255, 255, 0.85);
+  border-bottom-color: rgba(@SHADOW_RGB@, 0.14);
+  border-radius: 12px;
   font-weight: 600;
 }
 
 QTabBar::tab:selected:hover {
   background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
-    stop: 0 rgba(255, 255, 255, 1.0), stop: 0.5 rgba(255, 255, 255, 0.80), stop: 1 rgba(255, 255, 255, 0.66));
+    stop: 0 rgba(255, 255, 255, 1.0), stop: 0.5 rgba(255, 255, 255, 0.86), stop: 1 rgba(255, 255, 255, 0.70));
+  border-radius: 12px;
 }
 
 QTabBar::tab:disabled {
