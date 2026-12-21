@@ -201,6 +201,8 @@ class SegmentedControl(QFrame):
         index = len(self._group.buttons())
         button = _Segment(text, self, icon)
         button.setObjectName("segment")
+        if icon:
+            button.setProperty("iconSegment", True)  # the icon row: no pill, the chosen icon is blue
         button.setToolTip(tooltip or text)
         self._group.addButton(button, index)
         cast(QBoxLayout, self.layout()).addWidget(button, 1)
