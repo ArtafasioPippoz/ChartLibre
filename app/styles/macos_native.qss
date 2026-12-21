@@ -354,21 +354,17 @@ QTabBar::tab:hover:!selected {
   color: palette(text);
 }
 
-/* Liquid Glass: a translucent lens with a bright top edge and a light sheen;
-   Qt's QSS has no real blur, so the depth comes from gradients. */
+/* Selected tab: a tinted blue pill (macOS accent). */
 QTabBar::tab:selected {
-  background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
-    stop: 0 rgba(255, 255, 255, 0.98), stop: 0.5 rgba(255, 255, 255, 0.78), stop: 1 rgba(255, 255, 255, 0.62));
-  color: palette(text);
-  border: 0.5px solid rgba(255, 255, 255, 0.85);
-  border-bottom-color: rgba(@SHADOW_RGB@, 0.14);
+  background: rgba(10, 132, 255, 0.16);
+  color: #0a84ff;
+  border: none;
   border-radius: 12px;
   font-weight: 600;
 }
 
 QTabBar::tab:selected:hover {
-  background: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1,
-    stop: 0 rgba(255, 255, 255, 1.0), stop: 0.5 rgba(255, 255, 255, 0.86), stop: 1 rgba(255, 255, 255, 0.70));
+  background: rgba(10, 132, 255, 0.22);
   border-radius: 12px;
 }
 
@@ -1192,9 +1188,10 @@ QFrame#segmentedControl > QToolButton#segment:hover:!checked {
   background: rgba(@SHADOW_RGB@, 0.06);
 }
 QFrame#segmentedControl > QToolButton#segment:checked {
-  background: palette(base);
-  color: palette(text);
-  border: 1px solid rgba(@SHADOW_RGB@, 0.12);
+  background: rgba(10, 132, 255, 0.16);
+  color: #0a84ff;
+  border: none;
+  border-radius: 10px;
   font-weight: 600;
 }
 /* Fields inside the inspector's cards: a quieter edge and a lower box than the app's stand-alone fields. */
