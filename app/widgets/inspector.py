@@ -166,7 +166,9 @@ class _Segment(QToolButton):
             side = 20.0
             box = QRectF((self.width() - side) / 2, (self.height() - side) / 2, side, side)
             colour = self.palette().color(QPalette.ColorRole.ButtonText)
-            if not self.isChecked():
+            if self.isChecked():
+                colour = QColor("#0a84ff")  # the chosen icon itself is blue
+            else:
                 colour.setAlphaF(0.75)
             _draw_page_icon(painter, self._icon_kind, box, colour)
 
