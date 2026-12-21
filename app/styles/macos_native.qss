@@ -164,7 +164,7 @@ QPushButton[primary="true"],
 QPushButton[accent="true"],
 QPushButton#primaryDialogButton {
   background: palette(highlight);
-  color: palette(highlighted-text);
+  color: #ffffff;  /* white on the blue, whatever highlighted-text resolves to */
   border: 1px solid palette(highlight);
   border-radius: 6px;
   padding: 4px 14px;
