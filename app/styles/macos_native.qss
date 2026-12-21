@@ -322,7 +322,7 @@ QTabWidget::pane {
 
 QTabBar {
   background: transparent;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 2px;
   qproperty-drawBase: 0;
 }
@@ -359,13 +359,13 @@ QTabBar::tab:selected {
   background: rgba(10, 132, 255, 0.16);
   color: #0a84ff;
   border: none;
-  border-radius: 14px;
+  border-radius: 10px;
   font-weight: 600;
 }
 
 QTabBar::tab:selected:hover {
   background: rgba(10, 132, 255, 0.22);
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 QTabBar::tab:disabled {
@@ -1175,7 +1175,7 @@ QLabel#chartCoordLabel {
 QFrame#segmentedControl {
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: 12px;
 }
 QFrame#segmentedControl > QToolButton#segment {
   border: 1px solid transparent;
@@ -1191,7 +1191,7 @@ QFrame#segmentedControl > QToolButton#segment:checked {
   background: rgba(10, 132, 255, 0.16);
   color: #0a84ff;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   font-weight: 600;
 }
 /* Fields inside the inspector's cards: a quieter edge and a lower box than the app's stand-alone fields. */
