@@ -487,11 +487,12 @@ def test_the_left_pane_is_never_left_pinned(qapp, tmp_path: Path) -> None:
     window._left_panel.toggle_panels()
     assert resizable()
 
-    # Panel first, then the rail (which brings the panel back), then the rail back.
+    # Panel first, then the rail (its icons stay, to click), the rail back, then the panel.
     window._left_panel.toggle_panels()
     window.set_navigation_compact(True)
-    assert window._left_panel.panel_visible and resizable()
+    assert window._left_panel.visible_bar_width > 0
     window.set_navigation_compact(False)
+    window._left_panel.toggle_panels()
     qapp.processEvents()
     assert window._left_panel.visible_bar_width > 0 and resizable()
     window.close()

@@ -72,7 +72,7 @@ from app.dialogs.import_data_dialog import ImportDataDialog
 from app.dialogs.log_viewer_dialog import LogViewerDialog
 from app.dialogs.query_builder_dialog import QueryBuilderDialog
 from app.utils.logger import applogger, log_events
-from app.main_window.custom_title_bar import CustomTitleBar
+from app.main_window.custom_title_bar import CustomTitleBar, MAC_COLLAPSED_RAIL_WIDTH
 from app.plugin_api.charts import layout_edit, layout_presets
 from app.scanners.data_operation_scanner import import_class_from_file
 from app.styles.style import (
@@ -563,17 +563,13 @@ class MainWindow(QMainWindow):
     NAV_COMPACT_KEY: str = "navigation_compact"
 
     def set_navigation_compact(self, compact: bool) -> None:
-        """Collapse the bar - on macOS hide it outright, elsewhere keep its icons.
+        """Collapse the bar to its icons, or bring the labels back.
 
         The sidebar button in the title bar calls this. NavigationBar moves
-        the splitter and keeps the panel reachable; this only says which of
-        the two the platform does, and remembers it.
+        the splitter and keeps the panel reachable; this remembers it.
         """
         compact = bool(compact)
-        if IS_MACOS:
-            self._left_panel.set_bar_hidden(compact)
-        else:
-            self._left_panel.set_compact(compact)
+        self._left_panel.set_compact(compact)
         set_section(STATE_KEY, {**get_section(STATE_KEY), self.NAV_COMPACT_KEY: compact})
 
     def _on_bar_hidden_changed(self, hidden: bool) -> None:
@@ -1175,6 +1171,8 @@ class MainWindow(QMainWindow):
             panel_margins=(SPACING_DEFAULT, 12, SPACING_DEFAULT, SPACING_DEFAULT) if IS_MACOS
             else (SPACING_DEFAULT, 4, SPACING_DEFAULT, 4),
             panel_min_width=PANEL_MIN_WIDTH,
+            # macOS: the collapsed rail is as wide as the traffic lights it holds.
+            compact_width=MAC_COLLAPSED_RAIL_WIDTH if IS_MACOS else 56,
         )
         if IS_MACOS:  # the panels reach the window's top edge; elsewhere the app's title bar is above them
             navigation.drag_window_by_top()
@@ -1674,7 +1672,11 @@ class MainWindow(QMainWindow):
     def focus_search(self) -> None:
         """Put the cursor in the rail's search field, expanding the rail when it shows icons only."""
         if self._left_panel.compact:
-            self._left_panel.set_compact(False)
+            button = getattr(self._custom_title_bar, "sidebar_button", None)
+            if button is not None and button.isChecked():
+                button.setChecked(False)  # expands the rail, and the button reads as shown
+            else:
+                self._left_panel.set_compact(False)
         self._rail_search.field.setFocus()
         self._rail_search.field.selectAll()
 

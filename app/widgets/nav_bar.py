@@ -572,6 +572,10 @@ class NavigationBar(QWidget):
             widget = item.widget()
             if widget is not None and (isinstance(widget, QLabel) or widget in self._row_widgets.values()):
                 widget.setVisible(not compact)
+        # A header with something to rearrange in a narrow rail (the Mac's title strip).
+        stack = getattr(self.header, "set_stacked", None)
+        if stack is not None:
+            stack(self._compact)
         moved = self.visible_bar_width - before
         self._restore_width = max(self._restore_width + moved, self._panel_min_width + self.visible_bar_width)
         self._apply_width_limits()

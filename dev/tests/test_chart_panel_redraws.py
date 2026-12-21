@@ -13,7 +13,7 @@ import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from PySide6.QtCore import QCoreApplication, QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolButton
 
 from app.data.sqlite_repo import SqliteRepo
 from app.widgets.chart_panel import ChartPanel
@@ -139,3 +139,75 @@ def test_fixed_mode_scrollbars_stay_visible(qapp, showcase) -> None:
     assert "QScrollBar" in area.styleSheet()
     assert area.horizontalScrollBar().isVisible() and area.verticalScrollBar().isVisible()
     widget.close()
+
+
+def test_zoom_to_fit_switch_follows_the_window_size(qapp, showcase) -> None:
+    """Checked, "Zoom to fit" refits at every resize; a hand-set zoom unchecks it."""
+    repo, ids = showcase
+    widget = ChartPanel(repo, ids["Scatter Plot"])
+    widget.resize(900, 650)
+    widget.show()
+    widget.set_resize_mode("FIXED", persist=False)
+    _settle()
+    button = widget._zoom_fit_button
+    assert button.isCheckable() and not button.isChecked()
+    button.click()
+    _settle()
+    assert button.isChecked()
+    first = widget._zoom_percent
+    widget.resize(500, 400)
+    _settle(0.6)
+    assert widget._zoom_percent < first
+    widget._zoom_slider.setValue(widget._zoom_percent + 20)
+    assert not button.isChecked()
+    kept = widget._zoom_percent
+    widget.resize(900, 650)
+    _settle(0.6)
+    assert widget._zoom_percent == kept
+    widget.close()
+
+
+def test_the_analysis_bar_says_what_is_under_it_and_opens_and_closes_it(panel: ChartPanel) -> None:
+    bar = panel._notes_bar
+    assert bar.isVisible() and not bar.isEnabled() and not panel._notes_view.isVisible()
+
+    panel.set_notes_html("<h3>Descriptive statistics</h3><p>12</p>")
+    _settle()
+    assert bar.isEnabled() and panel._notes_view.isVisible()
+    open_height = panel._notes_box.height()
+
+    bar.click()
+    _settle()
+    assert not panel._notes_view.isVisible()
+    assert panel._notes_box.height() == bar.height() and "Descriptive statistics" in bar.text()
+
+    bar.click()
+    _settle()
+    assert panel._notes_view.isVisible() and abs(panel._notes_box.height() - open_height) <= 2
+
+    # A divider dragged to the bottom closes the pane, and the bar stays.
+    panel._content_split.moveSplitter(panel.height(), 1)
+    _settle()
+    assert bar.isVisible() and not panel._notes_view.isVisible()
+
+    # New results open a closed pane.
+    panel.set_notes_html("<p>more</p>", append=True)
+    _settle()
+    assert panel._notes_view.isVisible()
+
+    panel.clear_notes()
+    _settle()
+    assert bar.isVisible() and not bar.isEnabled()
+
+
+def test_crosshair_and_reload_are_on_the_toolbar(panel: ChartPanel) -> None:
+    buttons = {button.property("chartAction"): button for button in panel.findChildren(QToolButton)
+               if button.property("chartAction")}
+    assert buttons["crosshair"].isCheckable() and not buttons["crosshair"].isChecked()
+    buttons["crosshair"].click()
+    assert panel._crosshair_enabled
+    buttons["reload"].click()
+    _settle()
+    assert panel._crosshair_enabled and buttons["crosshair"].isChecked()
+    buttons["crosshair"].click()
+    assert not panel._crosshair_enabled

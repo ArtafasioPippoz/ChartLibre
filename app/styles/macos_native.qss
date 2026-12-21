@@ -1329,3 +1329,33 @@ QLabel#guidedQuestionsHeading {
 QPushButton#guidedHelpButton {
   icon-size: 16px 16px;
 }
+
+
+/* The bar under a chart that opens and closes its analysis: flat, rounded under the pointer. */
+QPushButton#chartNotesBar {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  margin: 1px 4px;
+  padding: 0px 6px;
+  min-width: 0px;
+  min-height: 0px;
+  text-align: left;
+}
+
+QPushButton#chartNotesBar:hover {
+  background: rgba(@SHADOW_RGB@, 0.06);
+}
+
+QPushButton#chartNotesBar:pressed {
+  background: rgba(@SHADOW_RGB@, 0.12);
+}
+
+QPushButton#chartNotesBar[analysis="closed"] {
+  color: palette(link);
+}
+
+QPushButton#chartNotesBar:disabled {
+  background: transparent;
+  color: palette(placeholder-text);
+}

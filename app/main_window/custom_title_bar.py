@@ -50,6 +50,8 @@ MAC_TITLE_BAR_HEIGHT: int = 32
 #: the gap macOS apps leave before the sidebar button.
 MAC_TRAFFIC_LIGHTS_END: int = 69
 _MAC_SIDEBAR_BUTTON_GAP: int = 12
+#: The rail collapsed to icons: wide enough to keep the lights inside it.
+MAC_COLLAPSED_RAIL_WIDTH: int = MAC_TRAFFIC_LIGHTS_END + 15
 
 #: The four caption glyphs, as SVG body (24 x 24 box, drawn with the stroke
 #: svg_icon_document gives them).
@@ -90,8 +92,8 @@ class CustomTitleBar(QFrame):
     macOS keeps its native window chrome instead: this strip only
     leaves room for AppKit's own traffic lights and puts the sidebar
     toggle beside them, where Claude, Finder and Music have it. The toggle
-    hides the whole rail; the window then moves this strip to the top of
-    the panel beside it (MainWindow.set_navigation_compact).
+    collapses the rail to icons, and the strip's buttons then go on a line
+    under the lights (set_stacked), as the narrow rail has no room beside them.
     """
 
     def __init__(
@@ -136,6 +138,7 @@ class CustomTitleBar(QFrame):
         self.workspace_button: QToolButton | None = None
         self._caption_ink = "#000000"
         self._lights_spacer: QSpacerItem | None = None
+        self._stacked = False
 
         if self._is_macos:
             self._build_mac_controls()
@@ -205,10 +208,23 @@ class CustomTitleBar(QFrame):
         row.setSpacing(0)
         self._lights_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
         row.addSpacerItem(self._lights_spacer)
+        row.addStretch(0)  # takes a share only while stacked, to centre the buttons
         row.addWidget(self._build_sidebar_button(), 0, Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(2)
         row.addWidget(self._build_workspace_button(), 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
+        self.refresh_lights_inset()
+
+    def set_stacked(self, stacked: bool) -> None:
+        """macOS: the buttons on a line of their own under the traffic lights, centred - for the rail
+        collapsed to icons."""
+        row = self.layout()
+        if not self._is_macos or not isinstance(row, QHBoxLayout) or stacked == self._stacked:
+            return
+        self._stacked = stacked
+        row.setContentsMargins(0, MAC_TITLE_BAR_HEIGHT if stacked else 0, 0, 0)
+        row.setStretch(1, 1 if stacked else 0)
+        self.setFixedHeight(MAC_TITLE_BAR_HEIGHT * (2 if stacked else 1))
         self.refresh_lights_inset()
 
     def refresh_lights_inset(self) -> None:
@@ -226,8 +242,9 @@ class CustomTitleBar(QFrame):
             return
         window = self.window()
         left = self.mapTo(window, QPoint(0, 0)).x() if window is not self else 0
+        inset = 0 if self._stacked else max(MAC_TRAFFIC_LIGHTS_END + _MAC_SIDEBAR_BUTTON_GAP - left, 0)
         self._lights_spacer.changeSize(
-            max(MAC_TRAFFIC_LIGHTS_END + _MAC_SIDEBAR_BUTTON_GAP - left, 0), 0,
+            inset, 0,
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum,
         )
         layout = self.layout()
@@ -246,7 +263,7 @@ class CustomTitleBar(QFrame):
     # Shared: the sidebar toggle
     # ------------------------------------------------------------------
     def _build_sidebar_button(self) -> QToolButton:
-        """The control that hides the navigation rail (macOS) or collapses it to icons.
+        """The control that collapses the navigation rail to icons.
 
         In the title bar rather than in the rail itself: it has to stay
         reachable once the rail is narrow, and this is the strip that is
@@ -290,8 +307,6 @@ class CustomTitleBar(QFrame):
             self.workspace_button.setChecked(bool(shown))
 
     def _sidebar_tooltip(self, collapsed: bool) -> str:
-        if self._is_macos:
-            return _("Show the sidebar") if collapsed else _("Hide the sidebar")
         return _("Show the navigation labels") if collapsed else _("Hide the navigation labels")
 
     def _on_sidebar_toggled(self, collapsed: bool) -> None:

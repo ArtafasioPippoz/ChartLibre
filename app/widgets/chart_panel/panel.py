@@ -6,7 +6,9 @@ FigureCanvasQTAgg is the scroll area's widget directly.
 """
 from __future__ import annotations
 
+import html
 import math
+import re
 from typing import Any, Final
 
 import numpy as np
@@ -20,14 +22,15 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch, Rectangle, StepPatch, Wedge
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QFrame,
     QHBoxLayout,
     QLabel,
     QMenu,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QSlider,
@@ -45,6 +48,7 @@ from app.styles.style import (
     CONTEXT_MENU_ICONS,
     SPLITTER_HANDLE_WIDTH,
     colored_icon,
+    create_hidpi_pixmap,
     load_icon,
     MenuItem,
     action_presentation,
@@ -68,6 +72,7 @@ from app.widgets.chart_panel.constants import (
     FIGURE_VIEW_OPTIONS_KEY,
     FIXED_MODE_SCREEN_DPI,
     LIVE_REFRESH_INTERVAL_MS,
+    NOTES_BAR_HEIGHT,
     NOTES_FIRST_OPEN_MIN_HEIGHT,
     NOTES_INITIAL_FRACTION,
     NOTES_MIN_HEIGHT,
@@ -77,8 +82,24 @@ from app.widgets.chart_panel.constants import (
     axis_text,
 )
 from app.widgets.chart_panel.draw_tools import DrawToolsMixin
+from app.widgets.chart_panel.navigation_strip import NavigationStrip
 from app.widgets.chart_panel.tools import ChartToolsMixin
 from app.widgets.html_results import HtmlResultsView
+
+#: Qt's QWIDGETSIZE_MAX, which PySide does not export.
+_NO_MAXIMUM_HEIGHT: Final[int] = (1 << 24) - 1
+
+def _bottom_panel_icon(colour: QColor) -> QIcon:
+    """A window with its bottom pane ruled off: the side-panel symbol, turned a quarter."""
+    pixmap = create_hidpi_pixmap(14, 14)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(colour, 1.2))
+    painter.drawRoundedRect(QRectF(1.5, 2.0, 11.0, 10.0), 2.5, 2.5)
+    painter.drawLine(QPointF(1.5, 8.5), QPointF(12.5, 8.5))
+    painter.end()
+    return QIcon(pixmap)
+
 
 #: The Matplotlib navigation actions the chart's own buttons stand for, with the catalogue entry of each.
 #: None is a separator.
@@ -350,6 +371,8 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         if self._max_zoom_percent < self._min_zoom_percent:
             self._max_zoom_percent = self._min_zoom_percent
 
+        # "Zoom to fit" as a switch: while on, the zoom follows the panel's size.
+        self._fit_zoom_enabled: bool = False
         self._zoom_percent:int = self._clamp_zoom(
             int(chart_config.get(CONFIG_INITIAL_ZOOM, 64))
         )
@@ -521,9 +544,31 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         self._content_split.setChildrenCollapsible(True)
         self._content_split.setHandleWidth(SPLITTER_HANDLE_WIDTH)
         self._content_split.addWidget(self._chart_area)
-        self._content_split.addWidget(self._notes_view)
+        # Under the divider: a bar that is always there, saying whether there is an analysis, and the pane.
+        self._notes_box = QWidget(self)
+        self._notes_box.setObjectName("chartNotesBox")
+        self._notes_bar = QPushButton(self._notes_box)
+        self._notes_bar.setObjectName("chartNotesBar")
+        self._notes_bar.setFixedHeight(NOTES_BAR_HEIGHT)
+        self._notes_bar.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._notes_bar.setFlat(True)
+        self._notes_bar.setAutoDefault(False)
+        self._notes_bar.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self._notes_bar.setIconSize(QSize(14, 14))
+        self._notes_bar.clicked.connect(self._toggle_notes)
+        self._notes_view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
+        notes_layout = QVBoxLayout(self._notes_box)
+        notes_layout.setContentsMargins(0, 0, 0, 0)
+        notes_layout.setSpacing(0)
+        notes_layout.addWidget(self._notes_bar)
+        notes_layout.addWidget(self._notes_view, 1)
+        self._notes_open = False
+        #: The pane's height when last open, to reopen it as it was.
+        self._notes_open_height = 0
+        self._content_split.addWidget(self._notes_box)
         self._content_split.setCollapsible(0, False)
-        self._content_split.setCollapsible(1, True)
+        self._content_split.setCollapsible(1, False)
+        self._content_split.splitterMoved.connect(self._on_notes_split_moved)
         self._content_split.setStretchFactor(0, 1)
         self._content_split.setStretchFactor(1, 0)
 
@@ -533,7 +578,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         panel_layout.addWidget(self._content_split, 1)
 
         # Empty until an operation publishes something.
-        self._notes_view.setVisible(False)
+        self._set_notes_open(False)
         self._restore_notes_state()
 
         self._apply_background_color_to_widgets()
@@ -695,6 +740,27 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             layout.addWidget(button)
+        # Crosshair (a switch) and Reload, out of the menu: after the navigation they belong with.
+        for icon, tooltip, clicked, checkable in (
+            ("crosshair", _("Crosshair"), self._on_toggle_crosshair, True),
+            ("reload", _("Reload chart"), lambda _checked=False: self.reload(), False),
+        ):
+            button = QToolButton(pill)
+            button.setObjectName("chartToolButton")
+            button.setProperty("chartAction", icon)
+            button.setIcon(load_icon(icon))
+            button.setIconSize(QSize(18, 18))
+            button.setFixedSize(QSize(28, 28))
+            button.setAutoRaise(True)
+            button.setToolTip(tooltip)
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setCheckable(checkable)
+            if checkable:
+                button.setChecked(self._crosshair_enabled)
+                button.toggled.connect(clicked)
+            else:
+                button.clicked.connect(clicked)
+            layout.addWidget(button)
         # The drawing tools: one button, the last tool used, with the menu of the others.
         separator = QFrame(pill)
         separator.setObjectName("chartNavSeparator")
@@ -778,7 +844,8 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         layout = QHBoxLayout(top_row)
         layout.setContentsMargins(6, 4, 6, 4)
         layout.setSpacing(6)
-        layout.addWidget(self._build_navigation_pill(top_row), 0)
+        self._navigation_strip = NavigationStrip(self._build_navigation_pill(top_row), top_row)
+        layout.addWidget(self._navigation_strip, 0)
         # Where the cursor is, in the data's units - what Matplotlib's bar
         # wrote at its right end. Ignored width: a long reading is cut, it
         # never pushes the zoom controls out of the row.
@@ -792,7 +859,9 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         self._zoom_label = QLabel(f"{self._zoom_percent}%", top_row)
         self._zoom_label.setObjectName("chartZoomLabel")
 
-        self._zoom_fit_button = create_toolbar_button(self, "zoom_fit", self._zoom_best_fit, layout)
+        self._zoom_fit_button = create_toolbar_button(self, "zoom_fit", self._on_zoom_fit_toggled, layout)
+        self._zoom_fit_button.setCheckable(True)
+        self._zoom_fit_button.setChecked(self._fit_zoom_enabled)
 
         self._zoom_slider = QSlider(Qt.Orientation.Horizontal, top_row)
         self._zoom_slider.setObjectName("chartZoomSlider")
@@ -804,13 +873,51 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         self._zoom_slider.setMinimumWidth(60)
         self._zoom_slider.setMaximumWidth(140)
         self._zoom_slider.setTracking(False)
-        self._zoom_slider.valueChanged.connect(self.set_zoom_percent)
+        self._zoom_slider.valueChanged.connect(self._on_zoom_slider_changed)
 
 
         layout.addWidget(self._zoom_slider, 0)
         layout.addWidget(self._zoom_label, 0)
 
+        top_row.installEventFilter(self)
+        self._top_row = top_row
         return top_row
+
+    def _update_zoom_controls(self) -> None:
+        """The slider and its percentage: in FIXED mode only, and only where the whole pill fits beside them.
+
+        On a narrower chart they give their room to the pill; the fit button and the wheel still zoom.
+        """
+        is_fixed = self._resize_mode == "FIXED"
+        margins = self._top_row.layout().contentsMargins()
+        spacing = self._top_row.layout().spacing()
+        needed = margins.left() + margins.right() + sum(
+            widget.sizeHint().width() + spacing
+            for widget in (self._navigation_strip, self._zoom_fit_button, self._zoom_label)
+        ) + self._zoom_slider.minimumWidth() + spacing
+        roomy = self._top_row.width() >= needed
+        self._zoom_fit_button.setVisible(is_fixed)
+        self._zoom_slider.setVisible(is_fixed and roomy)
+        self._zoom_label.setVisible(is_fixed and roomy)
+
+    def _on_zoom_fit_toggled(self, checked: bool = False) -> None:
+        """The fit button: on, the chart fits now and again at every resize; off, the zoom stays."""
+        self._fit_zoom_enabled = bool(checked)
+        if self._fit_zoom_enabled:
+            self._zoom_best_fit()
+        self._persist_view_state()
+
+    def _on_zoom_slider_changed(self, percent: int) -> None:
+        """A zoom chosen by hand ends the fitting."""
+        self._set_fit_zoom_enabled(False)
+        self.set_zoom_percent(percent)
+
+    def _set_fit_zoom_enabled(self, enabled: bool) -> None:
+        self._fit_zoom_enabled = enabled
+        if self._zoom_fit_button.isChecked() != enabled:
+            self._zoom_fit_button.blockSignals(True)
+            self._zoom_fit_button.setChecked(enabled)
+            self._zoom_fit_button.blockSignals(False)
 
     def _zoom_best_fit(self) -> None:
         """Fit the whole figure in the visible area - width *and* height.
@@ -1009,6 +1116,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             self._resize_mode = self._normalized_resize_mode(view[CONFIG_RESIZE_MODE])
 
         self._pending_notes_html = str(view.get("notes_html", "") or "")
+        self._pending_notes_closed = bool(view.get("notes_closed", False))
         sizes = view.get("notes_split")
         self._pending_notes_sizes = (
             [int(value) for value in sizes]
@@ -1019,6 +1127,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         try:
             if "zoom_percent" in view:
                 self._zoom_percent = self._clamp_zoom(int(view["zoom_percent"]))
+            self._fit_zoom_enabled = bool(view.get("fit_zoom", False))
         except (TypeError, ValueError):
             applogger.warning(
                 "Ignoring invalid persisted zoom for figure_id=%s: %r",
@@ -1038,9 +1147,13 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
                 CONFIG_RESIZE_MODE: self._resize_mode,
                 "zoom_percent": int(self._zoom_percent),
             }
+            if self._fit_zoom_enabled:
+                new_view["fit_zoom"] = True
             if self._notes_html:
                 new_view["notes_html"] = self._notes_html
-                new_view["notes_split"] = [int(size) for size in self._content_split.sizes()]
+                new_view["notes_split"] = self._notes_split_to_save()
+                if not self._notes_open:
+                    new_view["notes_closed"] = True
             if view == new_view:
                 return
             options[FIGURE_VIEW_OPTIONS_KEY] = new_view
@@ -1086,7 +1199,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             self._notes_html = markup
 
         self._notes_view.setHtml(self._notes_html)
-        self._set_notes_visible(True)
+        self._set_notes_open(True)
         self._persist_view_state()
 
     def notes_html(self) -> str:
@@ -1094,43 +1207,102 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         return self._notes_html
 
     def clear_notes(self) -> None:
-        """Empty and fully collapse the notes pane."""
+        """Empty the notes pane, leaving its bar."""
         self._notes_html = ""
         self._notes_view.clear()
-        self._set_notes_visible(False)
+        self._set_notes_open(False)
         self._persist_view_state()
 
     def _restore_notes_state(self) -> None:
-        """Re-show persisted notes and splitter position for this figure."""
+        """Re-show persisted notes, open or closed as they were, at the same height."""
         markup = getattr(self, "_pending_notes_html", "")
         if not markup:
             return
 
         self._notes_html = markup
         self._notes_view.setHtml(markup)
-        self._notes_view.setVisible(True)
 
         sizes = getattr(self, "_pending_notes_sizes", None)
-        if sizes:
+        height = sizes[1] - NOTES_BAR_HEIGHT if sizes else 0
+        # A height of nothing is a pane dragged shut.
+        self._notes_open_height = max(0, height)
+        closed = getattr(self, "_pending_notes_closed", False) or (sizes is not None and height <= 0)
+        self._set_notes_open(not closed)
+        if sizes and not closed:
             self._content_split.setSizes(sizes)
 
-    def _set_notes_visible(self, visible: bool) -> None:
-        """Show/hide notes and let users collapse the pane completely."""
-        was_visible = self._notes_view.isVisible()
-        self._notes_view.setVisible(visible)
-        if not visible:
-            sizes = self._content_split.sizes()
-            chart_height = max(CHART_AREA_MIN_HEIGHT, sum(sizes) if sizes else self.height())
-            self._content_split.setSizes([chart_height, 0])
-            self._schedule_canvas_geometry_sync(redraw=True, late=True)
-            return
-        if was_visible:
+    def _toggle_notes(self) -> None:
+        self._set_notes_open(not self._notes_open)
+        self._persist_view_state()
+
+    def _on_notes_split_moved(self, _position: int = 0, _index: int = 0) -> None:
+        """A divider dragged down to the bar closes the pane."""
+        if self._notes_open and self._notes_box.height() <= NOTES_BAR_HEIGHT:
+            self._set_notes_open(False)
+            self._persist_view_state()
+
+    def _notes_split_to_save(self) -> list[int]:
+        """The divider's sizes with the pane open, whether it is open now or not."""
+        sizes = [int(size) for size in self._content_split.sizes()]
+        if self._notes_open:
+            return sizes
+        box = self._notes_open_height + NOTES_BAR_HEIGHT
+        return [max(0, sum(sizes) - box), box]
+
+    def _set_notes_open(self, opened: bool) -> None:
+        """Open or close the pane under its bar; without notes it stays closed."""
+        opened = opened and bool(self._notes_html)
+        was_open = self._notes_open
+        if was_open and not opened:
+            height = self._notes_box.height() - NOTES_BAR_HEIGHT
+            if height > 0:
+                self._notes_open_height = height
+        self._notes_open = opened
+        self._notes_view.setVisible(opened)
+        self._content_split.setHandleWidth(SPLITTER_HANDLE_WIDTH if opened else 0)
+        self._content_split.handle(1).setEnabled(opened)
+        self._update_notes_bar()
+
+        if not opened:
+            self._notes_box.setFixedHeight(NOTES_BAR_HEIGHT)
+        else:
+            self._notes_box.setMinimumHeight(NOTES_BAR_HEIGHT + NOTES_MIN_HEIGHT)
+            self._notes_box.setMaximumHeight(_NO_MAXIMUM_HEIGHT)
+        if opened == was_open:
             return
 
         total = max(self.height(), CHART_AREA_MIN_HEIGHT + NOTES_FIRST_OPEN_MIN_HEIGHT)
-        notes_height = max(NOTES_FIRST_OPEN_MIN_HEIGHT, int(total * NOTES_INITIAL_FRACTION))
-        self._content_split.setSizes([total - notes_height, notes_height])
+        if opened:
+            height = self._notes_open_height or max(NOTES_FIRST_OPEN_MIN_HEIGHT, int(total * NOTES_INITIAL_FRACTION))
+            box = height + NOTES_BAR_HEIGHT
+        else:
+            box = NOTES_BAR_HEIGHT
+        self._content_split.setSizes([total - box, box])
         self._schedule_canvas_geometry_sync(redraw=True, late=True)
+
+    def _update_notes_bar(self) -> None:
+        """Say on the bar what a click does, and which analysis a closed pane holds."""
+        if not self._notes_html:
+            text, state = _("No analysis"), "none"
+        elif self._notes_open:
+            text, state = _("Hide analysis"), "open"
+        else:
+            text, state = _("Show analysis"), "closed"
+            heading = re.search(r"<h[1-6][^>]*>(.*?)</h[1-6]>", self._notes_html, re.IGNORECASE | re.DOTALL)
+            title = html.unescape(re.sub(r"<[^>]+>", "", heading.group(1))).strip() if heading else ""
+            if title:
+                text = f"{text}  —  {title[:60]}".replace("&", "&&")
+        self._notes_bar.setText(text)
+        self._notes_bar.setEnabled(bool(self._notes_html))
+        # The sheets write a closed analysis in the accent: there is something to see.
+        self._notes_bar.setProperty("analysis", state)
+        self._notes_bar.style().unpolish(self._notes_bar)
+        self._notes_bar.style().polish(self._notes_bar)
+        if state == "none":
+            self._notes_bar.setIcon(QIcon())
+            return
+        role = QPalette.ColorRole.Link if state == "closed" else QPalette.ColorRole.ButtonText
+        self._notes_bar.setIcon(_bottom_panel_icon(self.palette().color(role)))
 
     # ==================================================================
     # Picking: Clicks on the chart: picking a point, a bar, a legend entry; scroll zoom.
@@ -1979,16 +2151,6 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         menu = create_menu(
             self,
             [
-                MenuItem(_("Reload"), _("Reload chart"), PySide6.QtGui.QKeySequence.StandardKey.Refresh, self.reload,False,"reload"),
-                None,
-                MenuItem(
-                    text=_("Crosshair"),
-                    tooltip=_("A guide line under the pointer, shared across every axes of this figure."),
-                    callback=self._on_toggle_crosshair,
-                    checkable=True,
-                    checked=self._crosshair_enabled,
-                    icon="crosshair",
-                ),
                 MenuItem(
                     text=_("Link zoom/pan across axes"),
                     tooltip=_("Zooming or panning one axes' x range applies it to every other axes of this figure too."),
@@ -2041,8 +2203,8 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
     def context_menu_for(self, pos: QPoint) -> QMenu:
         """Return the menu a right-click at *pos* should open.
 
-        Built fresh every time, inside the axes or out: Crosshair and Link
-        zoom/pan are checkable, and a cached QMenu built once at __init__
+        Built fresh every time, inside the axes or out: Link zoom/pan and
+        the others are checkable, and a cached QMenu built once at __init__
         would keep showing whatever checked state was true the first time
         it was ever shown.
         """

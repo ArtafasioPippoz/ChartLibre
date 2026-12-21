@@ -33,6 +33,8 @@ RESIZE_MODE_CHOICES: Final[tuple[tuple[str, str, str], ...]] = (
 )
 CHART_AREA_MIN_HEIGHT: Final[int] = get_constant("chart_area_min_height", 160)
 NOTES_MIN_HEIGHT: Final[int] = get_constant("notes_min_height", 0)
+#: The bar under the chart that says whether there is an analysis, and opens or closes it.
+NOTES_BAR_HEIGHT: Final[int] = get_constant("notes_bar_height", 24)
 NOTES_FIRST_OPEN_MIN_HEIGHT: Final[int] = get_constant("notes_first_open_min_height", 80)
 NOTES_INITIAL_FRACTION: Final[float] = get_constant("notes_initial_fraction", 0.3)
 

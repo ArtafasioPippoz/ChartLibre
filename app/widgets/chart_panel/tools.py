@@ -110,10 +110,13 @@ if TYPE_CHECKING:
         _main_layout: Any
         _filter_note: Any
         _notes_view: Any
+        _notes_box: Any
         _content_split: Any
         _zoom_label: Any
         _zoom_fit_button: Any
         _zoom_slider: Any
+        _top_row: Any
+        def _update_zoom_controls(self) -> None: ...
 else:
     _Host = object
 
@@ -1215,6 +1218,10 @@ class ChartToolsMixin(_Host):
         if event_type != QEvent.Type.Resize:
             return super().eventFilter(watched, event)
 
+        if watched is getattr(self, "_top_row", None):
+            self._update_zoom_controls()
+            return super().eventFilter(watched, event)
+
         if watched is self._canvas:
             self._schedule_canvas_geometry_sync(redraw=True)
             return super().eventFilter(watched, event)
@@ -1279,9 +1286,7 @@ class ChartToolsMixin(_Host):
         self._resize_mode = self._normalized_resize_mode(resize_mode)
         is_fixed = self._resize_mode == "FIXED"
 
-        self._zoom_fit_button.setVisible(is_fixed)
-        self._zoom_slider.setVisible(is_fixed)
-        self._zoom_label.setVisible(is_fixed)
+        self._update_zoom_controls()
 
         if is_fixed:
             self._move_canvas_to_fixed_page()
@@ -1488,6 +1493,8 @@ class ChartToolsMixin(_Host):
         figure_before = (tuple(self._figure.get_size_inches()), self._figure.dpi)
 
         if self._resize_mode == "FIXED":
+            if self._fit_zoom_enabled:
+                self._zoom_best_fit()
             target_size = self._current_figure_pixel_size(apply_zoom=True)
             self._canvas.setSizePolicy(
                 QSizePolicy.Policy.Fixed,
@@ -1731,7 +1738,7 @@ class ChartToolsMixin(_Host):
             height = max(height, window_size.height())
 
         top_row_height = self._top_row.sizeHint().height() if self._top_row.isVisible() else 0
-        notes_height = self._notes_view.height() if self._notes_view.isVisible() else 0
+        notes_height = self._notes_box.height() if self._notes_box.isVisible() else 0
         height = max(0, height - top_row_height - notes_height)
         return QSize(max(0, width), max(0, height))
 
