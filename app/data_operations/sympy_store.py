@@ -330,7 +330,7 @@ def make_model(data: Mapping[str, Any], functions: Mapping[str, Mapping] | None 
         local = library.sympy_locals(params, ndim, code=code, functions=functions, chain=(name,))
         expr = safe_formula.sympify(code, locals=local)
         args = (x, y, *p_symbols) if ndim == 2 else (x, *p_symbols)
-        numeric = sp.lambdify(args, expr, modules=library.NUMPY_MODULES)
+        numeric = sp.lambdify(args, expr, modules=library.NUMPY_MODULES, cse=True)
 
         def model(independent: np.ndarray, theta: np.ndarray) -> np.ndarray:
             p = np.asarray(theta, dtype=float)

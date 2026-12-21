@@ -19,6 +19,7 @@ from __future__ import annotations
 import builtins
 import io
 import keyword
+import re
 import tokenize
 from collections.abc import Mapping
 from typing import Any
@@ -79,12 +80,28 @@ def check(text: str, allowed: Mapping[str, Any] | None = None) -> None:
             raise FormulaRefused(f"'{value}' is not a function a formula may use.")
 
 
+def _functions_apart(text: str, names: Mapping[str, Any] | None) -> tuple[str, dict[str, Any] | None]:
+    """*text* and *names* for a formula that calls a SymPy function a parameter has the name of, as beta(a, b)*beta
+    has: the function goes by another name, or its call would be the parameter's."""
+    import sympy
+
+    if names is None:
+        return text, None
+    known = dict(names)
+    for name in set(re.findall(r"(?<![\w.])([^\W\d]\w*)\s*\(", text)):
+        if isinstance(known.get(name), sympy.Symbol) and _is_maths(name):
+            known[f"{name}_function_"] = getattr(sympy, name)
+            text = re.sub(rf"(?<![\w.]){name}(?=\s*\()", f"{name}_function_", text)
+    return text, known
+
+
 def sympify(text: Any, locals: Mapping[str, Any] | None = None, **options: Any) -> Any:
     """``sympy.sympify`` of *text*, read by check() first (a SymPy object, not text, goes straight through)."""
     import sympy
 
     if isinstance(text, str):
         check(text, locals)
+        text, locals = _functions_apart(text, locals)
     return sympy.sympify(text, locals=dict(locals) if locals is not None else None, **options)
 
 
@@ -93,4 +110,5 @@ def parse_expr(text: str, local_dict: Mapping[str, Any] | None = None, **options
     from sympy.parsing.sympy_parser import parse_expr as _parse
 
     check(text, local_dict)
-    return _parse(text, local_dict=dict(local_dict) if local_dict is not None else None, **options)
+    text, names = _functions_apart(text, local_dict)
+    return _parse(text, local_dict=names, **options)

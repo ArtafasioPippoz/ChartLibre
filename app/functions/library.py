@@ -74,8 +74,54 @@ class voigt(sp.Function):
     nargs = 3
 
 
+class voigt_area(sp.Function):
+    """voigt_area(u, sigma, gamma): the area under the Voigt profile from its centre to *u*."""
+
+    nargs = 3
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        if argindex != 1:
+            raise sp.core.function.ArgumentIndexError(self, argindex)
+        return voigt(*self.args)
+
+
+class hyp2f1(sp.Function):
+    """hyp2f1(a, b, c, z): Gauss' hypergeometric function, computed by scipy - which SymPy's own, hyper, is not."""
+
+    nargs = 4
+
+    def fdiff(self, argindex: int = 4) -> sp.Expr:
+        a, b, c, z = self.args
+        if argindex != 4:
+            raise sp.core.function.ArgumentIndexError(self, argindex)
+        return a * b / c * hyp2f1(a + 1, b + 1, c + 1, z)
+
+
+class beta_cdf(sp.Function):
+    """beta_cdf(t, a, b): the incomplete beta function, 1 at t = 1. As betainc_regularized(a, b, 0, t), which SymPy
+    writes for NumPy as a difference without brackets: wrong when it is divided by something."""
+
+    nargs = 3
+
+    def fdiff(self, argindex: int = 1) -> sp.Expr:
+        t, a, b = self.args
+        if argindex != 1:
+            raise sp.core.function.ArgumentIndexError(self, argindex)
+        return t ** (a - 1) * (1 - t) ** (b - 1) * sp.gamma(a + b) / (sp.gamma(a) * sp.gamma(b))
+
+
+def _betainc_regularized(a: Any, b: Any, start: Any, stop: Any) -> sp.Expr:
+    """SymPy's of that name, as beta_cdf."""
+    return beta_cdf(stop, a, b) - (0 if start == 0 else beta_cdf(start, a, b))
+
+
+def _betainc(a: Any, b: Any, start: Any, stop: Any) -> sp.Expr:
+    return sp.gamma(a) * sp.gamma(b) / sp.gamma(a + b) * _betainc_regularized(a, b, start, stop)
+
+
 #: The functions of their own an expression may call besides SymPy's, by name: what SymPy has no form of.
-SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt}
+SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt, "voigt_area": voigt_area, "hyp2f1": hyp2f1,
+                                         "beta_cdf": beta_cdf}
 
 
 def _pos(value: Any) -> np.ndarray:
@@ -103,6 +149,80 @@ def _voigt(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
     return voigt_profile(np.asarray(u, dtype=float), np.asarray(sigma, dtype=float), np.asarray(gamma, dtype=float))
 
 
+def _voigt_area(u: Any, sigma: Any, gamma: Any) -> np.ndarray:
+    """By Gauss' rule in t, u = s sinh(t): the profile is smooth at the scale s, and its tails are a power of u."""
+    u, sigma, gamma = np.broadcast_arrays(*(np.asarray(value, dtype=float) for value in (u, sigma, gamma)))
+    scale = np.maximum(np.abs(sigma), np.abs(gamma))
+    end = np.arcsinh(u / scale)
+    nodes, weights = np.polynomial.legendre.leggauss(16)
+    total = np.zeros(u.shape)
+    for piece in range(8):
+        for node, weight in zip(nodes, weights, strict=True):
+            t = end * (piece + (node + 1.0) / 2.0) / 8.0
+            total += weight * _voigt(scale * np.sinh(t), sigma, gamma) * np.cosh(t)
+    return total * scale * end / 16.0
+
+
+def _beta_cdf(t: Any, a: Any, b: Any) -> np.ndarray:
+    from scipy.special import betainc
+
+    return betainc(a, b, np.asarray(t, dtype=float))
+
+
+def _hyper(above: Any, below: Any, z: Any) -> np.ndarray:
+    """The generalised hypergeometric series pFq, which SciPy lacks past 2F1: the integral of J0 is one."""
+    z = np.asarray(z)
+    z = z.astype(complex if np.iscomplexobj(z) else float)
+    if len(above) == 2 and len(below) == 1:
+        from scipy import special
+
+        return special.hyp2f1(*above, *below, z)
+    total, term = np.ones_like(z), np.ones_like(z)
+    # Beyond this the terms are so much larger than their sum that its digits are lost.
+    near = np.abs(z) <= (40.0 if len(above) <= len(below) else 0.5)
+    for n in range(200):
+        factor = np.prod([a + n for a in above]) / (np.prod([b + n for b in below]) * (n + 1.0))
+        term = np.where(near, term * factor * z, 0.0)
+        total = total + term
+        if not np.any(np.abs(term) > 1e-17 * np.abs(total)):
+            break
+    if not near.all():
+        import mpmath
+
+        def one(value: Any) -> complex:
+            try:
+                return complex(mpmath.hyper(above, below, value))
+            except (ValueError, ZeroDivisionError, mpmath.libmp.NoConvergence):
+                return complex(np.nan)
+
+        far = np.array([one(value) if np.isfinite(value) else complex(np.nan) for value in z[~near]])
+        total = np.array(total)
+        total[~near] = far if np.iscomplexobj(z) else far.real
+    return total
+
+
+def _polygamma(order: Any, z: Any) -> np.ndarray:
+    """scipy's, and for a complex *z*, which scipy's refuses past the first: z taken to the right by the
+    recurrence, where the asymptotic series is good."""
+    from math import factorial
+
+    from scipy import special
+
+    z, n = np.asarray(z), int(order)
+    if n == 0:
+        return special.digamma(z)
+    if not np.iscomplexobj(z):
+        return special.polygamma(n, z)
+    finite = z.real[np.isfinite(z.real)]
+    steps = int(np.clip(np.ceil(15.0 - finite.min(initial=15.0)), 0, 500))
+    total = sum((factorial(n) / (z + k) ** (n + 1) for k in range(steps)), np.zeros(z.shape, dtype=complex))
+    far = z + steps
+    total = total + factorial(n - 1) / far ** n + factorial(n) / (2 * far ** (n + 1))
+    for k, bernoulli in enumerate(special.bernoulli(20)[2::2], start=1):
+        total = total + bernoulli * factorial(2 * k + n - 1) / factorial(2 * k) / far ** (2 * k + n)
+    return total if n % 2 else -total
+
+
 def _maximum(*values: Any) -> Any:
     result = values[0]
     for value in values[1:]:
@@ -119,7 +239,8 @@ def _minimum(*values: Any) -> Any:
 
 #: What lambdify reads the expressions with: the guards as the classes computed them, Max/Min element-wise.
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
-                             "Min": _minimum, "voigt": _voigt}, "scipy", "numpy"]
+                             "Min": _minimum, "voigt": _voigt, "voigt_area": _voigt_area,
+                             "beta_cdf": _beta_cdf, "polygamma": _polygamma, "hyper": _hyper}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -204,6 +325,7 @@ def sympy_locals(parameters: list[str], ndim: int = 1, *, code: str = "",
                                     str(entry["kind"]), functions or {}, (*chain, name))
     names.update(GUARDS)
     names.update(SPECIAL)
+    names.update(betainc=_betainc, betainc_regularized=_betainc_regularized)
     names.update({name: sp.Symbol(name) for name in parameters})
     del ndim
     return names

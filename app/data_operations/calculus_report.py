@@ -17,6 +17,7 @@ def readable(text: str) -> str:
     """A SymPy formula as one reads it: 1e-12 for 1.0e-12, x^2, a·x, n for the guard pos(n)."""
     text = re.sub(r"\d+\.\d+(?:e[+-]?\d+)?", lambda match: f"{float(match.group()):.6g}", text)
     text = re.sub(r"\b(?:pos|nz|safe|finite)\((\w+)\)", r"\1", text)
+    text = text.replace("hyp2f1(", "₂F₁(").replace("lowergamma(", "γ(")
     text = re.sub(r"\boo\b", "∞", re.sub(r"\bpi\b", "π", text))
     return re.sub(r"\bAbs\(([^()]+)\)", r"|\1|", text).replace("**", "^").replace("*", "·")
 

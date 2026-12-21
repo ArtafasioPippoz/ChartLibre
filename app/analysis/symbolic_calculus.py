@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import re
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -28,6 +29,8 @@ Functions = Mapping[str, Mapping]
 
 #: How long SymPy may look for one integral.
 SECONDS_PER_INTEGRAL = 12.0
+#: ... and may simplify a result: past it, the result as it was found.
+SECONDS_TO_SIMPLIFY = 2.0
 
 #: The last integrals looked for, found or not: the study, its report and Apply after Preview ask again. A stored
 #: function keeps its own in the project (integrals_of, remember_integrals).
@@ -56,11 +59,55 @@ def exact(result: sp.Expr) -> sp.Expr:
     return result
 
 
-def derivative(expression: str, parameters: Sequence[str], order: int = 1, *,
+def real(expr: sp.Expr) -> sp.Expr:
+    """*expr* with its symbols real: |x| has a derivative then, and SymPy picks the real branch of a root."""
+    return expr.xreplace({symbol: sp.Symbol(symbol.name, real=True) for symbol in expr.free_symbols})
+
+
+def derivative(expression: str, parameters: Sequence[str], order: int = 1, *, on_plane: bool = False,
                functions: Functions | None = None) -> str:
-    """The *order*-th derivative of the expression in x, simplified, as text sympify reads back."""
+    """The *order*-th derivative of the expression in x, simplified, as text sympify reads back. *on_plane*: x is
+    complex."""
     expr, x, _symbols = parse(expression, parameters, functions)
-    return str(exact(sp.simplify(smooth(sp.diff(expr, x, int(order))))))
+    if not on_plane:
+        expr, x = real(expr), sp.Symbol("x", real=True)
+    found = simpler(differentiated(expr, x, int(order)))
+    return str(_flat(parse(found, parameters, functions)[0])) if "Heaviside" in found else found
+
+
+def _flat(expr: sp.Expr) -> sp.Expr:
+    """*expr* with 0 where a Heaviside makes a term 0: the rest of it is often not defined there (a Max(0, u) held
+    at 0, that it divides by), and 0 times that is no number."""
+    def step(part: sp.Expr) -> sp.Expr | None:
+        """What *part*, a Heaviside or a power of one, is 0 below 0 of."""
+        base, power = part.as_base_exp()
+        return base.args[0] if isinstance(base, sp.Heaviside) and power.is_positive else None
+
+    def term(*factors: sp.Expr) -> sp.Expr:
+        steps = [step(factor) for factor in factors]
+        if all(at is None for at in steps):
+            return sp.Mul(*factors)
+        rest = sp.Mul(*(factor for factor, at in zip(factors, steps) if at is None))
+        return sp.Piecewise((rest, sp.And(*(sp.Gt(at, 0) for at in steps if at is not None))), (0, True))
+
+    return expr.replace(sp.Mul, term)
+
+
+def differentiated(expr: sp.Expr, *by: Any) -> sp.Expr:
+    """sp.diff(expr, *by) without deltas, in a limited time; ValueError when part of it is not a formula."""
+    return within_time(lambda: exact(smooth(sp.diff(expr, *by))), SECONDS_PER_INTEGRAL)
+
+
+def simpler(expr: sp.Expr) -> str:
+    """*expr* simplified, or as it is when that takes long: special functions of many parameters."""
+    try:
+        expr = within_time(lambda: sp.simplify(expr), SECONDS_TO_SIMPLIFY)
+    except NotInTime:
+        pass
+    # |x**(3/2)| of a real x is |x|**(3/2), which is still a number left of 0 when the text is computed.
+    return str(expr.replace(lambda part: isinstance(part, sp.Abs) and part.args[0].is_Pow
+                            and part.args[0].exp.is_real and not part.args[0].exp.is_integer,
+                            lambda part: sp.Abs(part.args[0].base) ** part.args[0].exp))
 
 
 def smooth(expr: sp.Expr) -> sp.Expr:
@@ -82,7 +129,8 @@ def _numeric(expr: sp.Expr, *variables: sp.Symbol) -> Callable[..., np.ndarray]:
     the same few at many points."""
     from app.functions import library
 
-    compiled = sp.lambdify(variables, expr, modules=library.NUMPY_MODULES)
+    # cse: the parts a high derivative repeats are written once, which is what makes it quick to compile.
+    compiled = sp.lambdify(variables, expr, modules=library.NUMPY_MODULES, cse=True)
 
     def values(*at: Any) -> np.ndarray:
         with np.errstate(all="ignore"):
@@ -115,7 +163,8 @@ def _whole_floats(expr: sp.Expr) -> sp.Expr:
                           if float(number) * 2 == int(number * 2)})
 
 
-def written(expression: str, parameters: Sequence[str], *, order: int = 0, functions: Functions | None = None) -> str:
+def written(expression: str, parameters: Sequence[str], *, order: int = 0, on_plane: bool = False,
+            functions: Functions | None = None) -> str:
     """The formula to read, not to compute with: f, or its *order*-th derivative - without the guards, so
     d/dx K*x**(1/n) has no Heaviside and no Max."""
     from app.functions import library
@@ -129,9 +178,13 @@ def written(expression: str, parameters: Sequence[str], *, order: int = 0, funct
     positive = {symbol: sp.Symbol(symbol.name, positive=True) for symbol in (x, *symbols) if symbol in guarded}
     bare = bare.replace(lambda part: isinstance(part, tuple(library.GUARDS.values())), lambda part: part.args[0])
     bare, x = _whole_floats(bare.xreplace(positive)), positive.get(x, x)
-    if order:
-        bare = sp.simplify(smooth(sp.diff(bare, x, int(order))))
-    return str(exact(bare))
+    if not order:
+        return str(exact(bare))
+    if not on_plane:  # but those taken as positive stay so
+        unsigned = {symbol: sp.Symbol(symbol.name, real=True) for symbol in bare.free_symbols
+                    if not symbol.is_positive}
+        bare, x = bare.xreplace(unsigned), unsigned.get(x, x)
+    return simpler(differentiated(bare, x, int(order)))
 
 
 def _far(expr: sp.Expr, x: sp.Symbol, point: sp.Expr) -> sp.Expr:
@@ -152,25 +205,29 @@ class _TimeUp(BaseException):
 def within_time(work: Callable[[], _T], seconds: float) -> _T:
     """work(), or ValueError after *seconds*: SymPy can look for an integral for hours, and cannot be told to stop."""
     thread = ctypes.c_ulong(threading.get_ident())
-    lock, over = threading.Lock(), False
+    lock, over = threading.Lock(), threading.Event()
 
     def stop() -> None:
-        with lock:
-            if not over:
-                ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, ctypes.py_object(_TimeUp))
+        wait = seconds
+        while not over.wait(wait):
+            with lock:
+                if not over.is_set():
+                    ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, ctypes.py_object(_TimeUp))
+            wait = 1.0  # again: Python drops one raised in a weakref's callback
 
-    timer = threading.Timer(seconds, stop)
-    timer.daemon = True
+    def finish() -> None:
+        with lock:
+            over.set()
+            ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, None)  # one sent, not yet raised
+
     try:
-        timer.start()
+        threading.Thread(target=stop, daemon=True).start()
         try:
             return work()
         finally:
-            with lock:
-                over = True
-            timer.cancel()
-            ctypes.pythonapi.PyThreadState_SetAsyncExc(thread, None)  # one sent, not yet raised
+            finish()
     except _TimeUp:
+        finish()
         raise NotInTime(f"No closed-form integral found in {seconds:g} seconds.") from None
 
 
@@ -180,17 +237,27 @@ def primitive(expression: str, parameters: Sequence[str], *, variables: Sequence
     ("x", "x"): twice in x). *on_plane*: x is complex, and log(x) stays the complex logarithm; for a real x it is
     log|x|, real on both sides of 0. *readable*: without the library's guards - to read, not to compute with.
 
+    A library function's may be one written by hand (app.functions.antiderivatives).
+
     ValueError when SymPy finds no closed form, or not in SECONDS_PER_INTEGRAL.
     """
+    from app.functions import antiderivatives
+
+    if tuple(variables) == ("x",) and not on_plane and not readable:
+        expr, _x, symbols = parse(expression, parameters, functions)
+        by_hand = antiderivatives.known(expr, symbols)
+        if by_hand is not None:
+            return str(by_hand)
     if readable:  # the same question when there are no guards to leave out
-        readable = written(expression, parameters, functions=functions) != str(
+        readable = written(expression, parameters, on_plane=on_plane, functions=functions) != str(
             parse(expression, parameters, functions)[0])
     key = (expression, ",".join(parameters), ",".join(variables), on_plane, readable, _called(expression, functions))
     found = _LOOKED_FOR.get(key)
     if found is None:
         try:
-            found = within_time(lambda: _primitive(expression, parameters, variables, on_plane, readable, functions),
-                                SECONDS_PER_INTEGRAL)
+            found = _decimals(simpler(within_time(
+                lambda: _primitive(expression, parameters, variables, on_plane, readable, functions),
+                SECONDS_PER_INTEGRAL)))
         except ValueError as exc:
             found = exc
         while len(_LOOKED_FOR) >= 500:
@@ -243,8 +310,8 @@ def remember_integrals(text: str) -> None:
 
 
 def _primitive(expression: str, parameters: Sequence[str], variables: Sequence[str], on_plane: bool, readable: bool,
-               functions: Functions | None) -> str:
-    text = written(expression, parameters, functions=functions) if readable else expression
+               functions: Functions | None) -> sp.Expr:
+    text = written(expression, parameters, on_plane=on_plane, functions=functions) if readable else expression
     expr = parse(text, parameters, functions)[0]
     # Real, unless x is complex: SymPy then integrates |x|, and picks the real branch of a root.
     symbols = {name: sp.Symbol(name, real=None if on_plane else True) for name in (*parameters, "x", "y")}
@@ -253,11 +320,16 @@ def _primitive(expression: str, parameters: Sequence[str], variables: Sequence[s
         expr = _one_integral(expr, symbols[name])
         if not on_plane:
             expr = expr.replace(sp.log, _log_modulus)
-    expr = sp.simplify(expr)
-    # A decimal again, where the fraction is not one anybody writes.
-    expr = expr.xreplace({number: sp.Float(number) for number in expr.atoms(sp.Rational)
-                          if number.q > 1000 or abs(number.p) > 10**6})
-    return str(expr)
+    return expr
+
+
+def _decimals(text: str) -> str:
+    """*text* with a decimal again, where the fraction is not one anybody writes."""
+    def decimal(match: re.Match) -> str:
+        above, below = int(match.group(1)), int(match.group(2))
+        return str(sp.Float(sp.Rational(above, below))) if below > 1000 or above > 10**6 else match.group()
+
+    return re.sub(r"(?<![\w.)*])(\d+)/(\d+)(?![\w.])", decimal, text)
 
 
 def _one_integral(expr: sp.Expr, variable: sp.Symbol) -> sp.Expr:
@@ -326,9 +398,10 @@ def checked_primitive(expression: str, parameters: Sequence[str], values: Mappin
                 if from_start:
                     expr, x, _symbols = parse(candidate, parameters, functions)
                     at_start = expr.subs(x, sp.Float(interval[0]))
-                    if at_start.has(sp.nan, sp.zoo, sp.oo, -sp.oo):
+                    if at_start.has(sp.zoo, sp.oo, -sp.oo) or not np.isfinite(
+                            numeric(candidate, parameters, values, functions=functions)(np.float64(interval[0]))):
                         raise ValueError("The integral from the start of the interval is infinite, or not defined.")
-                    candidate = str(sp.simplify(expr - at_start))
+                    candidate = simpler(expr - at_start)
                 if _is_integral_of(candidate, text, parameters, values, interval, functions, name, across):
                     found = candidate
                     break
@@ -416,19 +489,71 @@ def double_definite(expression: str, parameters: Sequence[str], values: Mapping[
 def _definite(expression: str, parameters: Sequence[str], values: Mapping[str, float],
               ranges: Sequence[tuple[str, float, float, str, str]], functions: Functions | None) -> tuple[float, str]:
     """Over *ranges* (variable, from, to, and the names of the two in the exact form). ValueError when there is no
-    closed form, or none found in SECONDS_PER_INTEGRAL."""
+    closed form, or none found in SECONDS_PER_INTEGRAL.
+
+    SymPy's is compared with the area computed from f: it takes some of the guards' Max for a constant."""
     expr, _x, symbols = parse(expression, parameters, functions)
+    expr = real(expr)
 
     def work() -> tuple[float, str]:
-        integral = exact(sp.integrate(expr, *((sp.Symbol(name), sp.Float(low), sp.Float(high))
+        integral = exact(sp.integrate(expr, *((sp.Symbol(name, real=True), sp.Float(low), sp.Float(high))
                                               for name, low, high, _a, _b in ranges)))
         if integral.has(sp.Integral):
             raise ValueError(f"No closed-form integral of {expression}.")
-        number = integral.subs({symbol: float(values.get(str(symbol), 1.0)) for symbol in symbols})
-        general = sp.integrate(expr, *(sp.symbols((name, a, b)) for name, _low, _high, a, b in ranges))
+        number = integral.subs({real(symbol): float(values.get(str(symbol), 1.0)) for symbol in symbols})
+        general = sp.integrate(expr, *(sp.symbols((name, a, b), real=True) for name, _low, _high, a, b in ranges))
         return float(sp.N(number)), str(sp.simplify(general))
 
-    return within_time(work, SECONDS_PER_INTEGRAL)
+    f = numeric(expression, parameters, values, variables=[name for name, *_ in ranges], functions=functions)
+    area = _area_under(f, [(low, high) for _name, low, high, _a, _b in ranges])
+
+    def agrees(number: float) -> bool:
+        return bool(np.isfinite(number)) and (area is None or abs(number - area) <= 1e-5 * abs(area) + 1e-9)
+
+    try:
+        if len(ranges) == 1 and area is not None:  # F(b) - F(a): quicker, and F may be known already
+            _name, low, high, a, b = ranges[0]
+            text = checked_primitive(expression, parameters, values, (low, high), functions=functions)
+            at = numeric(text, parameters, values, functions=functions)(np.array([low, high]))
+            if agrees(float(at[1] - at[0])):
+                found, x, _symbols = parse(text, parameters, functions)
+                return float(at[1] - at[0]), str(found.subs(x, sp.Symbol(b)) - found.subs(x, sp.Symbol(a)))
+    except NotInTime:
+        raise
+    except ValueError:
+        pass  # SymPy may still have the area where it has no one formula for all x
+    try:
+        number, general = within_time(work, SECONDS_PER_INTEGRAL)
+    except ValueError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - SymPy fails in many ways (NotInvertible, a number it cannot make...)
+        raise ValueError(f"No closed-form integral of {expression}: {exc}") from exc
+    if not agrees(number):
+        raise ValueError(f"The integral SymPy finds of {expression} is not the area under it.")
+    return number, general
+
+
+def _area_under(f: Callable[..., np.ndarray], ranges: Sequence[tuple[float, float]]) -> float | None:
+    """The integral of *f* over *ranges* (one or two), by Gauss's rule piece by piece; None where that is not
+    sure: a pole, or more detail than the pieces have."""
+    nodes, weights = np.polynomial.legendre.leggauss(8)
+
+    def total(pieces: int) -> float:
+        points, sizes = [], []
+        for low, high in ranges:
+            edges = np.linspace(low, high, pieces + 1)
+            half = np.diff(edges)[:, None] / 2.0
+            points.append((edges[:-1, None] + half * (nodes + 1.0)).ravel())
+            sizes.append((half * weights).ravel())
+        grid = np.meshgrid(*points, indexing="ij")
+        values = f(*(axis.ravel() for axis in grid)).reshape(grid[0].shape)
+        for size in reversed(sizes):
+            values = values @ size
+        return float(values)
+
+    pieces = 400 if len(ranges) == 1 else 40
+    rough, fine = total(pieces), total(2 * pieces + 1)
+    return fine if np.isfinite(fine) and abs(fine - rough) <= 1e-6 * abs(fine) + 1e-10 else None
 
 
 def numeric(expression: str, parameters: Sequence[str], values: Mapping[str, float], *,
@@ -624,8 +749,9 @@ def _symmetry(expr: sp.Expr, x: sp.Symbol, start: float, stop: float, candidates
     return Symmetry(parity, period, half_wave, tuple(axes), tuple(centres))
 
 
-def with_values(expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Mapping[str, float]) -> sp.Expr:
-    """*expr* for these parameter values, without the numerical guards."""
+def with_values(expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Mapping[str, float], *,
+                guarded: bool = False) -> sp.Expr:
+    """*expr* for these parameter values, without the numerical guards of x - with them when *guarded*."""
     from app.functions import library
 
     expr = expr.subs({symbol: sp.Float(float(values.get(str(symbol), 1.0))) for symbol in symbols})
@@ -633,7 +759,7 @@ def with_values(expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Mapping[str
     guards = tuple(library.GUARDS.values())
     expr = expr.replace(lambda part: isinstance(part, guards) and part.is_number,
                         lambda part: sp.Float(_number(part, sp.Symbol("x"), 0.0)))
-    return _unguarded(expr)
+    return expr if guarded else _unguarded(expr)
 
 
 def study(expression: str, parameters: Sequence[str], values: Mapping[str, float], start: float, stop: float, *,
@@ -643,6 +769,7 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
     expr, x_plain, symbols = parse(expression, parameters, functions)
     x = sp.Symbol("x", real=True)
     expr = exact(with_values(expr, symbols, values).subs(x_plain, x))
+    drawn = with_values(parse(expression, parameters, functions)[0], symbols, values, guarded=True).subs(x_plain, x)
     interval = sp.Interval(sp.Float(start), sp.Float(stop))
     try:
         from sympy.calculus.util import continuous_domain
@@ -694,15 +821,18 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
 
     limits: dict[str, str] = {}
     # SymPy does not return from the limit of an incomplete beta or gamma: not asked.
-    hard = any(type(part).__name__ in ("betainc", "betainc_regularized", "lowergamma", "uppergamma")
+    hard = any(type(part).__name__ in ("beta_cdf", "lowergamma", "uppergamma", "hyp2f1", "voigt_area")
                for part in sp.preorder_traversal(expr))
     asymptotes: list[tuple[str, str, str]] = []
     complete = not hard
     is_line = bool(expr.is_polynomial(x)) and sp.degree(expr, x) <= 1
     for label, point in () if hard else (("x -> -oo", -sp.oo), ("x -> +oo", sp.oo)):
         sign = 1.0 if point == sp.oo else -1.0
-        if all(np.isnan(_number(expr, x, sign * far)) for far in (1e2, 1e3, 1e4)):
-            limits[label] = "not defined"  # sqrt(x) has no values towards -oo, though SymPy gives it a limit
+        far = sign * np.array([1e2, 1e3, 1e4])
+        there = _numeric(expr, x)(far)
+        if np.isnan(there).all() or not np.isclose(there, _numeric(drawn, x)(far), equal_nan=True).any():
+            # sqrt(x) has no values towards -oo, though SymPy gives it a limit; and a guard may hold x at 0 there.
+            limits[label] = "not defined"
             continue
         try:
             far_expr = _far(expr, x, point)

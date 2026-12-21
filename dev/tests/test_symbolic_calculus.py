@@ -328,6 +328,26 @@ def test_a_function_of_x_and_y_has_an_exact_gradient_and_volume(qapp, repo: Sqli
         dialog.close()
 
 
+@pytest.mark.parametrize("name", ["Voigt peak", "Beta CDF scaled", "Hill", "Linear chirp", "Arrhenius Kelvin"])
+def test_a_library_functions_antiderivative_is_drawn_from_the_project(qapp, repo: SqliteRepo, name: str) -> None:
+    """Written by hand, with functions SymPy does not have: SQLite must compute it as the dialog did."""
+    from app.functions import library
+
+    entry = library.get(name)
+    values = dict(zip(entry["params"], map(float, entry["values"]), strict=True))
+    figure_id = _function_figure(repo, entry["code"], ", ".join(values), values)
+    dialog = _dialog(repo, figure_id, INTEGRAL_ANALYTIC)
+    try:
+        (result,) = dialog.compute_results()
+        assert "Exact formula" in dialog.format_results([result])
+        dialog.destination_combo.setCurrentIndex(dialog.destination_combo.findData(dialog.DEST_NEW_AXIS))
+        assert dialog.apply()
+    finally:
+        dialog.close()
+    drawn = repo.query_df(repo.load_figure_descriptor(figure_id).axes[-1].series[0].sql_query)
+    np.testing.assert_allclose(drawn["y"], result.y, rtol=1e-12)
+
+
 def _study(dialog: SeriesCalculusDialog, place: str = "", **values) -> None:
     next(box for box in dialog.findChildren(QCheckBox) if box.text() == "Function study").setChecked(True)
     dialog._parameter_form_spec.set_values(values)

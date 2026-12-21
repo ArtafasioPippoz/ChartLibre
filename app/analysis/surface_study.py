@@ -54,14 +54,14 @@ def formula(operator: str, expression: str, parameters: Sequence[str], *, other:
     """*operator* of f(x, y) as text; *other* is v(x, y), for the divergence and the curl of (f, v).
     *readable*: without the library's numerical guards - to read, not to compute with."""
     def read(text: str) -> sp.Expr:
-        return symbolic.parse(symbolic.written(text, parameters, functions=functions) if readable else text,
-                              parameters, functions)[0]
+        return symbolic.real(symbolic.parse(
+            symbolic.written(text, parameters, functions=functions) if readable else text, parameters, functions)[0])
 
     if operator in FIELD_OPERATORS and not other.strip():
         raise ValueError("The divergence and the curl need the field's other component, v(x, y).")
     result = _apply(operator, read(expression), read(other) if operator in FIELD_OPERATORS else None,
-                    lambda expr, name: symbolic.smooth(sp.diff(expr, sp.Symbol(name))))
-    return str(symbolic.exact(sp.simplify(result)))
+                    lambda expr, name: symbolic.differentiated(expr, sp.Symbol(name, real=True)))
+    return symbolic.simpler(result)
 
 
 def on_grid(operator: str, x_grid: np.ndarray, y_grid: np.ndarray, z_grid: np.ndarray,
@@ -85,9 +85,9 @@ def critical_points(expression: str, parameters: Sequence[str], values: Mapping[
     whether that is all: False for more than MAX_CRITICAL, as a ridge or a valley floor has."""
     from app.functions import library
 
-    expr, x, symbols = symbolic.parse(expression, parameters, functions)
-    y = sp.Symbol("y")
-    expr = symbolic.with_values(expr, symbols, values)
+    expr, _x, symbols = symbolic.parse(expression, parameters, functions)
+    expr = symbolic.real(symbolic.with_values(expr, symbols, values))
+    x, y = sp.symbols("x y", real=True)
     fx, fy = (symbolic.smooth(sp.diff(expr, s)) for s in (x, y))
     parts = [expr, fx, fy, *(symbolic.smooth(sp.diff(a, b)) for a, b in ((fx, x), (fx, y), (fy, y)))]
     numeric = sp.lambdify((x, y), [symbolic.exact(part) for part in parts], modules=library.NUMPY_MODULES)

@@ -652,8 +652,9 @@ class SeriesCalculusDialog(DataOperationDialogBase):
             inner, part = complex_field.unwrap(expression) or (expression, complex_field.MODULUS)
             if quantity == "derivative":
                 return result(f"_d{order}", f"f{'′' * order}(z)", complex_field.wrap(
-                    symbolic.derivative(inner, parameters, order, functions=functions), part),
-                    lambda: drawing.in_z(symbolic.written(inner, parameters, order=order, functions=functions)))
+                    symbolic.derivative(inner, parameters, order, on_plane=True, functions=functions), part),
+                    lambda: drawing.in_z(symbolic.written(inner, parameters, order=order, on_plane=True,
+                                                          functions=functions)))
             text = symbolic.primitive(inner, parameters, variables=("x",) * order, on_plane=True, functions=functions)
             return result("_int" if order == 1 else f"_int{order}", f"{'∫' * order}f(z) dz{_power(order)}",
                           complex_field.wrap(text, part),
