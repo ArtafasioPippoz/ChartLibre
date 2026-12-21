@@ -1194,6 +1194,14 @@ QFrame#segmentedControl > QToolButton#segment:checked {
   border-radius: 10px;
   font-weight: 600;
 }
+/* The icon row of the chart properties (figure, axis, series...): the chosen icon
+   is traced in a blue outline, not filled. */
+QFrame#segmentedControl > QToolButton#segment[iconSegment="true"]:checked {
+  background: transparent;
+  border: 1.5px solid #0a84ff;
+  border-radius: 10px;
+  color: #0a84ff;
+}
 /* Fields inside the inspector's cards: a quieter edge and a lower box than the app's stand-alone fields. */
 QWidget#inspectorSectionBody QLineEdit,
 QWidget#inspectorSectionBody QSpinBox,

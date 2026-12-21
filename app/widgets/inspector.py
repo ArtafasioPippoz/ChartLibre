@@ -199,6 +199,9 @@ class SegmentedControl(QFrame):
         index = len(self._group.buttons())
         button = _Segment(text, self, icon)
         button.setObjectName("segment")
+        if icon:
+            # the icon row (figure, axis, series...): its selection is an outline, not a fill
+            button.setProperty("iconSegment", True)
         button.setToolTip(tooltip or text)
         self._group.addButton(button, index)
         cast(QBoxLayout, self.layout()).addWidget(button, 1)
