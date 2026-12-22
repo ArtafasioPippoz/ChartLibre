@@ -249,8 +249,8 @@ specialty_plots,ishikawa_diagram,covered,Fishbone Diagram,
 specialty_plots,leftventricle_bullseye,covered,Left Ventricle Bullseye (Medicine),
 specialty_plots,mri_with_eeg,covered,"Image Plot, Stacked Traces",
 specialty_plots,radar_chart,covered,Radar Chart (More charts),
-specialty_plots,sankey_basics,partly,Sankey Diagram (More charts),arrows with free directions
-specialty_plots,sankey_links,partly,Sankey Diagram,chained diagrams
-specialty_plots,sankey_rankine,partly,Sankey Diagram,a cycle
+specialty_plots,sankey_basics,left out,,
+specialty_plots,sankey_links,left out,,
+specialty_plots,sankey_rankine,left out,,
 specialty_plots,skewt,covered,Skew-T Log-P (Meteorology),
 specialty_plots,topographic_hillshading,covered,Hillshade,

@@ -18,9 +18,9 @@ about the programming interface or about windows, which have nothing to draw.
   "Scales", "8", "0", "0", "0",
   "Text, labels and annotations", "33", "0", "0", "10",
   "Shapes and collections", "13", "0", "0", "5",
-  "Specialty plots", "9", "3", "0", "0",
+  "Specialty plots", "9", "0", "0", "3",
   "3D plots", "44", "0", "0", "3",
-  [*All*], [*227*], [*3*], [*0*], [*25*],
+  [*All*], [*227*], [*0*], [*0*], [*28*],
 )
 
 #[
@@ -284,9 +284,9 @@ about the programming interface or about windows, which have nothing to draw.
   "leftventricle_bullseye", "yes", "Left Ventricle Bullseye (Medicine)", "",
   "mri_with_eeg", "yes", "Image Plot, Stacked Traces", "",
   "radar_chart", "yes", "Radar Chart (More charts)", "",
-  "sankey_basics", "in part", "Sankey Diagram (More charts)", "arrows with free directions",
-  "sankey_links", "in part", "Sankey Diagram", "chained diagrams",
-  "sankey_rankine", "in part", "Sankey Diagram", "a cycle",
+  "sankey_basics", "left out", "", "",
+  "sankey_links", "left out", "", "",
+  "sankey_rankine", "left out", "", "",
   "skewt", "yes", "Skew-T Log-P (Meteorology)", "",
   "topographic_hillshading", "yes", "Hillshade", "",
 )

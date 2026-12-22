@@ -131,3 +131,4 @@ The 44 figures were drawn and looked at: 15 were covered already (the table says
 (the 10 medium ones and the 3 Sankey).
 
 2026-12-22: the ten medium ones are built (gallery_medium_gaps_plan.txt): 227 covered, 3 partly (the Sankey ones).
+2026-12-22: the three Sankey examples left out (owner): 227 covered, 0 partly, 28 left out.

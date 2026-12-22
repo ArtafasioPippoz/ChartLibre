@@ -586,9 +586,6 @@ time = np.linspace(0, 10, 500)
 ex("mri_with_eeg", axis("Image Plot", s(matrix(np.exp(-(X**2 + Y**2) / 3) + rng.random(X.shape) * 0.1), cmap="gray", aspect="equal")),
    axis("Stacked Traces", *[s(xy(time, np.sin(time * (k + 2)) + rng.normal(0, 0.3, 500)), name) for k, name in enumerate(["PG3", "PG5", "PG7", "PG9"])]), rows=2)
 one("radar_chart", "Radar Chart", s({f"column_{i}": rng.uniform(0.2, 1, 6) for i in range(1, 7)}))
-flows = {"source": ["Income", "Income", "Income", "Budget", "Budget"], "target": ["Budget", "Taxes", "Savings", "Rent", "Food"], "value": [60, 25, 15, 35, 25]}
-for name in ("sankey_basics", "sankey_links", "sankey_rankine"):
-    one(name, "Sankey Diagram", s(flows))
 pressure = np.linspace(1000, 100, 30)
 one("skewt", "Skew-T Log-P", s({"pressure": pressure, "temperature": 30 - (1000 - pressure) * 0.1, "dewpoint": 20 - (1000 - pressure) * 0.13}))
 

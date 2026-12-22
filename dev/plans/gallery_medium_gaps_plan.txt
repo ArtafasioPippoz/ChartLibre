@@ -1,7 +1,7 @@
 Gallery examples covered in part: the ten medium gaps
 =====================================================
 
-State (2026-12-22): done. The three Sankey examples are not built: proposed as "left out".
+State (2026-12-22): done. The three Sankey examples are left out (owner, 2026-12-22).
 
 After gallery_small_gaps_plan.txt, 13 examples are partly covered: these ten, and the three Sankey ones
 (matplotlib's Sankey draws free arrows, a different thing from the flow diagram here; not built).
