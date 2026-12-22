@@ -1,4 +1,6 @@
 Axis from selection (asked 2026-12-06)
+Closed 2026-12-22 by the owner as done: Create subplot and Clone axis to this figure (figure_subplot_clone_plan.txt)
+cover it. The WHERE-wrapped copy sketched below was not built.
 ======================================
 
 What it is

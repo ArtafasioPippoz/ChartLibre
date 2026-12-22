@@ -12,9 +12,21 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.utils.figure_metrics import (
+    DEFAULT_FIGURE_DPI,
+    DEFAULT_FIGURE_SIZE_IN,
+    CM_PER_INCH,
+    OPT_FIGURE_DPI,
+    OPT_FIGURE_HEIGHT_CM,
+    OPT_FIGURE_WIDTH_CM,
+    figure_metrics_from_options,
+)
 from app.data.repo._common import _dumps_json, _loads_json, descriptor_write_wrapper, ensure_connection_wrapper
 
 #: How the figures are ordered: by position where there is one, else by id.
+#: A subplot's physical size, as a fraction of its source's.
+SUBPLOT_SIZE_FRACTION = 0.6
+
 FIGURE_ORDER = "COALESCE(position, id), id"
 #: Axis options that tie an axis to the others of its figure, or to a zoom: not copied with it. "zoom_links" (on
 #: the source axis) lists the subplots drawn from it; "zoom_source" (on a subplot's axis) names the axis it zooms.
@@ -256,8 +268,25 @@ class FiguresMixin:
             new_figure, axis_ids = self._copy_figure(int(axis["figure_id"]))
             new_axis = axis_ids[int(axis_id)]
             self._write_axis_view(new_axis, x, y)
+            self._shrink_figure(new_figure)
             self._add_zoom_link(int(axis_id), new_figure, new_axis)
         return new_figure, new_axis
+
+    def _shrink_figure(self, figure_id: int) -> None:
+        """Give figure *figure_id* SUBPLOT_SIZE_FRACTION of its physical size (a figure with no size of its own
+        counts as Matplotlib's default), the dpi kept, so a subplot exports smaller than its source."""
+        assert self._con is not None
+        row = self._con.execute("SELECT options_json FROM __figure_descriptors__ WHERE id = ?", (figure_id,)).fetchone()
+        options = _loads_json(row["options_json"])
+        metrics = figure_metrics_from_options(options)
+        if metrics is None:
+            metrics = (DEFAULT_FIGURE_SIZE_IN[0] * CM_PER_INCH, DEFAULT_FIGURE_SIZE_IN[1] * CM_PER_INCH, DEFAULT_FIGURE_DPI)
+        width, height, dpi = metrics
+        options[OPT_FIGURE_WIDTH_CM] = round(width * SUBPLOT_SIZE_FRACTION, 2)
+        options[OPT_FIGURE_HEIGHT_CM] = round(height * SUBPLOT_SIZE_FRACTION, 2)
+        options[OPT_FIGURE_DPI] = dpi
+        self._con.execute("UPDATE __figure_descriptors__ SET options_json = ? WHERE id = ?",
+                          (_dumps_json(options), figure_id))
 
     def _add_zoom_link(self, source_axis: int, figure_id: int, axis_id: int) -> None:
         """Source axis lists the subplot; the subplot's axis names its source."""

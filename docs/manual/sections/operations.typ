@@ -282,6 +282,8 @@ The report lists each signalling point and the rule it broke. A chart with no si
 
 With a specification limit the report adds the *process capability*, from the chart's own within sigma (moving range or subgroups): *Cp* = (USL − LSL) / 6σ#sub[within] and *Cpk*, the nearer limit's distance from the mean over 3σ#sub[within] (with *Cpl* and *Cpu*); *Pp* and *Ppk*, the same with the overall standard deviation; *Cpm* with a target; and the share below LSL and above USL — observed, and expected under a normal, in % and parts per million. On an Individuals chart the limits are drawn as lines. Capability describes a stable process: when points signal, the report says to read the indices with care.
 
+With *Use the limits saved by Advanced SPC* an Individuals or X-bar chart is judged by the limits kept in the _SPC limits_ table for the measurement of the same name (the pooled-within set, or the machine's when there is only one) instead of the data's own: new data against limits set earlier. The limits' sigma multiple replaces the one above.
+
 #use[Manufacturing and laboratory quality control, monitoring any process over time.]
 #example("op_control_chart")
 
@@ -291,12 +293,13 @@ An analysis of a table (quality pack) for one measurement taken on one machine o
 #defs(
   [*Calculate limits*], [Limits for each machine, pooled from the variation inside the machines, and overall. _Find outliers_ proposes points; only those you tick are left out, with the cause you write. The limits are kept in the _SPC limits_ table; replaced ones stay there, marked superseded, with date and reason.],
   [*Spread*], [The moving range, R or S of each machine beside its chart. Read it first: while it signals, the other limits are not to be trusted.],
+  [*Chart*], [Automatic, or individuals, X-bar with R or S, or one for small shifts of the mean. *EWMA* plots a weighted mean of the points (the weight _lambda_, 0.2 by default: smaller sees smaller shifts) between limits that open up to a constant. *CUSUM* plots the running sums of the deviations from the centre beyond _k_ sigmas (0.5 looks for a shift of one sigma) and signals beyond _h_ sigmas (5). The centre and sigma are those of the individuals or X-bar chart, and the signals, the table of points and the limits kept are the chosen chart's.],
   [*Signals*], [Beyond the limits or nine on one side (the default), beyond the limits only, or all eight Nelson rules.],
   [*Machines as subgroups*], [With the period (time value, shift, day, week, month) as the subgroup: X-bar and S, the analysis of means, the three-way chart and the variance split between machines and periods.],
   [*Events*], [On the _Events_ page choose a table with a date, a machine (empty: all of them) and a kind of event, and say how long each kind acts: a number of points or a time (maintenance, a stop), or until the next one of its kind (a new lot, a setting). The report says whether signals are commoner while an event acts, whether level or spread change, and which events were acting at each signal; a figure marks them under the charts. With few events of a kind no test is made. What goes with a change is not thereby its cause.],
   [*Data checks*], [The report opens with what to put right first: missing values or times, double records, coarse rounding, stuck values, gaps, two groups mixed.],
   [*At a signal*], [Every report ends with the steps to follow. Troubleshooting against the saved limits also adds each new signal to the _SPC signal log_ table: write there the data checked, the cause and the action; a later run leaves those rows as they are.],
-  [*Troubleshoot*], [Saves no limits; judges by these data or by the saved limits. Says which machine to look at first and why, then: a partition tree (machine, other factors, calendar), tests of randomness, trend, changes of level and cycles, season and residual charts, machines that move together, and what is odd in the data.],
+  [*Troubleshoot*], [Saves no limits; judges by these data or by the saved limits. Says which machine to look at first and why, then: a partition tree (machine, other factors, calendar), tests of randomness, trend, changes of level and cycles, the mean by weekday and hour as a heatmap when the time is a date, season and residual charts, machines that move together, and what is odd in the data.],
 )
 
 The many tests of the troubleshooting say only results with p below 0.01. They point at where to look: a machine ranked first is not thereby at fault.

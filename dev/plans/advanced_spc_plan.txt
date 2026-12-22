@@ -3,8 +3,9 @@ ADVANCED SPC - PLAN
 Written 2026-12-17. Status 2026-12-17: steps 1-10 and G1-G6 of section 6b done (app/analysis/spc_study.py, spc_groups.py, spc_compare.py, spc_partition.py, spc_patterns.py and spc_process.py, the quality pack's
 spc_study_dialog.py, the demo "Advanced SPC - control limits of three filling machines"), with the answers
 proposed in section 8; the owner has not confirmed them one by one. The window is the application's analysis
-window (pages Data, Outliers, Chart, with Preview, OK and undo), not a back/next wizard. Not yet: EWMA and
-CUSUM as a choice and the calendar heatmap.
+window (pages Data, Outliers, Chart, with Preview, OK and undo), not a back/next wizard. 2026-12-22: EWMA and
+CUSUM are charts to choose (Study.sources[].trace, lambda / k / h as parameters) and troubleshooting draws the mean
+by weekday and hour as a heatmap (Patterns.heat); the whole plan is built.
 Added after the plan: events of another table set against the charts (app/analysis/spc_events.py).
 
 
@@ -99,7 +100,7 @@ In activity B, a page "Patterns in time", each test per machine, verdict in word
                     binary segmentation; CUSUM of deviations from the mean.
   N4 Seasonality    by hour of day, shift, weekday, month: box plots and Kruskal-Wallis for each calendar factor;
                     periodogram (spectral.py) for periods with no name; calendar heatmap.
-  (N1-N4 as built: no calendar heatmap yet; one box plot, by the factor that separates the values most.)
+  (N1-N4 as built: one box plot, by the factor that separates the values most, and a weekday-by-hour heatmap.)
   N5 Decomposition  STL: trend, season, remainder (statsmodels, already a requirement);
                     a control chart of the remainder.
   (N5 as built: only when the places in a season differ beyond chance; N6 fits an AR(1), on the STL remainder
@@ -163,3 +164,11 @@ b) Attribute charts in the multi-machine study from the start, or measurements f
 c) Typical data: subgroups of which size, how many machines, how many points? (decides page layout and ANOM)
 d) Quality pack (proposed) or a pack of its own, "Advanced SPC"?
 e) Should saved limits also be usable by the plain Control Chart operation? (proposed: yes, after step 2)
+
+Answers of the owner, 2026-12-22:
+b) measurements first (attribute charts later).
+c) usually fewer than 10 machines: the layout and ANOM need no special case for many sources.
+d) in the quality pack.
+e) yes: the plain Control Chart operation reads the limits saved in the SPC limits table - built 2026-12-22 (a
+   checkbox for individuals and X-bar charts: the pooled-within set, or the only machine's; control_charts.variables_chart(fixed=)).
+(a was settled by step 10: a column in one table, and stacked tables.)

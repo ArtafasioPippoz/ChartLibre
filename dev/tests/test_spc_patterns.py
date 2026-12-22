@@ -44,6 +44,10 @@ def test_a_daily_cycle_is_a_cycle_and_depends_on_the_hour():
     assert "a cycle about every 24 points" in said and "depends on the hour" in said
     assert "not random" in said and "follows the one before" in said
     assert found.strongest in {"Hour", "Shift"}
+    # The calendar heatmap: a mean for each weekday and hour that has values, and what is behind it.
+    heat = found.heat
+    assert list(heat.columns) == ["Weekday", "Hour", "Mean", "Count"] and heat["Count"].sum() == 240
+    assert heat["Hour"].nunique() == 24 and heat["Mean"].max() - heat["Mean"].min() > 3
     assert len(found.acf) == pat.ACF_LAGS and len(found.cusum) == 240
 
 

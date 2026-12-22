@@ -131,6 +131,16 @@ class Limits:
 
 
 @dataclass(slots=True)
+class Trace:
+    """What an EWMA or CUSUM chart plots instead of the points: its values, centre and limits, one per point."""
+
+    values: np.ndarray
+    center: np.ndarray
+    upper: np.ndarray
+    lower: np.ndarray
+
+
+@dataclass(slots=True)
 class SourceResult:
     source: Source
     limits: Limits
@@ -142,6 +152,8 @@ class SourceResult:
     capability: Capability | None = None
     #: One flag per point: left out of the limits.
     excluded: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=bool))
+    #: Set on an EWMA or CUSUM study: the line plotted, whose limits the violations are beyond.
+    trace: Trace | None = None
 
     @property
     def kept_values(self) -> np.ndarray:
@@ -272,6 +284,32 @@ def split_sources(frame: pd.DataFrame, measure: str, *, source: str = "", time: 
     return sources, notes
 
 
+#: The weight of the newest point on an EWMA chart, and a CUSUM's reference value and decision interval (sigmas).
+EWMA_LAMBDA = 0.2
+CUSUM_K = 0.5
+CUSUM_H = 5.0
+SMALL_SHIFT_CHARTS = (special.CHART_EWMA, special.CHART_CUSUM)
+
+
+def _small_shift_trace(chart: str, found: Source, limits: Limits, smoothing: float, cusum_k: float,
+                       cusum_h: float) -> tuple[Trace, list[cc.Violation]]:
+    """The EWMA or CUSUM of a source's points about the centre of its limits, with its signals.
+
+    The sigma is that of one plotted point: the process sigma over the square root of the usual subgroup size.
+    A CUSUM is plotted as the larger of its upper sum and its lower sum (negative), between plus and minus h sigmas.
+    """
+    points = found.points
+    x = np.arange(points.size, dtype=float)
+    sigma = limits.sigma / float(np.sqrt(np.median(found.sizes)))
+    if chart == special.CHART_EWMA:
+        drawn = special.ewma_chart(x, points, lam=smoothing, width=limits.sigma_limit, target=limits.center, sigma=sigma)
+        return Trace(drawn.y, np.full(points.size, limits.center), drawn.upper_band, drawn.lower_band), drawn.violations
+    drawn = special.cusum_chart(x, points, k=cusum_k, h=cusum_h, target=limits.center, sigma=sigma)
+    low = np.asarray(drawn.details["low"], dtype=float)
+    values = np.where(drawn.y >= -low, drawn.y, low)
+    return Trace(values, np.zeros(points.size), drawn.upper_band, drawn.lower_band), drawn.violations
+
+
 def propose_chart(sources: Sequence[Source], *, small_shifts: bool = False) -> Proposal:
     """The chart for measurements, from how they are subgrouped and what is looked for."""
     sizes = np.concatenate([s.sizes for s in sources])
@@ -356,7 +394,7 @@ def dispersion(result: SourceResult, chart: str) -> Dispersion:
     count = source.sizes.size
     values = np.full(count, np.nan)
     center, upper, lower = np.full(count, np.nan), np.full(count, np.nan), np.full(count, np.nan)
-    kind = "MR" if source.groups is None else ("S" if chart == cc.CHART_XBAR_S else "R")
+    kind = "MR" if source.groups is None else ("S" if chart != cc.CHART_XBAR_R else "R")
     for point, size in enumerate(source.sizes):
         if source.groups is None:
             if point:
@@ -431,14 +469,16 @@ def _dispersions(source: Source, chart: str, excluded: np.ndarray) -> np.ndarray
 def study(sources: Sequence[Source], chart: str | None = None, *, sigma_limit: float = 3.0,
           rules: Collection[int] = DEFAULT_RULES,
           excluded: Collection[int] = (), fixed: SavedLimits | None = None,
-          lsl: float | None = None, usl: float | None = None, target: float | None = None) -> Study:
+          lsl: float | None = None, usl: float | None = None, target: float | None = None,
+          smoothing: float = EWMA_LAMBDA, cusum_k: float = CUSUM_K, cusum_h: float = CUSUM_H) -> Study:
     """The limits of every source and the global ones, on the measurements chart *chart* (proposed when None).
 
     *excluded* are rows of the input table: their points are plotted and judged
     but not used. *fixed* limits, saved earlier, are used instead of computed
     ones for the machines (and global sets) they name. An EWMA or CUSUM study
-    has the centre and sigma of the underlying individuals or X-bar chart; the
-    signals here are those of that chart.
+    has the centre and sigma of the underlying individuals or X-bar chart; its
+    points, limits and signals are the EWMA's (weight *smoothing*) or the
+    CUSUM's (reference *cusum_k* and decision interval *cusum_h*, in sigmas).
     """
     chart = chart or (fixed.chart if fixed else propose_chart(sources).chart)
     saved = fixed.sources if fixed else {}
@@ -474,13 +514,16 @@ def study(sources: Sequence[Source], chart: str | None = None, *, sigma_limit: f
         violations = cc.find_violations(points, np.arange(points.size, dtype=float), limits.center,
                                         limits.sigma / np.sqrt(sizes), upper, lower, max(rules, default=1) > 1)
         violations = _counted(violations, rules)
+        trace = None
+        if chart in SMALL_SHIFT_CHARTS:
+            trace, violations = _small_shift_trace(chart, source, limits, smoothing, cusum_k, cusum_h)
         outside = {}
         for name, shared in global_limits.items():
             high, low = shared.band(sizes)
             outside[name] = int(np.count_nonzero((points > high) | (points < low)))
         mean = float(kept.mean()) if kept.size else float("nan")
         overall = float(np.std(kept, ddof=1)) if kept.size > 1 else float("nan")
-        result = SourceResult(source, limits, mean, overall, violations, outside, excluded=mask)
+        result = SourceResult(source, limits, mean, overall, violations, outside, excluded=mask, trace=trace)
         if lsl is not None or usl is not None:
             if limits.sigma > 0 and kept.size > 1:
                 result.capability = capability(kept, sigma_within=limits.sigma, lsl=lsl, usl=usl, target=target)
@@ -742,6 +785,10 @@ def points_table(result: Study, *, timed: bool) -> pd.DataFrame:
             when = source.when[[int((source.groups == g).argmax()) for g in range(points.size)]]
         upper, lower = found.limits.band(sizes)
         sigma = found.limits.sigma / np.sqrt(sizes)
+        trace = found.trace
+        if trace is not None:
+            points, upper, lower = trace.values, trace.upper, trace.lower
+            sigma = np.full(points.size, found.limits.sigma / np.sqrt(np.median(sizes)))
         signal = np.full(points.size, np.nan)
         for violation in found.violations:
             signal[violation.index] = points[violation.index]
@@ -749,7 +796,7 @@ def points_table(result: Study, *, timed: bool) -> pd.DataFrame:
         spread = dispersion(found, result.chart)
         columns: dict[str, Any] = {
             "Machine": source.name, "Point": number, "When": when if timed else number, "Value": points,
-            "CL": found.limits.center, "LCL": lower, "UCL": upper,
+            "CL": found.limits.center if trace is None else trace.center, "LCL": lower, "UCL": upper,
             "Signal": signal, "Excluded": np.where(excluded, points, np.nan),
             "Z": np.where(sigma > 0, (points - found.limits.center) / np.where(sigma > 0, sigma, 1.0), np.nan),
             "Z zero": 0.0, "Z upper": found.limits.sigma_limit, "Z lower": -found.limits.sigma_limit,

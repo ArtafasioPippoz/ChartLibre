@@ -93,3 +93,35 @@ def test_the_dialog_draws_a_cusum_with_both_sums(qapp, repo: SqliteRepo) -> None
         dialog.close()
     names = {str(series.name) for axis in repo.load_figure_descriptor(figure_id).axes for series in axis.series}
     assert any(name.endswith("- C-") for name in names) and any("UCL" in name for name in names)
+
+
+def test_the_control_chart_judges_by_the_limits_saved_by_advanced_spc(qapp, repo: SqliteRepo) -> None:
+    from app.analysis import spc_study
+    from dev.packs.quality.data_operations.control_chart_dialog import SeriesControlChartDialog
+
+    rng = np.random.default_rng(3)
+    stable = pd.DataFrame({"v": rng.normal(10, 1, 60)})
+    study = spc_study.study(spc_study.split_sources(stable, "v")[0])
+    spc_study.save_limits(repo, spc_study.limits_table(study, "v"))
+    saved = spc_study.read_limits(repo.table_frame(spc_study.LIMITS_TABLE), "v")
+    limits = next(iter(saved.sources.values()))
+    # New data that moved up by two sigmas: by their own limits they look fine, by the saved ones they signal.
+    moved = pd.DataFrame({"n": np.arange(40.0), "v": rng.normal(10 + 2 * limits.sigma, limits.sigma, 40)})
+    repo.import_dataframe(moved, table_name="new", normalize_columns=False)
+    figure_id = int(repo.create_figure_descriptor(name="New"))
+    axis_id = int(repo.create_axis_descriptor(figure_id=figure_id, axis_index=0, chart_type="Scatter Plot",
+                                              title="v", x_label="n", y_label="v", options={}))
+    repo.create_series_descriptor(axis_id=axis_id, series_index=0, name="v", style={},
+                                  sql_query="SELECT n AS x, v AS y FROM new", roles={"x": "x", "y": "y"})
+    dialog = SeriesControlChartDialog(repo=repo, figure_id=figure_id, parent=None)
+    try:
+        dialog.source_chart_radio.setChecked(True)
+        dialog.series_selector.select_all_series()
+        (own,) = dialog.compute_results()
+        dialog._parameter_form_spec.set_values({"use_saved": True})
+        (fixed,) = dialog.compute_results()
+        assert fixed.center == pytest.approx(limits.center)
+        assert fixed.upper == pytest.approx(limits.center + limits.sigma_limit * limits.sigma)
+        assert len(fixed.violations) > len(own.violations)
+    finally:
+        dialog.close()

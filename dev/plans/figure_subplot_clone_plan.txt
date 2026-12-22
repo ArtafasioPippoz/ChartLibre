@@ -43,7 +43,9 @@ Status 2026-12-22: steps 1 to 5 built (not tried by hand in the application, onl
  - The rectangle is dragged by its border (a corner resizes); the interior is left to the other tools. Create subplot
    needs the box of Select points; the box is kept even when it holds no points.
  - Zooming or panning a subplot writes its limits without an Undo entry; typed limits and the drag are ordinary edits.
-Not done: the smaller default size of a subplot (figure metrics are only per figure in FIXED size mode); one colour per
+A subplot gets 60% of its source's physical width and height (figure_width_cm/height_cm, dpi kept; a source with no
+size of its own counts as Matplotlib's 6.4x4.8in): FiguresMixin._shrink_figure, SUBPLOT_SIZE_FRACTION.
+Not done: one colour per
 rectangle when a source has several subplots (all are red).
 
 To do (a first sketch)

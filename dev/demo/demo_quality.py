@@ -136,6 +136,39 @@ def filling_events() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["date", "machine", "event"])
 
 
+def filling_next_day() -> pd.DataFrame:
+    """The next day's readings of one head, drifting up by a tenth of a gram an hour: inside the data's own limits,
+    beyond the limits Advanced SPC saved."""
+    rng = np.random.default_rng(8)
+    hours = pd.date_range("2026-03-04 06:00", periods=30, freq="h").strftime("%Y-%m-%d %H:%M")
+    return pd.DataFrame({"hour": hours, "fill_g": np.round(500.8 + 0.1 * np.arange(30) + rng.normal(0.0, 0.6, 30), 2)})
+
+
+def _next_day_against_saved_limits(app, repo: SqliteRepo) -> None:
+    """Control Chart on the next day's readings, judged by the limits Advanced SPC kept."""
+    from app.data_operations.quality.control_chart_dialog import SeriesControlChartDialog
+
+    figure = repo.create_figure_descriptor(name="Next day - against the saved limits")
+    axis = repo.create_axis_descriptor(figure_id=figure, axis_index=0, chart_type="Time Series", title="fill_g",
+                                       x_label="hour", y_label="fill_g", options={})
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="fill_g", sql_query='SELECT hour AS x, fill_g AS y '
+                                  'FROM "filling next day"', roles={"x": "x", "y": "y"}, style={"marker": "o"})
+    dialog = SeriesControlChartDialog(repo=repo, figure_id=figure, parent=None)
+    try:
+        dialog.series_selector.select_all_series()
+        dialog._parameter_form_spec.set_values({"use_saved": True})
+        done: list[bool] = []
+        dialog.apply(then=done.append)
+        deadline = time.monotonic() + 120
+        while not done and time.monotonic() < deadline:
+            app.processEvents()
+            time.sleep(0.01)
+        if not done or not done[0]:
+            raise RuntimeError("the control chart against the saved limits was not applied")
+    finally:
+        dialog.close()
+
+
 def _spc_study(app, repo: SqliteRepo) -> None:
     """Advanced SPC as a person would run it: the outliers found, their cause written, OK."""
     from app.data_operations.quality.spc_study_dialog import SpcStudyDialog
@@ -198,6 +231,8 @@ def build_spc_demo(directory: Path = DEMO_DIR) -> Path:
         repo.import_dataframe(filling_machines(), table_name="filling", normalize_columns=False)
         repo.import_dataframe(filling_events(), table_name="filling events", normalize_columns=False)
         _spc_study(app, repo)
+        repo.import_dataframe(filling_next_day(), table_name="filling next day", normalize_columns=False)
+        _next_day_against_saved_limits(app, repo)
         repo.close()
         Path(f"{path}.undo.db").unlink(missing_ok=True)
         return path

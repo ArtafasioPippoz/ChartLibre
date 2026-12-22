@@ -118,6 +118,7 @@ def test_troubleshooting_ranks_the_machines_and_saves_no_limits(qapp, repo, dial
     assert "Patterns in time" in dialog._results.text()
     assert "Behind the record" in dialog._results.text()
     assert any(figure[:2] == ["Time Series", "Scatter Plot"] for figure in names)
+    assert any("Heatmap" in figure for figure in names)
 
 
 def test_troubleshooting_against_saved_limits(qapp, repo, dialog):
@@ -239,3 +240,12 @@ def test_a_control_chart_on_daily_values_draws_its_limits(qapp, repo):
         assert charted["show_rolling"] is False and charted["gap_threshold"] == "432000s"
     finally:
         built.close()
+
+
+def test_ewma_and_cusum_are_charts_to_choose_and_keep_their_limits(qapp, repo, dialog):
+    from app.analysis import special_charts as special
+    for chart in (special.CHART_EWMA, special.CHART_CUSUM):
+        dialog._parameter_form_spec.set_values({"chart": chart})
+        assert _run(qapp, dialog, commit=True)
+        saved = spc.read_limits(repo.table_frame(spc.LIMITS_TABLE), "fill_g")
+        assert saved.chart == chart

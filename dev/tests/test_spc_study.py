@@ -253,3 +253,37 @@ def test_the_spread_charts_have_the_textbook_limits():
     ranges = spc.dispersion(spc.study(groups, cc.CHART_XBAR_R).sources[0], cc.CHART_XBAR_R)
     assert ranges.values.tolist() == [4, 8]
     assert ranges.upper[0] == pytest.approx(2.114 * 6, rel=1e-3)  # D4 x R-bar for n = 5
+
+
+def _shifted() -> list[spc.Source]:
+    rng = np.random.default_rng(1)
+    frame = pd.DataFrame({"y": np.concatenate([rng.normal(10, 1, 40), rng.normal(11, 1, 20)])})
+    return spc.split_sources(frame, "y")[0]
+
+
+@pytest.mark.parametrize("chart", spc.SMALL_SHIFT_CHARTS)
+def test_an_ewma_or_cusum_study_plots_its_own_line_and_signals_the_shift(chart):
+    sources = _shifted()
+    shewhart = spc.study(sources, cc.CHART_INDIVIDUALS)
+    result = spc.study(sources, chart)
+    found = result.sources[0]
+    table = spc.points_table(result, timed=False)
+
+    assert found.trace is not None and shewhart.sources[0].trace is None
+    # The centre and sigma are the individuals chart's; the plotted values, limits and signals are the chart's.
+    assert found.limits == shewhart.sources[0].limits
+    assert len(table) == 60 and not np.allclose(table["Value"], spc.points_table(shewhart, timed=False)["Value"])
+    assert found.violations and found.violations[-1].index >= 40  # the shift is signalled
+    assert not any(v.index >= 40 for v in shewhart.sources[0].violations)  # Shewhart misses the shift
+    assert table["Signal"].notna().sum() == len(found.violations)
+
+
+def test_the_ewma_weight_and_the_cusum_decision_interval_are_used():
+    sources = _shifted()
+    slow = spc.study(sources, special.CHART_EWMA, smoothing=0.05).sources[0].trace
+    quick = spc.study(sources, special.CHART_EWMA, smoothing=0.9).sources[0].trace
+    assert np.ptp(slow.values) < np.ptp(quick.values)
+    strict = spc.study(sources, special.CHART_CUSUM, cusum_h=2.0).sources[0]
+    lax = spc.study(sources, special.CHART_CUSUM, cusum_h=9.0).sources[0]
+    assert len(strict.violations) > len(lax.violations)
+    assert strict.trace.upper[0] < lax.trace.upper[0]

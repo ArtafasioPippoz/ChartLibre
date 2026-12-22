@@ -570,8 +570,14 @@ def variables_chart(
     nelson: bool = True,
     exclude_violations: bool = False,
     subgroup: int = 5,
+    fixed: tuple[float, float] | None = None,
 ) -> ControlChart:
-    """An individuals, moving-range or X-bar chart of the measurements *y*."""
+    """An individuals, moving-range or X-bar chart of the measurements *y*.
+
+    *fixed* is a (centre, sigma) set earlier - the limits an Advanced SPC study saved - used instead of the data's
+    own: sigma is that of one measurement, so a point of *n* values has limits at sigma over the square root of *n*.
+    It does not apply to a moving-range chart, nor does *exclude_violations* with it.
+    """
     if chart in SUBGROUPED_CHARTS:
         built = subgrouped_chart(x, y, chart, subgroup, sigma_limit)
     elif chart == CHART_MOVING_RANGE:
@@ -580,6 +586,13 @@ def variables_chart(
         built = individuals_chart(x, y, sigma_limit)
 
     plot_x, plot_y, center, upper, lower, sigma, size, meta = built
+    if fixed is not None:
+        if chart == CHART_MOVING_RANGE:
+            raise ValueError("Saved limits are the measurements' own: a moving-range chart has none.")
+        center, sigma = float(fixed[0]), float(fixed[1]) / float(np.sqrt(max(size, 1)))
+        upper, lower = center + sigma_limit * sigma, center - sigma_limit * sigma
+        meta = {**meta, "limits": "saved"}
+        exclude_violations = False
     upper_band = np.full(plot_y.size, upper)
     lower_band = np.full(plot_y.size, lower)
     sigma_band = np.full(plot_y.size, sigma)

@@ -38,6 +38,7 @@ from app.analysis import spc_partition as partition
 from app.analysis import spc_patterns as patterns
 from app.analysis import spc_process as process
 from app.analysis import spc_study as spc
+from app.analysis import special_charts as special
 from app.analysis import time_series as tsa
 from app.analysis.capability import parse_limit
 from app.plugin_api.data_operations.column_roles import (
@@ -166,9 +167,20 @@ class SpcStudyDialog(RolesOperationDialogBase):
                     visible_for={"activity": (TROUBLESHOOT,)},
                     tooltip="Saved: the limits in force in the SPC limits table, with their chart and signal rules."),
         ChoiceParam("chart", "Chart", choices=(("Automatic", ""), cc.CHART_INDIVIDUALS, cc.CHART_XBAR_R,
-                                               cc.CHART_XBAR_S), default_value="",
+                                               cc.CHART_XBAR_S, special.CHART_EWMA,
+                                               special.CHART_CUSUM), default_value="",
                     tooltip="Automatic: individuals without a subgroup; X-bar and R up to 8 values in a "
-                            "subgroup, X-bar and S from 9 or with unequal subgroups."),
+                            "subgroup, X-bar and S from 9 or with unequal subgroups. EWMA and CUSUM are for small "
+                            "shifts of the mean: they add up what one point at a time does not show."),
+        FloatParam("ewma_lambda", "EWMA weight (lambda)", default_value=spc.EWMA_LAMBDA, minimum=0.05, maximum=1.0,
+                   decimals=2, step=0.05, visible_for={"chart": (special.CHART_EWMA,)},
+                   tooltip="The weight of the newest point: small sees small shifts, 1 is a Shewhart chart."),
+        FloatParam("cusum_k", "CUSUM reference (k, sigmas)", default_value=spc.CUSUM_K, minimum=0.1, maximum=2.0,
+                   decimals=2, step=0.1, visible_for={"chart": (special.CHART_CUSUM,)},
+                   tooltip="Half the shift to detect, in sigmas: 0.5 looks for a shift of one sigma."),
+        FloatParam("cusum_h", "CUSUM decision (h, sigmas)", default_value=spc.CUSUM_H, minimum=1.0, maximum=10.0,
+                   decimals=1, step=0.5, visible_for={"chart": (special.CHART_CUSUM,)},
+                   tooltip="The sum that signals, in sigmas: 4 or 5 is usual."),
         FloatParam("sigma_limit", "Limits at (sigmas)", default_value=3.0, minimum=1.0, maximum=6.0, decimals=2,
                    step=0.5),
         ChoiceParam("rules", "Signals", choices=(("Beyond the limits, or nine on one side", "1,2"),
@@ -454,7 +466,8 @@ class SpcStudyDialog(RolesOperationDialogBase):
         study = spc.study(sources, chart, sigma_limit=float(params["sigma_limit"]),
                           rules=fixed.rules if fixed else self._rules(params), excluded=causes, fixed=fixed,
                           lsl=parse_limit(params.get("lsl")), usl=parse_limit(params.get("usl")),
-                          target=parse_limit(params.get("target")))
+                          target=parse_limit(params.get("target")), smoothing=float(params["ewma_lambda"]),
+                          cusum_k=float(params["cusum_k"]), cusum_h=float(params["cusum_h"]))
         notes = notes + study.notes
         grouped = labels = None
         if len(sources) > 1:
@@ -864,6 +877,8 @@ class SpcStudyDialog(RolesOperationDialogBase):
         frames = {"spc_cusum": found.cusum, "spc_acf": found.acf}
         if found.strongest:
             frames["spc_calendar"] = found.calendar.sort_values(found.strongest, kind="stable")
+        if not found.heat.empty:
+            frames["spc_heat"] = found.heat
         names = self.write_result_tables(frames)
         written = [*written, *({"table": name} for name in names.values())]
         machines = [machine.machine for machine in found.machines]
@@ -892,6 +907,10 @@ class SpcStudyDialog(RolesOperationDialogBase):
             panels.append(("Box Plot", _("{measure} by {factor}").format(measure=result.measure,
                                                                          factor=_(found.strongest)),
                            _(found.strongest), result.measure, [(result.measure, sql, roles, {})]))
+        if not found.heat.empty:
+            sql, roles = self.series_select(names["spc_heat"], {"x": "Hour", "y": "Weekday", "z": "Mean"})
+            panels.append(("Heatmap", _("Mean {measure} by weekday and hour").format(measure=result.measure),
+                           _("Hour"), _("Weekday (1 = Monday)"), [(result.measure, sql, roles, {})]))
         return self._draw_filled(result, _("{measure} in time").format(measure=result.measure), panels, written,
                                  columns=2)
 

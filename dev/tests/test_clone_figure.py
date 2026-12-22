@@ -170,6 +170,11 @@ def test_clone_axis_to_a_new_figure_lists_it_after_the_source(tmp_db_path) -> No
         repo.close()
 
 
+def copy_options(repo, figure_id) -> dict:
+    options = repo.load_figure_descriptor(figure_id).options
+    return {k: options[k] for k in ("figure_width_cm", "figure_height_cm", "figure_dpi") if k in options}
+
+
 def test_a_subplot_is_a_zoomed_copy_with_a_rectangle_that_follows_its_limits(tmp_db_path) -> None:
     repo = _repo(tmp_db_path)
     try:
@@ -179,12 +184,19 @@ def test_a_subplot_is_a_zoomed_copy_with_a_rectangle_that_follows_its_limits(tmp
         assert repo.axis_view(sub_axis) == ((1.5, 2.5), (4.5, 5.5))
         assert repo.axis_view(axis) is None  # the source keeps its automatic limits
         assert repo.zoom_rectangles(axis) == [{"figure": sub_figure, "axis": sub_axis, "x": (1.5, 2.5), "y": (4.5, 5.5)}]
+        # Smaller than its source: 60% of the default size (the source has none of its own), the dpi kept.
+        assert copy_options(repo, sub_figure) == {"figure_width_cm": 9.75, "figure_height_cm": 7.32, "figure_dpi": 200.0}
         # Whole figure copied: both axes; only the clicked one is zoomed and linked.
         copy = repo.load_figure_descriptor(sub_figure)
         assert len(copy.axes) == 2 and repo.zoom_rectangles(copy.axes[0].id) == []
         # The rectangle follows the subplot's limits, both ways of writing them.
         repo.set_axis_view(sub_axis, (2.0, 3.0), (5.0, 6.0))
         assert repo.zoom_rectangles(axis)[0]["x"] == (2.0, 3.0)
+        # A source with its own size is scaled, not reset.
+        repo.set_figure_options(figure, {"figure_width_cm": 20.0, "figure_height_cm": 10.0, "figure_dpi": 300.0})
+        second, _ = repo.create_subplot(axis, (1.0, 2.0), (4.0, 5.0))
+        assert copy_options(repo, second) == {"figure_width_cm": 12.0, "figure_height_cm": 6.0, "figure_dpi": 300.0}
+        repo.delete_figure(second)
         # A copy of the source does not inherit the link; deleting the subplot takes its rectangle away.
         again = repo.clone_figure(figure)
         assert all(repo.zoom_rectangles(a.id) == [] for a in repo.load_figure_descriptor(again).axes)

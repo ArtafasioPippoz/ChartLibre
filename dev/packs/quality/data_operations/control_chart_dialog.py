@@ -65,6 +65,7 @@ from PySide6.QtWidgets import QComboBox, QWidget
 
 from app.analysis import time_series as tsa
 from app.analysis import special_charts as special
+from app.analysis import spc_study
 from app.analysis.capability import Capability, capability, parse_limit
 from app.analysis.control_charts import (
     CHART_C,
@@ -349,6 +350,17 @@ class SeriesControlChartDialog(DataOperationDialogBase):
             step=0.5,
         ),
         BoolParam(
+            "use_saved",
+            "Use the limits saved by Advanced SPC",
+            tooltip=(
+                "Judge these points by the limits in force in the SPC limits table, for the measurement of the "
+                "same name: the pooled-within ones, or the machine's when there is only one. Individuals and "
+                "X-bar charts; the limits' own sigma multiple is used."
+            ),
+            default_value=False,
+            visible_for={"model": (CHART_INDIVIDUALS, *SUBGROUPED)},
+        ),
+        BoolParam(
             "nelson",
             "Nelson rules",
             tooltip=(
@@ -445,8 +457,36 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     SELECTS_ALL_SERIES = True
 
     def __init__(self, **kwargs: Any) -> None:
+        self._saved_limits: pd.DataFrame | None = None
         super().__init__(**kwargs)
         self._refresh_size_columns()
+
+    def prepare_job(self) -> Any:
+        """Read the saved limits here, on the dialog's thread, for compute_series to use."""
+        self._saved_limits = None
+        if self.parameter_values().get("use_saved") and spc_study.LIMITS_TABLE in set(
+                self._repo.list_user_tables()["Table"]):
+            self._saved_limits = self._repo.table_frame(spc_study.LIMITS_TABLE)
+        return super().prepare_job()
+
+    def _saved_for(self, measure: str) -> tuple[float, float, float]:
+        """(centre, sigma, sigma multiple) saved for *measure*: pooled within, or the only machine's."""
+        if self._saved_limits is None:
+            raise ValueError(_("No limits are saved in this project yet: calculate them with Advanced SPC first."))
+        table = self._saved_limits
+        if measure not in set(table["Measure"]):
+            measures = list(dict.fromkeys(table["Measure"]))
+            if len(measures) != 1:
+                raise ValueError(_("No limits are saved for {measure}.").format(measure=measure))
+            measure = str(measures[0])
+        saved = spc_study.read_limits(table, measure)
+        if spc_study.POOLED in saved.shared:
+            limits = saved.shared[spc_study.POOLED]
+        elif len(saved.sources) == 1:
+            limits = next(iter(saved.sources.values()))
+        else:
+            raise ValueError(_("The saved limits of {measure} have no pooled set to use.").format(measure=measure))
+        return limits.center, limits.sigma, limits.sigma_limit
 
     # ------------------------------------------------------------------
     # UI
@@ -635,8 +675,13 @@ class SeriesControlChartDialog(DataOperationDialogBase):
         x_values, y_values = data
         if chart in special.SPECIAL_CHARTS:
             return self._special(chart, x_values, y_values, params)
+        fixed = None
+        if params.get("use_saved") and chart != CHART_MOVING_RANGE:
+            centre, sigma, multiple = self._saved_for(name)
+            fixed = (centre, sigma)
+            common["sigma_limit"] = multiple
         built = variables_chart(
-            chart, x_values, y_values, subgroup=int(params.get("subgroup", 5)), **common
+            chart, x_values, y_values, subgroup=int(params.get("subgroup", 5)), fixed=fixed, **common
         )
         limits = {key: parse_limit(params.get(key)) for key in ("lsl", "usl", "target")}
         if chart not in CAPABLE or (limits["lsl"] is None and limits["usl"] is None):

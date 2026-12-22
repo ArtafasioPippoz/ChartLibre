@@ -64,6 +64,8 @@ class Patterns:
     calendar: pd.DataFrame
     #: The calendar factor that separates the values most, or "".
     strongest: str = ""
+    #: The calendar heatmap: Weekday, Hour and the Mean of the values then; empty without moments or with one cell.
+    heat: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 def _points(found: spc.SourceResult) -> tuple[np.ndarray, np.ndarray]:
@@ -131,6 +133,17 @@ def _calendar(when: np.ndarray) -> pd.DataFrame:
     shift = (dates.dt.hour - FIRST_SHIFT_HOUR) % 24 // SHIFT_HOURS + 1
     return pd.DataFrame({"Hour": dates.dt.hour, "Shift": shift, "Weekday": dates.dt.day_of_week + 1,
                          "Month": dates.dt.month})
+
+
+def calendar_heat(calendar: pd.DataFrame) -> pd.DataFrame:
+    """The mean value at each weekday and hour: Weekday (1 = Monday), Hour, Mean and the Count behind it.
+
+    Empty when the moments have no hour or weekday, or when they fall in one cell only (nothing to compare).
+    """
+    if not {"Weekday", "Hour", "Value"} <= set(calendar.columns):
+        return pd.DataFrame(columns=["Weekday", "Hour", "Mean", "Count"])
+    cells = (calendar.groupby(["Weekday", "Hour"])["Value"].agg(Mean="mean", Count="size").reset_index())
+    return cells if len(cells) > 1 else cells.iloc[0:0]
 
 
 def _kruskal(values: np.ndarray, levels: pd.Series) -> float | None:
@@ -233,8 +246,9 @@ def patterns(result: spc.Study, *, timed: bool) -> Patterns:
     tests = pd.DataFrame(rows["tests"], columns=["Machine", "Test", "Statistic", "p"])
     seasonal = tests[tests["Test"].str.startswith("Kruskal") & (tests["p"] < ALPHA)]
     strongest = seasonal.sort_values("p")["Test"].iloc[0].split()[-1].capitalize() if len(seasonal) else ""
+    calendar = pd.DataFrame(rows["calendar"])
     return Patterns(machines, tests,
                     pd.DataFrame(rows["rules"], columns=["Machine", "Rule", "Signals", "Meaning"]),
                     pd.DataFrame(rows["cusum"], columns=["Machine", "When", "CUSUM"]),
                     pd.DataFrame(rows["acf"], columns=["Machine", "Lag", "ACF", "Upper", "Lower"]),
-                    pd.DataFrame(rows["calendar"]), strongest)
+                    calendar, strongest, calendar_heat(calendar))
