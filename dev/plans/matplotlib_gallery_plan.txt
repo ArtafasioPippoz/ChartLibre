@@ -1,9 +1,9 @@
-The charts of matplotlib's gallery (and seaborn's) made in ChartLibre (asked 2026-12-06)
+The charts of matplotlib's gallery made in ChartLibre (asked 2026-12-06)
 ========================================================================================
 
 What it is
 ----------
-"The same charts as matplotlib": what a person sees in matplotlib's gallery, or seaborn's, can be made in ChartLibre
+"The same charts as matplotlib": what a person sees in matplotlib's gallery, can be made in ChartLibre
 without code - and the chart types missing for it are known and added in order of use.
 
 What is there already
@@ -17,7 +17,7 @@ What it becomes
 ---------------
 A. The coverage table (dev/plans/matplotlib_gallery_coverage.csv): every example of matplotlib's gallery (its
    sections: lines, bars and markers; images and contours; statistics; pie and polar; text and annotations; 3D;
-   shapes; scales; specialty plots) and of seaborn's, with: the ChartLibre chart type and options that make it,
+   shapes; scales; specialty plots), with: the ChartLibre chart type and options that make it,
    "partly" with what is missing, or "missing". Made by reading the galleries' pages (they are on the web, not in
    the installed package) - the examples that only show an API (event handling, widgets, backends) are left out.
 B. A test per covered example: the ChartLibre figure drawn from a small table like the example's data, and a
@@ -29,7 +29,7 @@ C. The missing ones in order: those of the statistics and the lines-bars-markers
 Steps (a commit each)
 ---------------------
 1. The coverage table for matplotlib's gallery (A), with a count of covered / partly / missing per section.
-2. The same for seaborn's gallery.
+2. (Seaborn's gallery: dropped by the owner, 2026-12-22.)
 3. The tests of B for what is covered.
 4. The first missing charts, a commit each, in the order the table gives.
 
