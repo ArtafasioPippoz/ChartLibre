@@ -18,6 +18,7 @@ from app.data.sqlite_repo import SqliteRepo
 from app.plugin_api.charts.base import SeriesData
 from app.plugin_api.charts.picture_markers import pictures_from
 from app.plugin_api.charts.render_figure import render_figure_from_descriptor
+from app.widgets.chart_properties.series_style_editors import LineStyleEditor
 
 
 def _figure() -> Figure:
@@ -163,3 +164,9 @@ def test_a_spectrum_can_be_padded_with_zeros() -> None:
     plain = spectral.estimate(spectral.METHOD_PSD, y, spectral.SpectralParams(nperseg=64))
     padded = spectral.estimate(spectral.METHOD_PSD, y, spectral.SpectralParams(nperseg=64, nfft=256))
     assert plain.x.size == 33 and padded.x.size == 129
+
+
+def test_the_line_editor_keeps_the_steps(qapp) -> None:
+    editor = LineStyleEditor()
+    editor.load({"linestyle": "-", "drawstyle": "steps-mid"})
+    assert editor.values()["drawstyle"] == "steps-mid"

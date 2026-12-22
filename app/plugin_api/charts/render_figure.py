@@ -75,7 +75,9 @@ def _figure_style_context(
     """
     style_text = _figure_style_text(fig_desc)
     if family := _font_file_family(fig_desc):
-        style_text = f"{style_text}\nfont.family: {family}\n"
+        # The file's font in place of the style's: two lines of one key make Matplotlib warn.
+        kept = [line for line in style_text.splitlines() if not line.strip().startswith("font.family")]
+        style_text = "\n".join([*kept, f"font.family: {family}", ""])
     if not style_text.strip():
         yield
         return
