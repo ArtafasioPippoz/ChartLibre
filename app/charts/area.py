@@ -261,7 +261,8 @@ class StemAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/plot_types/basic/stem.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
-    OptionalRoles: ClassVar[list[str]] = []
+    #: A column giving where each stem starts, in place of the one baseline.
+    OptionalRoles: ClassVar[list[str]] = ["base"]
 
     #: Only ``label`` of the shared appearance set: ``ax.stem`` takes a fixed
     #: signature and raises on any other keyword - it is a helper that builds
@@ -334,6 +335,9 @@ class StemAxisRenderer(BaseAxisRenderer):
             }
             kwargs.setdefault("label", style.get("label") or sd.name)
 
+            if "base" in sd.df.columns:
+                self._draw_from_base(ax, sd, x, y, mask, kwargs)
+                continue
             try:
                 container = ax.stem(x[mask], y[mask], **kwargs)
                 # For the live style preview (picking.STEM_FMT_KEYS): which part each artist is.
@@ -348,6 +352,20 @@ class StemAxisRenderer(BaseAxisRenderer):
                 applogger.exception("Stem Plot failed to draw series '%s'.", sd.name)
 
         self.apply_annotations(ax, axis_options)
+
+    def _draw_from_base(self, ax: Any, sd: SeriesData, x: np.ndarray, y: np.ndarray, mask: np.ndarray,
+                        kwargs: dict[str, Any]) -> None:
+        """Lines from each row's "base" to its y at x, a marker at the end unless markerfmt is blank."""
+        base = _numeric(sd.df, "base")
+        mask = mask & np.isfinite(base)
+        flat = kwargs.get("orientation") == "horizontal"
+        colour = self.series_color(dict(sd.style or {}), 0)
+        lines = (ax.hlines if flat else ax.vlines)(x[mask], base[mask], y[mask], colors=colour,
+                                                   label=kwargs.get("label"))
+        lines._chartlibre_series = sd.name
+        if str(kwargs.get("markerfmt", "o")).strip():
+            ends = (y[mask], x[mask]) if flat else (x[mask], y[mask])
+            ax.plot(*ends, "o", color=colour, label="_nolegend_")
 
 
 class FillBetweenAxisRenderer(BaseAxisRenderer):

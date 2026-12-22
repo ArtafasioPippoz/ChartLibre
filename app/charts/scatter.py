@@ -71,6 +71,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
     RequiredRoles = ["x", "y"]
     OptionalRoles = [
         "color",
+        # A column naming the line each row belongs to: one series, many lines.
+        "group",
         "size",
         # A column naming, for each point, a picture of the project to draw it as (Project > Pictures).
         "picture",
@@ -291,6 +293,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
 
     def render_axis(self, ax, series: list[SeriesData], options: dict) -> None:
         """Render all scatter series onto a single axis."""
+        series = self.split_by_group(series)
         base_kwargs = self.get_kwargs(options)
 
         # ax.scatter and ax.plot reject errorbar keywords, so the drawing

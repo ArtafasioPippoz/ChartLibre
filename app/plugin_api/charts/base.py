@@ -439,6 +439,23 @@ class BaseAxisRenderer:
         return merged
 
 
+    @staticmethod
+    def split_by_group(series: list[SeriesData]) -> list[SeriesData]:
+        """Each series with a "group" column as one series per value of it, in the order met, named in the legend by
+        the value: many lines from one table. The name stays the series', so a click still finds it."""
+        found: list[SeriesData] = []
+        for sd in series:
+            if "group" not in sd.df.columns:
+                found.append(sd)
+                continue
+            groups = pd.Series(sd.df["group"]).astype(str).to_numpy()
+            for value in dict.fromkeys(groups.tolist()):
+                mask = groups == value
+                rows = SeriesFrame({column: np.asarray(sd.df[column])[mask] for column in sd.df.columns})
+                found.append(SeriesData(name=sd.name, df=rows, roles=sd.roles,
+                                        style={**(sd.style or {}), "label": value}))
+        return found
+
     def valid_series(
         self,
         series: list[SeriesData],

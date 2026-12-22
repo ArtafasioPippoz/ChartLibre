@@ -60,6 +60,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
     RequiredRoles = ["x", "y"]
     OptionalRoles = [
         "color",
+        # A column naming the line each row belongs to: one series, many lines.
+        "group",
         # A column naming, for each point, a picture of the project to draw it as (Project > Pictures).
         "picture",
         # A column turning each point's marker: a heading, a wind direction (charts.marker_rotation).
@@ -199,6 +201,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         """Render one or more time series on the given axis."""
         from app.plugin_api.charts import picture_markers
 
+        series = self.split_by_group(series)
         base_kwargs = self.get_kwargs(options)
 
         raw_plot_kwargs = {

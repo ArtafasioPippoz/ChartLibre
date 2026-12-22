@@ -75,3 +75,18 @@ def test_a_colour_scale_in_levels_has_one_colour_a_band(tmp_path) -> None:
     figure = _project(tmp_path, [("Image Plot", {"color_levels": 4, "colorbar": False})],
                       {"a": [0.0, 3.0], "b": [7.0, 8.0]}, roles={})
     assert list(figure.axes[0].images[0].norm.boundaries) == [0.0, 2.0, 4.0, 6.0, 8.0]
+
+
+def test_one_series_draws_a_line_for_each_value_of_its_group(tmp_path) -> None:
+    table = {"x": [0.0, 1.0, 0.0, 1.0], "y": [0.0, 1.0, 2.0, 3.0], "group": ["a", "a", "b", "b"]}
+    for kind in ("Scatter Plot", "Time Series"):
+        figure = _project(tmp_path / kind, [(kind, {"legend_show": "show", "show_rolling": False})], table) \
+            if (tmp_path / kind).mkdir() is None else None
+        ax = figure.axes[0]
+        assert [text.get_text() for text in ax.get_legend().get_texts()] == ["a", "b"], kind
+
+
+def test_stems_start_at_their_base(tmp_path) -> None:
+    figure = _project(tmp_path, [("Stem Plot", {})], {"x": [1.0, 2.0], "y": [3.0, 4.0], "base": [1.0, -1.0]})
+    segments = figure.axes[0].collections[0].get_segments()
+    assert [segment[:, 1].tolist() for segment in segments] == [[1.0, 3.0], [-1.0, 4.0]]

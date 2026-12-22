@@ -201,8 +201,9 @@ ex("eventcollection_demo", axis("Scatter Plot", s(xy(ev, np.sin(ev) + 2), "signa
    axis("Event Plot", s({"x": ev}, "events", linelengths=0.4, color="black"), overlay=True), cols=1)
 one("eventplot_demo", "Event Plot", *[s({"x": rng.gamma(4, 1, 30) + k}, f"row {k}", linelengths=0.8) for k in range(5)])
 one("timeline", "Timeline", s({"x": pd.date_range("2025-01-15", periods=8, freq="45D").astype(str), "label": [f"v3.{i}.0" for i in range(8)]}))
-one("vline_hline_demo", "Stem Plot", s(xy(np.linspace(0, 5, 30), np.exp(-np.linspace(0, 5, 30)) * np.cos(2 * np.pi * np.linspace(0, 5, 30)))),
-    lines=[{"orientation": "horizontal", "value": 0.0, "color": "black"}])
+one("vline_hline_demo", "Stem Plot", s({"x": np.linspace(0, 5, 30), "y": np.exp(-np.linspace(0, 5, 30)) * np.cos(2 * np.pi * np.linspace(0, 5, 30)),
+                                    "base": np.exp(-np.linspace(0, 5, 30)) * np.cos(2 * np.pi * np.linspace(0, 5, 30)) - 0.25}),
+    lines=[{"orientation": "horizontal", "value": 0.0, "kwargs": {"color": "black"}}])
 one("stem_plot", "Stem Plot", s(xy(np.linspace(0.1, 2 * np.pi, 41), np.exp(np.sin(np.linspace(0.1, 2 * np.pi, 41))))))
 one("categorical_variables", "Bar Chart", bars(["apples", "oranges", "lemons", "limes"], [10, 15, 5, 20]))
 one("masked_demo", "Time Series", line(x10, np.where(np.abs(np.sin(x10)) > 0.9, np.nan, np.sin(x10)), marker="o", markevery=4))
@@ -450,7 +451,9 @@ one("hat_graph", "Bar Chart", bars(ages, [20, 34, 30, 35, 27], "before", width=0
     hat=True, value_labels="end", show_legend=True)
 one("gradient_bar", "Bar Chart", bars(months, [3, 5, 2, 6, 4], edgecolor="none"), gradient=True)
 one("hatchcolor_demo", "Bar Chart", bars(months, [3, 5, 2, 6, 4], hatch="//", color="white", edgecolor="black", hatchcolor="crimson"))
-one("line_collection", "Time Series", *[line(x10, x10 * 0 + i + np.sin(x10 + i / 3), f"l{i}") for i in range(12)])
+one("line_collection", "Scatter Plot", s({"x": np.tile(x10, 12), "y": np.concatenate([i + np.sin(x10 + i / 3) for i in range(12)]),
+                                      "group": np.repeat([f"l{i}" for i in range(12)], x10.size)},
+                                     linestyle="-", marker=""), legend_show="hide")
 one("scatter", "Scatter Plot", s(xy(rng.random(50), rng.random(50), color=rng.random(50), size=rng.uniform(10, 600, 50)), alpha=0.5))
 
 # -- 3D -------------------------------------------------------------------------------------------------------
