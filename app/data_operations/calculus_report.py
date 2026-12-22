@@ -23,17 +23,33 @@ def readable(text: str) -> str:
 
 
 def _readable_domain(text: str) -> str:
-    """SymPy's Interval(...) and Union(...) as brackets."""
+    """SymPy's Interval(...) and Union(...) as brackets, its infinities and the whole line as signs."""
     brackets = {"": "[]", ".open": "()", ".Lopen": "(]", ".Ropen": "[)"}
+    within = text.endswith(symbolic.IN_INTERVAL)
+    text = text.removesuffix(symbolic.IN_INTERVAL)
+
+    def end(value: str) -> str:
+        if value in ("oo", "-oo"):
+            return value.replace("oo", "∞").replace("-", "−")
+        try:
+            return f"{float(value):.6g}"
+        except ValueError:
+            return readable(value)  # sqrt(2), pi
 
     def interval(match: re.Match) -> str:
         left, right = brackets[match.group(1) or ""]
-        return f"{left}{float(match.group(2)):.6g}, {float(match.group(3)):.6g}{right}"
+        first, last = end(match.group(2)), end(match.group(3))
+        # An infinity is never reached: SymPy's plain Interval(1, oo) is closed at 1 only.
+        left = "(" if first == "−∞" else left
+        right = ")" if last == "∞" else right
+        return f"{left}{first}, {last}{right}"
 
-    text = re.sub(r"Interval(\.open|\.Lopen|\.Ropen)?\(([^,()]+), ([^,()]+)\)", interval, text)
+    number = r"((?:[^,()]|\([^()]*\))+)"
+    text = re.sub(rf"Interval(\.open|\.Lopen|\.Ropen)?\({number}, {number}\)", interval, text)
     if text.startswith("Union(") and text.endswith(")"):
-        text = text[len("Union("):-1].replace("), [", ") ∪ [").replace("], (", "] ∪ (").replace("), (", ") ∪ (")
-    return text
+        text = re.sub(r"(?<=[\])]), (?=[\[(])", " ∪ ", text[len("Union("):-1])
+    text = {"Reals": "ℝ"}.get(text, text)
+    return _("{domain} (in the interval studied)").format(domain=text) if within else text
 
 
 def _symmetry_lines(symmetry: symbolic.Symmetry) -> list[tuple[str, str]]:

@@ -809,6 +809,61 @@ def with_values(expr: sp.Expr, symbols: Sequence[sp.Symbol], values: Mapping[str
     return expr if guarded else _unguarded(expr)
 
 
+#: After a domain that could only be worked out on the interval studied (a periodic function's, one with endless holes).
+IN_INTERVAL = " | interval"
+
+
+def _domain(expr: sp.Expr, x: sp.Symbol, interval: sp.Interval) -> str:
+    """Where *expr* is defined and continuous: on the whole real line, not only on the interval studied.
+
+    SymPy writes a periodic function's holes as a set of integers, or gets them wrong (sqrt(sin x) comes out as
+    [0, pi]): there the domain is the one within *interval*, marked IN_INTERVAL.
+    """
+    from sympy.calculus.util import continuous_domain
+
+    try:
+        whole = continuous_domain(expr, x, sp.S.Reals)
+        repeats = whole != sp.S.Reals and sp.periodicity(expr, x) not in (None, 0)
+        pieces = whole.args if isinstance(whole, sp.Union) else (whole,)
+        if not repeats and all(piece == sp.S.Reals or isinstance(piece, (sp.Interval, sp.FiniteSet))
+                               for piece in pieces):
+            return _left_to_right(whole)
+    except Exception:  # noqa: BLE001 - an optional part: SymPy fails in many ways
+        pass
+    try:
+        found = _periodic_domain(expr, x, interval) or continuous_domain(expr, x, interval)
+        return _left_to_right(found) + IN_INTERVAL
+    except Exception:  # noqa: BLE001
+        return "not found"
+
+
+def _left_to_right(domain: sp.Set) -> str:
+    """str(domain) with a union's intervals in order along the line: SymPy's own order is not."""
+    if not isinstance(domain, sp.Union) or not all(isinstance(piece, sp.Interval) for piece in domain.args):
+        return str(domain)
+    return f"Union({', '.join(str(piece) for piece in sorted(domain.args, key=lambda piece: float(piece.start)))})"
+
+
+def _periodic_domain(expr: sp.Expr, x: sp.Symbol, interval: sp.Interval) -> sp.Set | None:
+    """A periodic function's domain in *interval*: that of one period, repeated; None for any other function.
+
+    SymPy asked for the whole interval loses the periods left of zero.
+    """
+    from sympy.calculus.util import continuous_domain
+
+    period = sp.periodicity(expr, x)
+    if period in (None, 0):
+        return None
+    base = continuous_domain(expr, x, sp.Interval(0, period))
+    pieces = base.args if isinstance(base, sp.Union) else (base,)
+    first, last = int(sp.floor(interval.start / period)) - 1, int(sp.ceiling(interval.end / period)) + 1
+    if not all(isinstance(piece, sp.Interval) for piece in pieces) or (last - first) * len(pieces) > 40:
+        return None  # not intervals, or more of them than a report can list
+    repeated = sp.Union(*(sp.Interval(piece.start + k * period, piece.end + k * period, piece.left_open,
+                                      piece.right_open) for k in range(first, last) for piece in pieces))
+    return repeated.intersect(interval)
+
+
 def study(expression: str, parameters: Sequence[str], values: Mapping[str, float], start: float, stop: float, *,
           functions: Functions | None = None) -> Study:
     """Domain, zeros, limits (at infinity and at the singularities), maxima, minima and inflections of the
@@ -818,12 +873,7 @@ def study(expression: str, parameters: Sequence[str], values: Mapping[str, float
     expr = exact(with_values(expr, symbols, values).subs(x_plain, x))
     drawn = with_values(parse(expression, parameters, functions)[0], symbols, values, guarded=True).subs(x_plain, x)
     interval = sp.Interval(sp.Float(start), sp.Float(stop))
-    try:
-        from sympy.calculus.util import continuous_domain
-
-        domain = str(continuous_domain(expr, x, interval))
-    except Exception:  # noqa: BLE001 - an optional part: SymPy fails in many ways
-        domain = "not found"
+    domain = _domain(expr, x, interval)
 
     points: list[tuple[float, float, str]] = []
     step = (stop - start) * 1e-6 or 1e-6

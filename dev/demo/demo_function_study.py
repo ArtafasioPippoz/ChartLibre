@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -77,7 +78,10 @@ def _line(repo: SqliteRepo, axis: int, index: int, name: str, sql: str, style: d
 
 def _analysis(title: str, study: pd.DataFrame) -> str:
     """The study as the HTML analysis shown beside a figure: each question of the exam and its answer."""
-    rows = [[html.escape(str(value)) for value in row] for row in study.itertuples(index=False)]
+    def signs(value: object) -> str:
+        return re.sub(r"\boo\b", "∞", str(value)).replace("!=", "≠")
+
+    rows = [[html.escape(signs(value)) for value in row] for row in study.itertuples(index=False)]
     headers = [html.escape(str(column)) for column in study.columns]
     return report_html.document(title, "", report_html.section("Analysis", report_html.table(headers, rows)))
 
