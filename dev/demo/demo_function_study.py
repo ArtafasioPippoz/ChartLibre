@@ -15,6 +15,7 @@ the numbers are exact) and drawn:
 """
 from __future__ import annotations
 
+import html
 import os
 import tempfile
 from pathlib import Path
@@ -27,8 +28,10 @@ from app.data.demos import DEMO_DIR, DemoProject
 from app.data.repo.function_sql import GridRange, function_sql
 from app.data.sqlite_repo import SqliteRepo
 from app.data_operations import sympy_store
+from app.utils import report_html
 from dev.demo.build_demos import demo_style
 from dev.demo.catalogue import DEMO_PROJECTS
+from dev.demo.demo_operations import _store_report
 
 x, y, z = sp.symbols("x y z")
 
@@ -72,6 +75,17 @@ def _line(repo: SqliteRepo, axis: int, index: int, name: str, sql: str, style: d
                                   sql_query=sql, style=style)
 
 
+def _analysis(title: str, study: pd.DataFrame) -> str:
+    """The study as the HTML analysis shown beside a figure: each question of the exam and its answer."""
+    rows = [[html.escape(str(value)) for value in row] for row in study.itertuples(index=False)]
+    headers = [html.escape(str(column)) for column in study.columns]
+    return report_html.document(title, "", report_html.section("Analysis", report_html.table(headers, rows)))
+
+
+def _report(repo: SqliteRepo, figure: int, title: str, study: pd.DataFrame) -> None:
+    _store_report(repo, figure, _analysis(title, study))
+
+
 # --------------------------------------------------------------------------------------------------------------
 # 1. One real variable
 # --------------------------------------------------------------------------------------------------------------
@@ -101,7 +115,9 @@ def _real_study() -> pd.DataFrame:
 
 
 def _real_figures(repo: SqliteRepo) -> None:
+    study = _real_study()
     fig = _figure(repo, "f(x) = x e^(1/x) - graph and asymptotes")
+    _report(repo, fig, "Study of f(x) = x e^(1/x)", study)
     axis = _axis(repo, fig, 0, "Scatter Plot", "f(x) = x e^(1/x)", "x", "f(x)", ylim=[-5.0, 9.0], xlim=[-6.0, 6.0])
     for i, (name, sql) in enumerate(_branches("f")):
         _line(repo, axis, i, name, sql, {**_LINE, "color": "#1f77b4", "show_in_legend": i == 0})
@@ -111,6 +127,7 @@ def _real_figures(repo: SqliteRepo) -> None:
           {"linestyle": "", "marker": "o", "markersize": 8, "color": "#d62728"})
 
     fig = _figure(repo, "f, f' and f'' - sign, monotonicity and convexity", nrows=3)
+    _report(repo, fig, "Study of f(x) = x e^(1/x)", study)
     for index, (name, title, label, limit) in enumerate((
             ("f", "f(x)", "f", [-5.0, 9.0]), ("f1", "f'(x): negative only between 0 and 1", "f'", [-3.0, 5.0]),
             ("f2", "f''(x): the sign of x", "f''", [-3.0, 5.0]))):
@@ -142,6 +159,7 @@ def _critical_points() -> pd.DataFrame:
 def _plane_figures(repo: SqliteRepo) -> None:
     grid = GridRange(-2.0, 2.0, 41)
     fig = _figure(repo, "f(x, y) = x³ + y³ − 3xy - level curves and surface", ncols=2)
+    _report(repo, fig, "Critical points of f(x, y) = x³ + y³ − 3xy", _critical_points())
     flat = _axis(repo, fig, 0, "Contour Plot", "Level curves: a saddle at (0, 0), a minimum at (1, 1)", "x", "y",
                  levels=24, filled=True, cmap="RdYlBu_r", colorbar=True, legend=False)
     _line(repo, flat, 0, "f", function_sql("cubic2d", {}, grid, grid), {}, {"x": "x", "y": "y", "z": "z"})
@@ -178,12 +196,15 @@ def _circles() -> pd.DataFrame:
 
 
 def _complex_figures(repo: SqliteRepo) -> None:
+    study = _complex_study()
     fig = _figure(repo, "f(z) = (z² − 1)/(z² + 1) - zeros and poles by domain colouring")
+    _report(repo, fig, "Study of f(z) = (z² − 1)/(z² + 1)", study)
     axis = _axis(repo, fig, 0, "Domain Colouring", "Zeros at ±1, poles at ±i", "Re z", "Im z",
                  function="(z^2 - 1) / (z^2 + 1)", modulus="rings", phase_lines=12, legend=False)
     _line(repo, axis, 0, "Region", "SELECT x, y FROM complex_region", {})
 
     fig = _figure(repo, "The argument principle - three circles and their images under f", ncols=2)
+    _report(repo, fig, "Study of f(z) = (z² − 1)/(z² + 1)", study)
     for index, (title, options) in enumerate((("z(t): three circles", {}),
                                               ("f(z(t)): once around 0, once the other way, and not at all",
                                                {"function": "(z^2 - 1) / (z^2 + 1)"}))):
@@ -252,6 +273,7 @@ def _more_figures(repo: SqliteRepo) -> None:
                                     "code_string": formula, "from": "-6", "to": "8", "points": "40",
                                     "description": label, "values": {}})
         fig = _figure(repo, f"f(x) = {exercise['title']} - graph and derivative", nrows=2)
+        _report(repo, fig, f"Study of f(x) = {exercise['title']}", _answers_table(exercise).iloc[1:])
         xlim, ylim = list(exercise["xlim"]), list(exercise["ylim"])
         graph = _axis(repo, fig, 0, "Scatter Plot", f"f(x) = {exercise['title']}", "x", "f(x)", xlim=xlim, ylim=ylim)
         for i, (start, stop) in enumerate(exercise["branches"]):
