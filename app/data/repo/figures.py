@@ -252,9 +252,12 @@ class FiguresMixin:
 
     @ensure_connection_wrapper
     @descriptor_write_wrapper
-    def create_subplot(self, axis_id: int, x: tuple[float, float], y: tuple[float, float]) -> tuple[int, int] | None:
-        """Copy the whole figure of axis *axis_id* and set the copy of that axis to show *x* and *y*; the source
-        axis gets a rectangle for it. Returns (new figure id, its axis id); None for an unknown axis. One Undo step.
+    def create_subplot(self, axis_id: int, x: tuple[float, float], y: tuple[float, float], *,
+                       in_new_figure: bool = False) -> tuple[int, int] | None:
+        """A zoom of axis *axis_id* showing *x* and *y*: a copy of that axis, one more axis in the same figure (the
+        owner's choice, 2026-12-22) or, with *in_new_figure*, the whole figure copied at SUBPLOT_SIZE_FRACTION of its
+        size with that axis zoomed. The source axis gets a rectangle for it. Returns (figure id, the zoomed axis id);
+        None for an unknown axis. One Undo step.
 
         The copy is a figure like any other: zoom it, change its limits, delete it; the rectangle follows (it is
         drawn from the copy's limits - see zoom_rectangles) and moving the rectangle sets those limits.
@@ -265,10 +268,13 @@ class FiguresMixin:
             return None
         self.snapshot_for_undo(list(self.DESCRIPTOR_TABLES), label="Create subplot")
         with self.transaction(immediate=True):
-            new_figure, axis_ids = self._copy_figure(int(axis["figure_id"]))
-            new_axis = axis_ids[int(axis_id)]
+            if in_new_figure:
+                new_figure, axis_ids = self._copy_figure(int(axis["figure_id"]))
+                new_axis = axis_ids[int(axis_id)]
+                self._shrink_figure(new_figure)
+            else:
+                new_figure, new_axis = self._copy_axis(axis, int(axis["figure_id"]))
             self._write_axis_view(new_axis, x, y)
-            self._shrink_figure(new_figure)
             self._add_zoom_link(int(axis_id), new_figure, new_axis)
         return new_figure, new_axis
 

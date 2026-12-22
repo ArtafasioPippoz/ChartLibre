@@ -180,7 +180,7 @@ def test_a_subplot_is_a_zoomed_copy_with_a_rectangle_that_follows_its_limits(tmp
     try:
         figure = _figure(repo, "chart", axes=2)
         axis = _axis_ids(repo, figure)[1]
-        sub_figure, sub_axis = repo.create_subplot(axis, (1.5, 2.5), (4.5, 5.5))
+        sub_figure, sub_axis = repo.create_subplot(axis, (1.5, 2.5), (4.5, 5.5), in_new_figure=True)
         assert repo.axis_view(sub_axis) == ((1.5, 2.5), (4.5, 5.5))
         assert repo.axis_view(axis) is None  # the source keeps its automatic limits
         assert repo.zoom_rectangles(axis) == [{"figure": sub_figure, "axis": sub_axis, "x": (1.5, 2.5), "y": (4.5, 5.5)}]
@@ -194,7 +194,7 @@ def test_a_subplot_is_a_zoomed_copy_with_a_rectangle_that_follows_its_limits(tmp
         assert repo.zoom_rectangles(axis)[0]["x"] == (2.0, 3.0)
         # A source with its own size is scaled, not reset.
         repo.set_figure_options(figure, {"figure_width_cm": 20.0, "figure_height_cm": 10.0, "figure_dpi": 300.0})
-        second, _ = repo.create_subplot(axis, (1.0, 2.0), (4.0, 5.0))
+        second, _ = repo.create_subplot(axis, (1.0, 2.0), (4.0, 5.0), in_new_figure=True)
         assert copy_options(repo, second) == {"figure_width_cm": 12.0, "figure_height_cm": 6.0, "figure_dpi": 300.0}
         repo.delete_figure(second)
         # A copy of the source does not inherit the link; deleting the subplot takes its rectangle away.
@@ -224,6 +224,12 @@ def test_the_source_axis_draws_the_subplots_rectangle(tmp_db_path) -> None:
         assert len(found) == 1 and found[0]._chartlibre_zoom_link == {"figure": sub_figure, "axis": sub_axis}
         assert found[0].get_bbox().bounds == (1.5, 4.5, 1.0, 1.0)
         assert drawn.axes[0].get_xlim()[1] < 3.5  # the rectangle did not stretch the range
+        # A second subplot of the same axis has a colour of its own.
+        repo.create_subplot(axis, (2.0, 3.0), (5.0, 6.0))
+        drawn = Figure()
+        render_figure_from_descriptor(figure=drawn, descriptor=repo.load_figure_descriptor(figure), repo=repo)
+        colours = [a.get_edgecolor() for a in drawn.axes[0].get_children() if getattr(a, "_chartlibre_zoom_link", None)]
+        assert len(colours) == 2 and colours[0] != colours[1]
         repo.set_axis_view(sub_axis, (1.0, 3.0), (4.0, 6.0))
         drawn = Figure()
         render_figure_from_descriptor(figure=drawn, descriptor=repo.load_figure_descriptor(figure), repo=repo)
@@ -231,7 +237,9 @@ def test_the_source_axis_draws_the_subplots_rectangle(tmp_db_path) -> None:
             == (1.0, 4.0, 2.0, 2.0)
         sub_drawn = Figure()
         render_figure_from_descriptor(figure=sub_drawn, descriptor=repo.load_figure_descriptor(sub_figure), repo=repo)
-        assert sub_drawn.axes[0].get_xlim() == (1.0, 3.0) and not [a for a in sub_drawn.axes[0].get_children() if getattr(a, "_chartlibre_zoom_link", None)]
+        zoomed = sub_drawn.axes[1]  # the first copy of the axis, one more in the same figure
+        assert sub_figure == figure and len(sub_drawn.axes) == 3
+        assert zoomed.get_xlim() == (1.0, 3.0) and not [a for a in zoomed.get_children() if getattr(a, "_chartlibre_zoom_link", None)]
     finally:
         repo.close()
 
@@ -284,6 +292,14 @@ def test_clone_axis_here_and_to_a_new_figure_from_the_panel(qapp, tmp_path) -> N
         repo.close()
 
 
+def _axes_of(panel, axis_id):
+    return next(a for a in panel._figure.axes if getattr(a, "_chartlibre_axis_id", None) == axis_id)
+
+
+def _rectangles(axes):
+    return [a for a in axes.get_children() if getattr(a, "_chartlibre_zoom_link", None)]
+
+
 def test_create_subplot_from_a_box_then_drag_the_rectangle(qapp, tmp_path) -> None:
     repo, window, panel, figure = _window(qapp, tmp_path)
     try:
@@ -291,54 +307,52 @@ def test_create_subplot_from_a_box_then_drag_the_rectangle(qapp, tmp_path) -> No
         axis = axes._chartlibre_axis_id
         panel._last_box = (axis, 1.5, 2.5, 4.5, 5.5)
         panel.create_subplot(axis)
-        assert [window._tabs.tabText(i) for i in range(window._tabs.count())] == ["chart", "chart (copy)"]
-        assert window._tabs.currentIndex() == 1  # the subplot is shown
-        (link,) = repo.zoom_rectangles(axis)
+        # The zoom is one more axis of the same figure: no new chart, the rectangle is on the source axis.
+        assert [window._tabs.tabText(i) for i in range(window._tabs.count())] == ["chart"]
         panel = _source_panel(window)
-        rects = [a for a in panel._figure.axes[0].get_children() if getattr(a, "_chartlibre_zoom_link", None)]
-        assert len(rects) == 1  # the source panel redrew with its rectangle
+        assert len(panel._figure.axes) == 2
+        (link,) = repo.zoom_rectangles(axis)
+        assert link["figure"] == figure
+        assert len(_rectangles(_axes_of(panel, axis))) == 1
 
         # Move it by its left edge: the subplot's limits follow.
-        axes = panel._figure.axes[0]
+        axes = _axes_of(panel, axis)
         panel._on_zoom_rect_press(_Event(axes, 1.5, 5.0))
         panel._on_zoom_rect_motion(_Event(axes, 2.0, 5.0))
         panel._on_zoom_rect_release(_Event(axes, 2.0, 5.0))
         assert _flat(repo.axis_view(link["axis"])) == pytest.approx([2.0, 3.0, 4.5, 5.5])
         # Resize it by the top right corner.
-        axes = panel._figure.axes[0]
+        axes = _axes_of(panel, axis)
         panel._on_zoom_rect_press(_Event(axes, 3.0, 5.5))
         panel._on_zoom_rect_motion(_Event(axes, 3.5, 6.0))
         panel._on_zoom_rect_release(_Event(axes, 3.5, 6.0))
         assert _flat(repo.axis_view(link["axis"])) == pytest.approx([2.0, 3.5, 4.5, 6.0])
         # A press far from the border does nothing.
-        panel._on_zoom_rect_press(_Event(panel._figure.axes[0], 1.0, 4.0))
+        panel._on_zoom_rect_press(_Event(_axes_of(panel, axis), 1.0, 4.0))
         assert panel._zoom_drag is None
     finally:
         window.close()
         repo.close()
 
 
-def test_zooming_a_subplot_is_written_and_its_source_redraws_when_shown(qapp, tmp_path) -> None:
+def test_zooming_the_subplot_is_written_and_the_rectangle_follows(qapp, tmp_path) -> None:
     repo, window, panel, figure = _window(qapp, tmp_path)
     try:
         axis = panel._figure.axes[0]._chartlibre_axis_id
         panel._last_box = (axis, 1.5, 2.5, 4.5, 5.5)
         panel.create_subplot(axis)
         panel = _source_panel(window)
-        subplot = window._current_chart_panel()
-        subplot.ensure_rendered()
-        sub_axis = subplot._figure.axes[0]._chartlibre_axis_id
-        subplot._figure.axes[0].set_xlim(1.0, 2.0)  # a zoom of the subplot's own chart
-        subplot._write_subplot_views()
+        sub_axis = repo.zoom_rectangles(axis)[0]["axis"]
+        _axes_of(panel, sub_axis).set_xlim(1.0, 2.0)  # a zoom of the subplot's own axis
+        panel._view_pending.add(sub_axis)
+        panel._write_subplot_views()
         assert repo.axis_view(sub_axis)[0] == pytest.approx((1.0, 2.0))
-        assert not subplot.refresh_if_stale()  # its own chart already shows it
-        window._tabs.setCurrentIndex(0)  # back to the source: the rectangle was stale and is redrawn
-        rect = next(a for a in panel._figure.axes[0].get_children() if getattr(a, "_chartlibre_zoom_link", None))
+        rect = _rectangles(_axes_of(panel, axis))[0]  # redrawn at once: both are in this figure
         assert rect.get_bbox().bounds[0] == pytest.approx(1.0) and rect.get_bbox().bounds[2] == pytest.approx(1.0)
-        # Limits typed elsewhere (the properties) reach the subplot's chart when it is shown again.
+        # Limits typed elsewhere (the properties) reach the subplot when its chart is shown again.
         repo.set_axis_view(sub_axis, (1.0, 3.0), (4.0, 6.0))
-        window._tabs.setCurrentIndex(1)
-        assert subplot._figure.axes[0].get_xlim() == pytest.approx((1.0, 3.0))
+        assert panel.refresh_if_stale()
+        assert _axes_of(panel, sub_axis).get_xlim() == pytest.approx((1.0, 3.0))
     finally:
         window.close()
         repo.close()

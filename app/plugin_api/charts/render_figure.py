@@ -323,6 +323,10 @@ def _render_figure_from_descriptor(
         _drop_ticks_without_axis(figure)
 
 
+#: One colour for each subplot of an axis, in the order they were made: red first.
+ZOOM_RECTANGLE_COLOURS = ("tab:red", "tab:blue", "tab:green", "tab:orange", "tab:purple", "tab:brown")
+
+
 def _draw_zoom_rectangles(ax: Any, axis_desc: AxisDescriptor, repo: SqliteRepo) -> None:
     """A rectangle for each subplot made from this axis: what its figure shows of this one.
 
@@ -335,10 +339,11 @@ def _draw_zoom_rectangles(ax: Any, axis_desc: AxisDescriptor, repo: SqliteRepo) 
         return
     from matplotlib.patches import Rectangle
 
-    for found in repo.zoom_rectangles(int(axis_desc.id)):
+    for number, found in enumerate(repo.zoom_rectangles(int(axis_desc.id))):
         (x0, x1), (y0, y1) = found["x"], found["y"]
-        rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, fill=True, facecolor="tab:red",
-                              alpha=0.12, edgecolor="tab:red", linewidth=1.3, linestyle="--", zorder=6,
+        colour = ZOOM_RECTANGLE_COLOURS[number % len(ZOOM_RECTANGLE_COLOURS)]
+        rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, fill=True, facecolor=colour,
+                              alpha=0.12, edgecolor=colour, linewidth=1.3, linestyle="--", zorder=6,
                               label="_zoom_rectangle")
         rectangle._chartlibre_zoom_link = {"figure": found["figure"], "axis": found["axis"]}  # type: ignore[attr-defined]
         ax.add_artist(rectangle)

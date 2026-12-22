@@ -45,20 +45,12 @@ Status 2026-12-22: steps 1 to 5 built (not tried by hand in the application, onl
  - Zooming or panning a subplot writes its limits without an Undo entry; typed limits and the drag are ordinary edits.
 A subplot gets 60% of its source's physical width and height (figure_width_cm/height_cm, dpi kept; a source with no
 size of its own counts as Matplotlib's 6.4x4.8in): FiguresMixin._shrink_figure, SUBPLOT_SIZE_FRACTION.
-Not done: one colour per
-rectangle when a source has several subplots (all are red).
-
-To do (a first sketch)
-1. Copy descriptors through SqliteRepo: a whole figure (figure, axis and series descriptors) with a new name
-   ("<name> (copy)"), and one axis into a figure (new axis id, new series ids, its place in the layout). One Undo step
-   each. Test: the copy renders as the source; changing one leaves the other alone; the project saves and reopens.
-2. "Clone" in the export button's menu: step 1's figure copy, added to the list of ChartPanels right after the one
-   selected (the figure order stored in the project), and opened.
-3. "Clone axis to a new figure" and "Clone axis to this figure": step 1's axis copy, into a new figure or into the
-   figure of the panel (a place beside the first, or an inset - layout map plan).
-4. "Create subplot": the figure copy, then the clone's xlim and ylim set to the selection on the axis clicked (a log
-   or date axis keeps its scale); a smaller default size (a fraction of the source's physical size, DEVELOPMENT.md 5.2).
-5. The rectangle: an editable Rectangle in the source axis, in data coordinates, draggable and resizable, kept in the
+A source with several subplots draws their rectangles in different colours (ZOOM_RECTANGLE_COLOURS, in the order made).
+Changed 2026-12-22 by the owner's answer: "Create subplot" makes the zoom as one more AXIS OF THE SAME FIGURE (a copy of
+the axis clicked, repo.create_subplot), not a figure of its own; so no smaller size applies there. The whole-figure
+copy at 60% stays as create_subplot(in_new_figure=True), no menu item uses it. A figure with Link zoom/pan keeps the
+link in the copy (owner: keep).
+Not done: trying it by hand in the application.
    source's descriptors with a link to the clone (its figure and axis) so it survives saving. The link works both ways
    (see 3 above). Deleting the clone removes its rectangle; deleting the rectangle asks whether to keep the clone.
 
@@ -66,7 +58,6 @@ Decided 2026-12-22: a clone is a new entry in the project's list of ChartPanels,
 as if a new chart had been made already filled with the first one's data: same axes, same series, and so on.
 
 Open questions (the proposed answer was built)
-- "Create subplot" on a figure of several axes: the clone keeps all of them and only the axis clicked is zoomed
-  (proposed), or the clone holds that axis alone.
-- A figure with Link zoom/pan: the link is kept in the clone or cut.
+- (answered 2026-12-22) "Create subplot": the copy is an axis on the same figure.
+- (answered 2026-12-22) A figure with Link zoom/pan: the link is kept.
 - Several subplots of one source: one rectangle each, in a colour of its own.

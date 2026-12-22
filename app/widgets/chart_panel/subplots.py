@@ -96,8 +96,8 @@ class SubplotMixin:
         found = self._repo.create_subplot(int(axis_id), (x0, x1), (y0, y1))
         if found:
             self._last_box = None
-            self.reload()  # the rectangle
-            self.cloned.emit(int(found[0]))
+            self.reload()  # the new axis and the rectangle
+            self.figure_edited.emit()
 
     # ------------------------------------------------------------------
     # The rectangle on the source: drag to move or resize
@@ -193,6 +193,7 @@ class SubplotMixin:
 
     def _write_subplot_views(self) -> None:
         pending, self._view_pending = self._view_pending, set()
+        written = False
         for axes in self._figure.axes:
             axis_id = getattr(axes, "_chartlibre_axis_id", None)
             if axis_id not in pending:
@@ -201,6 +202,9 @@ class SubplotMixin:
             stored = self._repo.axis_view(int(axis_id))
             if stored is None or not _same_view(view, stored):
                 self._repo.set_axis_view(int(axis_id), view[0], view[1])  # type: ignore[arg-type]
+                written = True
+        if written:
+            self.refresh_if_stale()  # the rectangle on the source, when it is in this figure too
 
     # ------------------------------------------------------------------
     def refresh_if_stale(self) -> bool:
