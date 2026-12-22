@@ -84,7 +84,7 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
   [*Size*], [*View* (how the chart fits its panel), *Width*, *Height* and *DPI*. *Journal column* sets the width a journal asks for — Nature, Science, Cell, PNAS, IEEE, APS or an A4 page — and the height keeps the proportions.],
   [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Fit to the number of axes* (on by default), which makes text and markers smaller as the grid gets more rows or columns; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); a *Font file* (`.ttf` or `.otf`) whose font every text takes; and a *Border* round the figure, with its *Border color* and *Border style*.],
   [*Watermark*], [A text and/or a picture over the whole figure, or behind the charts: position, opacity, angle, size and colour. The picture is stored in the project.],
-  [*Layout*], [Where the axes go and the space between them, described below. *Legend* draws one legend for the whole figure — above, below or on the right — in place of one per axis.],
+  [*Layout*], [Where the axes go and the space between them, described below. *Legend* draws one legend for the whole figure — above, below or on the right — in place of one per axis. *Colour bar: One for the figure* puts every chart coloured by value on one scale, with a single bar.],
 )
 
 *Layout* shows the figure as it is arranged and lets you change it there. Nothing needs typing, and every change is one step for *Undo*.
@@ -115,7 +115,7 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 *Spacing* is *Automatic* or *Manual*. Under *Automatic* an *Engine* leaves room for titles and labels: *Tight* (the default), *Constrained* (more thorough, for dense grids, figure legends and colour bars) or *Compressed* (for axes of fixed proportions). *Manual* starts from the spacing the chart has at that moment, then lets you drag the four margins and the gaps between columns and rows on the map — Matplotlib keeps one column gap and one row gap for the whole grid. Axes that share a scale and touch are drawn attached; the handle between them opens a gap, under either choice. *Exact values* (closed until opened) has the same numbers to type, as fractions of the figure or of one axes' size.
 
-*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. An annotation's *Type* is an arrow, a text, a boxed text or an *angle*: an arc at (x, y) from `start` to `end` degrees, `radius` points wide. In the other keyword arguments a text also takes `slope` (written along a line of that slope), `colors` (a colour for each word, e.g. `red, blue`) and, on a 3D axis, `z` and `zdir`. A reference line is vertical, horizontal or *sloped* (through _At X_, _Value_ with _Slope_). An annotation whose text is `{image:name}` is that picture of the project. The *Title* section of the Axis tab places the title left, centre or right, at a distance from the axis. A series' line can be joined by *Steps*. A legend can list entries of your own: *Legend > Extra entries* on the Axis tab, as `name, colour, line style or marker; …`.
+*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. An annotation's *Type* is an arrow, a text, a boxed text or an *angle*: an arc at (x, y) from `start` to `end` degrees, `radius` points wide. In the other keyword arguments a text also takes `slope` (written along a line of that slope), `colors` (a colour for each word, e.g. `red, blue`) and, on a 3D axis, `z` and `zdir`. A reference line is vertical, horizontal or *sloped* (through _At X_, _Value_ with _Slope_). An annotation whose text is `{image:name}` is that picture of the project. The *Title* section of the Axis tab places the title left, centre or right, at a distance from the axis. A series' line can be joined by *Steps*, or its points *closed and filled* into a shape, in the order of the rows. A path whose *Closed* is `hole` is cut out of the path above it. On the Axis tab, *Draw over* lays an axis on another one — an image with contours over it, two images, a rug of events on a series — on the same scales, or with its *own Y scale*. A legend can list entries of your own: *Legend > Extra entries* on the Axis tab, as `name, colour, line style or marker; …`.
 
 Under the table, *Style* shows how the selected row looks (colour, font, size, line style, fill, effect) and, closed in *Advanced*, its other keyword arguments as JSON; with several rows selected, a change there applies to all of them.
 
@@ -132,7 +132,7 @@ Some settings appear on many charts and work the same way everywhere:
   [*Colour bar*], [On contour, heatmap, hexbin and mesh charts: add a colour bar with an optional label. It takes space from its own axis, so the *Constrained* or *Compressed* spacing engine (see @figure-layout) places it best.],
   [*3D view*], [On 3D charts: *elevation*, *azimuth* and *roll* fix the camera angle in degrees; leave them empty to use the angle you set by dragging. *Projection type* is `persp` (the far is smaller) or `ortho`.],
   [*Error limits*], [The roles `uplims`, `lolims`, `xuplims` and `xlolims` (true or false per point) draw a bar as a limit, with an arrow; *errorbox* shades a box of the error around each point.],
-  [*Colour scale*], [On Image Plot, Heatmap and Contour Plot, *colour scale* maps values to colours linearly, by logarithm, symmetric logarithm, a power (*gamma*) or two slopes about a *centre*.],
+  [*Colour scale*], [On Image Plot, Heatmap and Contour Plot, *colour scale* maps values to colours linearly, by logarithm, symmetric logarithm, a power (*gamma*) or two slopes about a *centre*. On a linear scale, *colour levels* cuts it into bands of one colour each, at round values.],
   [*Rasterized*], [Draw a dense series as pixels inside an otherwise vector export (SVG, PDF), so a million points do not make the file unopenable.],
 )
 
@@ -148,8 +148,8 @@ Role names are written as the query must return them. Where a role is shown in c
 Charts of one quantity against another: the everyday x/y family.
 
 === Scatter Plot
-One mark per row at (x, y). Optional columns colour each point (`color`: numbers through a colormap, integers as categories) and size it (`size`). The basic chart for two measured quantities, and the one most data operations add their results to.
-#roles[`x`, `y`][`color`, `size`, `picture`, `xerr`, `yerr`, `xerr_low`, `xerr_high`, `yerr_low`, `yerr_high`]
+One mark per row at (x, y). Optional columns colour each point (`color`: numbers through a colormap, integers as categories) and size it (`size`). The basic chart for two measured quantities, and the one most data operations add their results to. A `group` column splits one series into a line for each of its values, on this chart and on Time Series.
+#roles[`x`, `y`][`group`, `color`, `size`, `picture`, `xerr`, `yerr`, `xerr_low`, `xerr_high`, `yerr_low`, `yerr_high`]
 #mpl("Axes.scatter", "Axes.errorbar")
 #example("chart_scatter_plot")
 #use[Looking for a relationship between two measurements, spotting clusters and outliers, comparing data with a fitted curve.]
@@ -158,7 +158,7 @@ Key settings: marker shape and size, the shared *trend line*, *confidence ellips
 
 === Time Series
 A line through (x, y) in x order, where x is a number or a timestamp. A real date/time column gets date ticks automatically. A *rolling average* line (window *N* samples) can be drawn over the raw line, and *gap threshold* breaks the line wherever two samples are further apart than a given time (`30min`, `2h`, `1D`), so an outage reads as a gap instead of a straight line across it.
-#roles[`x`, `y`][`color`, error-bar roles as Scatter Plot]
+#roles[`x`, `y`][`group`, `color`, error-bar roles as Scatter Plot]
 #mpl("Axes.plot", "Axes.errorbar")
 #example("chart_time_series")
 #use[Measurements over time: sensor logs, prices, monitoring data.]
@@ -200,8 +200,8 @@ Every series on the axis is stacked into filled bands over a shared x, each band
 Key setting: *baseline* — `zero` (usual), `sym` (centred on zero) or the two `wiggle` forms that make a streamgraph.
 
 === Stem Plot
-A vertical stem from a baseline to each value, topped by a marker.
-#roles[`x`, `y`]
+A vertical stem from a baseline to each value, topped by a marker. With a `base` column each stem starts at its row's value instead.
+#roles[`x`, `y`][`base`]
 #mpl("Axes.stem")
 #example("chart_stem_plot")
 #use[Values defined only at discrete x: impulse responses, discrete spectra, sampled signals, probability mass functions.]
@@ -443,7 +443,7 @@ Each grid cell painted with the colour of its own value, with no smoothing betwe
 #use[Reading the exact value in each cell: correlation matrices, plate readers, confusion matrices, calendars.]
 Key settings: *shading* (`flat`/`nearest` keep each cell one colour — the honest reading of measured data; `gouraud` interpolates), *annotate* each cell with its value (with *format*, *font size*, *colour*; skipped automatically on very large grids), *colour bar*.
 === Image Plot
-A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *under*, *over* and *bad colour* for the values off the colour scale and the missing ones; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture. On a 3D axis (*Projection* `3d`) the picture is painted on a *plane*, at *plane at*.
+A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *under*, *over* and *bad colour* for the values off the colour scale and the missing ones; *extent* (`x0, x1, y0, y1`) places the picture at those values; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture. On a 3D axis (*Projection* `3d`) the picture is painted on a *plane*, at *plane at*.
 #roles[][`label`]
 #mpl("Axes.imshow")
 #example("chart_image_plot")
@@ -565,8 +565,8 @@ Points connected in row order through three dimensions.
 Key settings: line style and width, optional *marker* at each sample, *fill* (under each curve down to *fill to*, or between each curve and the one before it). Two-dimensional data on a face of the box is a column that does not change (all `z` zero, say).
 
 === 3D Bar Chart
-A bar at each (x, y) rising to height `z`.
-#roles[`x`, `y`, `z`]
+A bar at each (x, y) rising to height `z`. Without a `z` column the rows are counted: a histogram of `x` and `y`, in *bins* classes each.
+#roles[`x`, `y`][`z`]
 #mpl("Axes3D.bar3d")
 #example("chart_3d_bar_chart")
 #use[A small table of values read both ways at once — a value per pair of categories — where a heatmap's colour alone is not enough to compare heights.]
