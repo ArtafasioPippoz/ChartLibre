@@ -195,10 +195,10 @@ shapes_and_collections,patch_collection,covered,"Shapes, circle and wedge",
 shapes_and_collections,path_patch,partly,Overlay Paths,
 shapes_and_collections,quad_bezier,covered,"Overlay path with smooth nodes",
 shapes_and_collections,scatter,covered,Scatter Plot,
-mplot3d,2dcollections3d,missing,,2D data on a plane of a 3D axis
+mplot3d,2dcollections3d,covered,"3D Line Plot, a constant column for the plane",
 mplot3d,3d_bars,covered,3D Bar Chart (More charts),
 mplot3d,axlim_clip,left out,,
-mplot3d,bars3d,missing,,2D bars in planes
+mplot3d,bars3d,covered,"3D Bar Chart, flat",
 mplot3d,box3d,missing,,the faces of a box
 mplot3d,contour3d,covered,"Surface Plot, draw contour",
 mplot3d,contour3d_2,covered,"Surface Plot, extend3d",
@@ -207,8 +207,8 @@ mplot3d,contourf3d,covered,"Surface Plot, draw filled contour",
 mplot3d,contourf3d_2,covered,"Surface Plot, walls filled",
 mplot3d,custom_shaded_3d_surface,covered,"Surface Plot, hillshade",
 mplot3d,errorbar3d,covered,"Scatter Plot (3D), error roles",
-mplot3d,fillbetween3d,missing,,fill between 3D lines
-mplot3d,fillunder3d,missing,,fill under 3D lines
+mplot3d,fillbetween3d,covered,"3D Line Plot, fill between",
+mplot3d,fillunder3d,covered,"3D Line Plot, fill under",
 mplot3d,hist3d,partly,3D Bar Chart,counting the data itself
 mplot3d,imshow3d,missing,,an image on a 3D plane
 mplot3d,intersecting_planes,missing,,intersecting planes
@@ -217,7 +217,7 @@ mplot3d,lorenz_attractor,covered,3D Line Plot,
 mplot3d,mixed_subplots,covered,2D and 3D axes in one figure,
 mplot3d,offset,left out,,
 mplot3d,pathpatch3d,missing,,flat shapes in 3D
-mplot3d,polys3d,missing,,3D polygons
+mplot3d,polys3d,covered,"3D Line Plot, fill under",
 mplot3d,projections,covered,"3D view, proj_type",
 mplot3d,quiver3d,covered,Quiver 3D (Vector fields),
 mplot3d,rotate_axes3d_sgskip,left out,,

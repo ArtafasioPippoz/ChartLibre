@@ -113,8 +113,15 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         },
     )
 
-    #: The camera, read here and applied to the axes rather than forwarded.
-    Options: ClassVar[dict[str, Any]] = dict(VIEW_OPTIONS)
+    #: Read here rather than forwarded: the camera, and which bars are drawn.
+    Options: ClassVar[dict[str, Any]] = merge(
+        VIEW_OPTIONS,
+        {
+            "flat": {"default": False, "type": bool, "group": "Shape",
+                     "description": "Flat bars standing in the plane of each y, one colour per plane, "
+                                    "instead of solid blocks. Depth and shade do not apply."},
+        },
+    )
 
     def render_axis(
         self,
@@ -148,6 +155,12 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         depth = float(self.opt("depth", merged) or 0.8)
         bottom = float(self.opt("bottom", merged) or 0.0)
 
+        if self.opt("flat", merged):
+            self._draw_planes(ax, (x, y, z), width, bottom, kwargs, sd)
+            self.apply_view(ax, axis_options)
+            self.apply_annotations(ax, axis_options)
+            return
+
         try:
             ax.bar3d(
                 x - width / 2.0,
@@ -164,3 +177,17 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         self.apply_view(ax, axis_options)
 
         self.apply_annotations(ax, axis_options)
+
+    def _draw_planes(self, ax: Any, points: tuple[np.ndarray, ...], width: float, bottom: float,
+                     kwargs: dict[str, Any], sd: SeriesData) -> None:
+        """2D bars in the x/z plane at each distinct y, coloured plane by plane unless one colour is chosen."""
+        x, y, z = points
+        look = {key: value for key, value in kwargs.items() if key not in ("shade", "color")}
+        chosen = self.get_kwargs(self.merge_style({}, sd.style or {})).get("color") or (sd.style or {}).get("color")
+        for index, plane in enumerate(np.unique(y)):
+            mine = y == plane
+            try:
+                ax.bar(x[mine], z[mine] - bottom, zs=plane, zdir="y", width=width, bottom=bottom,
+                       color=chosen or self.series_color({}, index), **look)
+            except Exception:
+                applogger.exception("3D Bar Chart failed to draw the plane y=%s of series '%s'.", plane, sd.name)

@@ -562,7 +562,7 @@ Points connected in row order through three dimensions.
 #mpl("Axes3D.plot")
 #example("chart_3d_line_plot")
 #use[Trajectories and parametric curves: a particle path, a robot's motion, a phase portrait.]
-Key settings: line style and width, optional *marker* at each sample.
+Key settings: line style and width, optional *marker* at each sample, *fill* (under each curve down to *fill to*, or between each curve and the one before it). Two-dimensional data on a face of the box is a column that does not change (all `z` zero, say).
 
 === 3D Bar Chart
 A bar at each (x, y) rising to height `z`.
@@ -570,7 +570,7 @@ A bar at each (x, y) rising to height `z`.
 #mpl("Axes3D.bar3d")
 #example("chart_3d_bar_chart")
 #use[A small table of values read both ways at once — a value per pair of categories — where a heatmap's colour alone is not enough to compare heights.]
-Key settings: bar *width* and *depth*, *bottom*, *shade*.
+Key settings: bar *width* and *depth*, *bottom*, *shade*, *flat* (two-dimensional bars in the plane of each `y`).
 
 === Riemann Surface
 All the values of a many-valued function drawn as one surface over the complex plane: $z^(p\/q)$, which has $q$ values at each $z$, or $log z$, which has infinitely many. One part of $w$ is the height and the other the colour. Going once around 0 climbs from one sheet to the next: after $q$ turns $z^(p\/q)$ is back where it started, while $log z$ climbs for ever, as a helicoid. The sheets are drawn joined along the branch cut, as they really are. From the *Complex numbers* pack.

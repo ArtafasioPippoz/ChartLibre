@@ -675,8 +675,18 @@ class Line3DAxisRenderer(BaseAxisRenderer):
         },
     )
 
-    #: The camera, read here and applied to the axes rather than forwarded.
-    Options: ClassVar[dict[str, Any]] = dict(VIEW_OPTIONS)
+    #: Read here rather than forwarded: the camera, and the fill.
+    Options: ClassVar[dict[str, Any]] = merge(
+        VIEW_OPTIONS,
+        {
+            "fill": {"default": "none", "type": ["none", "under", "between"], "group": "Fill",
+                     "description": "Colour under each curve, down to a height of z, or between each curve and "
+                                    "the one before it (both need the same number of points)."},
+            "fill_to": {"default": 0.0, "type": float, "group": "Fill", "description": "The z a fill under goes down to."},
+            "fill_alpha": {"default": 0.4, "type": float, "min": 0.0, "max": 1.0, "step": 0.05, "group": "Fill",
+                           "description": "Opacity of the fill."},
+        },
+    )
 
     def render_axis(
         self,
@@ -687,6 +697,7 @@ class Line3DAxisRenderer(BaseAxisRenderer):
         axis_options = options or {}
 
         tags = SeriesArtistTags(ax)
+        previous: tuple[np.ndarray, ...] | None = None
         for index, sd in enumerate(series):
             tags.next(sd.name)
             style = dict(sd.style or {})
@@ -708,6 +719,9 @@ class Line3DAxisRenderer(BaseAxisRenderer):
             kwargs.setdefault("color", self.series_color(style, index))
             _drawable_marker(kwargs)
 
+            self._fill(ax, sd.name, (x, y, z), previous, merged, kwargs["color"])
+            previous = (x, y, z)
+
             try:
                 ax.plot(x, y, z, **kwargs)
             except Exception:
@@ -719,3 +733,24 @@ class Line3DAxisRenderer(BaseAxisRenderer):
         self.apply_view(ax, axis_options)
 
         self.apply_annotations(ax, axis_options)
+
+    def _fill(self, ax: Any, name: str, curve: tuple[np.ndarray, ...], previous: tuple[np.ndarray, ...] | None,
+              options: dict[str, Any], color: Any) -> None:
+        """The surface under *curve*, or between it and the *previous* one, as the options ask."""
+        fill = str(self.opt("fill", options) or "none")
+        if fill == "under":
+            floor = float(self.opt("fill_to", options) or 0.0)
+            other: tuple[np.ndarray, ...] = (curve[0], curve[1], np.full_like(curve[2], floor))
+        elif fill == "between" and previous is not None:
+            if previous[0].size != curve[0].size:
+                applogger.warning("Series '%s' is not filled: it has not as many points as the one before it.", name)
+                return
+            other = previous
+        else:
+            return
+        alpha = self.opt("fill_alpha", options)
+        try:
+            ax.fill_between(*curve, *other, color=color, alpha=0.4 if alpha in (None, "") else float(alpha),
+                            linewidth=0)
+        except Exception:
+            applogger.exception("3D Line Plot failed to fill series '%s'.", name)

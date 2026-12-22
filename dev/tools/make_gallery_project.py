@@ -439,6 +439,19 @@ one("hist3d", "3D Bar Chart", s({"x": hxx.ravel(), "y": hyy.ravel(), "z": counts
 th = np.linspace(-4 * np.pi, 4 * np.pi, 200)
 rr = np.linspace(-2, 2, 200) ** 2 + 1
 helix = {"x": rr * np.sin(th), "y": rr * np.cos(th), "z": np.linspace(-2, 2, 200)}
+px = np.linspace(0, 1, 60)
+one("2dcollections3d", "3D Line Plot", s({"x": px, "y": np.sin(px * 2 * np.pi) / 2 + 0.5, "z": 0 * px}, "curve in (x,y)"),
+    *[s({"x": rng.uniform(0, 1, 20), "y": np.zeros(20), "z": rng.uniform(0, 1, 20)}, f"points {c} in (x,z)", linestyle="none",
+        marker="o", color=c) for c in ("red", "green", "blue", "black")], elev=20, azim=-35)
+bpx, bpy = np.tile(np.arange(12), 4), np.repeat(np.arange(4), 12)
+one("bars3d", "3D Bar Chart", s({"x": bpx, "y": bpy, "z": rng.uniform(0, 1, 48)}, flat=True, alpha=0.8))
+fx = np.linspace(0, 10, 61)
+one("polys3d", "3D Line Plot", *[s({"x": fx, "y": np.full(61, k), "z": rng.uniform(0.3, 1) * np.abs(np.sin(fx / 2 + k))},
+    f"y = {k}", fill="under") for k in (1, 2, 3, 4)])
+th = np.linspace(0, 2 * np.pi, 50)
+one("fillunder3d", "3D Line Plot", s({"x": th, "y": np.zeros(50), "z": 2 + np.sin(3 * th)}, fill="under", fill_alpha=0.6))
+one("fillbetween3d", "3D Line Plot", s({"x": np.cos(th), "y": np.sin(th), "z": np.full(50, 0.1)}, "below"),
+    s({"x": np.cos(th), "y": np.sin(th), "z": 1 + 0.2 * np.sin(4 * th)}, "above", fill="between"))
 one("lines3d", "3D Line Plot", s(helix, "parametric curve"))
 state = np.array([0.0, 1.0, 1.05])
 path = []
