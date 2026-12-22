@@ -3,7 +3,7 @@
 
 = Derivatives and antiderivatives of the library's functions <functions-table>
 
-The functions of the library, and what the analytic models of _Calculus_ give for each: a formula with the same
+The functions of the library, and what the analytic models of _Calculus and function study_ give for each: a formula with the same
 parameters, not a column of numbers. A function without one still has the numerical derivative and integral.
 
 - *Definition*: _symbolic_ when the function is a formula SymPy works on, special functions such as erf or Γ
@@ -11,7 +11,7 @@ parameters, not a column of numbers. A function without one still has the numeri
   anything exact of it.
 - *Antiderivative*: _SymPy_ when SymPy finds it, _application_ when it is written in ChartLibre. For a function of x
   and y: the variables it can be integrated in. Those of a real function were compared with the area under it, for
-  the default values of the parameters; with others, or over another interval, Calculus compares them again.
+  the default values of the parameters; with others, or over another interval, Calculus and function study compares them again.
 
 #set text(size: 9pt)
 #set par(justify: false)

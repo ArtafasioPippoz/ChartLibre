@@ -59,7 +59,7 @@ too: typing "Fit Y by X", "Crosstabs" or "Control Chart Builder" finds the Chart
   [*Digital filters, detrending*], [Analysis > Filtering], [—], [—], [—], [Origin: Analysis > Signal Processing > FFT Filters / IIR Filter],
   [*Peaks*], [Analysis > Peaks], [—], [—], [—], [Origin: Analysis > Peaks and Baseline > Peak Analyzer],
   [*Baseline subtraction*], [Analysis > Baseline Correction], [—], [—], [—], [Origin: Analysis > Peaks and Baseline > Peak Analyzer (Subtract Baseline)],
-  [*Derivative, integral*], [Analysis > Calculus], [—], [—], [—], [Origin: Analysis > Mathematics > Differentiate / Integrate],
+  [*Derivative, integral*], [Analysis > Calculus and function study], [—], [—], [—], [Origin: Analysis > Mathematics > Differentiate / Integrate],
   [*Interpolation, missing values*], [Analysis > Interpolation], [—], [Transform > Replace Missing Values], [—], [Origin: Analysis > Mathematics > Interpolate/Extrapolate],
   [*Transformations (log, Box-Cox, standardize)*], [Analysis > Transform], [Cols > New Formula Column > Transform], [Transform > Compute Variable], [Calc > Standardize; Stat > Control Charts > Box-Cox Transformation], [Origin: Analysis > Mathematics > Normalize],
   [*Design of experiments*], [Analysis > Design of Experiments], [DOE > Custom Design / Classical], [Data > Orthogonal Design > Generate], [Stat > DOE > Create Factorial / Response Surface Design], [—],

@@ -213,7 +213,7 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("series:Peaks", "Find peaks and measure their height, width and area.", NUMERIC),
         ("series:Filtering", "Low-, high- or band-pass filters; remove a trend.", NUMERIC),
         ("series:Baseline Correction", "Subtract a spectrum's background.", NUMERIC),
-        ("series:Calculus", "Derivative or integral.", NUMERIC),
+        ("series:Calculus and function study", "Derivative or integral.", NUMERIC),
         ("chart:Time Series", "The values over time.", NUMERIC),
     ),
     "anomalies": (
@@ -477,7 +477,7 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
     ("Baseline subtraction", "Analysis > Baseline Correction", "series:Baseline Correction", {
         "Origin / Excel": "Origin: Analysis > Peaks and Baseline > Peak Analyzer (Subtract Baseline)",
     }),
-    ("Derivative, integral", "Analysis > Calculus", "series:Calculus", {
+    ("Derivative, integral", "Analysis > Calculus and function study", "series:Calculus and function study", {
         "Origin / Excel": "Origin: Analysis > Mathematics > Differentiate / Integrate",
     }),
     ("Interpolation, missing values", "Analysis > Interpolation", "series:Interpolation", {

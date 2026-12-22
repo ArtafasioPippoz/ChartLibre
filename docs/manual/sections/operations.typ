@@ -16,7 +16,7 @@ The data operations are on the *Analysis* page of the navigation rail, with the 
   [*Multivariate Methods*], [Multivariate, Principal Components, Decomposition, Discriminant, Partial Least Squares, Clustering.],
   [*Screening*], [Explore Outliers.],
   [*Quality and Process*], [Control Chart, with the process capability; *Pareto Plot* and *Ishikawa Diagram* (cause and effect, the fishbone), which open New chart on those chart types.],
-  [*Curves*], [Peaks, Roots, Calculus, Interpolation.],
+  [*Curves*], [Peaks, Roots, Calculus and function study, Interpolation.],
   [*Signal Processing*], [Smoothing, Filtering, Spectral Analysis, Baseline Correction.],
   [*Transform*], [Transform, Geometry.],
   [*Design of Experiments*], [Create a table from a DOE.],
@@ -79,7 +79,7 @@ The *Axis / Series* selector labels each series with the shape it found:
   [`vector field (x, y, u, v)`], [Shown for information; no operation computes on vector fields yet.],
 )
 
-Five operations also work on surfaces: *Fit Curve*, *Function*, *Peaks*, *Roots* and *Calculus*. *Smoothing* has its own 2D and 3D models, and *Geometry* moves 3D series in space. Each is described below.
+Five operations also work on surfaces: *Fit Curve*, *Function*, *Peaks*, *Roots* and *Calculus and function study*. *Smoothing* has its own 2D and 3D models, and *Geometry* moves 3D series in space. Each is described below.
 #example("op_surface", width: 90%)
 
 
@@ -325,7 +325,7 @@ A raw search for local maxima on real data returns hundreds of hits, almost all 
 
 #refs("scipy.signal.find_peaks", "scipy.signal.peak_prominences", "scipy.signal.peak_widths", "scipy.ndimage.maximum_filter")
 #example("op_peaks")
-#use[Spectroscopy and chromatography (peak positions and widths), finding cycles and extremes in any signal. The half-prominence bounds are exactly what *Calculus* needs to integrate a peak's area.]
+#use[Spectroscopy and chromatography (peak positions and widths), finding cycles and extremes in any signal. The half-prominence bounds are exactly what *Calculus and function study* needs to integrate a peak's area.]
 
 On a *surface*, Peaks finds local maxima and minima in two dimensions with the same parameters.
 
@@ -347,7 +347,7 @@ Finds every x at which the series crosses a chosen *level* — the zeros of y(x)
 
 On a *surface*, Roots traces the *level curve* z = level — a contour line — instead of a list of points.
 
-=== Calculus — differentiate or integrate
+=== Calculus and function study — derivatives, integrals and the study of a function
 Computes the derivative or the integral of a series: exact, as a formula, for a series drawn from a stored function; numerical, from the points, for any series. Two things that are easy to get wrong are built into the numerical ones:
 
 - *Smoothing inside the derivative.* Differentiation amplifies noise: a finite difference divides by a small step, so small noise becomes large noise. The default derivative fits a low-order polynomial over a moving window and differentiates that (Savitzky–Golay), smoothing and differentiating in one step.

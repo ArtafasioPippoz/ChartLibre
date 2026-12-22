@@ -289,7 +289,7 @@ class SeriesCalculusDialog(DataOperationDialogBase):
     MODELS = CALCULUS_MODELS
     MODEL_TOOLTIP = "Choose the calculation."
 
-    Name: str = "Calculus"
+    Name: str = "Calculus and function study"
     Description = "Differentiate or integrate"
 
     #: Computed on a worker thread: see DataOperationDialogBase.evaluate.

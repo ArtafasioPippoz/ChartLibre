@@ -31,7 +31,7 @@ _INTRO = """\
 
 = Derivatives and antiderivatives of the library's functions <functions-table>
 
-The functions of the library, and what the analytic models of _Calculus_ give for each: a formula with the same
+The functions of the library, and what the analytic models of _Calculus and function study_ give for each: a formula with the same
 parameters, not a column of numbers. A function without one still has the numerical derivative and integral.
 
 - *Definition*: _symbolic_ when the function is a formula SymPy works on, special functions such as erf or Γ
