@@ -82,9 +82,9 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 #defs(
   [*Size*], [*View* (how the chart fits its panel), *Width*, *Height* and *DPI*. *Journal column* sets the width a journal asks for — Nature, Science, Cell, PNAS, IEEE, APS or an A4 page — and the height keeps the proportions.],
-  [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Fit to the number of axes* (on by default), which makes text and markers smaller as the grid gets more rows or columns; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); and a *Border* round the figure, with its *Border color* and *Border style*.],
+  [*Style*], [The figure's Matplotlib style (see @settings-chapter), with *Edit* and *Apply to all*; a saved *Look* (see @templates); *Font size* and *Text effect* of every text; *Fit to the number of axes* (on by default), which makes text and markers smaller as the grid gets more rows or columns; *Hand-drawn* (Light, or XKCD — lines, bars and frames drawn as if by hand, the text in the Comic Neue font); a *Font file* (`.ttf` or `.otf`) whose font every text takes; and a *Border* round the figure, with its *Border color* and *Border style*.],
   [*Watermark*], [A text and/or a picture over the whole figure, or behind the charts: position, opacity, angle, size and colour. The picture is stored in the project.],
-  [*Layout*], [Where the axes go and the space between them, described below.],
+  [*Layout*], [Where the axes go and the space between them, described below. *Legend* draws one legend for the whole figure — above, below or on the right — in place of one per axis.],
 )
 
 *Layout* shows the figure as it is arranged and lets you change it there. Nothing needs typing, and every change is one step for *Undo*.
@@ -115,7 +115,7 @@ Every setting has a description shown in its tooltip and beside it, so Matplotli
 
 *Spacing* is *Automatic* or *Manual*. Under *Automatic* an *Engine* leaves room for titles and labels: *Tight* (the default), *Constrained* (more thorough, for dense grids, figure legends and colour bars) or *Compressed* (for axes of fixed proportions). *Manual* starts from the spacing the chart has at that moment, then lets you drag the four margins and the gaps between columns and rows on the map — Matplotlib keeps one column gap and one row gap for the whole grid. Axes that share a scale and touch are drawn attached; the handle between them opens a gap, under either choice. *Exact values* (closed until opened) has the same numbers to type, as fractions of the figure or of one axes' size.
 
-*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. An annotation's *Type* is an arrow, a text, a boxed text or an *angle*: an arc at (x, y) from `start` to `end` degrees, `radius` points wide. In the other keyword arguments a text also takes `slope` (written along a line of that slope), `colors` (a colour for each word, e.g. `red, blue`) and, on a 3D axis, `z` and `zdir`. A legend can list entries of your own: *Legend > Extra entries* on the Axis tab, as `name, colour, line style or marker; …`.
+*Overlay properties*, also in Chart properties, lists the annotations, reference lines, measurements and paths of an axis — one tab each — as editable tables of their values, so they can be positioned by exact value rather than only by dragging. An annotation's *Type* is an arrow, a text, a boxed text or an *angle*: an arc at (x, y) from `start` to `end` degrees, `radius` points wide. In the other keyword arguments a text also takes `slope` (written along a line of that slope), `colors` (a colour for each word, e.g. `red, blue`) and, on a 3D axis, `z` and `zdir`. A reference line is vertical, horizontal or *sloped* (through _At X_, _Value_ with _Slope_). An annotation whose text is `{image:name}` is that picture of the project. The *Title* section of the Axis tab places the title left, centre or right, at a distance from the axis. A series' line can be joined by *Steps*. A legend can list entries of your own: *Legend > Extra entries* on the Axis tab, as `name, colour, line style or marker; …`.
 
 Under the table, *Style* shows how the selected row looks (colour, font, size, line style, fill, effect) and, closed in *Advanced*, its other keyword arguments as JSON; with several rows selected, a change there applies to all of them.
 
@@ -265,7 +265,7 @@ The five-number summary of each sample: a box from the first to the third quarti
 #mpl("Axes.bxp")
 #example("chart_box_plot")
 #use[Comparing the distribution of several groups at a glance; spotting outliers.]
-Key settings: *whisker reach*, *notch* (a confidence interval around the median: notches that do not overlap suggest different medians), *show means*, *show fliers*, *direction*, and *statistical annotations* (median, mean, n, or a custom format string, placed outside or on the box).
+Key settings: *whisker reach*, *notch* (a confidence interval around the median: notches that do not overlap suggest different medians), *show means*, *show fliers*, *direction*, and *statistical annotations* (median, mean, n, or a custom format string, placed outside or on the box). The box's outline, whiskers, caps and median each take a line of their own, as `colour, style, width`.
 === Box Plot from Statistics
 Boxes drawn from quartiles already computed, one row per box, as from a published table.
 #roles[`q1`, `median`, `q3`][`group`, `whislo`, `whishi`, `mean`]
@@ -317,7 +317,7 @@ Wedges proportional to `value`, labelled by `label`, with the percentage inside 
 #mpl("Axes.pie")
 #example("chart_pie_chart")
 #use[Showing parts of a whole when there are few parts (up to five or six). For comparisons between parts, a bar chart reads better.]
-Key settings: *wedge width* (below 1 makes a donut), *colormap*, *start angle*, *percentage format*, *show legend* instead of labels.
+Key settings: *wedge width* (below 1 makes a donut), *colormap*, *start angle*, *percentage format*, *leader lines* (the labels beside the pie, each joined to its wedge), *show legend* instead of labels.
 *Two levels.* With a `group` column (the whole each row belongs to) the pie has a ring of groups with their rows around it. *Bar of* naming one group draws a pie of the groups and breaks that one down in a bar beside it.
 
 === Hexbin
@@ -443,7 +443,7 @@ Each grid cell painted with the colour of its own value, with no smoothing betwe
 #use[Reading the exact value in each cell: correlation matrices, plate readers, confusion matrices, calendars.]
 Key settings: *shading* (`flat`/`nearest` keep each cell one colour — the honest reading of measured data; `gouraud` interpolates), *annotate* each cell with its value (with *format*, *font size*, *colour*; skipped automatically on very large grids), *colour bar*.
 === Image Plot
-A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture. On a 3D axis (*Projection* `3d`) the picture is painted on a *plane*, at *plane at*.
+A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *under*, *over* and *bad colour* for the values off the colour scale and the missing ones; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture. On a 3D axis (*Projection* `3d`) the picture is painted on a *plane*, at *plane at*.
 #roles[][`label`]
 #mpl("Axes.imshow")
 #example("chart_image_plot")
@@ -467,11 +467,11 @@ Key settings: *azimuth* (where the light comes from, in degrees clockwise from n
 
 === Quiver
 An arrow at each (x, y) pointing in the direction of the vector (`u`, `v`), with length proportional to its magnitude. Works on scattered samples too.
-#roles[`x`, `y`, `u`, `v`][`color`]
+#roles[`x`, `y`, `u`, `v`][`color`, `width`]
 #mpl("Axes.quiver")
 #example("chart_quiver")
 #use[Vector fields: wind, currents, gradients, displacement measurements.]
-Key settings: *scale* (data units per arrow length — fix it when comparing two axes), shaft *width*, *head width/length*, *pivot* (which part of the arrow sits on the point).
+Key settings: *scale* (data units per arrow length — fix it when comparing two axes), shaft *width*, *head width/length*, *pivot* (which part of the arrow sits on the point), *key length* and *key label* (a sample arrow above the axes). With a `width` column each arrow is as wide as its value, in data units.
 
 === Stream Plot
 Streamlines traced through the vector field (`u`, `v`): where a particle released in the flow would travel.
