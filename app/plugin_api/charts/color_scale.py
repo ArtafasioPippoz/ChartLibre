@@ -5,6 +5,7 @@ from typing import Any
 
 import numpy as np
 from matplotlib import colors
+from matplotlib.ticker import MaxNLocator
 from matplotlib.ticker import LogLocator
 
 from app.utils.logger import applogger
@@ -20,6 +21,10 @@ COLOR_SCALE_OPTIONS: dict[str, Any] = {
             "symlog: the same on both sides of zero; power: see Gamma; two-slope: each side of Centre uses "
             "half the colormap."
         ),
+    },
+    "color_levels": {
+        "default": 0, "type": int, "min": 0, "max": 64, "group": "Colour scale",
+        "description": "Linear scale: about this many bands of one colour each, at round values. 0: continuous.",
     },
     "color_gamma": {
         "default": 0.5, "type": float, "min": 0.05, "max": 10.0, "group": "Colour scale",
@@ -40,7 +45,8 @@ def color_norm(values: Any, chosen: dict[str, Any], vmin: Any = None, vmax: Any 
     """The norm for *values* that *chosen* (the options above) asks for; None for the linear one, or when the
     data cannot take the scale asked for."""
     scale = str(chosen.get("color_scale") or "linear")
-    if scale == "linear":
+    levels = int(chosen.get("color_levels") or 0) if scale == "linear" else 0
+    if scale == "linear" and levels < 2:
         return None
     data = np.asarray(values, dtype=float)
     data = data[np.isfinite(data)]
@@ -51,6 +57,9 @@ def color_norm(values: Any, chosen: dict[str, Any], vmin: Any = None, vmax: Any 
         return None
     low = float(data.min() if vmin is None else vmin)
     high = float(data.max() if vmax is None else vmax)
+    if levels:
+        edges = MaxNLocator(levels).tick_values(low, high if high > low else low + 1.0)
+        return colors.BoundaryNorm(edges, 256)
     try:
         if scale == "log":
             norm: colors.Normalize = colors.LogNorm(low, high)

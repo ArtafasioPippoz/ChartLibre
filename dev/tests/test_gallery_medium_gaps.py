@@ -61,3 +61,17 @@ def test_an_image_lies_at_x_and_y_values(tmp_path) -> None:
 def test_what_is_drawn_over_an_axis_keeps_its_ticks(tmp_path) -> None:
     figure = _project(tmp_path, [("Scatter Plot", {}), ("Event Plot", {"overlay": True})], POINTS)
     assert "s1" not in [text.get_text() for text in figure.axes[0].get_yticklabels()]
+
+
+def test_one_colour_bar_for_the_figure_puts_every_image_on_one_scale(tmp_path) -> None:
+    figure = _project(tmp_path, [("Image Plot", {}), ("Image Plot", {})], {"a": [1.0, 2.0], "b": [3.0, 8.0]},
+                      roles={}, figure_options={"shared_colorbar": True}, cols=2)
+    charts = [ax for ax in figure.axes if ax.images]
+    assert len(charts) == 2 and len(figure.axes) == 3  # two charts and one bar
+    assert {ax.images[0].get_clim() for ax in charts} == {(1.0, 8.0)}
+
+
+def test_a_colour_scale_in_levels_has_one_colour_a_band(tmp_path) -> None:
+    figure = _project(tmp_path, [("Image Plot", {"color_levels": 4, "colorbar": False})],
+                      {"a": [0.0, 3.0], "b": [7.0, 8.0]}, roles={})
+    assert list(figure.axes[0].images[0].norm.boundaries) == [0.0, 2.0, 4.0, 6.0, 8.0]

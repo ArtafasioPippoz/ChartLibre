@@ -347,6 +347,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._watermark_behind,
             self._font_file_edit,
             self._figure_legend_combo,
+            self._shared_colorbar_check,
         )
 
     def _shared_space_spin(self, parent: QWidget) -> QDoubleSpinBox:
@@ -761,6 +762,10 @@ class FigurePropertiesWidget(BaseProperties):
             self._figure_legend_combo.addItem(_(text), value)
         self._figure_legend_combo.setToolTip(_("One legend for the whole figure, each name once, outside the axes."))
         form.add_row(_("Legend"), self._figure_legend_combo, self._figure_legend_combo.toolTip())
+        self._shared_colorbar_check = QCheckBox(_("One for the figure"), section)
+        self._shared_colorbar_check.setToolTip(_("One colour bar for every chart coloured by value, all on the same "
+                                                 "scale."))
+        form.add_row(_("Colour bar"), self._shared_colorbar_check, self._shared_colorbar_check.toolTip())
 
     def _build_options_section(self) -> QWidget:
         """The Figure options card."""
@@ -1178,6 +1183,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._font_file_edit.setText(str(fig_opts.get("font_file") or ""))
         self._figure_legend_combo.setCurrentIndex(
             max(0, self._figure_legend_combo.findData(str(fig_opts.get("figure_legend") or ""))))
+        self._shared_colorbar_check.setChecked(bool(fig_opts.get("shared_colorbar", False)))
         self._font_scale.set_factor(fig_opts.get("font_scale", 1.0))
         self._scale_to_grid.setChecked(bool(fig_opts.get("scale_to_grid", True)))
         if not self._text_effect.set_current_effect(str(fig_opts.get("text_effect") or "")):
@@ -1592,6 +1598,7 @@ class FigurePropertiesWidget(BaseProperties):
             "layout_mode": self._layout_mode(),
             "font_file": self._font_file_edit.text().strip() or None,
             "figure_legend": str(self._figure_legend_combo.currentData() or "") or None,
+            "shared_colorbar": bool(self._shared_colorbar_check.isChecked()) or None,
             "panel_labels": str(self._panel_labels_combo.currentData() or "") or None,
             "panel_label_position": str(self._panel_position_combo.currentData() or "outside"),
             # Max points is the axis' now (Axis > Max points); a figure's earlier value is kept as it is,

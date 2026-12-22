@@ -338,6 +338,7 @@ def _render_figure_from_descriptor(
             ax = ax_by_id.get(int(axis_desc.id))
             if ax is not None:
                 _fit_x_tick_labels(figure, ax, axis_desc.options if isinstance(axis_desc.options, dict) else {})
+        _apply_shared_colorbar(figure, descriptor)
         _apply_layout(figure, descriptor)
         _normalize_axes_fill_policy(figure, descriptor)
         _apply_panel_labels(figure, descriptor, base_axes, ax_by_id)
@@ -1941,6 +1942,35 @@ def _add_to_legend(ax: Any) -> None:
         ax.legend(handles, labels)
 
 
+def _apply_shared_colorbar(figure: Figure, fig_desc: FigureDescriptor) -> None:
+    """One colour bar for every axis coloured by value, all on one scale, in place of a bar each.
+
+    The first chart's colormap and kind of scale are the bar's; the others take its limits.
+    """
+    options = fig_desc.options if isinstance(fig_desc.options, dict) else {}
+    if not options.get("shared_colorbar"):
+        return
+    found = [(ax, mappable) for ax in figure.axes if not hasattr(ax, "_colorbar")
+             for mappable in [*ax.images, *ax.collections]
+             if getattr(mappable, "get_array", lambda: None)() is not None]
+    if not found:
+        return
+    for _ax, mappable in found:
+        mappable.autoscale_None()
+    low = min(mappable.norm.vmin for _ax, mappable in found)
+    high = max(mappable.norm.vmax for _ax, mappable in found)
+    for _ax, mappable in found:
+        if mappable.colorbar is not None:
+            mappable.colorbar.remove()
+    first = found[0][1]
+    first.set_clim(low, high)
+    for _ax, mappable in found[1:]:
+        mappable.set_cmap(first.get_cmap())
+        mappable.set_norm(first.norm)
+    axes = list(dict.fromkeys(ax for ax, _mappable in found))
+    figure.colorbar(first, ax=axes, use_gridspec=False)
+
+
 def _legend_text_lines(figure: Figure) -> None:
     """Every legend's entries and title with their typed "\n" made line breaks.
 
@@ -2334,7 +2364,7 @@ def _apply_layout(figure: Figure, fig_desc: FigureDescriptor) -> None:
     # A figure that names no engine gets "tight": forgiving on the simple
     # figures most charts are, and needs no per-figure margins block.
     raw_mode = str(options.get("layout_mode", "tight") or "tight").strip().lower()
-    if raw_mode == "tight" and figure.legends:
+    if raw_mode == "tight" and (figure.legends or options.get("shared_colorbar")):
         raw_mode = "constrained"  # tight layout leaves no room for a legend of the figure's
 
     if raw_mode == "constrained":

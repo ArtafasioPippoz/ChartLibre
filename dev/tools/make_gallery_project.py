@@ -221,7 +221,7 @@ one("image_clip_path", "Image Plot", s(img), cmap="viridis", clip="circle", aspe
 one("affine_image", "Image Plot", s(img), cmap="viridis", rotate=30, shear=15, aspect="equal", interpolation="none")
 one("image_masked", "Image Plot", s(matrix(masked), cmap="gray", vmin=-0.5, vmax=1.0),
     under_color="#2ca02c", over_color="#d62728", bad_color="#1f77b4")
-ex("multi_image", *[axis("Image Plot", s(matrix(rng.random((10, 20)) * (i + 1)), vmin=0, vmax=4, colorbar=True)) for i in range(4)], rows=2)
+ex("multi_image", *[axis("Image Plot", s(matrix(rng.random((10, 20)) * (i + 1)), colorbar=True)) for i in range(4)], rows=2)
 ex("interpolation_methods", *[axis("Image Plot", s(matrix(rng.random((4, 4))), interpolation=m), title=m) for m in ["nearest", "bilinear", "bicubic"]])
 ex("layer_images", axis("Image Plot", s(matrix(np.indices((8, 8)).sum(axis=0) % 2), cmap="gray"), colorbar=False,
                        extent="-3, 3, -3, 3"),
@@ -232,7 +232,7 @@ relief = xyz(gx, gy, 10 * peaks(gx, gy))
 one("shading_example", "Hillshade", s(relief))
 px, py = grid(10)
 one("pcolor_demo", "Heatmap", s(xyz(px, py, peaks(px, py)), cmap="RdBu_r", colorbar=True))
-one("pcolormesh_levels", "Heatmap", s(xyz(X, Y, Z), cmap="PiYG", colorbar=True))
+one("pcolormesh_levels", "Heatmap", s(xyz(X, Y, Z), cmap="PiYG", colorbar=True), color_levels=8)
 ux = np.array([0, 0.3, 0.8, 1.5, 2.6, 4.0, 6.0])
 NX, NY = np.meshgrid(ux, ux)
 one("image_nonuniform", "Heatmap", s(xyz(NX, NY, np.hypot(NX, NY)), colorbar=True))
@@ -596,6 +596,7 @@ def rows_of_coverage() -> list[dict[str, str]]:
     with COVERAGE.open(newline="", encoding="utf-8") as handle:
         return [row for row in csv.DictReader(handle) if row["status"] in ("covered", "partly")]
 
+FIGURES["multi_image"] = {"shared_colorbar": True}
 FIGURES["figlegend_demo"] = {"figure_legend": "lower center"}
 FIGURES["font_file"] = {"font_file": "DejaVuSansMono.ttf"}
 
