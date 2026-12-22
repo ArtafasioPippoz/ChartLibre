@@ -17,8 +17,7 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
     - wire3d_animation: a surface's grid cannot be played by a column yet;
     - images faded by a second matrix (only fade_weak);
     - the new options of steps 1 to 16 were not tried by hand in the application;
-    - manual: the extension packs' chart types have no section of their own; a blank page before the equivalents appendix;
-    - no "Copy as Python".
+    - manual: the extension packs' chart types have no section of their own; a blank page before the equivalents appendix.
 3. [Neural analysis](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn. Planned; open questions for the owner.
 4. [Advanced SPC](dev/plans/advanced_spc_plan.txt): a guided study of one parameter on one or several machines: limits, comparison, partitioning, seasonality and non-random variation. All 10 steps and G1 to G6 done (app/analysis/spc_study.py and its neighbours), with the plan's proposed answers to section 8. Open:
     - the owner has not confirmed those answers one by one;
