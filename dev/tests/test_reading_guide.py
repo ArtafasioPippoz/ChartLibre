@@ -107,6 +107,7 @@ def _report(qapp, dialog, casting: dict) -> str:
     ("vector_field_dialog", "VectorFieldDialog", "field", {"x": ["x"], "y": ["y"], "u": ["u"], "v": ["v"]},
      "Divergence"),
     ("time_series_dialog", "TimeSeriesDialog", "shop", {"response": ["y"], "time": ["month"]}, "AIC"),
+    ("neural_dialog", "NeuralDialog", "plant", {"response": ["y"], "factor": ["line", "temp", "a"]}, "R² = "),
 ])
 def test_a_report_explains_its_own_numbers_unless_switched_off(qapp, repo: SqliteRepo, monkeypatch, module: str,
                                                                  name: str, table: str, casting: dict,

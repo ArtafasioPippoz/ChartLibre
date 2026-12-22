@@ -264,6 +264,12 @@ PARTITION: str = """
 <path d="M10.6 6l-3.2 4.4M13.4 6l3.2 4.4M5 13.8l-1 4M7 13.8l1.4 4"/>
 """
 
+NEURAL: str = """
+<circle cx="4" cy="7" r="2"/><circle cx="4" cy="17" r="2"/><circle cx="12" cy="4" r="2"/>
+<circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="20" cy="12" r="2"/>
+<path d="M5.8 6.2l4.4-1.6M5.8 8l4.4 3M5.8 16l4.4-3M5.8 17.8l4.4 1.6M13.8 5l4.6 5.6M14 12h4M13.8 19l4.6-5.6"/>
+"""
+
 PEAKS: str = """
 <path d="M3 18l4-8 3 5 4-11 3 8 4-4"/>
 <circle cx="14" cy="4" r="1.6"/>

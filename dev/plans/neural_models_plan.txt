@@ -35,12 +35,16 @@ Steps (a commit each)
 1. Check: TensorFlow, PyTorch and onnxruntime wheels for Python 3.15 on macOS, Windows and Linux; result here.
 2. A, the Neural analysis with scikit-learn, its report, its Save as model; tests on the penguins and a regression
    whose answer is known.
+   DONE 2026-12-22: app/analysis/neural.py and the Neural window in the modelling pack (1.1.0); several Y, each a
+   network of its own; layers typed as "8, 4"; holdout, k-fold or a validation column; early stopping; L2 penalty.
+   The network is kept as a pickled model (kind "neural"). Tests: dev/tests/test_neural.py. Not tried by hand in
+   the window; no figure of it in the manual yet.
 3. B, ONNX import as a model kind; a test with a small model exported from scikit-learn (skl2onnx at test time
    only, or a model file kept in dev/tests).
 4. C only if wanted, as a pack.
 
-Open questions
---------------
-1. What should the neural models do: predict a column from others (A covers it), or more (images, text)?
-2. Training here (A, C) or only predicting with models trained elsewhere (B)?
-3. Is a large optional install acceptable for C (TensorFlow is several hundred MB)?
+Open questions, answered (2026-12-22: the owner took the proposed answers)
+--------------------------------------------------------------------------
+1. A table's columns only: predicting a column from others. No images or text.
+2. A first (done); B, predicting with ONNX models, later if wanted.
+3. C, training with Keras or PyTorch, is put off.

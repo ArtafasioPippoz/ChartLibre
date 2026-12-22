@@ -192,11 +192,13 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
                                            "chosen by cross-validation.", NUMERIC),
         ("analysis:Fit Model", "A model you can read and write down, with confidence intervals.", NUMERIC),
         ("analysis:Partition", "Bootstrap Forest or Boosted Tree: accurate, no formula needed.", ANY),
+        ("analysis:Neural", "A neural network: smooth, curved relations among many factors, no formula needed.", ANY),
         ("series:Regression", "Robust or machine-learning regression on one X.", NUMERIC),
         ("series:Gaussian Process", "A smooth prediction with its uncertainty band.", NUMERIC),
     ),
     "classify": (
         ("analysis:Partition", "Classification tree or forest: rules and the probability of each class.", CATEGORICAL),
+        ("analysis:Neural", "A neural network: the probability of each class from many factors.", CATEGORICAL),
         ("analysis:Fit Model", "Nominal or ordinal logistic regression.", CATEGORICAL),
         ("analysis:Discriminant", "Groups told apart by continuous measures: linear or quadratic, "
                                   "with the canonical plot.", CATEGORICAL),
@@ -378,6 +380,10 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "JMP": "Analyze > Predictive Modeling > Partition",
         "SPSS": "Analyze > Classify > Tree",
         "Minitab": "Stat > Predictive Analytics > CART Classification / Regression",
+    }),
+    ("Neural network", "Analysis > Neural", "analysis:Neural", {
+        "JMP": "Analyze > Predictive Modeling > Neural",
+        "SPSS": "Analyze > Neural Networks > Multilayer Perceptron",
     }),
     ("Curve fitting, nonlinear regression", "Analysis > Fit Curve", "series:Fit Curve", {
         "JMP": "Analyze > Fit Y by X > Bivariate > Fit Polynomial; Analyze > Specialized Modeling > Nonlinear",

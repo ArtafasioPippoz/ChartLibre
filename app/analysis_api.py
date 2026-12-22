@@ -45,7 +45,7 @@ class AnalysisResult:
     operation_id: int | None = None
     seconds: float = 0.0
     #: The project it ran on (so the object can read its tables and run again).
-    #: The model it fitted (a SavedModel), for the analyses that fit one - Partition so far - else None.
+    #: The model it fitted (a SavedModel), for the analyses that fit one - Partition, Neural - else None.
     fitted: Any = field(default=None, compare=False)
     #: Private, so a workpad's filter keeps it out of reach of the user's own commands.
     _repo: Any = field(default=None, repr=False, compare=False)
