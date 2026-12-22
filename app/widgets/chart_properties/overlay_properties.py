@@ -147,7 +147,8 @@ _MEASUREMENT_COLS: Final[tuple[_Col, ...]] = (
 )
 _PATH_COLS: Final[tuple[_Col, ...]] = (
     _Col("Points", _TEXT, "points"),
-    _Col("Closed", _ENUM, "closed", (("yes", "yes"), ("no", "no")), default="yes"),
+    # "hole": cut out of the path above it.
+    _Col("Closed", _ENUM, "closed", (("yes", "yes"), ("no", "no"), ("hole", "hole")), default="yes"),
     _Col("Edge", _COLOR, "edgecolor"),
     _Col("Fill", _COLOR, "facecolor"),
     _Col("Effect", _EFFECT, "path_effects", artist="patch"),

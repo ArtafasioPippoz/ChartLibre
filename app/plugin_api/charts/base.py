@@ -699,15 +699,22 @@ class BaseAxisRenderer:
         paths = options.get("paths", [])
         if isinstance(paths, list):
             for index, path in enumerate(paths):
-                if isinstance(path, dict):
-                    self.apply_path(ax, path, index=index)
+                if isinstance(path, dict) and str(path.get("closed", "")).lower() != "hole":
+                    # The "hole" paths that follow it are cut out of it.
+                    holes = []
+                    for later in paths[index + 1:]:
+                        if not isinstance(later, dict) or str(later.get("closed", "")).lower() != "hole":
+                            break
+                        holes.append(later)
+                    self.apply_path(ax, path, index=index, holes=holes)
 
-    def apply_path(self, ax: Any, path: dict[str, Any], *, index: int | None = None) -> None:
+    def apply_path(self, ax: Any, path: dict[str, Any], *, index: int | None = None,
+                   holes: list[dict[str, Any]] | None = None) -> None:
         """Draw one path, or nothing if it has fewer than two usable points.
 
         The patch is tagged with ``_chartlibre_path_index`` when *index* is given: the drawing tools' Edit tool
         finds the stored path a click landed on by it, as the annotation drag does with annotations."""
-        from app.plugin_api.charts.path_geometry import build_path, has_curves, parse_nodes
+        from app.plugin_api.charts.path_geometry import build_path, has_curves, parse_nodes, with_holes
 
         if getattr(ax, "name", "") == "3d":
             # A 2D patch on a 3D axes breaks Matplotlib's 3D draw ("PathPatch has no do_3d_projection"), and the
@@ -732,9 +739,14 @@ class BaseAxisRenderer:
         try:
             from matplotlib.patches import PathPatch, Polygon
 
-            if has_curves(nodes):
+            inner = [parse_nodes(hole.get("points")) for hole in holes or []]
+            inner = [hole for hole in inner if len(hole) > 2]
+            if inner:
+                patch: Any = PathPatch(with_holes(build_path(nodes, True), [build_path(hole, True) for hole in inner]),
+                                       **kwargs)
+            elif has_curves(nodes):
                 # Smooth nodes: Matplotlib's own cubic Bezier path (see charts.path_geometry).
-                patch: Any = PathPatch(build_path(nodes, closed), **kwargs)
+                patch = PathPatch(build_path(nodes, closed), **kwargs)
             else:
                 patch = Polygon(points, closed=closed, **kwargs)
             ax.add_patch(patch)

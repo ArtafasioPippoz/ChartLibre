@@ -134,8 +134,8 @@ ex("step_demo", axis("Time Series", *[line(np.arange(1, 8), np.sin(np.arange(1, 
                                             drawstyle=f"steps-{where}", marker="o", markersize=4)
                                        for k, where in enumerate(("pre", "mid", "post"))], legend_show="show"))
 koch = [(0, 0), (1, 0), (1.5, 0.87), (2, 0), (3, 0), (2.5, -0.87), (3, -1.73), (2, -1.73), (1.5, -2.6), (1, -1.73), (0, -1.73), (0.5, -0.87)]
-one("fill", "Scatter Plot", s(xy([0, 3], [-2.6, 0.87]), "frame", color="white", markersize=1),
-    paths=[{"points": "; ".join(f"{a},{b}" for a, b in koch), "closed": "yes", "kwargs": {"facecolor": "tab:blue", "edgecolor": "black"}}])
+one("fill", "Scatter Plot", s({"x": [a for a, _b in koch], "y": [b for _a, b in koch]}, "flake", fill_shape=True,
+                              color="#1f77b4", alpha=1.0, linestyle="-", marker=""), aspect="equal")
 def shapes(columns: dict, **style):
     return s(columns, "shapes", **style)
 
@@ -441,7 +441,7 @@ one("titles_demo", "Time Series", damped, title="Left title, 12 pt above", title
 # -- Shapes ---------------------------------------------------------------------------------------------------
 frame = s(xy([0, 10], [0, 10]), "frame", color="white", markersize=1)
 one("compound_path", "Scatter Plot", frame, paths=[{"points": "1,1; 1,6; 6,6; 6,1", "closed": "yes", "kwargs": {"facecolor": "yellow"}},
-    {"points": "4,4; 4,9; 9,9; 9,4", "closed": "yes", "kwargs": {"facecolor": "tab:blue"}}])
+    {"points": "2,2; 2,5; 5,5; 5,2", "closed": "hole"}])
 one("path_patch", "Scatter Plot", frame, paths=[{"points": "1,5; 3,9; 6,8; 9,5; 6,1; 3,2", "closed": "yes", "kwargs": {"facecolor": "salmon", "edgecolor": "black"}}])
 ex("hatch_demo", axis("Bar Chart", bars(months, [1, 2, 3, 4, 5], hatch="//", facecolor="white", edgecolor="black")),
    axis("Bar Chart", bars(months, [5, 4, 3, 2, 1], hatch="o", facecolor="tab:cyan")))
@@ -461,7 +461,7 @@ bx3, by3 = np.meshgrid(range(5), range(4))
 one("3d_bars", "3D Bar Chart", s({"x": bx3.ravel(), "y": by3.ravel(), "z": (bx3 + by3 + 1).ravel()}, shade=True))
 counts2d, _a, _b = np.histogram2d(rng.random(200) * 4, rng.random(200) * 4, bins=4)
 hxx, hyy = np.meshgrid(range(4), range(4))
-one("hist3d", "3D Bar Chart", s({"x": hxx.ravel(), "y": hyy.ravel(), "z": counts2d.ravel()}))
+one("hist3d", "3D Bar Chart", s({"x": rng.normal(2, 1, 400), "y": rng.normal(3, 1, 400)}), bins=5)
 th = np.linspace(-4 * np.pi, 4 * np.pi, 200)
 rr = np.linspace(-2, 2, 200) ** 2 + 1
 helix = {"x": rr * np.sin(th), "y": rr * np.cos(th), "z": np.linspace(-2, 2, 200)}

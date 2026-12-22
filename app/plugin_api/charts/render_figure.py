@@ -291,6 +291,9 @@ def _render_figure_from_descriptor(
                 for band in bands:
                     _draw_band(ax, band)
 
+            for sd in series_list:
+                if sd.style.get("fill_shape"):
+                    _draw_shape(ax, sd)
             before = {id(artist) for artist in ax.get_children()}
             # What is drawn over an axes keeps that axes' ticks: an event plot would write its rows' names on y.
             ticks = [] if own else [(side, side.get_major_locator(), side.get_major_formatter())
@@ -1071,6 +1074,20 @@ def _thinned_grid_series(series: SeriesData, max_cells: int) -> SeriesData:
     frame = SeriesFrame({name: np.asarray(series.df[name])[mask] for name in series.df.columns})
     ids = series.ids[mask] if series.ids is not None else None
     return replace(series, df=frame, ids=ids)
+
+
+def _draw_shape(ax: Any, series: SeriesData) -> None:
+    """The series' points, in the order of the rows, as a closed polygon filled with its colour: under the data."""
+    roles, style, frame = series.roles, series.style, series.df
+    columns = [str(roles.get(role) or role) for role in ("x", "y")]
+    if not style.get("visible", True) or not all(column in frame for column in columns):
+        return
+    x, y = (to_numbers(column_of(frame, column)).to_numpy(dtype=float) for column in columns)
+    keep = np.isfinite(x) & np.isfinite(y)
+    if keep.sum() > 2:
+        colour = style.get("color")
+        ax.fill(x[keep], y[keep], alpha=float(style.get("alpha") or 0.35), zorder=0.9, linewidth=0,
+                **({"color": colour} if colour else {}))
 
 
 def _draw_band(ax: Any, series: SeriesData) -> None:

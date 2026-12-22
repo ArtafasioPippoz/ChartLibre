@@ -25,6 +25,8 @@ from app.plugin_api.charts.base import (
     pick,
 )
 from app.plugin_api.charts.grids import finite_xyz
+from app.utils.coercion import column_of, to_numbers
+from app.utils.coercion import column_of, to_numbers
 
 
 class Bar3DAxisRenderer(BaseAxisRenderer):
@@ -32,7 +34,9 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
 
     Role columns:
         x, y   required base position of each bar, one row per bar.
-        z      required bar height - the value each (x, y) pair measures.
+        z      bar height - the value each (x, y) pair measures. Without it
+               the rows are counted: x and y are cut into "bins" classes and
+               each bar is the number of rows in its cell.
     """
 
     FILLS_FROM_STYLE = True
@@ -46,8 +50,8 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
     )
     Link: str = "https://matplotlib.org/stable/gallery/mplot3d/bars3d.html"
 
-    RequiredRoles: ClassVar[list[str]] = ["x", "y", "z"]
-    OptionalRoles: ClassVar[list[str]] = []
+    RequiredRoles: ClassVar[list[str]] = ["x", "y"]
+    OptionalRoles: ClassVar[list[str]] = ["z"]
 
     #: A second series of bars sharing the same (x, y) footprint would grow
     #: out of the first one rather than beside it - occlusion, not
@@ -117,6 +121,8 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
     Options: ClassVar[dict[str, Any]] = merge(
         VIEW_OPTIONS,
         {
+            "bins": {"default": 10, "type": int, "min": 1, "max": 100, "group": "Counting",
+                     "description": "Without a z column: the classes x and y are each cut into."},
             "flat": {"default": False, "type": bool, "group": "Shape",
                      "description": "Flat bars standing in the plane of each y, one colour per plane, "
                                     "instead of solid blocks. Depth and shade do not apply."},
@@ -136,12 +142,16 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         if sd is None:
             return
 
-        x, y, z = finite_xyz(sd.df)
+        merged = self.merge_style(axis_options, sd.style or {})
+        counted = "z" not in sd.df.columns
+        if counted:
+            x, y, z, cell = self._counts(sd.df, int(self.opt("bins", merged) or 10))
+        else:
+            x, y, z = finite_xyz(sd.df)
         if x.size == 0:
             applogger.info("Series '%s' skipped: no finite x/y/z rows.", sd.name)
             return
 
-        merged = self.merge_style(axis_options, sd.style or {})
         kwargs = {
             key: value
             for key, value in self.get_kwargs(merged).items()
@@ -151,8 +161,9 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         }
         kwargs.setdefault("color", self.series_color(sd.style or {}, 0))
 
-        width = float(self.opt("width", merged) or 0.8)
-        depth = float(self.opt("depth", merged) or 0.8)
+        # Counted: a bar's footprint is a share of its cell.
+        width = float(self.opt("width", merged) or 0.8) * (cell[0] if counted else 1.0)
+        depth = float(self.opt("depth", merged) or 0.8) * (cell[1] if counted else 1.0)
         bottom = float(self.opt("bottom", merged) or 0.0)
 
         if self.opt("flat", merged):
@@ -177,6 +188,20 @@ class Bar3DAxisRenderer(BaseAxisRenderer):
         self.apply_view(ax, axis_options)
 
         self.apply_annotations(ax, axis_options)
+
+    @staticmethod
+    def _counts(df: Any, bins: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, tuple[float, float]]:
+        """The rows counted in bins x bins cells: each filled cell's centre and count, and a cell's size."""
+        x = to_numbers(column_of(df, "x")).to_numpy(dtype=float)
+        y = to_numbers(column_of(df, "y")).to_numpy(dtype=float)
+        keep = np.isfinite(x) & np.isfinite(y)
+        if not keep.any():
+            empty = np.array([])
+            return empty, empty, empty, (1.0, 1.0)
+        counts, x_edges, y_edges = np.histogram2d(x[keep], y[keep], bins=max(1, bins))
+        column, row = np.nonzero(counts)
+        return ((x_edges[column] + x_edges[column + 1]) / 2, (y_edges[row] + y_edges[row + 1]) / 2,
+                counts[column, row], (float(x_edges[1] - x_edges[0]), float(y_edges[1] - y_edges[0])))
 
     def _draw_planes(self, ax: Any, points: tuple[np.ndarray, ...], width: float, bottom: float,
                      kwargs: dict[str, Any], sd: SeriesData) -> None:

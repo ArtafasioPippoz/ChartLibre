@@ -19,6 +19,7 @@ from matplotlib.colors import to_hex
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPen, QPolygonF
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -295,6 +296,8 @@ class LineStyleEditor(_StyleEditor):
         # Joined by steps: where each step rises, before, in the middle of or after the interval.
         self.step_combo = self._choice((_("Before"), "steps-pre"), (_("In the middle"), "steps-mid"),
                                        (_("After"), "steps-post"))
+        self.fill_check = QCheckBox(_("Closed and filled"), self)
+        self.fill_check.setToolTip(_("Fill the shape the points draw, in the order of the rows, closed."))
         self.preview = LinePreview(self._drawn, self)
         self._row(_("Style"), self.chooser)
         self._shape_row = self.chooser
@@ -302,6 +305,7 @@ class LineStyleEditor(_StyleEditor):
         self._row(_("Ends"), self.cap_combo)
         self._row(_("Corners"), self.join_combo)
         self._row(_("Steps"), self.step_combo)
+        self._row(_("Shape"), self.fill_check)
         self._row("", self.preview)
         self.combo.currentIndexChanged.connect(self._emit)
         self.width_spin.valueChanged.connect(self._emit)
@@ -309,6 +313,7 @@ class LineStyleEditor(_StyleEditor):
         self.cap_combo.currentIndexChanged.connect(self._emit)
         self.join_combo.currentIndexChanged.connect(self._emit)
         self.step_combo.currentIndexChanged.connect(self._emit)
+        self.fill_check.toggled.connect(self._emit)
 
     def _choice(self, *entries: tuple[str, str]) -> QComboBox:
         combo = QComboBox(self)
@@ -350,6 +355,7 @@ class LineStyleEditor(_StyleEditor):
             raw_end = style.get(key)
             combo.setCurrentIndex(max(0, combo.findData(str(raw_end or "").strip().lower())))
             self._keep(key, raw_end, combo.currentIndex())
+        self.fill_check.setChecked(bool(style.get("fill_shape")))
 
     def colour(self) -> str:
         """The series' colour as chosen ("" for the palette's)."""
@@ -360,6 +366,7 @@ class LineStyleEditor(_StyleEditor):
         return {"linestyle": self._shape("none", str(self.combo.current_linestyle() or "-")),
                 "linewidth": self.width_spin.value() or None,
                 "color": colour if colour is not None else "",
+                "fill_shape": self.fill_check.isChecked() or None,
                 **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
                    for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo),
                                       ("drawstyle", self.step_combo))}}

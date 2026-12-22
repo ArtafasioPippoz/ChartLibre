@@ -123,3 +123,19 @@ def snap_angle(anchor: tuple[float, float], point: tuple[float, float], ratio: f
     length = math.hypot(dx, dy)
     angle = round(math.atan2(dy, dx) / (math.pi / 4.0)) * (math.pi / 4.0)
     return anchor[0] + length * math.cos(angle), anchor[1] + length * math.sin(angle) / ratio if ratio else anchor[1]
+
+
+def with_holes(outer: Path, holes: list[Path]) -> Path:
+    """*outer* with each of *holes* cut out: every one run the other way round, which the fill leaves empty."""
+    def turns(path: Path) -> float:
+        x, y = path.vertices[:-1, 0], path.vertices[:-1, 1]  # without the closing vertex
+        return float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
+
+    cut = []
+    for hole in holes:
+        polygon = hole.to_polygons(closed_only=True)[0]  # curves as their points: a polygon can be turned round
+        if turns(Path(polygon)) * turns(outer) > 0:
+            polygon = polygon[::-1]
+        codes = [Path.MOVETO, *[Path.LINETO] * (len(polygon) - 2), Path.CLOSEPOLY]
+        cut.append(Path(polygon, codes))
+    return Path.make_compound_path(outer, *cut)
