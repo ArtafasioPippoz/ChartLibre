@@ -74,6 +74,8 @@ def _figure_style_context(
     otherwise every text draw in the figure would raise.
     """
     style_text = _figure_style_text(fig_desc)
+    if family := _font_file_family(fig_desc):
+        style_text = f"{style_text}\nfont.family: {family}\n"
     if not style_text.strip():
         yield
         return
@@ -310,6 +312,7 @@ def _render_figure_from_descriptor(
         _apply_shared_z_ranges(all_axes, ax_by_id)
         _clear_redundant_shared_axis_labels(shared_axes)
         _apply_font_scale(figure, descriptor, all_axes, ax_by_id)
+        _apply_figure_legend(figure, descriptor, all_axes, ax_by_id)
         _legend_text_lines(figure)
         for axis_desc in all_axes:
             ax = ax_by_id.get(int(axis_desc.id))
@@ -321,6 +324,7 @@ def _render_figure_from_descriptor(
         _apply_text_effects(figure, descriptor, all_axes, ax_by_id)
         _apply_sketch(figure, descriptor)
         _drop_ticks_without_axis(figure)
+        _apply_tick_font(figure, descriptor)
 
 
 #: One colour for each subplot of an axis, in the order they were made: red first.
@@ -1398,7 +1402,13 @@ def _apply_axis_runtime_options(ax: Any, axis_desc: AxisDescriptor) -> None:
         from app.plugin_api.charts import picture_markers
 
         title, title_pictures = picture_markers.split_title(title)  # {image:name} puts a picture beside the title
-        ax.set_title(display_text(title), **lines)
+        place: dict[str, Any] = {}
+        if options.get("title_loc") in ("left", "right"):
+            ax.set_title("")  # a centred title the chart type wrote would stay beside it
+            place["loc"] = options["title_loc"]
+        if options.get("title_pad"):
+            place["pad"] = float(options["title_pad"])
+        ax.set_title(display_text(title), **lines, **place)
         if title_pictures:
             picture_markers.draw_title_pictures(ax, title_pictures)
 
@@ -1839,6 +1849,70 @@ def _apply_axis_legend(ax: Any, options: dict[str, Any]) -> None:
         applogger.exception("The legend of an axis could not be redrawn.")
 
 
+#: Where the one legend of a whole figure goes: the value of the figure's "figure_legend" option.
+FIGURE_LEGEND_PLACES = ("upper center", "lower center", "center right")
+
+
+def _apply_figure_legend(figure: Figure, fig_desc: FigureDescriptor, all_axes: list[AxisDescriptor],
+                         ax_by_id: dict[int, Any]) -> None:
+    """One legend for the whole figure in place of one per axis: each label once, outside the axes.
+
+    An axis whose legend is hidden stays out of it.
+    """
+    options = fig_desc.options if isinstance(fig_desc.options, dict) else {}
+    where = str(options.get("figure_legend") or "")
+    if where not in FIGURE_LEGEND_PLACES:
+        return
+    entries: dict[str, Any] = {}
+    for axis_desc in all_axes:
+        ax = ax_by_id.get(int(axis_desc.id))
+        if ax is None or (axis_desc.options or {}).get("legend_show") == "hide":
+            continue
+        legend = ax.get_legend()
+        if legend is not None:
+            found = zip(legend.legend_handles, (text.get_text() for text in legend.get_texts()))
+            legend.remove()
+        else:
+            handles, labels = ax.get_legend_handles_labels()
+            found = zip(handles, labels)
+        for handle, label in found:
+            entries.setdefault(label, handle)
+    if entries:
+        columns = 1 if where == "center right" else min(len(entries), 5)
+        figure.legend(list(entries.values()), list(entries), loc=f"outside {where.replace('center right', 'right center')}",
+                      ncols=columns)
+
+
+def _apply_tick_font(figure: Figure, fig_desc: FigureDescriptor) -> None:
+    """Tick labels are made again when the figure is drawn, outside the style: they are told the font file's family."""
+    family = _font_file_family(fig_desc)
+    if not family:
+        return
+    for ax in figure.axes:
+        ax.tick_params(which="both", labelfontfamily=family)
+
+
+def _font_file_family(fig_desc: FigureDescriptor) -> str:
+    """The family of the figure's "font_file" (a .ttf or .otf), made known to Matplotlib; empty when it has none.
+
+    A bare file name ("DejaVuSerif.ttf") is one of the fonts Matplotlib ships, on any machine.
+    """
+    options = fig_desc.options if isinstance(fig_desc.options, dict) else {}
+    path = str(options.get("font_file") or "").strip()
+    if not path:
+        return ""
+    from matplotlib import font_manager, get_data_path
+
+    if not Path(path).is_file() and Path(path).name == path:
+        path = str(Path(get_data_path()) / "fonts" / "ttf" / path)
+    try:
+        font_manager.fontManager.addfont(path)
+        return font_manager.FontProperties(fname=path).get_name()
+    except Exception:
+        applogger.warning("The font file %s cannot be read.", path)
+        return ""
+
+
 def _legend_text_lines(figure: Figure) -> None:
     """Every legend's entries and title with their typed "\n" made line breaks.
 
@@ -2232,6 +2306,8 @@ def _apply_layout(figure: Figure, fig_desc: FigureDescriptor) -> None:
     # A figure that names no engine gets "tight": forgiving on the simple
     # figures most charts are, and needs no per-figure margins block.
     raw_mode = str(options.get("layout_mode", "tight") or "tight").strip().lower()
+    if raw_mode == "tight" and figure.legends:
+        raw_mode = "constrained"  # tight layout leaves no room for a legend of the figure's
 
     if raw_mode == "constrained":
         _set_layout_engine_safely(figure, "constrained")

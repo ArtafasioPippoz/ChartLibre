@@ -149,6 +149,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._hide_axis_check,
             self._max_points_combo,
             self._lines_combo,
+            self._title_loc_combo,
+            self._title_pad_spin,
             *self._extended_option_widgets(),
             self._font_scale,
             self._text_effect,
@@ -331,7 +333,17 @@ class AxisPropertiesWidget(BaseProperties):
         self._lines_combo.setToolTip(_("Titles and labels over several lines - type \\n where a line ends, "
                                        "as in Time\\n(s): how their lines line up with each other."))
 
+        self._title_loc_combo = QComboBox(title_section.body)
+        for value, label in (("center", "Centred"), ("left", "Left"), ("right", "Right")):
+            self._title_loc_combo.addItem(_(label), value)
+        self._title_pad_spin = QSpinBox(title_section.body)
+        self._title_pad_spin.setRange(0, 200)
+        self._title_pad_spin.setSpecialValueText(_("Auto"))
+        self._title_pad_spin.setSuffix(" pt")
+
         title_form.add_row(_("Title"), self._axis_label_edit)
+        title_form.add_row(_("Position"), self._title_loc_combo)
+        title_form.add_row(_("Distance"), self._title_pad_spin)
         title_form.add_row(_("Lines"), self._lines_combo)
         title_form.add_row(_("Font"), self._font_scale)
         title_form.add_row(_("Effect"), self._text_effect)
@@ -1399,6 +1411,9 @@ class AxisPropertiesWidget(BaseProperties):
             self._lines_combo.setCurrentIndex(
                 max(0, self._lines_combo.findData(str(options.get("label_multialignment") or "center")))
             )
+            self._title_loc_combo.setCurrentIndex(
+                max(0, self._title_loc_combo.findData(str(options.get("title_loc") or "center"))))
+            self._title_pad_spin.setValue(int(options.get("title_pad") or 0))
             self._font_scale.set_factor(options.get("font_scale", 1.0))
             if not self._text_effect.set_current_effect(str(options.get("text_effect") or "")):
                 self._text_effect.set_current_effect("")
@@ -1450,6 +1465,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._hide_axis_check.setChecked(False)
             self._max_points_combo.setCurrentIndex(0)
             self._lines_combo.setCurrentIndex(0)
+            self._title_loc_combo.setCurrentIndex(0)
+            self._title_pad_spin.setValue(0)
             self._font_scale.set_factor(1.0)
             self._text_effect.set_current_effect("")
             self._load_legend({})
@@ -1614,6 +1631,8 @@ class AxisPropertiesWidget(BaseProperties):
             "hide_axis": bool(self._hide_axis_check.isChecked()),
             "downsample_threshold": self._max_points_combo.currentData(),  # None: the figure's
             "label_multialignment": str(self._lines_combo.currentData() or "center"),
+            "title_loc": str(self._title_loc_combo.currentData() or "center"),
+            "title_pad": int(self._title_pad_spin.value()),
             "font_scale": float(self._font_scale.factor()),
             "text_effect": self._text_effect.current_effect(),
             # The renderer's own name, never the translated one the panel shows.

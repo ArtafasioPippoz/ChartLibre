@@ -345,6 +345,8 @@ class FigurePropertiesWidget(BaseProperties):
             self._watermark_scale,
             self._watermark_color,
             self._watermark_behind,
+            self._font_file_edit,
+            self._figure_legend_combo,
         )
 
     def _shared_space_spin(self, parent: QWidget) -> QDoubleSpinBox:
@@ -518,9 +520,19 @@ class FigurePropertiesWidget(BaseProperties):
         # one the style carries (none, for most), "None" none even then.
         self._text_effect = PathEffectCombo(style_section, inherit=_("Style's"))
 
+        # A .ttf or .otf file whose font every text of the figure takes.
+        self._font_file_edit = QLineEdit(style_section)
+        self._font_file_edit.setPlaceholderText(_("Style's"))
+        self._font_file_edit.setClearButtonEnabled(True)
+        self._font_file_edit.setToolTip(_("Path of a .ttf or .otf file: every text of the figure in that font."))
+        browse = self._font_file_edit.addAction(load_icon("open"), QLineEdit.ActionPosition.TrailingPosition)
+        browse.setToolTip(_("Choose a font file"))
+        browse.triggered.connect(self._choose_font_file)
+
         form = InspectorForm(style_section)
         for text, field in (
             (_("Look"), self._look_combo),
+            (_("Font file"), self._font_file_edit),
             (_("Font size"), self._font_scale),
             (_("Small multiples"), self._scale_to_grid),
             (_("Text effect"), self._text_effect),
@@ -722,6 +734,12 @@ class FigurePropertiesWidget(BaseProperties):
         }
         return values if text or self._watermark_picture else dict.fromkeys(values)
 
+    def _choose_font_file(self) -> None:
+        path, _unused = QFileDialog.getOpenFileName(self, _("Choose a font file"), "", _("Fonts (*.ttf *.otf)"))
+        if path:
+            self._font_file_edit.setText(path)
+            self._queue_auto_apply()
+
     def _build_panel_letters_section(self, grid_section: QWidget, form: InspectorForm) -> None:
         """Letters for the panels, for a paper's text to refer to: two rows of the Layout card."""
         section = grid_section
@@ -736,6 +754,13 @@ class FigurePropertiesWidget(BaseProperties):
             self._panel_position_combo.addItem(_(text), value)
         form.add_row(_("Letters"), self._panel_labels_combo, self._panel_labels_combo.toolTip())
         form.add_row(_("Position"), self._panel_position_combo)
+        self._figure_legend_combo = QComboBox(section)
+        self._configure_combo_width(self._figure_legend_combo, minimum_contents_length=10)
+        for value, text in (("", "One per axis"), ("upper center", "One, above"), ("lower center", "One, below"),
+                            ("center right", "One, on the right")):
+            self._figure_legend_combo.addItem(_(text), value)
+        self._figure_legend_combo.setToolTip(_("One legend for the whole figure, each name once, outside the axes."))
+        form.add_row(_("Legend"), self._figure_legend_combo, self._figure_legend_combo.toolTip())
 
     def _build_options_section(self) -> QWidget:
         """The Figure options card."""
@@ -1150,6 +1175,9 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_frameon.setChecked(bool(fig_opts.get("border", False)))
         self._load_border_into_combos(fig_opts)
         self._load_watermark(fig_opts)
+        self._font_file_edit.setText(str(fig_opts.get("font_file") or ""))
+        self._figure_legend_combo.setCurrentIndex(
+            max(0, self._figure_legend_combo.findData(str(fig_opts.get("figure_legend") or ""))))
         self._font_scale.set_factor(fig_opts.get("font_scale", 1.0))
         self._scale_to_grid.setChecked(bool(fig_opts.get("scale_to_grid", True)))
         if not self._text_effect.set_current_effect(str(fig_opts.get("text_effect") or "")):
@@ -1562,6 +1590,8 @@ class FigurePropertiesWidget(BaseProperties):
             "text_effect": self._text_effect.current_effect(),
             "sketch": str(self._sketch_combo.currentData() or ""),
             "layout_mode": self._layout_mode(),
+            "font_file": self._font_file_edit.text().strip() or None,
+            "figure_legend": str(self._figure_legend_combo.currentData() or "") or None,
             "panel_labels": str(self._panel_labels_combo.currentData() or "") or None,
             "panel_label_position": str(self._panel_position_combo.currentData() or "outside"),
             # Max points is the axis' now (Axis > Max points); a figure's earlier value is kept as it is,

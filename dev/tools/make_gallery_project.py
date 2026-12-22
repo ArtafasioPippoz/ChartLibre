@@ -408,14 +408,14 @@ ex("figlegend_demo", *[axis("Time Series", line(x10, np.sin((i + 1) * x10), f"Li
 one("accented_text", "Time Series", damped, x_label=r"$\hat{o}\ \acute{a}\ \bar{x}$  àéîõü", title=r"$\ddot{o}$ Zürich, perché, São Paulo")
 one("dfrac_demo", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.2, 0.6, r"$\frac{a}{b}$ frac", fontsize=20), note(0.6, 0.6, r"$\dfrac{a}{b}$ dfrac", fontsize=20)])
 one("font_family_rc", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.1, 0.2 + 0.2 * i, f"{f} font", family=f, fontsize=18) for i, f in enumerate(["serif", "sans-serif", "monospace", "cursive"])])
-one("font_file", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.2, 0.5, "a font chosen by name", family="DejaVu Serif", fontsize=18)])
+one("font_file", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.2, 0.5, "the font of a .ttf file", fontsize=18)])
 MATH = [r"$W^{3\beta}_{\delta_1 \rho_1 \sigma_2}$", r"$\alpha_i > \beta_i$", r"$\sum_{i=0}^\infty x_i$", r"$\sqrt{2}\ \ \sqrt[3]{x}$",
         r"$\frac{3}{4},\ \binom{3}{4}$", r"$\int_0^1 \sin(x)\,dx$", r"$\mathcal{R}\ \mathbb{N}\ \mathfrak{g}$", r"$\left(\frac{5 - \frac{1}{x}}{4}\right)$"]
 formulae = [note(0.1, 0.05 + 0.115 * i, m, fontsize=15) for i, m in enumerate(MATH)]
 for name in ("mathtext_demo", "mathtext_examples", "mathtext_fontfamily_example", "stix_fonts_demo", "tex_demo"):
     one(name, "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=formulae)
 one("unicode_minus", "Scatter Plot", s(xy(rng.normal(0, 3, 40), rng.normal(0, 3, 40))), title="negative ticks: −1, −2")
-one("titles_demo", "Time Series", damped, title="Center title")
+one("titles_demo", "Time Series", damped, title="Left title, 12 pt above", title_loc="left", title_pad=12)
 
 # -- Shapes ---------------------------------------------------------------------------------------------------
 frame = s(xy([0, 10], [0, 10]), "frame", color="white", markersize=1)
@@ -575,6 +575,9 @@ one("skewt", "Skew-T Log-P", s({"pressure": pressure, "temperature": 30 - (1000 
 def rows_of_coverage() -> list[dict[str, str]]:
     with COVERAGE.open(newline="", encoding="utf-8") as handle:
         return [row for row in csv.DictReader(handle) if row["status"] in ("covered", "partly")]
+
+FIGURES["figlegend_demo"] = {"figure_legend": "lower center"}
+FIGURES["font_file"] = {"font_file": "DejaVuSerif-Italic.ttf"}
 
 
 def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
