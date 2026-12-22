@@ -113,3 +113,16 @@ The last points, done 2026-12-22
 - Trying the options in the application showed that the axis' settings listed only Kwargs: the renderers' own
   Options (fill, flat, plane, draw, spy...) could not be chosen there. They can now; only those changed are saved.
 - "Copy as Python": dropped by the owner.
+
+Review of the partly covered examples - 2026-12-22
+--------------------------------------------------
+The 44 figures were drawn and looked at: 15 were covered already (the table says so now). 29 stay partly:
+- a fault: bar_colors - Bar Chart's color role takes numbers, but colour names ("red") are ignored;
+- small, one option each (15): axline, step_demo, boxplot (styling each part), hatchcolor_demo, titles_demo,
+  quiver_demo (key arrow), figlegend_demo, histogram_normalization (weights), image_masked, barcode_demo,
+  pie_and_donut_labels, psd_demo, font_file, demo_annotation_box, arrow_demo;
+- medium (10): multi_image (one colour bar), layer_images and contour_image (two chart types on an axis),
+  pcolormesh_levels, vline_hline_demo, fill (a polygon from columns), line_collection, eventcollection_demo,
+  hist3d (counting), compound_path (holes);
+- not worth building (3): sankey_basics, sankey_links, sankey_rankine - matplotlib's Sankey draws free arrows,
+  a different thing from the flow diagram here; proposed as "left out".

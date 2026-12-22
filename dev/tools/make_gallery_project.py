@@ -253,7 +253,7 @@ bumps = np.exp(-((np.linspace(-3, 3, 10) - 1) ** 2)) - np.exp(-((np.linspace(-3,
 one("image_transparency_blend", "Image Plot", s(matrix(np.outer(np.linspace(0.4, 1, 12), bumps)), "picture", cmap="RdBu"),
     s(matrix(np.outer(np.exp(-np.linspace(-2, 2, 12) ** 2), np.ones(10))), "opacity"))
 one("contour_image", "Contour Plot", s(xyz(X, Y, Z), filled=True, cmap="gray", line_overlay=True, line_color="white"))
-one("contours_in_optimization_demo", "Contour Plot", s(xyz(X, Y, (X - 1) ** 2 + (Y + 0.5) ** 2), filled=False, levels=12, label_lines=True))
+one("contours_in_optimization_demo", "Contour Plot", s(xyz(X, Y, (X - 1) ** 2 + (Y + 0.5) ** 2), filled=False, levels=12, label_lines=True, path_effects="ticked"))
 qx, qy = grid(12, 0, 2 * np.pi)
 field = {"x": qx.ravel(), "y": qy.ravel(), "u": np.cos(qx).ravel(), "v": np.sin(qy).ravel()}
 one("quiver_simple_demo", "Quiver", s(field))
@@ -320,7 +320,8 @@ one("boxplot", "Box Plot", s(boxdata, showmeans=True, meanline=True))
 one("boxplot_color", "Box Plot", s(boxdata, patch_artist=True, color="pink"))
 ex("boxplot_vs_violin", axis("Violin Plot", s(boxdata, showmedians=True), title="Violin plot"), axis("Box Plot", s(boxdata), title="Box plot"))
 one("violinplot", "Violin Plot", s(boxdata, showmeans=True))
-one("customized_violin", "Violin Plot", s(boxdata, showextrema=False, showmedians=True, quantiles="0.25, 0.75", color="#D43F3A"))
+one("customized_violin", "Violin Plot", s(boxdata, color="#D43F3A"),
+    showextrema=False, showmedians=True, quantiles="0.25, 0.75")
 noise = rng.normal(0, 1, 512)
 lags = np.arange(-30, 31)
 corr = np.array([np.mean(noise * np.roll(noise, k)) for k in lags])

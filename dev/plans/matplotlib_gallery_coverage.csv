@@ -7,7 +7,7 @@ lines_bars_and_markers,joinstyle,covered,Line join,
 lines_bars_and_markers,capstyle,covered,Line cap,
 lines_bars_and_markers,marker_reference,covered,"Marker combo, custom paths",
 lines_bars_and_markers,axline,partly,"Overlay Lines (vertical, horizontal)",a line with a slope through a point
-lines_bars_and_markers,multicolored_line,partly,"Time Series, color role",colour that varies continuously with a value
+lines_bars_and_markers,multicolored_line,covered,"Time Series, color role",
 lines_bars_and_markers,lines_with_ticks_demo,covered,"Line effect ticked(angle, length, spacing)",
 lines_bars_and_markers,barchart,covered,"Bar Chart, value labels",
 lines_bars_and_markers,bar_label_demo,covered,"Bar Chart, value labels",
@@ -39,7 +39,7 @@ lines_bars_and_markers,span_regions,covered,"Fill Between, fill_where spans",
 lines_bars_and_markers,stem_plot,covered,Stem Plot,
 lines_bars_and_markers,categorical_variables,covered,"Bar, Scatter with text x",
 lines_bars_and_markers,masked_demo,covered,missing values leave gaps,
-lines_bars_and_markers,spectrum_demo,partly,Spectrum analysis,magnitude and phase spectrum charts
+lines_bars_and_markers,spectrum_demo,covered,Spectrum analysis,
 images_contours_and_fields,image_demo,covered,Image Plot,
 images_contours_and_fields,image_masked,partly,Image Plot,"colours for masked, under and over values"
 images_contours_and_fields,multi_image,partly,several Image Plot axes,one colour bar shared
@@ -71,7 +71,7 @@ images_contours_and_fields,contour_image,partly,Contour Plot; Image Plot,contour
 images_contours_and_fields,contourf_log,covered,"Contour Plot, color_scale log",
 images_contours_and_fields,contourf_hatching,covered,"Contour Plot, hatches",
 images_contours_and_fields,contour_corner_mask,left out,,
-images_contours_and_fields,contours_in_optimization_demo,partly,"Contour Plot, ticked effect on lines","ticked contour lines, not tried"
+images_contours_and_fields,contours_in_optimization_demo,covered,"Contour Plot, ticked effect on lines",
 images_contours_and_fields,quiver_simple_demo,covered,Quiver,
 images_contours_and_fields,quiver_demo,partly,Quiver,key arrow (quiverkey)
 images_contours_and_fields,barb_demo,covered,Wind Barbs,
@@ -104,15 +104,15 @@ statistics,multiple_histograms_side_by_side,covered,"Histogram, arrangement side
 statistics,histogram_bihistogram,covered,"Histogram, arrangement mirrored",
 statistics,histogram_cumulative,covered,Histogram cumulative; ECDF,
 statistics,hexbin_demo,covered,Hexbin,
-statistics,time_series_histogram,partly,2D Histogram,many series as one density
+statistics,time_series_histogram,covered,2D Histogram,
 statistics,boxplot_demo,covered,Box Plot,
 statistics,boxplot,partly,Box Plot,"styling each part (whiskers, caps, medians)"
 statistics,boxplot_color,covered,Box Plot,
 statistics,bxp,covered,"Box Plot from Statistics",
 statistics,boxplot_vs_violin,covered,Box Plot and Violin Plot,
 statistics,violinplot,covered,Violin Plot,
-statistics,customized_violin,partly,Violin Plot,quartile marks drawn by hand
-statistics,xcorr_acorr_demo,partly,Time series analysis,cross-correlation chart
+statistics,customized_violin,covered,Violin Plot,
+statistics,xcorr_acorr_demo,covered,Time series analysis,
 statistics,psd_demo,partly,Spectrum analysis,the PSD options of the example
 statistics,csd_demo,covered,"Spectrum operation, cross spectral density",
 statistics,cohere,covered,"Spectrum analysis, coherence",
@@ -123,7 +123,7 @@ pie_and_polar_charts,pie_and_donut_labels,partly,"Pie Chart, wedge width",labels
 pie_and_polar_charts,pie_label,covered,"Pie Chart, autopct and distances",
 pie_and_polar_charts,polar_bar,covered,"polar axis, Bar Chart",
 pie_and_polar_charts,polar_demo,covered,polar axis,
-pie_and_polar_charts,polar_error_caps,partly,"polar axis, error bars",not tried
+pie_and_polar_charts,polar_error_caps,covered,"polar axis, error bars",
 pie_and_polar_charts,polar_legend,covered,"polar axis, legend",
 pie_and_polar_charts,polar_scatter,covered,"polar axis, Scatter Plot",
 scales,scales,covered,"linear, log, symlog, asinh, logit, reciprocal, formula",
@@ -136,7 +136,7 @@ scales,power_norm,covered,"color_scale power",
 scales,symlog_demo,covered,symlog scale,
 text_labels_and_annotations,text_commands,covered,"titles, labels, annotations",
 text_labels_and_annotations,text_fontdict,left out,,
-text_labels_and_annotations,text_alignment,partly,annotations,"alignment options in the panel, not tried"
+text_labels_and_annotations,text_alignment,covered,annotations,set in Kwargs JSON
 text_labels_and_annotations,multiline,covered,multiline text,
 text_labels_and_annotations,autowrap,left out,,
 text_labels_and_annotations,demo_text_rotation_mode,left out,,
@@ -144,11 +144,11 @@ text_labels_and_annotations,text_rotation_relative_to_line,covered,"annotation: 
 text_labels_and_annotations,rainbow_text,covered,"annotation: colors",
 text_labels_and_annotations,demo_text_path,covered,"annotation with an outline effect",
 text_labels_and_annotations,annotation_basic,covered,"Overlay annotation, arrow",
-text_labels_and_annotations,annotation_demo,partly,Overlay annotation,arrow and box styles
-text_labels_and_annotations,annotation_polar,partly,annotation on a polar axis,not tried
+text_labels_and_annotations,annotation_demo,covered,Overlay annotation,set in Kwargs JSON
+text_labels_and_annotations,annotation_polar,covered,annotation on a polar axis,
 text_labels_and_annotations,angles_on_bracket_arrows,covered,"annotations: angle, arrow",
-text_labels_and_annotations,fancyarrow_demo,partly,annotation arrow,the choice of arrow styles
-text_labels_and_annotations,fancytextbox_demo,partly,boxed text,the choice of box styles
+text_labels_and_annotations,fancyarrow_demo,covered,annotation arrow,set in Kwargs JSON
+text_labels_and_annotations,fancytextbox_demo,covered,boxed text,set in Kwargs JSON
 text_labels_and_annotations,placing_text_boxes,covered,boxed text,
 text_labels_and_annotations,label_subplots,covered,panel labels,
 text_labels_and_annotations,demo_annotation_box,partly,picture markers,a picture as an annotation
@@ -192,7 +192,7 @@ shapes_and_collections,hatch_style_reference,covered,hatch option,
 shapes_and_collections,hatchcolor_demo,partly,"hatch, edge colour",hatch colour of its own
 shapes_and_collections,line_collection,partly,several series,many lines from one table
 shapes_and_collections,patch_collection,covered,"Shapes, circle and wedge",
-shapes_and_collections,path_patch,partly,Overlay Paths,
+shapes_and_collections,path_patch,covered,Overlay Paths,
 shapes_and_collections,quad_bezier,covered,"Overlay path with smooth nodes",
 shapes_and_collections,scatter,covered,Scatter Plot,
 mplot3d,2dcollections3d,covered,"3D Line Plot, a constant column for the plane",
@@ -228,7 +228,7 @@ mplot3d,subplot3d,covered,several 3D axes,
 mplot3d,surface3d,covered,Surface Plot,
 mplot3d,surface3d_2,covered,"Surface Plot, one colour",
 mplot3d,surface3d_3,covered,"Surface Plot, checker",
-mplot3d,surface3d_radial,partly,Surface Plot (Scattered),a surface on a polar grid
+mplot3d,surface3d_radial,covered,Surface Plot (Scattered),
 mplot3d,text3d,covered,"annotations on a 3D axis",
 mplot3d,tricontour3d,covered,"Surface Plot (Scattered), contour",
 mplot3d,tricontourf3d,covered,"Surface Plot (Scattered), filled contour",
@@ -247,7 +247,7 @@ specialty_plots,anscombe,covered,"Scatter Plot, four axes",
 specialty_plots,hinton_demo,covered,Hinton Diagram,
 specialty_plots,ishikawa_diagram,covered,Fishbone Diagram,
 specialty_plots,leftventricle_bullseye,covered,Left Ventricle Bullseye (Medicine),
-specialty_plots,mri_with_eeg,partly,"Image Plot, Stacked Traces","the two in one layout, not tried"
+specialty_plots,mri_with_eeg,covered,"Image Plot, Stacked Traces",
 specialty_plots,radar_chart,covered,Radar Chart (More charts),
 specialty_plots,sankey_basics,partly,Sankey Diagram (More charts),arrows with free directions
 specialty_plots,sankey_links,partly,Sankey Diagram,chained diagrams
