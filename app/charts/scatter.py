@@ -693,6 +693,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         if linewidth_value not in (None, ""):
             line_kwargs["linewidth"] = linewidth_value
         line_kwargs.update(line_ends(style))
+        if style.get("drawstyle"):
+            line_kwargs["drawstyle"] = style["drawstyle"]
 
         line_kwargs["label"] = label or "_nolegend_"
 

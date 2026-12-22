@@ -101,8 +101,9 @@ one("markevery_demo", "Time Series", line(x10, np.sin(x10), marker="o", markever
 one("joinstyle", "Time Series", *[line([i * 3, i * 3 + 1, i * 3 + 2], [0, 1, 0], j, linewidth=16, line_join=j) for i, j in enumerate(["miter", "round", "bevel"])])
 one("capstyle", "Time Series", *[line([0, 1], [i, i], c, linewidth=16, line_cap=c) for i, c in enumerate(["butt", "round", "projecting"])])
 one("marker_reference", "Scatter Plot", *[s(xy(np.arange(5), np.full(5, i)), m, marker=m, markersize=10) for i, m in enumerate("o v ^ s p * h D".split())])
-one("axline", "Time Series", line(x10, 1 / (1 + np.exp(-(x10 - 5)))), lines=[{"orientation": "horizontal", "value": 0.5, "linestyle": "--", "color": "black"},
-    {"orientation": "vertical", "value": 5.0, "linestyle": ":", "color": "grey"}])
+one("axline", "Time Series", line(x10, 1 / (1 + np.exp(-(x10 - 5)))), lines=[{"orientation": "sloped", "x": 5.0, "value": 0.5, "slope": 0.25, "kwargs": {"color": "red"}},
+    {"orientation": "horizontal", "value": 0.5, "kwargs": {"linestyle": "--", "color": "black"}},
+    {"orientation": "vertical", "value": 5.0, "kwargs": {"linestyle": ":", "color": "grey"}}])
 one("multicolored_line", "Time Series", s(xy(x10, np.sin(x10), color=(x10 // 2).astype(int))))
 one("lines_with_ticks_demo", "Time Series", line(x10, np.sin(x10), "a", path_effects="ticked(135, 1.4, 10)"),
     line(x10, np.cos(x10) - 2, "b", path_effects="ticked(60, 1.0, 8)", color="red"))
@@ -127,7 +128,9 @@ ym = rng.random(50) * 30
 one("scatter_masked", "Scatter Plot", s(xy(np.arange(50), np.where(ym > 15, ym, np.nan)), "above"), s(xy(np.arange(50), np.where(ym <= 15, ym, np.nan)), "below", marker="^"))
 one("scatter_hist", "Joint Plot", s(xy(rng.normal(0, 1, 500), rng.normal(0, 1, 500)), alpha=0.6))
 one("stairs_demo", "Stairs", s({"x": np.arange(11), "y": [2, 4, 7, 9, 8, 5, 3, 4, 6, 3, np.nan]}))
-one("step_demo", "Stairs", s({"x": np.arange(9), "y": [1, 3, 2, 5, 4, 6, 5, 7, np.nan]}, fill=False))
+ex("step_demo", axis("Time Series", *[line(np.arange(1, 8), np.sin(np.arange(1, 8) / 2) + 2 * k, f"steps-{where}",
+                                            drawstyle=f"steps-{where}", marker="o", markersize=4)
+                                       for k, where in enumerate(("pre", "mid", "post"))], legend_show="show"))
 koch = [(0, 0), (1, 0), (1.5, 0.87), (2, 0), (3, 0), (2.5, -0.87), (3, -1.73), (2, -1.73), (1.5, -2.6), (1, -1.73), (0, -1.73), (0.5, -0.87)]
 one("fill", "Scatter Plot", s(xy([0, 3], [-2.6, 0.87]), "frame", color="white", markersize=1),
     paths=[{"points": "; ".join(f"{a},{b}" for a, b in koch), "closed": "yes", "kwargs": {"facecolor": "tab:blue", "edgecolor": "black"}}])
@@ -298,7 +301,8 @@ one("curve_error_band", "Fill Between", s(xy(x10, band + 0.1 + 0.05 * x10, y2=ba
 sample = rng.normal(100, 15, 1000)
 one("hist", "Histogram", s({"value": sample}), bins=30)
 ex("histogram_histtypes", *[axis("Histogram", s({"value": sample}, histtype=h, bins=20), title=h) for h in ["bar", "step", "stepfilled"]])
-one("histogram_normalization", "Histogram", s({"value": sample}, density=True, bins=40, distribution_fit="normal"))
+one("histogram_normalization", "Histogram", s({"value": sample, "weight": np.full(sample.size, 100 / sample.size)}, bins=40),
+    y_label="percent of the rows")
 one("histogram_multihist", "Histogram", *[s({"value": rng.normal(m, 1, 300)}, f"set {m}", bins=10) for m in (0, 1, 2)])
 one("multiple_histograms_side_by_side", "Histogram", *[s({"value": rng.normal(m, 1, 400)}, f"set {m}") for m in (0, 2, 4)],
     arrangement="side by side", bins=30)
@@ -316,7 +320,8 @@ groups = np.repeat(["A", "B", "C", "D"], 60)
 values = np.concatenate([rng.normal(0, k, 60) for k in (1, 2, 3, 4)])
 boxdata = {"value": values, "group": groups}
 one("boxplot_demo", "Box Plot", s(boxdata, notch=True, sym="+"))
-one("boxplot", "Box Plot", s(boxdata, showmeans=True, meanline=True))
+one("boxplot", "Box Plot", s(boxdata, showmeans=True, meanline=True),
+    median_line="red, 2.5", whisker_line="#1f77b4, --, 1.5", cap_line="black, 2.5", box_line="#1f77b4, 1.5")
 one("boxplot_color", "Box Plot", s(boxdata, patch_artist=True, color="pink"))
 ex("boxplot_vs_violin", axis("Violin Plot", s(boxdata, showmedians=True), title="Violin plot"), axis("Box Plot", s(boxdata), title="Box plot"))
 one("violinplot", "Violin Plot", s(boxdata, showmeans=True))
@@ -404,7 +409,7 @@ one("custom_legends", "Time Series", line(x10, np.sin(x10), "signal"),
 one("legend_demo", "Time Series", line(x10, np.exp(-x10 / 3), "Model length", linestyle="--"), line(x10, 1 - np.exp(-x10 / 3), "Data length", linestyle=":"),
     line(x10, np.full(101, 0.5), "Total message length"), legend_show=True, legend_loc="upper center", legend_title="Legend")
 one("legend", "Time Series", line(x10, np.sin(x10), "Sine"), line(x10, np.cos(x10), "Cosine"), legend_show=True)
-ex("figlegend_demo", *[axis("Time Series", line(x10, np.sin((i + 1) * x10), f"Line {i + 1}"), legend_show=True) for i in range(2)])
+ex("figlegend_demo", *[axis("Time Series", line(x10, np.sin((i + 1) * x10), f"Line {i + 1}", color=f"C{i}"), legend_show=True) for i in range(2)])
 one("accented_text", "Time Series", damped, x_label=r"$\hat{o}\ \acute{a}\ \bar{x}$  àéîõü", title=r"$\ddot{o}$ Zürich, perché, São Paulo")
 one("dfrac_demo", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.2, 0.6, r"$\frac{a}{b}$ frac", fontsize=20), note(0.6, 0.6, r"$\dfrac{a}{b}$ dfrac", fontsize=20)])
 one("font_family_rc", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[note(0.1, 0.2 + 0.2 * i, f"{f} font", family=f, fontsize=18) for i, f in enumerate(["serif", "sans-serif", "monospace", "cursive"])])
@@ -429,7 +434,7 @@ ages = ["I", "II", "III", "IV", "V"]
 one("hat_graph", "Bar Chart", bars(ages, [20, 34, 30, 35, 27], "before", width=0.6), bars(ages, [25, 32, 34, 20, 25], "after"),
     hat=True, value_labels="end", show_legend=True)
 one("gradient_bar", "Bar Chart", bars(months, [3, 5, 2, 6, 4], edgecolor="none"), gradient=True)
-one("hatchcolor_demo", "Bar Chart", bars(months, [3, 5, 2, 6, 4], hatch="//", facecolor="white", edgecolor="crimson"))
+one("hatchcolor_demo", "Bar Chart", bars(months, [3, 5, 2, 6, 4], hatch="//", color="white", edgecolor="black", hatchcolor="crimson"))
 one("line_collection", "Time Series", *[line(x10, x10 * 0 + i + np.sin(x10 + i / 3), f"l{i}") for i in range(12)])
 one("scatter", "Scatter Plot", s(xy(rng.random(50), rng.random(50), color=rng.random(50), size=rng.uniform(10, 600, 50)), alpha=0.5))
 
@@ -577,7 +582,7 @@ def rows_of_coverage() -> list[dict[str, str]]:
         return [row for row in csv.DictReader(handle) if row["status"] in ("covered", "partly")]
 
 FIGURES["figlegend_demo"] = {"figure_legend": "lower center"}
-FIGURES["font_file"] = {"font_file": "DejaVuSerif-Italic.ttf"}
+FIGURES["font_file"] = {"font_file": "DejaVuSansMono.ttf"}
 
 
 def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:

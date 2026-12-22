@@ -590,8 +590,9 @@ class BaseAxisRenderer:
     def apply_reference_lines(self, ax: Any, options: dict[str, Any]) -> None:
         """Draw the full-width/height lines stored in ``options["lines"]``.
 
-        Each entry is ``{"orientation": "vertical"|"horizontal", "value":
-        float, "kwargs": {...}}``. A threshold, a specification limit, a
+        Each entry is ``{"orientation": "vertical"|"horizontal"|"sloped", "value":
+        float, "kwargs": {...}}``; a sloped one also has "x" and "slope", and goes
+        through (x, value). A threshold, a specification limit, a
         target: things that belong to the *axes* rather than to any series,
         which is why they are stored on the axis and not drawn as a
         two-point series.
@@ -646,9 +647,11 @@ class BaseAxisRenderer:
                 kwargs["path_effects"] = effects
 
         orientation = str(line.get("orientation", "vertical") or "vertical").lower()
-        draw = ax.axhline if orientation.startswith("h") else ax.axvline
         try:
-            draw(value, **kwargs)
+            if orientation.startswith("s"):
+                ax.axline((float(line.get("x") or 0.0), value), slope=float(line.get("slope") or 0.0), **kwargs)
+            else:
+                (ax.axhline if orientation.startswith("h") else ax.axvline)(value, **kwargs)
         except Exception:
             applogger.exception("A reference line could not be drawn: %r", line)
 

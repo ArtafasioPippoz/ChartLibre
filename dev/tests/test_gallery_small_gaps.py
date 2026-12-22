@@ -8,6 +8,8 @@ from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
 
 from app.charts.bar import BarAxisRenderer
+from app.charts.box import BoxAxisRenderer
+from app.charts.scatter import ScatterAxisRenderer
 from app.data.sqlite_repo import SqliteRepo
 from app.plugin_api.charts.base import SeriesData
 from app.plugin_api.charts.render_figure import render_figure_from_descriptor
@@ -67,3 +69,35 @@ def test_every_text_takes_the_font_of_the_file(tmp_path) -> None:
     ax = figure.axes[0]
     for text in [ax.title, ax.get_xticklabels()[0], ax.get_legend().get_texts()[0]]:
         assert text.get_fontfamily() == ["DejaVu Serif"]
+
+
+def test_a_sloped_line_goes_through_its_point() -> None:
+    ax = _figure().add_subplot()
+    ScatterAxisRenderer().apply_reference_line(ax, {"orientation": "sloped", "x": 2.0, "value": 1.0, "slope": 3.0,
+                                                    "kwargs": {"color": "red"}})
+    line = ax.lines[0]
+    assert line.get_slope() == 3.0 and tuple(line.get_xy1()) == (2.0, 1.0)
+
+
+def test_a_series_line_is_drawn_in_steps() -> None:
+    ax = _figure().add_subplot()
+    ScatterAxisRenderer().render_axis(ax, [_series({"x": [1, 2, 3], "y": [1, 3, 2]}, linestyle="-",
+                                                   drawstyle="steps-mid")], {})
+    assert ax.lines[0].get_drawstyle() == "steps-mid"
+
+
+def test_the_parts_of_a_box_take_their_own_lines() -> None:
+    ax = _figure().add_subplot()
+    BoxAxisRenderer().render_axis(ax, [_series({"value": [1, 2, 3, 4, 9]})],
+                                  {"median_line": "red, 3", "whisker_line": "--, #0000ff", "box_line": "green"})
+    colours = [to_hex(line.get_color()) for line in ax.lines]
+    assert "#ff0000" in colours and colours.count("#0000ff") == 2
+    assert [line.get_linestyle() for line in ax.lines].count("--") == 2
+    assert to_hex(ax.patches[0].get_edgecolor()) == "#008000"
+
+
+def test_the_hatch_has_a_colour_of_its_own() -> None:
+    ax = _figure().add_subplot()
+    BarAxisRenderer().render_axis(ax, [_series({"X": ["a"], "Y": [1]}, hatch="//", hatchcolor="red",
+                                               edgecolor="black")], {})
+    assert to_hex(ax.patches[0].get_hatchcolor()) == "#ff0000"

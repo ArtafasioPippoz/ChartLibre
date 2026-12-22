@@ -515,6 +515,8 @@ class DrawToolsMixin:
                 value = float(entry["value"])
                 if not math.isfinite(value):
                     return []
+                if str(entry.get("orientation", "")).lower().startswith("s"):
+                    return []  # a sloped line is edited in Overlay properties
                 if self._line_is_horizontal(entry):
                     return [(sum(axes.get_xlim()) / 2.0, value)]
                 return [(value, sum(axes.get_ylim()) / 2.0)]

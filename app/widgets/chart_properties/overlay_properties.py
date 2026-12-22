@@ -64,6 +64,7 @@ ANNOTATION_TYPES: Final[tuple[str, ...]] = ("arrow", "text", "boxed text", "angl
 LINE_ORIENTATIONS: Final[tuple[tuple[str, str], ...]] = (
     ("Vertical", "vertical"),
     ("Horizontal", "horizontal"),
+    ("Sloped", "sloped"),
 )
 
 #: Qt's own "no maximum" for a widget's width.
@@ -127,6 +128,9 @@ _ANNOTATION_COLS: Final[tuple[_Col, ...]] = (
 _LINE_COLS: Final[tuple[_Col, ...]] = (
     _Col("Orientation", _ENUM, "orientation", LINE_ORIENTATIONS, default="vertical"),
     _Col("Value", _FLOAT, "value"),
+    # A sloped line goes through (At X, Value).
+    _Col("At X", _FLOAT, "x"),
+    _Col("Slope", _FLOAT, "slope"),
     _Col("Color", _COLOR, "color"),
     _Col("Style", _LINESTYLE, "linestyle"),
     _Col("Effect", _EFFECT, "path_effects"),
@@ -508,7 +512,7 @@ class OverlayPropertiesWidget(BaseProperties):
                 combo.addItem(_(label) if label != value else label, value)
             stored = str(data.get(col.key, col.default) or col.default).lower()
             if col.key == "orientation":
-                stored = "horizontal" if stored.startswith("h") else "vertical"
+                stored = {"h": "horizontal", "s": "sloped"}.get(stored[:1], "vertical")
             index = combo.findData(stored)
             combo.setCurrentIndex(index if index >= 0 else 0)
             combo.currentIndexChanged.connect(self._queue_auto_apply)

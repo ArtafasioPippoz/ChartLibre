@@ -292,18 +292,23 @@ class LineStyleEditor(_StyleEditor):
         # How a line and its dashes end, and how it turns; Default leaves both to the style.
         self.cap_combo = self._choice((_("Flat"), "butt"), (_("Round"), "round"), (_("Projecting"), "projecting"))
         self.join_combo = self._choice((_("Sharp"), "miter"), (_("Round"), "round"), (_("Bevelled"), "bevel"))
+        # Joined by steps: where each step rises, before, in the middle of or after the interval.
+        self.step_combo = self._choice((_("Before"), "steps-pre"), (_("In the middle"), "steps-mid"),
+                                       (_("After"), "steps-post"))
         self.preview = LinePreview(self._drawn, self)
         self._row(_("Style"), self.chooser)
         self._shape_row = self.chooser
         self._row(_("Width"), self.width_spin)
         self._row(_("Ends"), self.cap_combo)
         self._row(_("Corners"), self.join_combo)
+        self._row(_("Steps"), self.step_combo)
         self._row("", self.preview)
         self.combo.currentIndexChanged.connect(self._emit)
         self.width_spin.valueChanged.connect(self._emit)
         self.colour_combo.currentIndexChanged.connect(self._emit)
         self.cap_combo.currentIndexChanged.connect(self._emit)
         self.join_combo.currentIndexChanged.connect(self._emit)
+        self.step_combo.currentIndexChanged.connect(self._emit)
 
     def _choice(self, *entries: tuple[str, str]) -> QComboBox:
         combo = QComboBox(self)
@@ -341,7 +346,7 @@ class LineStyleEditor(_StyleEditor):
         colour = style.get("color", "")
         _set_colour(self.colour_combo, str(colour or ""))
         self._keep("color", colour, self.colour_combo.currentIndex())
-        for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo)):
+        for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo), ("drawstyle", self.step_combo)):
             raw_end = style.get(key)
             combo.setCurrentIndex(max(0, combo.findData(str(raw_end or "").strip().lower())))
             self._keep(key, raw_end, combo.currentIndex())
@@ -356,7 +361,8 @@ class LineStyleEditor(_StyleEditor):
                 "linewidth": self.width_spin.value() or None,
                 "color": colour if colour is not None else "",
                 **{key: self._kept_or(key, combo.currentIndex(), combo.currentData() or None)
-                   for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo))}}
+                   for key, combo in (("line_cap", self.cap_combo), ("line_join", self.join_combo),
+                                      ("drawstyle", self.step_combo))}}
 
 
 class MarkerStyleEditor(_StyleEditor):

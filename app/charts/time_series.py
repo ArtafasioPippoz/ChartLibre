@@ -418,6 +418,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         if linewidth_value not in (None, ""):
             common_line_kwargs["linewidth"] = linewidth_value
         common_line_kwargs.update(line_ends(style))
+        if style.get("drawstyle"):
+            common_line_kwargs["drawstyle"] = style["drawstyle"]
         return common_line_kwargs
 
     def _draw_raw(self, ax, tags: SeriesArtistTags, frame: pd.DataFrame, common_line_kwargs: dict, has_line: bool,

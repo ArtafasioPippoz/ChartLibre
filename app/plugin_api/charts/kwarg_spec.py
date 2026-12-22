@@ -491,6 +491,13 @@ PATCH_KWARGS: dict[str, dict[str, Any]] = {
         "group": "Patch",
         "description": "Hatch pattern: / \\ | - + x o O . *, doubled for denser (//, xx, ..).",
     },
+    "hatchcolor": {
+        "default": None,
+        "type": str,
+        "kind": "color",
+        "group": "Patch",
+        "description": "Colour of the hatch pattern; empty takes the outline's.",
+    },
     "fill": {
         "default": True,
         "type": bool,

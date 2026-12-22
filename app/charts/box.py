@@ -13,6 +13,7 @@ from typing import Any, ClassVar
 import matplotlib as mpl
 import numpy as np
 import pandas as pd
+from matplotlib.colors import is_color_like
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -69,6 +70,14 @@ class BoxAxisRenderer(BaseAxisRenderer):
     Goals: ClassVar[list[str]] = ["compare", "describe"]
     Link="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.boxplot.html"
     
+    #: The line of each part, as "colour, style, width" (line_spec); empty leaves the style sheet's.
+    Options: ClassVar[dict[str, Any]] = {
+        option: {"default": None, "type": str, "group": "Lines of the parts",
+                 "description": f"{part}: a colour, a line style (- -- : -.) and a width, as \"red, --, 2\"."}
+        for option, part in (("box_line", "The box's outline"), ("whisker_line", "The whiskers"),
+                             ("cap_line", "The caps"), ("median_line", "The median"))
+    }
+
     Kwargs: ClassVar[dict[str, Any]] = {
         "notch": {
             "default": None,
@@ -497,6 +506,7 @@ class BoxAxisRenderer(BaseAxisRenderer):
                 markersize=style.get("markersize"),
                 marker_edge=edge_of(style),
             )
+            self._style_parts(box_result, options)
 
             if bool(base_kwargs.get("show_stats", False)):
                 annotation_requests.append(
@@ -642,6 +652,40 @@ class BoxAxisRenderer(BaseAxisRenderer):
             for artist in all_artists:
                 artist.set_linewidth(linewidth)
 
+
+    #: The parts of a box with a line of their own, by option name and the key ax.bxp returns them under.
+    PART_LINES: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("box_line", "boxes"), ("whisker_line", "whiskers"), ("cap_line", "caps"), ("median_line", "medians"))
+
+    @staticmethod
+    def line_spec(text: str) -> dict[str, Any]:
+        """"red, --, 2": a colour, a line style and a width in any order, each one optional."""
+        found: dict[str, Any] = {}
+        for part in (part.strip() for part in str(text or "").split(",")):
+            if not part:
+                continue
+            try:
+                found["linewidth"] = float(part)  # before the colour: "1" is also a grey
+                continue
+            except ValueError:
+                pass
+            if part in ("-", "--", ":", "-.", "solid", "dashed", "dotted", "dashdot"):
+                found["linestyle"] = part
+            elif is_color_like(part):
+                found["color"] = part
+            else:
+                applogger.warning("Box Plot: %r is not a colour, a line style or a width.", part)
+        return found
+
+    def _style_parts(self, box_result: dict[str, list[Any]], options: dict[str, Any]) -> None:
+        for option, key in self.PART_LINES:
+            spec = self.line_spec(self.opt(option, options) or "")
+            if not spec:
+                continue
+            if key == "boxes" and "color" in spec:
+                spec["edgecolor"] = spec.pop("color")  # the box keeps its fill, the series' colour
+            for artist in box_result.get(key, []):
+                artist.set(**spec)
 
     @staticmethod
     def _legend_patch_colors(
