@@ -147,6 +147,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._projection_combo,
             *self._share_checks.values(),
             self._hide_axis_check,
+            self._over_combo,
+            self._own_y_check,
             self._max_points_combo,
             self._lines_combo,
             self._title_loc_combo,
@@ -349,6 +351,14 @@ class AxisPropertiesWidget(BaseProperties):
         title_form.add_row(_("Effect"), self._text_effect)
 
         position_form.add_row(_("Projection"), self._projection_combo)
+        # This axis drawn on another one's cell: on its scales (contours over an image), or with a y scale of its own.
+        self._over_combo = QComboBox(position_section.body)
+        self._configure_combo_width(self._over_combo, minimum_contents_length=10)
+        self._over_combo.setToolTip(_("Draw this axis on another one, in place of a cell of its own."))
+        self._own_y_check = QCheckBox(_("Own Y scale"), position_section.body)
+        self._own_y_check.setToolTip(_("Its own Y scale at the right; otherwise the scales of the axis under it."))
+        position_form.add_row(_("Draw over"), self._over_combo)
+        position_form.add_row("", self._own_y_check)
         # How many points a series of this axis draws at most (it was the figure's, for all its axes at once).
         from app.widgets.chart_properties.figure_properties import (
             FigurePropertiesWidget,
@@ -1260,6 +1270,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._axis_label_edit,
             self._projection_combo,
             self._hide_axis_check,
+            self._over_combo,
+            self._own_y_check,
             self._max_points_combo,
             *self._legend_widgets(),
             self._renderer_value,
@@ -1374,6 +1386,20 @@ class AxisPropertiesWidget(BaseProperties):
             return bool(options.get(key, False))
         return layout_edit.shares(layout_edit.FigureLayout.of(figure).options(), key, self._current_axis_id)
 
+    def _load_draw_over(self, axis_id: int, options: dict[str, Any]) -> None:
+        """The axes this one can be drawn over: the others that are not themselves over one."""
+        self._over_combo.clear()
+        self._over_combo.addItem(_("Nothing (its own cell)"), None)
+        others = {int(other): desc for other, desc in self._axis_map.items() if int(other) != axis_id}
+        covered = any(self._axis_options(desc).get("twin_of") == axis_id for desc in others.values())
+        for other, desc in others.items():
+            if not covered and self._axis_options(desc).get("twin_of") is None:
+                self._over_combo.addItem(self._axis_display_label(desc, other), other)
+        index = self._over_combo.findData(options.get("twin_of"))
+        self._over_combo.setCurrentIndex(max(0, index))
+        self._over_combo.setEnabled(self._over_combo.count() > 1)
+        self._own_y_check.setChecked(index > 0 and not options.get("overlay"))
+
     def _load_axis_descriptor(self, axis_desc: AxisDescriptorLike | None) -> None:
         """Load one axis descriptor into the form."""
         if axis_desc is None:
@@ -1406,6 +1432,7 @@ class AxisPropertiesWidget(BaseProperties):
             self._hide_axis_check.setChecked(
                 bool(options.get("hide_axis", options.get("hidden", False)))
             )
+            self._load_draw_over(int(axis_desc.id), options)
             index = self._max_points_combo.findData(options.get("downsample_threshold"))
             self._max_points_combo.setCurrentIndex(max(0, index))
             self._lines_combo.setCurrentIndex(
@@ -1447,6 +1474,8 @@ class AxisPropertiesWidget(BaseProperties):
                 self._projection_combo,
                 *self._share_checks.values(),
                 self._hide_axis_check,
+            self._over_combo,
+            self._own_y_check,
             self._max_points_combo,
                 self._lines_combo,
             *self._legend_widgets(),
@@ -1463,6 +1492,8 @@ class AxisPropertiesWidget(BaseProperties):
                 self._coordinates[axis] = dict(self._COORDINATE_DEFAULTS)
             self._projection_combo.setCurrentIndex(0)
             self._hide_axis_check.setChecked(False)
+            self._over_combo.clear()
+            self._own_y_check.setChecked(False)
             self._max_points_combo.setCurrentIndex(0)
             self._lines_combo.setCurrentIndex(0)
             self._title_loc_combo.setCurrentIndex(0)
@@ -1629,6 +1660,8 @@ class AxisPropertiesWidget(BaseProperties):
             "sharey": bool(self._share_checks["y"].isChecked()),
             "sharez": bool(self._share_checks["z"].isChecked()),
             "hide_axis": bool(self._hide_axis_check.isChecked()),
+            "twin_of": self._over_combo.currentData(),  # None: a cell of its own
+            "overlay": (self._over_combo.currentData() is not None and not self._own_y_check.isChecked()) or None,
             "downsample_threshold": self._max_points_combo.currentData(),  # None: the figure's
             "label_multialignment": str(self._lines_combo.currentData() or "center"),
             "title_loc": str(self._title_loc_combo.currentData() or "center"),

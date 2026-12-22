@@ -219,6 +219,9 @@ def _render_figure_from_descriptor(
         # is built from its target rather than placed on the grid itself -
         # which is also why it never enters ``_normalized_axes_for_grid``:
         # twin and target sharing a cell is the point, not a layout conflict.
+        # "overlay": on the target's own axes and scales, not a second y scale - contours over an image, a rug of
+        # events under a series.
+        overlaid = {int(a.id) for a in twin_axes if (a.options or {}).get("overlay")}
         for axis_desc in twin_axes:
             target_ax = ax_by_id.get(twin_targets[int(axis_desc.id)])
             if target_ax is None:
@@ -227,9 +230,9 @@ def _render_figure_from_descriptor(
                     axis_desc.id,
                 )
                 continue
-            ax_by_id[int(axis_desc.id)] = target_ax.twinx()
+            ax_by_id[int(axis_desc.id)] = target_ax if int(axis_desc.id) in overlaid else target_ax.twinx()
 
-        for axis_desc in all_axes:
+        for axis_desc in [*base_axes, *twin_axes]:  # what is drawn over an axis, after it
             ax = ax_by_id.get(int(axis_desc.id))
             if ax is None:
                 # Already reported above, for a base axis; a twin whose
@@ -239,7 +242,9 @@ def _render_figure_from_descriptor(
             # back to their descriptor by id - it cannot rely on the two
             # lists sharing an order once axes are created out of order
             # for one (base axes, then their twins).
-            ax._chartlibre_axis_id = int(axis_desc.id)
+            own = int(axis_desc.id) not in overlaid
+            if own:
+                ax._chartlibre_axis_id = int(axis_desc.id)
 
             chart_type = str(axis_desc.name or "").strip()
             downsample_threshold = _axis_downsample_threshold(axis_desc, figure_threshold)
@@ -287,6 +292,9 @@ def _render_figure_from_descriptor(
                     _draw_band(ax, band)
 
             before = {id(artist) for artist in ax.get_children()}
+            # What is drawn over an axes keeps that axes' ticks: an event plot would write its rows' names on y.
+            ticks = [] if own else [(side, side.get_major_locator(), side.get_major_formatter())
+                                    for side in (ax.xaxis, ax.yaxis)]
             try:
                 renderer_instance = import_class_from_file(renderer)()  # type: ignore
                 renderer_instance.render_axis(
@@ -302,6 +310,14 @@ def _render_figure_from_descriptor(
                 )
                 return
 
+            if not own:
+                for side, locator, formatter in ticks:
+                    side.set_major_locator(locator)
+                    side.set_major_formatter(formatter)
+                _tag_untagged_series(ax, before, series_list)
+                _apply_series_effects(ax, series_list)
+                _add_to_legend(ax)
+                continue  # the title, labels, limits and grid are the axis' it is drawn over
             _apply_axis_runtime_options(ax=ax, axis_desc=axis_desc)
             _apply_column_labels(ax=ax, axis_desc=axis_desc, repo=repo)
             _apply_column_date_patterns(ax=ax, axis_desc=axis_desc, repo=repo)
@@ -311,6 +327,8 @@ def _render_figure_from_descriptor(
             _apply_series_effects(ax, series_list)
             _draw_zoom_rectangles(ax, axis_desc, repo)
 
+        for axis_id in overlaid:
+            ax_by_id.pop(axis_id, None)  # its axes is its target's: scaled, fitted and lettered once
         _apply_shared_z_ranges(all_axes, ax_by_id)
         _clear_redundant_shared_axis_labels(shared_axes)
         _apply_font_scale(figure, descriptor, all_axes, ax_by_id)
@@ -1913,6 +1931,14 @@ def _font_file_family(fig_desc: FigureDescriptor) -> str:
     except Exception:
         applogger.warning("The font file %s cannot be read.", path)
         return ""
+
+
+def _add_to_legend(ax: Any) -> None:
+    """A legend already there takes the entries of what was drawn over the axes too."""
+    legend = ax.get_legend()
+    handles, labels = ax.get_legend_handles_labels()
+    if legend is not None and len(labels) > len(legend.get_texts()):
+        ax.legend(handles, labels)
 
 
 def _legend_text_lines(figure: Figure) -> None:

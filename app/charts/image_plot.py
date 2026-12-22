@@ -98,6 +98,9 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                           "description": "Values this close to zero, or closer, count as zero."},
         "spy_markersize": {"default": 5.0, "type": float, "min": 0.5, "max": 40.0, "group": "Spy",
                            "description": "The size of the dots."},
+        "extent": {"default": None, "type": str, "group": "Cells",
+                   "description": "Where the picture lies in x and y values, as \"x0, x1, y0, y1\": to draw other "
+                                  "charts over it. Empty: the cells' numbers."},
         "rotate": {"default": 0.0, "type": float, "min": -360.0, "max": 360.0, "group": "Shape",
                    "description": "Turn the picture about its middle, in degrees."},
         "shear": {"default": 0.0, "type": float, "min": -75.0, "max": 75.0, "group": "Shape",
@@ -118,6 +121,19 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
     MAX_PLANE_PIXELS: int = 100
     #: At most this many column names are written under the picture.
     MAX_COLUMN_LABELS: int = 20
+
+    @staticmethod
+    def parse_extent(value: Any) -> tuple[float, ...] | None:
+        """"x0, x1, y0, y1" as imshow's extent; None when empty or not four different-ended numbers."""
+        try:
+            numbers = tuple(float(part) for part in str(value or "").split(","))
+        except ValueError:
+            numbers = ()
+        if len(numbers) != 4 or numbers[0] == numbers[1] or numbers[2] == numbers[3]:
+            if value:
+                applogger.warning("Image Plot: %r is not x0, x1, y0, y1.", value)
+            return None
+        return numbers
 
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         options = options or {}
@@ -210,10 +226,15 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
             self._paint_plane(ax, data, kwargs, style)
             self.apply_annotations(ax, options)
             return
+        extent = self.parse_extent(self.opt("extent", style))
+        if extent:
+            kwargs["extent"] = extent
         image = ax.imshow(data, origin="lower", **kwargs)
 
         placed = self._shape_image(ax, image, data.shape[:2], style)
-        if placed is None:
+        if extent:
+            ax.grid(False)  # the axes read in x and y values, not in cells
+        elif placed is None:
             self._name_cells(ax, names, rows)
         else:  # a turned picture's columns are no longer along the axis: numbers, not names
             ax.grid(False)

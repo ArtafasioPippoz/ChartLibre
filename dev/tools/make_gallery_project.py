@@ -197,7 +197,8 @@ one("fill_betweenx_demo", "Fill Between", s(xy(x10, np.sin(x10), y2=0.5 * np.sin
 years = np.arange(2000, 2011)
 one("stackplot_demo", "Stack Plot", *[s(xy(years, rng.uniform(1, 4, 11)), name) for name in ["Africa", "Americas", "Asia"]], legend_show=True)
 ev = np.concatenate([rng.normal(4, 1, 25), rng.normal(8, 0.5, 15)])
-one("eventcollection_demo", "Event Plot", s({"x": ev}, "events", linelengths=0.6))
+ex("eventcollection_demo", axis("Scatter Plot", s(xy(ev, np.sin(ev) + 2), "signal")),
+   axis("Event Plot", s({"x": ev}, "events", linelengths=0.4, color="black"), overlay=True), cols=1)
 one("eventplot_demo", "Event Plot", *[s({"x": rng.gamma(4, 1, 30) + k}, f"row {k}", linelengths=0.8) for k in range(5)])
 one("timeline", "Timeline", s({"x": pd.date_range("2025-01-15", periods=8, freq="45D").astype(str), "label": [f"v3.{i}.0" for i in range(8)]}))
 one("vline_hline_demo", "Stem Plot", s(xy(np.linspace(0, 5, 30), np.exp(-np.linspace(0, 5, 30)) * np.cos(2 * np.pi * np.linspace(0, 5, 30)))),
@@ -222,7 +223,10 @@ one("image_masked", "Image Plot", s(matrix(masked), cmap="gray", vmin=-0.5, vmax
     under_color="#2ca02c", over_color="#d62728", bad_color="#1f77b4")
 ex("multi_image", *[axis("Image Plot", s(matrix(rng.random((10, 20)) * (i + 1)), vmin=0, vmax=4, colorbar=True)) for i in range(4)], rows=2)
 ex("interpolation_methods", *[axis("Image Plot", s(matrix(rng.random((4, 4))), interpolation=m), title=m) for m in ["nearest", "bilinear", "bicubic"]])
-one("layer_images", "Image Plot", s(matrix(np.indices((8, 8)).sum(axis=0) % 2), cmap="gray", alpha=0.6))
+ex("layer_images", axis("Image Plot", s(matrix(np.indices((8, 8)).sum(axis=0) % 2), cmap="gray"), colorbar=False,
+                       extent="-3, 3, -3, 3"),
+   axis("Image Plot", s(matrix(np.exp(-((grid(40)[0] ** 2 + grid(40)[1] ** 2) / 4))), cmap="viridis", alpha=0.6),
+        overlay=True, extent="-3, 3, -3, 3", colorbar=False), cols=1)
 gx, gy = grid(60)
 relief = xyz(gx, gy, 10 * peaks(gx, gy))
 one("shading_example", "Hillshade", s(relief))
@@ -258,7 +262,8 @@ one("power_norm", "Image Plot", s(matrix(rng.gamma(1.0, 1.0, (30, 40))), color_s
 bumps = np.exp(-((np.linspace(-3, 3, 10) - 1) ** 2)) - np.exp(-((np.linspace(-3, 3, 10) + 1) ** 2))
 one("image_transparency_blend", "Image Plot", s(matrix(np.outer(np.linspace(0.4, 1, 12), bumps)), "picture", cmap="RdBu"),
     s(matrix(np.outer(np.exp(-np.linspace(-2, 2, 12) ** 2), np.ones(10))), "opacity"))
-one("contour_image", "Contour Plot", s(xyz(X, Y, Z), filled=True, cmap="gray", line_overlay=True, line_color="white"))
+ex("contour_image", axis("Image Plot", s(matrix(Z), cmap="gray"), extent="-3, 3, -3, 3", origin="lower"),
+   axis("Contour Plot", s(xyz(X, Y, Z), filled=False, line_color="red", cmap="autumn"), overlay=True), cols=1)
 one("contours_in_optimization_demo", "Contour Plot", s(xyz(X, Y, (X - 1) ** 2 + (Y + 0.5) ** 2), filled=False, levels=12, label_lines=True, path_effects="ticked"))
 qx, qy = grid(12, 0, 2 * np.pi)
 field = {"x": qx.ravel(), "y": qy.ravel(), "u": np.cos(qx).ravel(), "v": np.sin(qy).ravel()}
@@ -612,6 +617,7 @@ def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
         axes, nrows, ncols = EXAMPLES[example]
         figure_id = repo.create_figure_descriptor(name=example if section else f"{row['section'].split('_')[0]} · {example}", nrows=nrows, ncols=ncols,
                                                   options={"layout_mode": "constrained", OPT_DOWNSAMPLE_THRESHOLD: 0, **FIGURES.get(example, {})})
+        first = None
         for index, (kind, series, options) in enumerate(axes):
             options = dict(options)
             if options.get("legend_show") is True:
@@ -621,10 +627,13 @@ def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
                 options.setdefault("show_rolling", False)
             if "3D" in kind or kind.startswith("Surface") or kind in ("Quiver 3D", "Volume Slices", "Voxels"):
                 options.setdefault("projection", "3d")
-            title = options.pop("title", example if len(axes) == 1 else "")
+            over = any(extra.get("overlay") for _kind, _series, extra in axes)
+            title = options.pop("title", example if len(axes) == 1 or (over and index == 0) else "")
             axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=index, chart_type=kind, title=title,
                                                   x_label=options.pop("x_label", ""), y_label=options.pop("y_label", ""),
-                                                  options={"title": title, **options})
+                                                  options={"title": title, **options,
+                                                           **({"twin_of": first} if options.get("overlay") else {})})
+            first = axis_id if index == 0 else first
             for k, (name, data, style) in enumerate(series):
                 if kind == "Time Series":
                     style = {"linestyle": "-", **style}

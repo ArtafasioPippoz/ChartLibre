@@ -1,0 +1,20 @@
+Gallery examples covered in part: the ten medium gaps
+=====================================================
+
+State (2026-12-22): step 1 done; step 2 in progress.
+
+After gallery_small_gaps_plan.txt, 13 examples are partly covered: these ten, and the three Sankey ones
+(matplotlib's Sankey draws free arrows, a different thing from the flow diagram here; not built).
+One step = one commit, with tests.
+
+1. Two chart types on one axis: an axis can be drawn over another, on its scales (contour_image, layer_images;
+   eventcollection_demo, a rug of events under a series). An image can be placed at x and y values.
+2. Colour: one colour bar for the whole figure, on one scale (multi_image); a number of discrete levels for a
+   colour scale (pcolormesh_levels).
+3. Lines from a table: stems from a base column (vline_hline_demo); one line per value of a group column
+   (line_collection).
+4. Shapes and counts: a series closed and filled (fill); a path that is a hole in the one before it
+   (compound_path); 3D bars that count the rows in each cell (hist3d).
+
+For each: the option where the user finds it, a test that draws it, the gallery script's figure using it, the
+coverage table's row moved to "covered".

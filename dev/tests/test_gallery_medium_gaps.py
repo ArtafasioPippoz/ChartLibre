@@ -1,0 +1,63 @@
+"""The medium gaps of the matplotlib gallery: dev/plans/gallery_medium_gaps_plan.txt."""
+from __future__ import annotations
+
+import pandas as pd
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+
+from app.data.sqlite_repo import SqliteRepo
+from app.plugin_api.charts.render_figure import render_figure_from_descriptor
+
+
+def _project(tmp_path, axes: list[tuple[str, dict]], table: dict, roles: dict | None = None,
+             figure_options: dict | None = None, cols: int = 1) -> Figure:
+    """A figure of *axes* (chart type, axis options), each on the whole *table*; one with "overlay" is drawn over the
+    first axis, one with "twin" has its own Y scale there."""
+    repo = SqliteRepo(db_path=tmp_path / "p.dhub")
+    try:
+        repo.import_dataframe(pd.DataFrame(table), table_name="t", normalize_columns=False)
+        figure_id = repo.create_figure_descriptor(name="f", nrows=1, ncols=cols, options=figure_options or {})
+        first = None
+        for index, (kind, options) in enumerate(axes):
+            if options.get("overlay") or options.get("twin"):
+                options = {**options, "twin_of": first}
+            axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=index, chart_type=kind, title="",
+                                                  x_label="", y_label="", options=options)
+            first = first or axis_id
+            repo.create_series_descriptor(
+                axis_id=axis_id, series_index=0, name=f"s{index}", sql_query="SELECT * FROM t",
+                roles={c: c for c in table} if roles is None else roles, style={})
+        figure = Figure()
+        FigureCanvasAgg(figure)
+        render_figure_from_descriptor(figure=figure, descriptor=repo.load_figure_descriptor(figure_id), repo=repo)
+        figure.canvas.draw()
+        return figure
+    finally:
+        repo.close()
+
+
+POINTS = {"x": [1.0, 2.0, 3.0], "y": [1.0, 3.0, 2.0]}
+
+
+def test_an_axis_is_drawn_over_another_on_its_scales(tmp_path) -> None:
+    figure = _project(tmp_path, [("Scatter Plot", {"title": "Under", "legend_show": "show"}),
+                                 ("Scatter Plot", {"overlay": True, "title": "ignored"})], POINTS)
+    assert len(figure.axes) == 1
+    ax = figure.axes[0]
+    assert ax.get_title() == "Under" and len(ax.collections) == 2
+    assert [text.get_text() for text in ax.get_legend().get_texts()] == ["s0", "s1"]
+
+
+def test_without_overlay_a_twin_still_has_its_own_y_scale(tmp_path) -> None:
+    assert len(_project(tmp_path, [("Scatter Plot", {}), ("Scatter Plot", {"twin": True})], POINTS).axes) == 2
+
+
+def test_an_image_lies_at_x_and_y_values(tmp_path) -> None:
+    figure = _project(tmp_path, [("Image Plot", {"extent": "-3, 3, 0, 1", "colorbar": False})],
+                      {"a": [1.0, 2.0], "b": [3.0, 4.0]}, roles={})
+    assert tuple(figure.axes[0].images[0].get_extent()) == (-3.0, 3.0, 0.0, 1.0)
+
+
+def test_what_is_drawn_over_an_axis_keeps_its_ticks(tmp_path) -> None:
+    figure = _project(tmp_path, [("Scatter Plot", {}), ("Event Plot", {"overlay": True})], POINTS)
+    assert "s1" not in [text.get_text() for text in figure.axes[0].get_yticklabels()]
