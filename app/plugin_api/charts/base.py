@@ -1304,7 +1304,7 @@ class BaseAxisRenderer:
         fallback_color: str = "",
         cmap_name: str = "viridis",
     ) -> Any:
-        """Return one colour per row: integers use the palette, floats a cmap.
+        """Return one colour per row: colour names are themselves, integers use the palette, floats a cmap.
 
         Two representations, because the two paths have different natural
         ones: a list of the palette's own colour specs for category ids, and
@@ -1318,6 +1318,10 @@ class BaseAxisRenderer:
         """
         if self.is_discrete_integer_color(values):
             return self.map_integer_colors_to_palette(values, fallback_color)
+        if self.literal_point_colours(values):
+            # "red", "#d62728": each row its own; an empty or missing one the series' colour.
+            own = fallback_color or "C0"
+            return [own if pd.isna(value) or not str(value).strip() else str(value).strip() for value in values]
         return self.map_continuous_colors_to_cmap(
             values,
             cmap_name=cmap_name,

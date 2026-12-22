@@ -111,7 +111,7 @@ one("barchart", "Bar Chart", bars(penguins, [18.4, 18.4, 15.0], "Bill depth"), b
     bars(penguins, [190, 196, 217], "Flipper length"), y_label="length (mm)", value_labels="end", value_fontsize="7")
 one("bar_label_demo", "Bar Chart", s({"X": penguins, "Y": [73, 34, 61], "YError": [4, 3, 5]}), y_label="count", value_labels="end")
 one("bar_stacked", "Bar Chart", bars(penguins, [73, 34, 58], "below"), bars(penguins, [73, 34, 61], "above"), stacked=True)
-one("bar_colors", "Bar Chart", *[bars([f], [c], f, color=col) for f, c, col in zip(fruit, counts, ["red", "blue", "crimson", "orange"])])
+one("bar_colors", "Bar Chart", s({"X": fruit, "Y": counts, "color": ["red", "blue", "crimson", "orange"]}))
 one("barh", "Horizontal Bar Chart", s({"X": ["Tom", "Dick", "Harry", "Slim", "Jim"], "Y": [5.2, 9.1, 7.4, 3.3, 6.8], "YError": [0.6, 0.9, 0.5, 0.4, 0.7]}))
 survey = np.array([[10, 15, 17, 32, 26], [26, 22, 29, 10, 13], [35, 37, 7, 2, 19], [32, 11, 9, 15, 33]])
 one("horizontal_barchart_distribution", "Horizontal Bar Chart", *[bars([f"Question {i}" for i in range(1, 5)], survey[:, k], name,

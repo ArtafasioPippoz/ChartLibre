@@ -1,0 +1,22 @@
+Gallery examples covered in part: the fault and the fifteen small gaps
+=====================================================================
+
+State (2026-12-22): step 1 done; step 2 in progress.
+
+The review of the 44 partly covered examples (end of matplotlib_gallery_missing_plan.txt) left one fault
+and fifteen small gaps. One step = one commit, with tests.
+
+1. Colour names in a colour column: every chart that reads colours from the column takes "red" or "#d62728",
+   not only numbers (bar_colors).
+2. Figure and axis text: title left/centre/right and its distance (titles_demo); one legend for the whole
+   figure (figlegend_demo); a font from a .ttf or .otf file (font_file).
+3. Lines and statistics: a line through a point with a slope (axline); steps before/mid/after on any line
+   (step_demo); style of box, whiskers, caps and medians (boxplot); hatch colour of its own (hatchcolor_demo);
+   histogram_normalization has the weight role already - the gallery figure shows it.
+4. Images and fields: colours for masked, under and over values (image_masked); bars without axes, which
+   "hide axis" does already (barcode_demo); quiver key arrow (quiver_demo).
+5. Marks and labels: pie labels on leader lines (pie_and_donut_labels); PSD zero padding (psd_demo); a
+   picture as an annotation (demo_annotation_box); arrows as wide as a value (arrow_demo).
+
+For each: the option where the user finds it, a test that draws it, the gallery script's figure using it, the
+coverage table's row moved to "covered".
