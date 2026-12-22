@@ -49,7 +49,8 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
     RequiredRoles: ClassVar[list[str]] = []
     OptionalRoles: ClassVar[list[str]] = ["label"]
 
-    MaxSeries: int | None = 1
+    #: A second series is not drawn: its numbers, a matrix as large, are how opaque the picture is.
+    MaxSeries: int | None = 2
 
     Kwargs: ClassVar[dict[str, Any]] = {
         "cmap": {"default": "viridis", "type": str, "group": "Appearance",
@@ -113,9 +114,13 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
 
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         options = options or {}
-        sd = self.single_series(series, reason="two images on one axis would cover each other")
-        if sd is None:
+        shown = [item for item in series if (item.style or {}).get("visible", True)]
+        if not shown:
             return
+        sd = shown[0]
+        if len(shown) > 2:
+            applogger.warning("Image Plot: the first series is the picture and the second its opacity; the others "
+                              "are left out.")
         style = self.merge_style(options, sd.style or {})
         kwargs = {key: value for key, value in self.get_kwargs(style).items() if value is not None}
         origin = str(self.opt("origin", style) or "upper")
@@ -186,6 +191,9 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
             if bool(self.opt("fade_weak", style)):
                 size = np.abs(np.nan_to_num(data.astype(float)))
                 kwargs["alpha"] = size / (size.max() or 1.0)
+        opacity = self._opacity(shown[1], data.shape[:2], origin) if len(shown) > 1 else None
+        if opacity is not None:
+            kwargs["alpha"] = opacity
         if getattr(ax, "name", "") == "3d":
             self._paint_plane(ax, data, kwargs, style)
             self.apply_annotations(ax, options)
@@ -217,6 +225,21 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
             self.add_colorbar(ax, image, style)
         self.apply_annotations(ax, options)
 
+    @staticmethod
+    def _opacity(sd: SeriesData, size: tuple[int, int], origin: str) -> np.ndarray | None:
+        """The second series' numbers as opacities 0 to 1: as they are when they already are, else over the largest."""
+        columns = [to_numbers(column_of(sd.df, c)).to_numpy(dtype=float) for c in sd.df.columns if c not in _NOT_DATA]
+        columns = [values for values in columns if np.isfinite(values).any()]
+        matrix = np.column_stack(columns) if columns else np.empty((0, 0))
+        if matrix.shape != size:
+            applogger.warning("Image Plot: the opacity series '%s' is %s, not %s as the picture; it is left out.",
+                              sd.name, "x".join(map(str, matrix.shape)), "x".join(map(str, size)))
+            return None
+        matrix = np.abs(np.nan_to_num(matrix))
+        if matrix.max() > 1.0:
+            matrix = matrix / matrix.max()
+        return matrix[::-1] if origin == "upper" else matrix
+
     def _paint_plane(self, ax: Any, data: np.ndarray, kwargs: dict[str, Any], style: dict[str, Any]) -> None:
         """The picture painted on a plane of a 3D axis, one face a pixel, thinned when it is large."""
         step = max(1, -(-max(data.shape[:2]) // self.MAX_PLANE_PIXELS))
@@ -231,9 +254,11 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
             colours = mappable.to_rgba(np.ma.masked_invalid(data))
         else:
             colours = data / 255.0 if data.dtype.kind in "ui" else data
-        if kwargs.get("alpha") is not None:
-            colours = colours.copy()
-            colours[..., -1] = kwargs["alpha"]
+        alpha = kwargs.get("alpha")
+        if alpha is not None:
+            if np.ndim(alpha) == 2:
+                alpha = alpha[::step, ::step]
+            colours = np.dstack([colours[..., :3], np.broadcast_to(alpha, data.shape[:2])])
         u = np.minimum(np.arange(data.shape[1] + 1) * step, columns) - 0.5
         v = np.minimum(np.arange(data.shape[0] + 1) * step, rows) - 0.5
         plane = str(self.opt("plane", style) or "z")

@@ -128,6 +128,24 @@ def not_animatable(descriptor: Any) -> list[str]:
     return list(dict.fromkeys(refused))
 
 
+#: Chart types that draw one complete grid: the rows of every frame at once are no grid to them.
+ONE_FRAME_CHART_TYPES: frozenset[str] = frozenset({"Surface Plot", "Contour Plot", "Wafer Map", "Volume Slices"})
+
+
+def one_frame_at_a_time(descriptor: Any, settings: AnimationSettings) -> bool:
+    """True when the figure cannot be drawn on all its data: played by a column, with a chart of one grid."""
+    return settings.source == COLUMN and any(axis.name in ONE_FRAME_CHART_TYPES for axis in descriptor.axes or [])
+
+
+def resting_filter(repo: Any, descriptor: Any) -> Callable[[str], str] | None:
+    """What a figure at rest reads when it cannot be drawn on all its data: its first frame; None otherwise."""
+    settings = AnimationSettings.from_options(getattr(descriptor, "options", None))
+    if settings is None or not one_frame_at_a_time(descriptor, settings):
+        return None
+    values = frames(repo, descriptor, settings)
+    return frame_filter(repo, settings, values, 0) if values else None
+
+
 def frames(repo: Any, descriptor: Any, settings: AnimationSettings) -> list[Any]:
     """The frames' values, in order: the column's values, or the parameter's from *start* to *stop*."""
     if settings.source == PARAMETER:
@@ -181,26 +199,26 @@ def caption(settings: AnimationSettings, values: Sequence[Any], index: int) -> s
 CAPTION_GID = "chartlibre-animation-caption"
 
 
-def axes_limits(figure: Any) -> list[tuple[tuple[float, float], tuple[float, float]]]:
-    """Each axes' x and y limits, in order: what Hold the axes keeps from the whole data."""
-    return [(tuple(ax.get_xlim()), tuple(ax.get_ylim())) for ax in figure.axes]
+def axes_limits(figure: Any) -> list[tuple[tuple[float, float], ...]]:
+    """Each axes' x and y limits, and z on a 3D one, in order: what Hold the axes keeps from the whole data."""
+    return [(tuple(ax.get_xlim()), tuple(ax.get_ylim()), *([tuple(ax.get_zlim())] if hasattr(ax, "get_zlim") else []))
+            for ax in figure.axes]
 
 
-def widest_limits(known: Any, current: Sequence[tuple[tuple[float, float], tuple[float, float]]]) -> Any:
+def widest_limits(known: Any, current: Sequence[tuple[tuple[float, float], ...]]) -> Any:
     """*known* limits widened to hold *current* too, axes by axes; *current* when they do not match."""
     if not known or len(known) != len(current):
         return list(current)
-    return [((min(kx[0], cx[0]), max(kx[1], cx[1])), (min(ky[0], cy[0]), max(ky[1], cy[1])))
-            for (kx, ky), (cx, cy) in zip(known, current)]
+    return [tuple((min(k[0], c[0]), max(k[1], c[1])) for k, c in zip(old, new)) for old, new in zip(known, current)]
 
 
 def finish_frame(figure: Any, settings: AnimationSettings, text: str,
-                 limits: Sequence[tuple[tuple[float, float], tuple[float, float]]] | None) -> None:
+                 limits: Sequence[tuple[tuple[float, float], ...]] | None) -> None:
     """After a frame is drawn: the whole data's limits back on its axes (Hold), and its caption."""
     if settings.hold and limits and len(limits) == len(figure.axes):
-        for ax, (xlim, ylim) in zip(figure.axes, limits):
-            ax.set_xlim(xlim)
-            ax.set_ylim(ylim)
+        for ax, kept in zip(figure.axes, limits):
+            for name, limit in zip(("set_xlim", "set_ylim", "set_zlim"), kept):
+                getattr(ax, name)(limit)
     if settings.caption and text:
         figure.text(0.98, 0.98, text, ha="right", va="top", fontsize="large", fontweight="bold",
                     gid=CAPTION_GID, transform=figure.transFigure)
@@ -240,7 +258,7 @@ def export_gif(path: Any, descriptor: Any, repo: Any, settings: AnimationSetting
     if settings.hold:
         from app.plugin_api.charts.render_figure import render_figure_from_descriptor
 
-        if settings.source == PARAMETER:
+        if settings.source == PARAMETER or one_frame_at_a_time(descriptor, settings):
             # The whole family's extent: every frame drawn once, the widest limits kept.
             limits = _family_limits(figure, descriptor, repo, settings, values)
         else:

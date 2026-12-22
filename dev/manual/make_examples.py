@@ -92,6 +92,20 @@ def charts(demos: list[Path]) -> None:
         repo.close()
 
 
+def showcase_charts(scratch: Path) -> None:
+    """The chart types no demo carries, from the tests' showcase figures."""
+    from app.data.sqlite_repo import SqliteRepo
+    from dev.tests._figure_factory import create_renderer_showcase_db
+
+    path = scratch / "showcase.dhub"
+    create_renderer_showcase_db(path)
+    repo = SqliteRepo(db_path=path)
+    for figure_id, _name, types in _figures(repo):
+        if len(types) == 1 and not (OUTPUT_DIR / f"chart_{slug(types[0])}.png").exists():
+            _save(repo, figure_id, f"chart_{slug(types[0])}", SINGLE)
+    repo.close()
+
+
 def demo_figures(demos: list[Path], demo_part: str, pictures: dict[str, str], size) -> None:
     from app.data.sqlite_repo import SqliteRepo
 
@@ -188,6 +202,7 @@ def main() -> int:
                                           "answer_impact": "What has the most impact?",
                                           "answer_change": "Has it changed over time?"}, SINGLE)
     analyses(scratch)
+    showcase_charts(scratch)
     shutil.rmtree(scratch, ignore_errors=True)
     return 0
 

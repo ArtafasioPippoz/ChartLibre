@@ -249,7 +249,9 @@ wide = 10 ** (3 * Z)
 one("contourf_log", "Contour Plot", s(xyz(X, Y, wide), color_scale="log", colorbar=True, line_overlay=False))
 one("contourf_hatching", "Contour Plot", s(xyz(X, Y, Z), cmap="gray", hatches="/ \\ | - + x", line_overlay=False, colorbar=True))
 one("power_norm", "Image Plot", s(matrix(rng.gamma(1.0, 1.0, (30, 40))), color_scale="power", color_gamma=0.4, colorbar=True))
-one("image_transparency_blend", "Image Plot", s(img), cmap="RdBu", fade_weak=True)
+bumps = np.exp(-((np.linspace(-3, 3, 10) - 1) ** 2)) - np.exp(-((np.linspace(-3, 3, 10) + 1) ** 2))
+one("image_transparency_blend", "Image Plot", s(matrix(np.outer(np.linspace(0.4, 1, 12), bumps)), "picture", cmap="RdBu"),
+    s(matrix(np.outer(np.exp(-np.linspace(-2, 2, 12) ** 2), np.ones(10))), "opacity"))
 one("contour_image", "Contour Plot", s(xyz(X, Y, Z), filled=True, cmap="gray", line_overlay=True, line_color="white"))
 one("contours_in_optimization_demo", "Contour Plot", s(xyz(X, Y, (X - 1) ** 2 + (Y + 0.5) ** 2), filled=False, levels=12, label_lines=True))
 qx, qy = grid(12, 0, 2 * np.pi)
@@ -484,6 +486,13 @@ tr, tth, tz = [c.ravel() for c in np.meshgrid(np.linspace(0.03, 0.97, 16), np.li
                                               np.linspace(-0.47, 0.47, 16), indexing="ij")]
 ring = (tr - 0.6) ** 2 + tz**2 < 0.2**2
 one("voxels_torus", "Voxels", s({"x": tr[ring], "y": tth[ring], "z": tz[ring], "color": tth[ring]}, coordinates="cylindrical", cmap="hsv"))
+wg = np.linspace(-3, 3, 30)
+WX, WY = np.meshgrid(wg, wg)
+waves = [{**xyz(WX, WY, np.sin(np.hypot(WX, WY) * 2 - phase)), "phase": np.full(WX.size, round(float(phase), 3))}
+         for phase in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+one("wire3d_animation", "Surface Plot", s({k: np.concatenate([w[k] for w in waves]) for k in ("x", "y", "z", "phase")},
+    draw="wireframe", rstride=2, cstride=2))
+FIGURES["wire3d_animation"] = {"animation": {"source": "column", "column": "phase", "fps": 10.0}}
 one("lines3d", "3D Line Plot", s(helix, "parametric curve"))
 state = np.array([0.0, 1.0, 1.05])
 path = []

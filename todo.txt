@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 134,441 lines of code in 344 Python files; `dev/tests` has 45,301 lines in 336 files (measured at this commit).
+**State:** `app/` has 134,500 lines of code in 344 Python files; `dev/tests` has 45,402 lines in 338 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -13,11 +13,10 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 ## Plans to complete
 
 1. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.
-2. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): [the missing examples](dev/plans/matplotlib_gallery_missing_plan.txt), steps 0 to 16 done; of 255 examples 184 covered, 45 partly, 1 missing, 25 left out (dev/plans/matplotlib_gallery_coverage.csv). Open:
-    - wire3d_animation: a surface's grid cannot be played by a column yet;
-    - images faded by a second matrix (only fade_weak);
-    - the new options of steps 1 to 16 were not tried by hand in the application;
-    - manual: the extension packs' chart types have no section of their own; a blank page before the equivalents appendix.
+2. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): [the missing examples](dev/plans/matplotlib_gallery_missing_plan.txt), steps 0 to 16 and the last points done; of 255 examples 186 covered, 44 partly, 0 missing, 25 left out (dev/plans/matplotlib_gallery_coverage.csv). Open:
+    - the 44 partly covered examples (what each lacks is in the table's last column);
+    - seaborn's gallery has no coverage table yet (step 2 of the gallery plan);
+    - the new options were driven by a script offscreen, not tried by hand in the window.
 3. [Neural analysis](dev/plans/neural_models_plan.txt): a Neural analysis with scikit-learn. Planned; open questions for the owner.
 4. [Advanced SPC](dev/plans/advanced_spc_plan.txt): a guided study of one parameter on one or several machines: limits, comparison, partitioning, seasonality and non-random variation. All 10 steps and G1 to G6 done (app/analysis/spc_study.py and its neighbours), with the plan's proposed answers to section 8. Open:
     - the owner has not confirmed those answers one by one;

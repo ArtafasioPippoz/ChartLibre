@@ -1,6 +1,6 @@
 #import "helpers.typ": *
 
-#page(flipped: true)[
+#set page(flipped: true)
 = Equivalents in other programs <equivalents>
 
 Coming from JMP, SPSS, Minitab, Origin or Excel? Find the task you know in the left column: the second says where
@@ -69,4 +69,3 @@ too: typing "Fit Y by X", "Crosstabs" or "Control Chart Builder" finds the Chart
   [*Summary table (group and aggregate)*], [Edit table > Group and aggregate], [Tables > Summary], [Data > Aggregate], [Stat > Tables > Descriptive Statistics], [Excel: Insert > PivotTable],
   [*Charts*], [Analysis > New Chart], [Graph > Graph Builder], [Graphs > Chart Builder], [Graph], [Origin: Plot; Excel: Insert > Charts],
 )
-]

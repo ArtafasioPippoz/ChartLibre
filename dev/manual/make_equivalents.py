@@ -59,7 +59,8 @@ def render() -> str:
     ])
     # Landscape, the introduction on the table's own first page: six columns
     # of menu paths need the width.
-    return '#import "helpers.typ": *\n\n#page(flipped: true)[\n' + _INTRO + table + "\n]\n"
+    # A set rule, not #page(..)[..]: the level 1 heading's own page break inside that block left a blank page.
+    return '#import "helpers.typ": *\n\n#set page(flipped: true)\n' + _INTRO + table + "\n"
 
 
 def main() -> None:

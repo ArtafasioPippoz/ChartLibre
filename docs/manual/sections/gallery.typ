@@ -12,15 +12,15 @@ about the programming interface or about windows, which have nothing to draw.
   fill: (_, row) => if row == 0 { rgb("#eef3fb") },
   table.header([*Gallery section*], [*Yes*], [*In part*], [*No*], [*Left out*]),
   "Lines, bars and markers", "33", "8", "0", "0",
-  "Images, contours and fields", "32", "9", "0", "7",
+  "Images, contours and fields", "33", "8", "0", "7",
   "Statistics", "22", "6", "0", "0",
   "Pie and polar charts", "8", "2", "0", "0",
   "Scales", "8", "0", "0", "0",
   "Text, labels and annotations", "23", "10", "0", "10",
   "Shapes and collections", "9", "4", "0", "5",
   "Specialty plots", "8", "4", "0", "0",
-  "3D plots", "41", "2", "1", "3",
-  [*All*], [*184*], [*45*], [*1*], [*25*],
+  "3D plots", "42", "2", "0", "3",
+  [*All*], [*186*], [*44*], [*0*], [*25*],
 )
 
 #[
@@ -87,7 +87,7 @@ about the programming interface or about windows, which have nothing to draw.
   "image_antialiasing", "left out", "", "",
   "interpolation_methods", "yes", "Image Plot, interpolation", "",
   "layer_images", "in part", "Image Plot, alpha", "two images on one axis",
-  "image_transparency_blend", "in part", "Image Plot, fade_weak", "transparency from a second table",
+  "image_transparency_blend", "yes", "Image Plot, a second series as opacity", "",
   "shading_example", "yes", "Hillshade", "",
   "image_clip_path", "yes", "Image Plot, clip", "",
   "image_exact_placement", "left out", "", "",
@@ -341,7 +341,7 @@ about the programming interface or about windows, which have nothing to draw.
   "voxels_rgb", "yes", "Voxels, color column", "",
   "voxels_torus", "yes", "Voxels, cylindrical", "",
   "wire3d", "yes", "Surface Plot, wireframe", "",
-  "wire3d_animation", "no", "", "animated wireframe",
+  "wire3d_animation", "yes", "Surface Plot, wireframe, animated by a column", "",
   "wire3d_zero_stride", "yes", "Surface Plot, wireframe stride 0", "",
 )
 

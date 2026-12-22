@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.logger import applogger
-from app.plugin_api.charts import axis_options, layout_edit, secondary_axis
+from app.plugin_api.charts import axis_options, kwarg_spec, layout_edit, secondary_axis
 from app.plugin_api.charts.render_figure import AXIS_SCALE_LABELS, SUPPORTED_AXIS_SCALES
 from app.plugin_api.charts.text_lines import display_text
 from app.styles.style import (
@@ -122,6 +122,8 @@ class AxisPropertiesWidget(BaseProperties):
         # (axis_id, renderer_key, resolved kwargs values) of the editor
         # currently built - see rebuild_kwargs_editor's no-op guard.
         self._kwargs_build_signature: tuple[Any, ...] | None = None
+        #: The renderer's own options (not Matplotlib's keywords) and what each is when nobody chose it.
+        self._option_defaults: dict[str, Any] = {}
         self._limit_edits: dict[str, QLineEdit] = {}
         self._limit_auto_checks: dict[str, QCheckBox] = {}
         # Expanding/Expanding already set by BaseProperties.
@@ -1089,7 +1091,9 @@ class AxisPropertiesWidget(BaseProperties):
             )
             return
 
-        schema = getattr(renderer_instance, "Kwargs", None)
+        # Both of the renderer's dicts: what goes to Matplotlib, and what it reads itself (fill, plane, spy...).
+        options_schema = dict(getattr(renderer_instance, "Options", None) or {})
+        schema = {**(getattr(renderer_instance, "Kwargs", None) or {}), **options_schema}
         if not schema:
             self._abandon_kwargs_editor()
             self.set_kwargs_widget(
@@ -1104,6 +1108,8 @@ class AxisPropertiesWidget(BaseProperties):
             self._repo.get_axis_options(axis_id_int) or {}
         )
         values = renderer_instance.get_kwargs(current_options)
+        values.update(kwarg_spec.resolve(options_schema, renderer_instance._sources(current_options)))
+        self._option_defaults = {key: kwarg_spec.as_meta(meta).get("default") for key, meta in options_schema.items()}
 
         signature = (axis_id_int, renderer_key, tuple(sorted(values.items())))
         if self._kwargs_editor is not None and signature == self._kwargs_build_signature:
@@ -1169,6 +1175,9 @@ class AxisPropertiesWidget(BaseProperties):
         schema = self._kwargs_editor.config
         cleaned: dict[str, Any] = {}
         for key, value in values.items():
+            # A renderer's own option left at its default is not written: written, it would win over a series' style.
+            if key in self._option_defaults and value == self._option_defaults[key] and key not in stored:
+                continue
             if value != "":
                 cleaned[key] = value
             elif key in stored:

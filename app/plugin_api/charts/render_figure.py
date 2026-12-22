@@ -149,9 +149,12 @@ def render_figure_from_descriptor(
     repo: SqliteRepo,
 ) -> None:
     """Render a full figure from a project descriptor; pictures (picture markers) come from *repo*."""
+    from app.plugin_api.charts.animation import resting_filter
     from app.plugin_api.charts.picture_markers import pictures_from
 
-    with pictures_from(getattr(repo, "get_image", None)):
+    # A surface played by a column has no whole to draw: outside a frame it shows its first one.
+    rest = resting_filter(repo, descriptor) if _frame_filter.get() is None else None
+    with pictures_from(getattr(repo, "get_image", None)), animation_frame(rest or _frame_filter.get()):
         _render_figure_from_descriptor(figure=figure, descriptor=descriptor, repo=repo)
 
 

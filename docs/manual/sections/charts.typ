@@ -576,6 +576,7 @@ Key settings: bar *width* and *depth*, *bottom*, *shade*, *flat* (two-dimensiona
 A value over a grid of `x`, `y` and `z`, read on planes cut through the volume or on the faces of its box.
 #roles[`x`, `y`, `z`, `value`]
 #mpl("Axes3D.plot_surface")
+#example("chart_volume_slices")
 #use[A field measured or computed on a three-dimensional grid: a temperature in a room, a density in a scan.]
 Every `x` must appear with every `y` and every `z`. Key settings: *show* (`slices` or `faces`), *x at*, *y at*, *z at* (where each plane is cut), *levels*, *colormap*.
 
@@ -583,6 +584,7 @@ Every `x` must appear with every `y` and every `z`. Key settings: *show* (`slice
 A block for each row of a three-dimensional grid.
 #roles[`x`, `y`, `z`; optional `color`]
 #mpl("Axes3D.voxels")
+#example("chart_voxels")
 #use[Which cells of a volume are filled, and with what: a segmented scan, a packing, a solid made of cubes.]
 The `color` column holds colour names, `#rrggbb` or numbers. Key settings: *coordinates* (`cylindrical` reads `x`, `y`, `z` as radius, angle in radians and height), *gap*, *edge colour*.
 
@@ -625,6 +627,161 @@ An atmospheric sounding, the climb of a radiosonde: temperature and dew point ag
 #example("chart_skew_t_log_p")
 #use[Reading a sounding: how humid and how stable the air is, where a parcel would saturate, where the temperature inverts.]
 Key settings: *skew* (how far the isotherms lean), *top pressure*, the *min* and *max temperature* at the bottom edge, the curves' colours, and a switch for each background family (*isotherms*, *adiabats*, *mixing ratios*).
+
+== Charts from the extension packs
+These charts come with the packs that are on when ChartLibre is installed (see @packs); switching a pack off takes its charts out of New Chart.
+
+=== Calendar Heatmap
+A daily value as one coloured square a day, laid out as a calendar: weekdays down, weeks across, a block a year.
+#roles[`date`, `value`]
+#mpl("Axes.pcolormesh")
+#example("chart_calendar_heatmap")
+#use[Weekly rhythms, seasons and odd days in daily values.]
+Key settings: *colormap*, *aggregate* (rows of the same day), *colour bar*. From the *More chart types* pack.
+
+=== Wind Rose
+How often each direction occurs, as bars round a circle, stacked by bands of a second value. Also for any angle, or the hour of the day.
+#roles[`x`][`y`]
+#mpl("PolarAxes.bar")
+#example("chart_wind_rose")
+#use[Wind directions with their speeds; events by hour.]
+Key settings: *sectors*, *angle unit*, *bands*, *percent*. From the *More chart types* pack.
+
+=== Radar Chart
+One spoke per column and a polygon per group.
+#roles[][`group`; every numeric column is a spoke]
+#mpl("PolarAxes.plot", "PolarAxes.fill")
+#example("chart_radar_chart")
+#use[Comparing the profiles of a few items over several measures.]
+Key settings: *summary* (mean, median or every row), *scale* (each spoke its own, or one for all). From the *More chart types* pack.
+
+=== Treemap
+Parts of a whole as tiles whose areas are their values, grouped by colour.
+#roles[`value`][`label`, `group`]
+#mpl("Axes.add_patch")
+#example("chart_treemap")
+#use[A breakdown with too many parts for a pie.]
+Key settings: *show values*, *show percent*, the smallest tile that gets a label. From the *More chart types* pack.
+
+=== Waterfall Chart
+A running total as floating bars: what each step added or took away.
+#roles[`x`, `y`][`total`]
+#mpl("Axes.bar")
+#example("chart_waterfall_chart")
+#use[From a starting figure to a final one: a budget, a profit bridge.]
+Key settings: the colours of rises, falls and subtotals, *final total*, *connectors*, *value labels*. From the *More chart types* pack.
+
+=== Sankey Diagram
+Flows between stages as ribbons as wide as the quantity.
+#roles[`source`, `target`, `value`]
+#mpl("Axes.add_patch")
+#example("chart_sankey_diagram")
+#use[Where something came from, where it went and how it divided on the way.]
+Key settings: *colour by* source or target, *value labels*, width and gap of the nodes. From the *More chart types* pack.
+
+=== Ridgeline Plot
+Each group's distribution as a smooth density curve, stacked and overlapping.
+#roles[`y`][`group`]
+#mpl("Axes.fill_between")
+#example("chart_ridgeline_plot")
+#use[Comparing the shapes of many groups: shifts, spreads, second peaks.]
+Key settings: *overlap*, *bandwidth*, *median*. From the *More chart types* pack.
+
+=== Slope Chart
+Each category's value at two moments, joined by a line.
+#roles[`label`, `start`, `end`]
+#mpl("Axes.plot", "Axes.annotate")
+#example("chart_slope_chart")
+#use[Which rose, which fell, which overtook which.]
+Key settings: the names of the two moments, *colour by* direction or category, *value labels*. From the *More chart types* pack.
+
+=== Lollipop Chart
+A thin stem with a dot at its end for each category.
+#roles[`x`, `y`]
+#mpl("Axes.hlines", "Axes.plot")
+#example("chart_lollipop_chart")
+#use[Instead of bars with many categories; a ranking when sorted.]
+Key settings: *horizontal*, *sort*, *baseline*, *value labels*. From the *More chart types* pack.
+
+=== Dumbbell Plot
+Two values per category as two dots joined by a line.
+#roles[`label`, `start`, `end`]
+#mpl("Axes.hlines", "Axes.plot")
+#example("chart_dumbbell_plot")
+#use[Before and after, two methods, two years: how far each one moved.]
+Key settings: the names and colours of the two ends, *sort*, *difference labels*. From the *More chart types* pack.
+
+=== Cell Plot
+The table as coloured cells, a column per variable, each on its own colour scale.
+#roles[][`label`; every numeric column is a column of cells]
+#mpl("Axes.pcolormesh")
+#example("chart_cell_plot")
+#use[Runs, clusters and missing values across a table.]
+Key settings: *colormap*, *scale*, the most rows shown. From the *More chart types* pack.
+
+=== Ternary Plot
+Three parts of a whole as points in a triangle, each corner one pure component.
+#roles[`a`, `b`, `c`][`group`]
+#mpl("Axes.scatter")
+#example("chart_ternary_plot")
+#use[Mixtures of three components: soils, alloys, formulations.]
+Key settings: point size, *grid step*. From the *More chart types* pack.
+
+=== Bullet Chart
+A measure against its target over bands for poor, fair and good.
+#roles[`value`][`label`, `target`, `poor`, `fair`, `good`]
+#mpl("Axes.barh", "Axes.vlines")
+#example("chart_bullet_chart")
+#use[A compact dashboard of measures and targets, one row each.]
+Key settings: *relative* (each row as a percentage of its own range), *value labels*, colours. From the *Quality* pack.
+
+=== Multi-Vari Chart
+Each value by an outer factor and an inner one, the cell means joined.
+#roles[`y`, `x`][`group`]
+#mpl("Axes.plot")
+#example("chart_multi_vari_chart")
+#use[Seeing where the variation is: within, between cells or between groups.]
+Key settings: *cell means*, *group means*, *separators*. From the *Quality* pack.
+
+=== Parallel Plot
+Each row a line across one vertical axis per column.
+#roles[][`group`; every numeric column is an axis]
+#mpl("Axes.plot")
+#example("chart_parallel_plot")
+#use[Patterns, groups and outliers across many measurements at once.]
+Key settings: *scale* (each axis its own, standardized, or common), the most rows drawn. From the *Multivariate* pack.
+
+=== Dendrogram
+The tree of a hierarchical clustering: which rows join first and at what distance.
+#roles[][`label`; the numeric columns are clustered]
+#mpl("Axes.plot")
+#example("chart_dendrogram")
+#use[Choosing a sensible number of groups.]
+Key settings: *method*, *metric*, *standardize*, *cut height*, *orientation*. From the *Multivariate* pack.
+
+=== Quiver 3D
+An arrow at each point of space, showing a vector field.
+#roles[`x`, `y`, `z`, `u`, `v`, `w`][`color`]
+#mpl("Axes3D.quiver")
+#example("chart_quiver_3d")
+#use[Direction and strength of a field in three dimensions.]
+Key settings: *length*, *normalize*, *colormap*. From the *Vector fields* pack.
+
+=== Spectrogram
+The frequencies of a signal over time, as colour.
+#roles[`y`][`x`]
+#mpl("Axes.specgram")
+#example("chart_spectrogram")
+#use[Seeing when a frequency appears, not only whether it does.]
+Key settings: *NFFT*, *overlap*, *sampling rate*, *scale*. From the *Signal* pack.
+
+=== Wafer Map
+A wafer to scale, with its notch, edge exclusion and die grid, and points, a contour or dies coloured by a value.
+#roles[`x`, `y`][`value`]
+#mpl("Axes.scatter", "Axes.contourf")
+#example("chart_wafer_map")
+#use[Thickness maps, die bins and defect maps.]
+Key settings: *display*, *diameter*, *mark*, *edge exclusion*, die size and offset, *bins*. From the *Semiconductors* pack.
 
 = Pictures in charts <pictures>
 

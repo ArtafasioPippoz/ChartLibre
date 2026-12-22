@@ -38,6 +38,8 @@ class AnimationPlayer(QObject):
         self._limits: Any = None
         #: A parameter animation's limits: the widest of the frames drawn so far.
         self._family_limits: Any = None
+        #: The figure cannot be drawn on all its data (a surface): it rests on the first frame, with no "All".
+        self._one_frame = False
         self._ticking = False
 
         self._timer = QTimer(self)
@@ -83,8 +85,10 @@ class AnimationPlayer(QObject):
         except Exception:
             applogger.exception("Could not read the animation's frames")
             self._values = []
-        if changed or self._index > len(self._values):
-            self._index = len(self._values)  # a new animation starts on all the data
+        self._one_frame = anim.one_frame_at_a_time(descriptor, settings)
+        last = len(self._values) - 1 if self._one_frame and self._values else len(self._values)
+        if changed or self._index > last:
+            self._index = 0 if self._one_frame else last  # a new animation starts on all the data, when it can
             self._family_limits = None
             self._timer.stop()
         self._timer.setInterval(int(round(1000.0 / settings.fps)))
@@ -104,7 +108,7 @@ class AnimationPlayer(QObject):
             self._limits = anim.axes_limits(figure)
             return
         limits = self._limits
-        if self._settings.source == anim.PARAMETER and self._settings.hold:
+        if (self._settings.source == anim.PARAMETER or self._one_frame) and self._settings.hold:
             # A family of curves has no "whole data": the axes keep the widest limits met so far, so they
             # settle within the first pass instead of jumping at every frame.
             limits = self._family_limits = anim.widest_limits(self._family_limits, anim.axes_limits(figure))
@@ -155,7 +159,7 @@ class AnimationPlayer(QObject):
 
     def _show(self, index: int) -> None:
         """Draw frame *index* (len(values): all the data)."""
-        self._index = index
+        self._index = min(index, len(self._values) - 1) if self._one_frame else index
         self._sync_controls()
         self._ticking = True
         try:

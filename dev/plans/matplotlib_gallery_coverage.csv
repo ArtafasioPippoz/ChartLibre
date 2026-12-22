@@ -47,7 +47,7 @@ images_contours_and_fields,image_zcoord,left out,,
 images_contours_and_fields,image_antialiasing,left out,,
 images_contours_and_fields,interpolation_methods,covered,"Image Plot, interpolation",
 images_contours_and_fields,layer_images,partly,"Image Plot, alpha",two images on one axis
-images_contours_and_fields,image_transparency_blend,partly,"Image Plot, fade_weak",transparency from a second table
+images_contours_and_fields,image_transparency_blend,covered,"Image Plot, a second series as opacity",
 images_contours_and_fields,shading_example,covered,Hillshade,
 images_contours_and_fields,image_clip_path,covered,"Image Plot, clip",
 images_contours_and_fields,image_exact_placement,left out,,
@@ -240,7 +240,7 @@ mplot3d,voxels_numpy_logo,covered,"Voxels, gap",
 mplot3d,voxels_rgb,covered,"Voxels, color column",
 mplot3d,voxels_torus,covered,"Voxels, cylindrical",
 mplot3d,wire3d,covered,"Surface Plot, wireframe",
-mplot3d,wire3d_animation,missing,,animated wireframe
+mplot3d,wire3d_animation,covered,"Surface Plot, wireframe, animated by a column",
 mplot3d,wire3d_zero_stride,covered,"Surface Plot, wireframe stride 0",
 specialty_plots,advanced_hillshading,covered,Hillshade,
 specialty_plots,anscombe,covered,"Scatter Plot, four axes",
