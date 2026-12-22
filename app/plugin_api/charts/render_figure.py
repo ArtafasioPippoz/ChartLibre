@@ -302,6 +302,7 @@ def _render_figure_from_descriptor(
             _tag_untagged_series(ax, before, series_list)
             _apply_axis_legend(ax, axis_desc.options if isinstance(axis_desc.options, dict) else {})
             _apply_series_effects(ax, series_list)
+            _draw_zoom_rectangles(ax, axis_desc, repo)
 
         _apply_shared_z_ranges(all_axes, ax_by_id)
         _clear_redundant_shared_axis_labels(shared_axes)
@@ -317,6 +318,27 @@ def _render_figure_from_descriptor(
         _apply_text_effects(figure, descriptor, all_axes, ax_by_id)
         _apply_sketch(figure, descriptor)
         _drop_ticks_without_axis(figure)
+
+
+def _draw_zoom_rectangles(ax: Any, axis_desc: AxisDescriptor, repo: SqliteRepo) -> None:
+    """A rectangle for each subplot made from this axis: what its figure shows of this one.
+
+    Drawn from the subplot's own limits (repo.zoom_rectangles), so there is nothing to keep in step: change them there
+    and this follows at the next draw. Added as an artist, not a patch, so it does not widen the autoscaled range, and
+    tagged so the chart panel can let it be dragged (``_chartlibre_zoom_link``).
+    """
+    options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
+    if not options.get("zoom_links") or hasattr(ax, "get_zlim"):
+        return
+    from matplotlib.patches import Rectangle
+
+    for found in repo.zoom_rectangles(int(axis_desc.id)):
+        (x0, x1), (y0, y1) = found["x"], found["y"]
+        rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, fill=True, facecolor="tab:red",
+                              alpha=0.12, edgecolor="tab:red", linewidth=1.3, linestyle="--", zorder=6,
+                              label="_zoom_rectangle")
+        rectangle._chartlibre_zoom_link = {"figure": found["figure"], "axis": found["axis"]}  # type: ignore[attr-defined]
+        ax.add_artist(rectangle)
 
 
 def _drop_ticks_without_axis(figure: Figure) -> None:

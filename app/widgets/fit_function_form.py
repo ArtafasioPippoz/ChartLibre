@@ -307,6 +307,8 @@ class FitFunctionForm(QWidget):
 
     #: Save goes ahead: what the window drew inside a savepoint must go first, or the function would go with it.
     about_to_save = Signal()
+    #: The formula's row or the code shown: the kind chosen, or of the function filled in.
+    kind_shown = Signal()
     #: Saved: the function's name.
     saved = Signal(str)
 
@@ -347,6 +349,7 @@ class FitFunctionForm(QWidget):
         self.formula.setToolTip(_("y as a function of x - or z of x and y, a surface; sin, exp, log, sqrt, pi... "
                                   "are SymPy's"))
         form.addRow(_("Model"), model_row)
+        self._fields = form
         form.addRow(_("Type"), self.kind)
         form.addRow(_("Name"), self.name)
         form.addRow(_("Description"), self.description)
@@ -489,6 +492,7 @@ class FitFunctionForm(QWidget):
         if code and not self.code.toPlainText().strip():
             self.code.setPlainText(CODE_TEMPLATE.replace("my_function", self.name.text().strip() or "my_function"))
         self._formula_changed()
+        self.kind_shown.emit()
 
     def refresh_models(self, select: tuple[str, str] | None = None) -> None:
         """The Model list again, the project's functions as they are now; *select* (kind, key), else the item
@@ -630,6 +634,12 @@ class FitFunctionForm(QWidget):
 
     def _taken(self) -> set[str]:
         return {row["function_name"] for row in self._rows()}
+
+    def hide_models(self) -> None:
+        """No Model row and no Type row: a list beside the form chooses the model (FunctionPicker), tabs the
+        kind, and the code is shown where they put it."""
+        self._fields.setRowVisible(0, False)
+        self._fields.setRowVisible(1, False)
 
     def showEvent(self, event: Any) -> None:
         """The project's functions as they are now: made or removed elsewhere since."""

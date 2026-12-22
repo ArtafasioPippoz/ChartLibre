@@ -488,6 +488,8 @@ class ChartToolsMixin(_Host):
         #: fields a "Hide"/"New series" action needs. None once acted on,
         #: cleared, or the pointer draws a new one.
         self._last_selection: dict[str, Any] | None = None
+        #: The last box drawn, with or without points in it: (axis id, x0, x1, y0, y1). What Create subplot zooms to.
+        self._last_box: tuple[int, float, float, float, float] | None = None
 
     def _discard_box_selection(self) -> None:
         """Forget an in-progress drag after figure.clear() destroyed its artist.
@@ -580,6 +582,7 @@ class ChartToolsMixin(_Host):
         rect_artist = self._selection_rect_artist
         self._selection_rect_artist = None
         self._selection_background = None
+        self._last_box = None
         if rect_artist is not None:
             rect_artist.remove()
 
@@ -602,6 +605,7 @@ class ChartToolsMixin(_Host):
             return
 
         axis_id = int(axes._chartlibre_axis_id)
+        self._last_box = (axis_id, x_min, x_max, y_min, y_max)
         self._last_selection = self._collect_selection(axis_id, axes, x_min, x_max, y_min, y_max)
         if self._last_selection is not None:
             # Shift-drag: the box added to what is selected.
@@ -734,6 +738,7 @@ class ChartToolsMixin(_Host):
         cleared = [table for table in self.row_tables() if self._repo.selected_row_ids(table)]
         had_box = self._last_selection is not None
         self._last_selection = None
+        self._last_box = None
         for table in cleared:
             self._repo.select_rows(table, [])
         self._draw_selected_rows()

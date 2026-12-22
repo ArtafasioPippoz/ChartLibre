@@ -42,6 +42,7 @@ from app.plugin_api.charts import layout_edit
 # Re-exported, not just imported: "from app.data.sqlite_repo import
 # DatabaseReport" is what the rest of the application writes, and the split
 # of its helpers into app/data/repo/ is meant to be invisible from outside.
+from app.data.repo.figures import FIGURE_ORDER, FiguresMixin
 from app.data.repo.images import ImagesMixin
 from app.data.repo.markers import MarkersMixin
 from app.data.repo._common import (
@@ -212,7 +213,7 @@ def read_project_preview(path: Path) -> bytes | None:
 
 
 @dataclass(slots=True)
-class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin):
+class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin, FiguresMixin):
     """SQLite repository for ChartLibre.
 
     Manages:
@@ -746,6 +747,9 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin):
             )
         # A figure's notes and dates (older projects gain the columns here;
         # their figures are dated by the project file, the nearest there is).
+        # Where a figure stands in the list of charts: see app/data/repo/figures.py (none: where its id puts it).
+        if "position" not in cols:
+            self._con.execute("ALTER TABLE __figure_descriptors__ ADD COLUMN position REAL")
         added_dates = False
         for column in ("note", "created", "last_modified"):
             if column not in cols:
@@ -1544,7 +1548,7 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin):
 
     def load_figures_from_db(self) -> list[tuple[int, str]]:
         """Load all figures from database as (id, name) tuples."""
-        df = self.query_df("SELECT id, name FROM __figure_descriptors__ ORDER BY id")
+        df = self.query_df(f"SELECT id, name FROM __figure_descriptors__ ORDER BY {FIGURE_ORDER}")
         if df is None or df.empty:
             return []
         return [

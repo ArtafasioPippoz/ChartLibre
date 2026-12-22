@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 133,765 lines of code in 342 Python files; `dev/tests` has 44,921 lines in 335 files (measured at this commit).
+**State:** `app/` has 134,441 lines of code in 344 Python files; `dev/tests` has 45,301 lines in 336 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -24,7 +24,8 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
     - the owner has not confirmed those answers one by one;
     - EWMA and CUSUM as a choice; the calendar heatmap.
 5. [Extension packs](dev/plans/extension_packs_plan.txt): steps 1 to 6 done. Open: a pack's demo/ and docs/ shown by the application; requirements.txt left to the packs (pyreadstat and pyreadr are still in it); Settings > Packages has no Remove, Install the libraries or Open folder.
+6. [Create subplot and Clone](dev/plans/figure_subplot_clone_plan.txt): done 2026-12-22 - "Clone" (export menu), "Clone axis to a new figure" and "Clone axis to this figure", "Create subplot" with a rectangle on the source that moves the subplot's limits and follows them (app/data/repo/figures.py, app/widgets/chart_panel/subplots.py). Open: not tried by hand in the application; the smaller default size of a subplot; the choices left in the plan; it overlaps Axis from selection (#1), which may now be a use of it.
 
 ## To evaluate with the owner
 
-6. [ONNX models](dev/plans/neural_models_plan.txt): predicting with ONNX models made in TensorFlow or PyTorch; training with them as a pack only if wanted.
+7. [ONNX models](dev/plans/neural_models_plan.txt): predicting with ONNX models made in TensorFlow or PyTorch; training with them as a pack only if wanted.

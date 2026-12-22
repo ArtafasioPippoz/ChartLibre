@@ -9,11 +9,13 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
+    QTabWidget,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -21,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from app.utils.i18n import _
 from app.widgets.fit_function_form import FitFunctionForm
+from app.widgets.function_picker import OWN, FunctionPicker, fit_catalog
 from app.widgets.inspector import SegmentedControl
 from app.widgets.insert_helper import Function, InsertHelper, PickList
 from app.widgets.nav_bar import NavPanel
@@ -136,19 +139,39 @@ class WorkpadPanel(NavPanel):
 
         # Two ways in: a function for Fit Curve, or calculations on the spot.
         self._mode = SegmentedControl(self)
-        self._mode.add_segment(_("Function for the fit"), _("Write a function, saved for Fit Curve"))
+        self._mode.add_segment(_("Functions"), _("Write a function, saved for Fit Curve and Function"))
         self._mode.add_segment(_("Calculate"), _("Commands run on the project's data, with SymPy"))
         self.add_widget(self._mode)
 
         self._fit_form = FitFunctionForm(self, repo=repo)
-        self._fit_card = self.add_frame(_("Function for the fit"), self._fit_form, object_name="workpadFitCard")
+        self._fit_form.hide_models()
+        # A formula or Python code, on top. A formula starts from the list - the library's and the project's
+        # formulas, searched and pictured: Edit fills the form; code is written in its editor, in the list's place.
+        self._kind_tabs = QTabWidget(self)
+        self._kind_tabs.tabBar().setExpanding(True)
+        self._picker = FunctionPicker(self, repo=repo, form=self._fit_form)
+        self._picker.saved.connect(lambda name: self.refresh_functions(select=name))
+        self._kind_tabs.addTab(self._picker, _("Formula"))
+        code_page = QWidget(self)
+        code_column = QVBoxLayout(code_page)
+        code_column.setContentsMargins(0, 6, 0, 0)
+        self._code_functions = QComboBox(code_page)
+        self._code_functions.setToolTip(_("The project's Python functions: one to change, or a new one"))
+        self._code_functions.activated.connect(self._code_function_chosen)
+        code_column.addWidget(self._code_functions)
+        code = self._fit_form.code
+        code.setMinimumHeight(code.fontMetrics().lineSpacing() * 10 + 12)
+        code.setMaximumHeight(16777215)
+        code_column.addWidget(code, 1)
+        self._kind_tabs.addTab(code_page, _("Python code"))
+        self._kind_tabs.currentChanged.connect(self._kind_tab_changed)
+        self._fit_form.kind_shown.connect(self._kind_follows_form)
+        self._functions_card = self.add_frame(_("Functions"), self._kind_tabs, object_name="workpadFunctionsCard",
+                                              stretch=1)
+        self._fit_card = self.add_frame(_("Function"), self._fit_form, object_name="workpadFitCard")
         self._preview_card = self.add_frame(_("Preview"), self._fit_form.preview_box,
                                             object_name="workpadPreviewCard")
         self._file_card = self.add_frame(_("File"), self._fit_form.file_box, object_name="workpadFileCard")
-        # The spare height under the function's frames: the session's frame took the page's trailing stretch.
-        self._fit_spacer = QWidget(self)
-        self._fit_spacer.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
-        self.add_widget(self._fit_spacer, stretch=1)
 
         self._transcript = QTextBrowser(self)
         self._transcript.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
@@ -202,13 +225,64 @@ class WorkpadPanel(NavPanel):
         """FIT: the function for the fit alone; CALCULATE: the session, its command and its names."""
         if self._mode.current_index() != mode:
             self._mode.set_current_index(mode)
-        for card in (self._fit_card, self._preview_card, self._file_card):
+        for card in (self._functions_card, self._fit_card, self._preview_card, self._file_card):
             card.parentWidget().setVisible(mode == FIT)
-        self._fit_spacer.setVisible(mode == FIT)
         for card in (self._session_card, self._command_card):
             card.parentWidget().setVisible(mode == CALCULATE)
         self._names_card.parentWidget().setVisible(mode == CALCULATE and bool(self._pad.names()))
         (self._fit_form.formula if mode == FIT else self._command).setFocus()
+
+    def refresh_functions(self, select: str = "") -> None:
+        """The formulas and the Python functions as the project has them now; *select*, one of its own, chosen."""
+        from app.widgets.fit_function_form import CODE
+
+        catalog = fit_catalog(self._fit_form._repo())
+        code_names = [str(item.get("name", "")) for item in catalog.get(OWN, []) if item.get("source_type") == CODE]
+        # The list is of formulas: code is opened over its editor.
+        if formulas := [item for item in catalog.pop(OWN, []) if item.get("source_type") != CODE]:
+            catalog[OWN] = formulas
+        self._picker.fill(catalog)
+        chosen = next((item for item in self._picker.items() if select and item.text(0) == select), None)
+        if chosen is not None:
+            self._picker.select(chosen)
+        self._code_functions.clear()
+        self._code_functions.addItem(_("New function"), "")
+        for name in code_names:
+            self._code_functions.addItem(name, name)
+        self._code_functions.setCurrentIndex(max(0, self._code_functions.findData(select)))
+
+    def _code_function_chosen(self, index: int) -> None:
+        """A Python function of the project in the form, or a new one."""
+        from app.widgets.fit_function_form import CODE, PROJECT
+
+        name = self._code_functions.itemData(index)
+        self._fit_form.refresh_models()
+        if name:
+            self._fit_form.select_model(PROJECT, name)
+        else:
+            self._fit_form.new_function()
+            self._fit_form.kind.setCurrentIndex(self._fit_form.kind.findData(CODE))
+
+    def _kind_tab_changed(self, index: int) -> None:
+        """Formula or Python code: the form's kind follows; a code tab opened on a formula starts a new one."""
+        from app.widgets.fit_function_form import CODE, FORMULA
+
+        kind = (FORMULA, CODE)[index]
+        if self._fit_form.kind_of() != kind:
+            if kind == CODE:
+                self._code_function_chosen(0)
+            else:
+                self._fit_form.new_function()
+                self._fit_form.kind.setCurrentIndex(self._fit_form.kind.findData(FORMULA))
+
+    def _kind_follows_form(self, *_args: Any) -> None:
+        from app.widgets.fit_function_form import CODE
+
+        self._kind_tabs.setCurrentIndex(int(self._fit_form.kind_of() == CODE))
+
+    def showEvent(self, event: Any) -> None:
+        self.refresh_functions()
+        super().showEvent(event)
 
     def _available_functions(self) -> list[Function]:
         """The session's words, then the project's saved functions (each written as a call)."""

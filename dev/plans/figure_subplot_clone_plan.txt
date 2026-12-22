@@ -1,0 +1,70 @@
+Create subplot and Clone, on the chart panel (asked 2026-12-22)
+===============================================================
+
+What it is
+----------
+Commands on the ChartPanel that make a second figure, or a second axis, from what is on screen. Decided with the
+owner 2026-12-22:
+
+1. "Clone" in the export button's menu (the split button of the navigation pill, panel._build_export_button): makes a
+   new ChartPanel identical to the first - the whole figure, every axis, series, query, style and option - with
+   nothing changed.
+
+2. "Clone axis to a new figure" and "Clone axis to this figure" (the axis' context menu, with the selection items): the
+   axis clicked is copied with everything it has (chart type, series and queries, style, options, limits, annotations)
+   to a new figure, or added to the figure it is in, as one more axis.
+
+3. "Create subplot" in the figure's context menu: a zoom that is a figure of its own. The figure is cloned and the
+   clone's axis limits are set to the current selection. The clone may be smaller than the source. In the source a
+   rectangle is drawn on the selection, so the zoom shows where it comes from.
+   The rectangle and the clone's limits are linked both ways: changing the clone's limits (zoom, pan, typed limits)
+   moves the rectangle, and moving or resizing the rectangle by hand in the source changes the clone's limits.
+
+All of it copies the descriptors, nothing is cut: no WHERE is written into a query, so a clone can be zoomed back out.
+
+Overlaps with axis_from_selection_plan.txt: "Clone axis to this figure" with the limits of a selection is nearly that
+plan's new axis, except that there the data is cut with a WHERE in the queries and here only the limits change. Settle
+the selection rectangle and the place of a new axis in the layout (axis_layout_map_plan.txt) once, for both; the
+owner may decide to fold one into the other.
+
+Depends on one thing that does not exist yet (checked 2026-12-22: nothing in app/ duplicates a figure or an axis):
+copying a descriptor tree.
+
+Status 2026-12-22: steps 1 to 5 built (not tried by hand in the application, only by tests: dev/tests/test_clone_figure.py).
+ - app/data/repo/figures.py: clone_figure, clone_axis, create_subplot, axis_view / set_axis_view, zoom_rectangles, and a
+   "position" column on __figure_descriptors__ (order = COALESCE(position, id): a copy takes a position between its
+   source and the next figure).
+ - app/widgets/chart_panel/subplots.py: the menu items, the drag of the rectangle, writing a subplot's own zoom and pan,
+   refresh_if_stale (called when a tab is selected: that is when a rectangle or a subplot catches up with a change made
+   while another chart was shown).
+ - The link is two axis options: "zoom_links" on the source axis (the subplots) and "zoom_source" on the subplot's.
+   The rectangle is not stored: it is drawn from the subplot's limits (render_figure._draw_zoom_rectangles), so the two
+   cannot disagree. A copy of a figure or axis never inherits a link.
+ - The rectangle is dragged by its border (a corner resizes); the interior is left to the other tools. Create subplot
+   needs the box of Select points; the box is kept even when it holds no points.
+ - Zooming or panning a subplot writes its limits without an Undo entry; typed limits and the drag are ordinary edits.
+Not done: the smaller default size of a subplot (figure metrics are only per figure in FIXED size mode); one colour per
+rectangle when a source has several subplots (all are red).
+
+To do (a first sketch)
+1. Copy descriptors through SqliteRepo: a whole figure (figure, axis and series descriptors) with a new name
+   ("<name> (copy)"), and one axis into a figure (new axis id, new series ids, its place in the layout). One Undo step
+   each. Test: the copy renders as the source; changing one leaves the other alone; the project saves and reopens.
+2. "Clone" in the export button's menu: step 1's figure copy, added to the list of ChartPanels right after the one
+   selected (the figure order stored in the project), and opened.
+3. "Clone axis to a new figure" and "Clone axis to this figure": step 1's axis copy, into a new figure or into the
+   figure of the panel (a place beside the first, or an inset - layout map plan).
+4. "Create subplot": the figure copy, then the clone's xlim and ylim set to the selection on the axis clicked (a log
+   or date axis keeps its scale); a smaller default size (a fraction of the source's physical size, DEVELOPMENT.md 5.2).
+5. The rectangle: an editable Rectangle in the source axis, in data coordinates, draggable and resizable, kept in the
+   source's descriptors with a link to the clone (its figure and axis) so it survives saving. The link works both ways
+   (see 3 above). Deleting the clone removes its rectangle; deleting the rectangle asks whether to keep the clone.
+
+Decided 2026-12-22: a clone is a new entry in the project's list of ChartPanels, placed right after the selected one,
+as if a new chart had been made already filled with the first one's data: same axes, same series, and so on.
+
+Open questions (the proposed answer was built)
+- "Create subplot" on a figure of several axes: the clone keeps all of them and only the axis clicked is zoomed
+  (proposed), or the clone holds that axis alone.
+- A figure with Link zoom/pan: the link is kept in the clone or cut.
+- Several subplots of one source: one rectangle each, in a colour of its own.

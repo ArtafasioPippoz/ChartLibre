@@ -1375,6 +1375,7 @@ class MainWindow(QMainWindow):
                     QSizePolicy.Policy.Expanding,
                 )
                 panel.delete_requested.connect(self._on_chart_panel_deleted)
+                panel.cloned.connect(self._on_chart_panel_cloned)
                 panel.figure_edited.connect(self._refresh_undo_item)
                 # A reference line or annotation dropped from the chart's own
                 # context menu is written straight to the axis descriptor -
@@ -1428,9 +1429,17 @@ class MainWindow(QMainWindow):
         # macOS menu bar never sends.
         self._refresh_undo_item()
 
+    def _on_chart_panel_cloned(self, figure_id: int) -> None:
+        """A chart was copied from its panel's menu: the copy is listed after it and shown."""
+        self._reload_tabs(select_figure_id=figure_id)
+        self._refresh_undo_item()
+
     def _on_chart_tab_changed(self, index: int) -> None:
         """Rebind the properties control when the selected chart tab changes."""
         applogger.debug("Chart tab changed to index %s", index)
+        panel = self._tabs.widget(index)
+        if isinstance(panel, ChartPanel):
+            panel.refresh_if_stale()  # a subplot's rectangle or limits may have changed while another chart was shown
         self._sync_chart_navigation(rebuild=False)
         self._update_properties_for_current_chart()
 

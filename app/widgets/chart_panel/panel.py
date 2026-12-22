@@ -83,6 +83,7 @@ from app.widgets.chart_panel.constants import (
 )
 from app.widgets.chart_panel.draw_tools import DrawToolsMixin
 from app.widgets.chart_panel.navigation_strip import NavigationStrip
+from app.widgets.chart_panel.subplots import SubplotMixin
 from app.widgets.chart_panel.tools import ChartToolsMixin
 from app.widgets.html_results import HtmlResultsView
 
@@ -283,7 +284,7 @@ def pickable_data_artists(axes: Any) -> list[Any]:
     return [*axes.lines, *markers]
 
 
-class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
+class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
     """Embed a repository-backed Matplotlib chart.
 
     Important sizing rule:
@@ -292,6 +293,8 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
     """
 
     delete_requested = Signal(int)
+    #: A copy of this figure was made (its id): the window lists it right after this one and shows it.
+    cloned = Signal(int)
 
     #: Emitted after the panel itself writes an undo-recordable change to the
     #: repository (a reference line dropped from the right-click menu). The
@@ -414,6 +417,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         self._init_draw_tools()
         self._init_crosshair()
         self._init_annotation_drag()
+        self._init_subplots()
         self._init_box_selection()
         self._init_live_updates()
         self._toolbar = ChartNavigation(self._canvas, parent=self, coordinates=False)
@@ -638,6 +642,10 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         self._canvas.mpl_connect("button_press_event", self._on_annotation_drag_press)
         self._canvas.mpl_connect("motion_notify_event", self._on_annotation_drag_motion)
         self._canvas.mpl_connect("button_release_event", self._on_annotation_drag_release)
+        # The rectangle a subplot leaves on its source: dragged by its border (see subplots.py).
+        self._canvas.mpl_connect("button_press_event", self._on_zoom_rect_press)
+        self._canvas.mpl_connect("motion_notify_event", self._on_zoom_rect_motion)
+        self._canvas.mpl_connect("button_release_event", self._on_zoom_rect_release)
         # The drawing tools (the pill's Draw button): press, drag, release and the keys, while one is active.
         self._canvas.mpl_connect("button_press_event", self._on_draw_press)
         self._canvas.mpl_connect("motion_notify_event", self._on_draw_motion)
@@ -823,6 +831,8 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             [
                 MenuItem(_("Save figure…"), _("Save the chart as a picture, in an image or vector format"), None, self.save_chart_as, False, "save"),
                 MenuItem(_("Export report…"), _("This chart and its notes as an HTML or PDF report, like File > Export for the whole project"), None, self.export_report, False, "project_report"),
+                None,
+                MenuItem(_("Clone"), _("A new chart just like this one: the same axes, series and settings, listed right after it"), None, self.clone_chart, False, "copy"),
                 None,
                 MenuItem(_("Copy view data"), _("Copy the rows currently on screen, to paste into a spreadsheet"), None, self.copy_view_data, False, "copy"),
                 MenuItem(_("Export view as CSV or Excel…"), _("Save the rows currently on screen as a CSV or Excel file"), None, self.export_view, False, "export_csv"),
@@ -1028,6 +1038,12 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
 
         return super().close()
 
+    def clone_chart(self) -> None:
+        """Make a new chart that is a copy of this one, listed right after it (one Undo step)."""
+        new_figure = self._repo.clone_figure(self._figure_id)
+        if new_figure:
+            self.cloned.emit(int(new_figure))
+
     def closeEvent(self, event: PySide6.QtGui.QCloseEvent) -> None:
         """Keep default Qt close handling explicit for strict typing tools."""
         super().closeEvent(event)
@@ -1069,6 +1085,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
             self._draw_selected_rows()
             self._update_filter_note()
             self._connect_x_sync_callbacks()
+            self._connect_subplot_view_callbacks()
             self._edit_restore()
 
             # Do not normalize again from len(self._figure.axes). Matplotlib can
@@ -2219,6 +2236,7 @@ class ChartPanel(DrawToolsMixin, ChartToolsMixin, QFrame):
         menu = self._build_actions_menu()
         self._add_selection_menu_items(menu, target[0])
         self._add_deselect_menu_item(menu)
+        self._add_clone_menu_items(menu, target[0])
         return menu
 
     def _add_deselect_menu_item(self, menu: QMenu) -> None:

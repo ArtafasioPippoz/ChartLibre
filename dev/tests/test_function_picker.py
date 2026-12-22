@@ -145,3 +145,51 @@ def test_a_library_function_is_edited_as_a_copy_and_drawn_by_function(qapp, repo
         assert dialog.compute_results()[0].stored["code_string"] == "a*x + 8"
     finally:
         dialog.close()
+
+
+def test_functions_and_scripts_chooses_its_model_in_the_list(qapp, repo) -> None:
+    from app.widgets.workpad_panel import WorkpadPanel
+
+    panel = WorkpadPanel(None, repo=lambda: repo)
+    try:
+        panel.refresh_functions()
+        picker, form = panel._picker, panel._fit_form
+        assert form.model.isHidden() and not form.kind.isVisible()  # the list and the tabs choose
+        picker.select(next(item for item in picker.items() if item.text(0) == "Linear"))
+        picker.edit_button.click()
+        assert not picker.is_writing() and form.formula.text() == library.get("Linear")["code"]
+        _write(picker, "my_line", "a*x + 3")
+        assert picker.tree.currentItem().text(0) == "my_line"  # listed among the project's, chosen
+        picker.new_button.click()
+        assert form.formula.text() == "" and form.name.text() == "my_function"
+    finally:
+        panel.deleteLater()
+
+
+def test_python_code_is_written_in_place_of_the_list(qapp, repo) -> None:
+    from app.widgets.fit_function_form import CODE
+    from app.widgets.workpad_panel import WorkpadPanel
+
+    panel = WorkpadPanel(None, repo=lambda: repo)
+    try:
+        panel.resize(380, 900)
+        panel.show()
+        panel.refresh_functions()
+        form, tabs = panel._fit_form, panel._kind_tabs
+        assert tabs.currentIndex() == 0 and panel._picker.isVisible() and not form.code.isVisible()
+        tabs.setCurrentIndex(1)
+        assert form.kind_of() == CODE and form.code.isVisible() and not panel._picker.isVisible()
+        form.name.setText("my_code")
+        form.code.setPlainText("class my_code:\n    params = ['a']\n\n    def execute(x, p):\n        return p[0] * x\n")
+        assert form.save(ask=False) == "my_code"
+        assert panel._code_functions.currentData() == "my_code"  # listed over the editor, not among the formulas
+        assert all(item.text(0) != "my_code" for item in panel._picker.items())
+        panel._code_functions.setCurrentIndex(0)
+        panel._code_function_chosen(0)
+        assert form.kind_of() == CODE and form.name.text() != "my_code"
+        tabs.setCurrentIndex(0)
+        assert form.kind_of() != CODE and panel._picker.isVisible()
+        panel._code_function_chosen(panel._code_functions.findData("my_code"))
+        assert tabs.currentIndex() == 1 and form.name.text() == "my_code"  # the tab follows the function
+    finally:
+        panel.deleteLater()

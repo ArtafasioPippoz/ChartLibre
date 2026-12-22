@@ -96,7 +96,7 @@ from app.styles.style import (
 from app.utils import report_html
 from app.utils.i18n import _
 from app.utils.messages import show_message
-from app.widgets.function_picker import FunctionPicker
+from app.widgets.function_picker import FunctionPicker, fit_catalog
 
 
 def _bound_text(value: float) -> str:
@@ -1481,32 +1481,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         up as ordinary top-level groups in the same tree, no separate UI
         needed.
         """
-        from app.functions import complex_field, library
-
-        def sympy_only(models: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-            """The library's SymPy functions alone: a Python class of app/functions (the samples) is no model
-            here - its curve could not be a function of the project."""
-            return [m for m in models if (entry := library.get(str(m.get("name", "")))) is not None
-                    and entry.get("kind") == "expression" and "plane" not in entry]  # a complex one: no model of data
-
-        merged: dict[str, list[dict[str, Any]]] = {}
-        for category, models in self._function_scanner.catalog().items():
-            if kept := sympy_only(models):
-                merged[category] = kept
-        for category, models in self._surface_scanner.catalog().items():
-            if not (models := sympy_only(models)):
-                continue
-            merged.setdefault(category, []).extend(models)
-            merged[category].sort(key=lambda item: str(item.get("name", "")).lower())
-        try:
-            stored = [item for item in stored_sympy_catalog(self._repo)
-                      if complex_field.unwrap(str(item.get("code_string", ""))) is None]
-        except Exception:
-            applogger.exception("Could not load stored SymPy functions")
-            stored = []
-        if stored:
-            merged["Stored functions"] = sorted(stored, key=lambda item: str(item.get("name", "")).lower())
-        return dict(sorted(merged.items(), key=lambda item: item[0].lower()))
+        return fit_catalog(self._repo, self._function_scanner, self._surface_scanner)
 
     def _build_model_catalog(self) -> None:
         self._picker.fill(self._catalog_data())

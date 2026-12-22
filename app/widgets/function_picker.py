@@ -42,6 +42,34 @@ from app.utils.logger import applogger
 
 #: The category of the project's own functions, listed first.
 OWN = "Stored functions"
+
+
+def fit_catalog(repo: Any, curves: Any = None, surfaces: Any = None) -> dict[str, list[dict[str, Any]]]:
+    """Fit Curve's functions by category: the library's formulas - curves and surfaces, from the scanners given
+    or new ones - and the project's own (Stored functions). No complex one: it is no model of data."""
+    from app.data_operations.sympy_store import catalog as stored_catalog
+    from app.functions import complex_field, library
+    from app.scanners.functions_scanner import FunctionScanner, SurfaceFunctionScanner
+
+    def formulas(models: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+        # A Python class of app/functions (the samples) is no model: its curve could not be a project's function.
+        return [model for model in models if (entry := library.get(str(model.get("name", "")))) is not None
+                and entry.get("kind") == "expression" and "plane" not in entry]
+
+    merged: dict[str, list[dict[str, Any]]] = {}
+    for scanner in (curves or FunctionScanner(), surfaces or SurfaceFunctionScanner()):
+        for category, models in scanner.catalog().items():
+            if kept := formulas(models):
+                merged.setdefault(category, []).extend(kept)
+                merged[category].sort(key=lambda item: str(item.get("name", "")).lower())
+    try:
+        stored = [item for item in stored_catalog(repo) if complex_field.unwrap(str(item.get("code_string", ""))) is None]
+    except Exception:
+        applogger.exception("Could not load stored SymPy functions")
+        stored = []
+    if stored:
+        merged[OWN] = sorted(stored, key=lambda item: str(item.get("name", "")).lower())
+    return dict(sorted(merged.items(), key=lambda item: item[0].lower()))
 PAYLOAD_ROLE = Qt.ItemDataRole.UserRole
 _WORDS_ROLE = Qt.ItemDataRole.UserRole + 1
 _NUMERICAL_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -199,7 +227,9 @@ class FunctionPicker(QWidget):
     #: The page turned: True, a function is being written; False, the list is back.
     writing = Signal(bool)
 
-    def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any]) -> None:
+    def __init__(self, parent: QWidget | None = None, *, repo: Callable[[], Any], form: Any = None) -> None:
+        """*form*: a FitFunctionForm shown beside the list, that New and Edit fill; none, the picker has its own,
+        on a second page."""
         super().__init__(parent)
         self._repo = repo
         self.search = QLineEdit(self)
@@ -226,6 +256,7 @@ class FunctionPicker(QWidget):
         self.edit_button.setToolTip(_("Change the chosen function; one of the library's is copied into the project"))
         self.edit_button.clicked.connect(self._edit_current)
         self.tree.currentItemChanged.connect(self._sync_edit)
+        self.tree.itemDoubleClicked.connect(lambda *_a: self._edit_current())
         for button in (self.new_button, self.edit_button):
             button.setAutoDefault(False)
 
@@ -244,8 +275,12 @@ class FunctionPicker(QWidget):
         self._pages.setContentsMargins(0, 0, 0, 0)
         self._pages.addWidget(listed)
         self._pages.currentChanged.connect(lambda index: self.writing.emit(index == 1))
-        #: The form that writes a function (FitFunctionForm), made when first asked for.
-        self.form: Any = None
+        #: The form that writes a function (FitFunctionForm): the one given, or made when first asked for.
+        self.form: Any = form
+        self._beside = form is not None
+        if form is not None:
+            form.about_to_save.connect(self.about_to_save)
+            form.saved.connect(self._written)
         self._sync_edit()
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         #: The pictures asked for by the rows seen, not drawn yet.
@@ -354,7 +389,8 @@ class FunctionPicker(QWidget):
             self._build_form()
         self.form.refresh_models()
         self.form.select_model(*((CUSTOM, "") if not name else (PROJECT if stored else LIBRARY, name)))
-        self._pages.setCurrentIndex(1)
+        if not self._beside:
+            self._pages.setCurrentIndex(1)
 
     def show_list(self) -> None:
         self._pages.setCurrentIndex(0)
