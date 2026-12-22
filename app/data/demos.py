@@ -68,6 +68,8 @@ class DemoProject:
     author: str = "ChartLibre"
     #: Its group in Load demo (DEMO_CATEGORIES): JMP's platform names where it is about one.
     category: str = "Graph"
+    #: Where the file is, when not in DEMO_DIR: an extension pack's demo/.
+    folder: Path | None = None
 
     @property
     def path_name(self) -> str:
@@ -81,7 +83,7 @@ class DemoProject:
         Built by dev/demo/build_demos.py into :data:`DEMO_DIR`, not at
         the point this is read - see :func:`copy_demo_project`.
         """
-        return DEMO_DIR / self.path_name
+        return (self.folder or DEMO_DIR) / self.path_name
 
     def info(self) -> dict[str, str]:
         """The built file's project information, read without opening it for
@@ -123,7 +125,7 @@ class DemoProject:
         entry = self.info().get("preview_path")
         if not entry:
             return None
-        path = Path(entry) if Path(entry).is_absolute() else DEMO_DIR / entry
+        path = Path(entry) if Path(entry).is_absolute() else (self.folder or DEMO_DIR) / entry
         return path if path.is_file() else None
 
 
@@ -137,16 +139,19 @@ DEMO_CATEGORIES: tuple[str, ...] = (
 
 
 def demo_projects() -> tuple[DemoProject, ...]:
-    """The demos Load demo offers: one for each built .dhub in DEMO_DIR.
+    """The demos Load demo offers: one for each built .dhub in DEMO_DIR and in the installed packs' demo/.
 
-    The folder is the catalogue. Each file's name is its title, and its own
+    The folders are the catalogue. Each file's name is its title, and its own
     information (notes, references, category, written by the build) says the
     rest. Ordered by DEMO_CATEGORIES, then by name.
     """
     from app.data.sqlite_repo import read_project_info
+    from app.utils import packs
 
     projects: list[DemoProject] = []
-    for path in DEMO_DIR.glob("*.dhub"):
+    files = [(path, None) for path in DEMO_DIR.glob("*.dhub")]
+    files += [(path, folder) for folder in packs.demo_folders() for path in folder.glob("*.dhub")]
+    for path, folder in files:
         info = read_project_info(path)
         references = tuple(json.loads(info["references"])) if info.get("references") else ()
         projects.append(DemoProject(
@@ -156,6 +161,7 @@ def demo_projects() -> tuple[DemoProject, ...]:
             references=references,
             author=info.get("author", "ChartLibre"),
             category=info.get("category") or "Graph",
+            folder=folder,
         ))
     rank = {name: index for index, name in enumerate(DEMO_CATEGORIES)}
     return tuple(sorted(projects, key=lambda d: (rank.get(d.category, len(rank)), d.file_name.casefold())))

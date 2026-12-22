@@ -43,18 +43,12 @@ deep-translator==1.11.4
 # File importers (app/importers): other programs' files. Small, and
 # installed with everything else, because inside a ready-made package nobody
 # can add a library afterwards: Excel 97-2003 .xls (xlrd), LibreOffice .ods
-# (odfpy), Excel binary .xlsb (pyxlsb), SPSS .sav with its value labels
-# (pyreadstat), R .rds/.RData (pyreadr). Without one, only its format says
-# which library it needs (FileImporter.require).
+# (odfpy), Excel binary .xlsb (pyxlsb). The libraries of the other readers
+# (SPSS, R, Parquet, NetCDF, TDMS) are their extension packs': each names them
+# in its pack.json, and install.py and the start of ChartLibre install them.
 xlrd==2.0.2
 odfpy==1.4.1
 pyxlsb==1.0.10
-# No Python 3.15 wheels yet (2026-10): on 3.15 these two formats say which package they need.
-pyreadstat==1.3.6; python_version < "3.15"
-pyreadr==0.5.7; python_version < "3.15"
-# Optional, as large as the rest of the importers together (about 100 MB
-# installed): Parquet and Feather/Arrow files. The import says how to add it.
-#     python -m pip install pyarrow
 
 # Required for "Import - Database" against a PostgreSQL or MySQL server.
 # Pure Python, deliberately: no C extension means no wheel to be missing on

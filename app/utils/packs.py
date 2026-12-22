@@ -436,6 +436,28 @@ def preview_bytes(pack: Pack) -> bytes | None:
         return None
 
 
+#: The pack's manual page, shown from Settings > Packages.
+DOC = "docs/pack.md"
+
+
+def doc_text(pack: Pack) -> str:
+    """The pack's manual page (Markdown), read without unpacking; "" when it has none."""
+    try:
+        with zipfile.ZipFile(pack.path) as archive:
+            info = archive.getinfo(DOC)
+            if info.file_size > MAX_PREVIEW_BYTES:
+                return ""
+            return archive.read(info).decode("utf-8", "replace")
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return ""
+
+
+def demo_folders() -> list[Path]:
+    """The demo/ folders of the installed packs, listed in Load demo beside the application's own."""
+    return [folder for pack_id in sorted(installed())
+            if (folder := _installed_dir() / pack_id / "demo").is_dir()]
+
+
 def missing_packages(pack: Pack) -> list[str]:
     """The pip names *pack* needs that this Python does not have."""
     from importlib import metadata
@@ -460,15 +482,20 @@ def install_missing(on_step=None) -> tuple[list[str], str]:
     Run at start, before the plugin families are scanned: this is the only place the libraries come from.
     *on_step* is called now and then while pip runs, so a window can stay alive.
     """
-    import importlib
-    import subprocess
-
     names: list[str] = []
     for pack in find():
         if is_enabled(pack):
             names += [name for name in missing_packages(pack) if name not in names]
     if not names:
         return [], ""
+    return names, install_libraries(names, on_step)
+
+
+def install_libraries(names: list[str], on_step=None) -> str:
+    """Install *names* in one pip run; "" when done, else pip's last line. *on_step* as install_missing's."""
+    import importlib
+    import subprocess
+
     try:
         process = subprocess.Popen(pip_command(names), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         while True:
@@ -479,13 +506,13 @@ def install_missing(on_step=None) -> tuple[list[str], str]:
                 if on_step is not None:
                     on_step()
     except OSError as exc:
-        return names, str(exc)
+        return str(exc)
     importlib.invalidate_caches()
     if process.returncode == 0:
-        return names, ""
+        return ""
     lines = (output or "").strip().splitlines()
     applogger.error("Libraries for packs not installed: %s", output)
-    return names, lines[-1] if lines else "pip failed"
+    return lines[-1] if lines else "pip failed"
 
 
 def add(source: Path) -> Pack:

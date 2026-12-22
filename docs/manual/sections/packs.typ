@@ -29,7 +29,9 @@ All of them are on until you switch them off.
 
 The very first start asks which packs to enable. Later, *Settings > Packages* lists them, each with a check box, its version, what it adds and, for the one selected, its description and example picture. *A change takes effect the next time ChartLibre starts.*
 
-Some packs need Python libraries that the application does not include. The missing ones are installed when ChartLibre starts with the pack on, which needs an internet connection; if that fails, a message says which library and why.
+Some packs need Python libraries that the application does not include. The missing ones are installed when ChartLibre starts with the pack on, which needs an internet connection; if that fails, a message says which library and why, and *Install the libraries* on the same page tries again for the selected pack.
+
+A pack may bring a manual page, opened by *Manual page*, and demo projects, listed with the others in *Load demo* once the pack is on. *Open folder* shows where the selected pack's file is.
 
 A project never loses anything when a pack is off. A chart type from that pack is not drawn, and the message says which pack to switch on; so does *Import from file* for a file whose format a switched-off pack reads.
 
@@ -39,7 +41,7 @@ A project never loses anything when a pack is off. A chart type from that pack i
 
 #note[A pack is Python code that runs with your rights on this computer. Switch on only packs whose origin you know. The trust is given to that exact file: a new version is asked about again.]
 
-To remove a pack you added, delete its file from `user/packages/`; what was installed from it is taken out at the next start. The packs that come with ChartLibre can be switched off, not removed.
+*Remove* deletes a pack you added; what it brought is gone at the next start. The packs that come with ChartLibre can be switched off, not removed.
 
 == Writing a pack <packs-write>
 
@@ -54,6 +56,8 @@ my_pack/
   importers/                file readers
   ai_providers/             assistant providers
   lib/<id>/                 the pack's own Python modules
+  demo/*.dhub               (optional: demo projects)
+  docs/pack.md              (optional: its manual page)
   locales/<lang>/pack.po    its translations
 ```]
 

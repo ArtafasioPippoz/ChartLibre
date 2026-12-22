@@ -1,6 +1,8 @@
-"""Preferences > Packages: the list of packs, the switches written at Save, trust asked once, add and remove."""
+"""Preferences > Packages: the list of packs, the switches written at Save, trust asked once, add, remove,
+the libraries, the manual page and the demos of a pack."""
 from __future__ import annotations
 
+import pandas as pd
 import pytest
 from PySide6.QtCore import Qt
 
@@ -84,7 +86,6 @@ def test_a_file_is_added_and_listed_and_a_bad_one_is_said(qapp, folders, monkeyp
     panel.add_file(make_pack(tmp_path / "downloads"))
     assert panel.list.count() == 1 and (packs.USER_DIR / "lab.clpack").is_file()
     assert panel.restart_needed()
-    assert not hasattr(panel, "remove_button") and not hasattr(panel, "install_button")
 
 
 def test_a_pack_that_cannot_be_used_has_no_check_box_and_says_why(qapp, folders):
@@ -93,6 +94,79 @@ def test_a_pack_that_cannot_be_used_has_no_check_box_and_says_why(qapp, folders)
     item = panel.list.item(0)
     assert "needs ChartLibre 99.0" in item.text()
     assert not item.flags() & Qt.ItemFlag.ItemIsUserCheckable
+
+
+def test_remove_is_for_the_users_packs_and_asks_first(qapp, folders, monkeypatch):
+    make_pack(packs.BUILTIN_DIR, "ours")
+    make_pack(packs.USER_DIR, "theirs")
+    answer = [False]
+    monkeypatch.setattr(packs_panel, "ask", lambda *_a, **_k: answer[0])
+    panel = PacksPanel()
+    panel.list.setCurrentRow(0)
+    assert not panel.remove_button.isEnabled()
+    panel.list.setCurrentRow(1)
+    panel.remove_button.click()
+    assert panel.list.count() == 2 and not panel.restart_needed()
+    answer[0] = True
+    panel.remove_button.click()
+    assert [pack.id for pack in packs.find()] == ["ours"] and panel.restart_needed()
+
+
+def test_the_libraries_a_pack_lacks_are_installed_from_its_row(qapp, folders, monkeypatch):
+    make_pack(packs.BUILTIN_DIR, manifest={"packages": ["no-such-library"]})
+    tried, said = [], []
+    failure = ["no wheel"]
+    monkeypatch.setattr(packs, "install_libraries", lambda names, on_step=None: tried.append(names) or failure[0])
+    monkeypatch.setattr(packs_panel, "show_message", lambda _parent, key, **fields: said.append(key))
+    panel = PacksPanel()
+    panel.list.setCurrentRow(0)
+    assert panel.install_button.isEnabled()
+    panel.install_button.click()
+    assert tried == [["no-such-library"]] and said == ["pack.libraries_failed"] and not panel.restart_needed()
+    failure[0] = ""
+    panel.install_button.click()
+    assert said == ["pack.libraries_failed"] and panel.restart_needed()
+
+
+def test_a_packs_manual_page_and_folder(qapp, folders):
+    import zipfile
+
+    from PySide6.QtWidgets import QTextBrowser
+
+    make_pack(packs.BUILTIN_DIR, "plain")
+    make_pack(packs.USER_DIR, "written")
+    with zipfile.ZipFile(packs.USER_DIR / "written.clpack", "a") as archive:
+        archive.writestr(packs.DOC, "# Lab readers\n\nWhat they read.")
+    panel = PacksPanel()
+    assert panel.folder_to_open() == packs.USER_DIR  # none chosen
+    panel.list.setCurrentRow(0)
+    assert panel.doc_button.isHidden() and panel.folder_to_open() == packs.BUILTIN_DIR
+    panel.list.setCurrentRow(1)
+    assert not panel.doc_button.isHidden()
+    window = panel.doc_window(packs.find()[1])
+    assert "What they read." in window.findChild(QTextBrowser).toPlainText()
+
+
+def test_a_packs_demo_is_listed_with_the_demos(folders, tmp_path):
+    from app.data.demos import copy_demo_project, demo_projects
+    from app.data.sqlite_repo import SqliteRepo
+
+    make_pack(packs.BUILTIN_DIR, manifest={"default": True})
+    project = tmp_path / "Lab demo.dhub"
+    repo = SqliteRepo(db_path=project)
+    repo.import_dataframe(pd.DataFrame({"x": [1, 2]}), table_name="t", normalize_columns=False)
+    repo.close()
+    import zipfile
+
+    with zipfile.ZipFile(packs.BUILTIN_DIR / "lab.clpack", "a") as archive:
+        archive.write(project, "demo/Lab demo.dhub")
+    assert "Lab demo" not in [demo.file_name for demo in demo_projects()]
+    packs.sync()
+    demo = next(demo for demo in demo_projects() if demo.file_name == "Lab demo")
+    assert copy_demo_project(demo, tmp_path / "copy" / "Lab demo.dhub").is_file()
+    packs.set_switched_on("lab", False)
+    packs.sync()
+    assert "Lab demo" not in [demo.file_name for demo in demo_projects()]
 
 
 def test_the_settings_window_has_the_page_and_fits_a_laptop(qapp, folders):

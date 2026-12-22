@@ -1443,6 +1443,16 @@
       "title": "Restart",
       "text": "The changes ({what}) take effect when ChartLibre restarts. ChartLibre does not restart by itself: restart it now, or close and open it yourself later."
     },
+    "pack.remove": {
+      "level": "question",
+      "title": "Remove pack",
+      "text": "Remove “{name}”? Its file is deleted from your packs folder."
+    },
+    "pack.libraries_failed": {
+      "level": "warning",
+      "title": "Install the libraries",
+      "text": "{names} could not be installed.\n\n{why}"
+    },
     "pack.not_added": {
       "level": "warning",
       "title": "Add a pack",

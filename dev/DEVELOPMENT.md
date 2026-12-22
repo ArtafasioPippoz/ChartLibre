@@ -706,7 +706,8 @@ my_pack/
   functions/*.py            old-style base_function classes; new fit functions are SymPy ones
   lib/lab/*.py              the pack's own modules, in one folder named as its id
   locales/<lang>/pack.po    its translations
-  demo/, docs/              packed, but the application does not show them yet
+  demo/*.dhub               projects listed in Load demo while the pack is on
+  docs/pack.md              its manual page, opened from Settings > Packages
 ```
 
 `pack.json`:
@@ -717,7 +718,7 @@ my_pack/
 | `name`, `version`, `description` | Shown in Settings > Packages; all three are required. |
 | `author` | Shown when the user is asked to trust the pack. |
 | `needs_app` | The oldest ChartLibre it runs on; empty for any. |
-| `packages` | pip names beyond `requirements.txt`. The ones missing are installed when the application starts, before the plugins are scanned. |
+| `packages` | pip names beyond `requirements.txt`. The ones missing are installed when the application starts, before the plugins are scanned; `install.py` also installs those of the packs that are on by default. |
 | `default` | On until switched off. Read only for the packs in `app/packages/`. |
 
 A `.zip` made by hand with the same layout works too; `make_pack.py` adds the

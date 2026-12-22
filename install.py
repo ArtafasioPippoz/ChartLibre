@@ -20,10 +20,12 @@ opened.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -134,6 +136,28 @@ def install_requirements(python: Path, requirements: Path) -> None:
     print("Installing the libraries. This needs an internet connection and takes a few minutes ...")
     subprocess.run([str(python), "-m", "pip", "install", "--upgrade", "pip"], check=True)
     subprocess.run([str(python), "-m", "pip", "install", "-r", str(requirements)], check=True)
+    libraries = pack_libraries(requirements.parent / "app" / "packages")
+    if libraries:
+        # Apart, and not fatal: ChartLibre starts without them, asks for them again at its start, and a
+        # reader without its library says which one it needs.
+        done = subprocess.run([str(python), "-m", "pip", "install", *libraries], check=False)
+        if done.returncode != 0:
+            print(f"Note: the libraries of some packs were not installed ({', '.join(libraries)}).")
+
+
+def pack_libraries(folder: Path) -> list[str]:
+    """The pip names the packs on by default in *folder* need: their readers' libraries are the packs', not
+    requirements.txt's (read here from each pack's manifest, without the application's own modules)."""
+    names: list[str] = []
+    for path in sorted(folder.glob("*.clpack")):
+        try:
+            with zipfile.ZipFile(path) as archive:
+                manifest = json.loads(archive.read("pack.json").decode("utf-8"))
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            continue
+        if isinstance(manifest, dict) and manifest.get("default"):
+            names += [str(name) for name in manifest.get("packages", []) if str(name) not in names]
+    return names
 
 
 def clear_hidden_flag(venv: Path, platform: str = sys.platform) -> None:

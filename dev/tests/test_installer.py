@@ -112,6 +112,14 @@ def test_every_library_the_check_imports_is_in_requirements() -> None:
         assert package in text
 
 
+def test_the_libraries_of_the_packs_that_are_on_are_installed_too(tmp_path: Path) -> None:
+    libraries = install.pack_libraries(ROOT / "app" / "packages")
+    assert {"pyreadstat", "pyreadr", "pyarrow", "netCDF4", "npTDMS"} <= set(libraries)
+    assert install.pack_libraries(tmp_path) == []
+    (tmp_path / "broken.clpack").write_text("not a zip", encoding="utf-8")
+    assert install.pack_libraries(tmp_path) == []
+
+
 def test_linux_gets_a_menu_entry_that_starts_this_folder(tmp_path: Path) -> None:
     folder = tmp_path / "ChartLibre"
     folder.mkdir()
