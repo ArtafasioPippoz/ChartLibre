@@ -32,6 +32,10 @@ REF_ANSCOMBE = reference("Anscombe F. J. (1973). Graphs in statistical analysis.
                          doi="10.1080/00031305.1973.10478966")
 REF_CO2 = reference("Keeling C. D. et al.; NOAA Global Monitoring Laboratory. Mauna Loa CO2 monthly mean data.",
                     url="https://gml.noaa.gov/ccgg/trends/")
+REF_YOUMATH_STUDY = reference(
+    "YouMath. Esercizi sullo studio di funzioni (analisi matematica): the kinds of exercise - domain, limits and "
+    "asymptotes, sign, monotonicity, convexity - the formulas here are chosen for the demo, not copied.",
+    url="https://www.youmath.it/esercizi/es-analisi-matematica/es-sullo-studio-di-funzioni.html")
 REF_SUNSPOTS = reference("WDC-SILSO, Royal Observatory of Belgium, Brussels. Monthly mean total sunspot number.",
                          url="https://www.sidc.be/SILSO/")
 REF_GISTEMP = reference("GISTEMP Team (2024). GISS Surface Temperature Analysis (GISTEMP), version 4. NASA GISS.",
@@ -424,6 +428,38 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_functions:build_functions_demo",
         preview="Damped",
+        category="Curves",
+    ),
+    DemoProject(
+        "Study of functions - exam themes, real, two variables and complex",
+        "Three classical exam exercises, each with its answer in a table of the project (computed with SymPy) "
+        "and drawn. A real function, f(x) = x e^(1/x): domain, limits, the oblique and the vertical asymptote, "
+        "the minimum at x = 1, and f, f' and f'' one under the other for sign, monotonicity and convexity. "
+        "A function of two variables, f(x, y) = x³ + y³ − 3xy: critical points and their Hessian, as level "
+        "curves and as a surface. A complex function, f(z) = (z² − 1)/(z² + 1): zeros, poles, residues and the "
+        "argument principle, by domain colouring and by circles and their images (Complex numbers pack). The real "
+        "function is of the kind found in the study-of-functions sheets of YouMath (youmath.it, "
+        "https://www.youmath.it/esercizi/es-analisi-matematica/es-sullo-studio-di-funzioni.html); the formulas are "
+        "chosen for the demo, not copied from the site.",
+        (),
+        builder="dev.demo.demo_function_study:build_function_study_demo",
+        preview="f(x) = x e^(1/x) - graph and asymptotes",
+        references=(REF_YOUMATH_STUDY,),
+        category="Curves",
+    ),
+    DemoProject(
+        "Study of functions - more exam exercises, rational, logarithm and absolute value",
+        "Three more exercises of the kind found in the study-of-functions sheets of YouMath (youmath.it, "
+        "https://www.youmath.it/esercizi/es-analisi-matematica/es-sullo-studio-di-funzioni.html), each with its "
+        "answer in a table of the project and the graph with its asymptotes and special points above the graph "
+        "of f': a rational function (x² + 1)/(x − 1) with a vertical and an oblique asymptote, a maximum and a "
+        "minimum; a logarithm ln(x² − 4x + 3) on two separate intervals, concave everywhere; and an absolute "
+        "value |x| e^(−x), with its angular point at 0, a maximum, an inflection and a horizontal asymptote. "
+        "The formulas are chosen for the demo, not copied from the site.",
+        (),
+        builder="dev.demo.demo_function_study:build_function_study_more_demo",
+        preview="(x² + 1)/(x − 1)",
+        references=(REF_YOUMATH_STUDY,),
         category="Curves",
     ),
     DemoProject(
