@@ -187,6 +187,9 @@ SPECTRAL_PARAMS = (
     IntParam("nperseg", "Segment length", default_value=256, minimum=8, maximum=1_048_576, visible_for=_WELCH,
              tooltip="Samples per Welch segment. Longer segments resolve finer frequency detail; shorter ones "
                      "average away more noise."),
+    IntParam("nfft", "Padded length", default_value=0, minimum=0, maximum=4_194_304, visible_for=_WELCH,
+             tooltip="Each segment is filled with zeros up to this many samples before its FFT, which draws the "
+                     "spectrum at closer frequencies. 0 adds none."),
     FloatParam("overlap", "Segment overlap", default_value=0.5, minimum=0.0, maximum=0.95, decimals=2, step=0.05,
                visible_for=_WELCH, tooltip="Fraction of each segment shared with the next."),
     ChoiceParam("window", "Window", choices=WINDOWS, visible_for=_WELCH,
@@ -308,6 +311,7 @@ class SeriesSpectralDialog(DataOperationDialogBase):
         p = self.parameter_values()
         return SpectralParams(
             fs=fs, window=p["window"], nperseg=p["nperseg"], overlap=p["overlap"], detrend=p["detrend"],
+            nfft=p["nfft"],
             one_sided=p["one_sided"], scaling=p["scaling"], decibels=p["decibels"], sigma=p["sigma"],
             wavelet_w0=p["wavelet_w0"], wavelet_scales=p["wavelet_scales"],
             correlation_norm=p["correlation_norm"], max_lags=p["max_lags"],

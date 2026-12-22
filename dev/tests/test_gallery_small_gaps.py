@@ -9,11 +9,14 @@ from matplotlib.figure import Figure
 
 from app.charts.bar import BarAxisRenderer
 from app.charts.box import BoxAxisRenderer
+from app.analysis import spectral
 from app.charts.image_plot import ImagePlotAxisRenderer
+from app.charts.pie import PieAxisRenderer
 from app.charts.scatter import ScatterAxisRenderer
 from app.charts.vector_fields.vector_field import QuiverAxisRenderer
 from app.data.sqlite_repo import SqliteRepo
 from app.plugin_api.charts.base import SeriesData
+from app.plugin_api.charts.picture_markers import pictures_from
 from app.plugin_api.charts.render_figure import render_figure_from_descriptor
 
 
@@ -120,3 +123,43 @@ def test_a_quiver_has_a_key_arrow() -> None:
                                      {"key_length": 1.0, "key_label": "1 m/s"})
     keys = [artist for artist in ax.get_children() if type(artist).__name__ == "QuiverKey"]
     assert [key.label for key in keys] == ["1 m/s"]
+
+
+def test_pie_labels_stand_beside_the_pie_on_lines() -> None:
+    ax = _figure().add_subplot()
+    PieAxisRenderer().render_axis(ax, [_series({"value": [50, 45, 3, 2], "label": list("abcd")})],
+                                  {"leader_lines": True})
+    notes = [t for t in ax.texts if getattr(t, "arrow_patch", None) is not None]
+    assert sorted(t.get_text() for t in notes) == list("abcd")
+    assert all(abs(t.get_position()[0]) > 1.2 for t in notes)
+    right = [t.get_position()[1] for t in notes if t.get_position()[0] > 0]
+    assert all(a - b >= 0.15 for a, b in zip(sorted(right, reverse=True), sorted(right, reverse=True)[1:]))
+
+
+def test_an_annotation_can_be_a_picture_of_the_project(tmp_path) -> None:
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>'
+    repo = SqliteRepo(db_path=tmp_path / "p.dhub")
+    try:
+        repo.add_image("square", svg)
+        ax = _figure().add_subplot()
+        with pictures_from(repo.get_image):
+            artist = ScatterAxisRenderer().apply_annotation(
+                ax, {"x": 1, "y": 2, "type": "arrow", "text": "{image:square}"}, index=0)
+        assert artist in ax.get_children() and tuple(artist.xy) == (1.0, 2.0) and artist.arrow_patch is not None
+    finally:
+        repo.close()
+
+
+def test_arrows_are_as_wide_as_their_value() -> None:
+    ax = _figure().add_subplot()
+    QuiverAxisRenderer().render_axis(ax, [_series({"x": [0, 0], "y": [0, 1], "u": [1, 1], "v": [0, 0],
+                                                   "width": [0.1, 0.3]})], {})
+    heights = [np.ptp(patch.get_xy()[:, 1]) for patch in ax.patches]
+    assert len(heights) == 2 and heights[1] > 2 * heights[0]
+
+
+def test_a_spectrum_can_be_padded_with_zeros() -> None:
+    y = np.sin(np.arange(256) / 3.0)
+    plain = spectral.estimate(spectral.METHOD_PSD, y, spectral.SpectralParams(nperseg=64))
+    padded = spectral.estimate(spectral.METHOD_PSD, y, spectral.SpectralParams(nperseg=64, nfft=256))
+    assert plain.x.size == 33 and padded.x.size == 129

@@ -843,6 +843,14 @@ class BaseAxisRenderer:
         slope = kwargs.pop("slope", None)
         colors = kwargs.pop("colors", None)
 
+        if "{image:" in text and getattr(ax, "name", "") != "3d":
+            artist = self._draw_picture_note(ax, x, y, text, annotation_type, xytext, textcoords, arrowprops,
+                                             kwargs.get("fontsize", kwargs.get("size")))
+            if artist is not None:
+                if index is not None:
+                    artist._chartlibre_annotation_index = index
+                return artist
+
         if getattr(ax, "name", "") == "3d":
             # A text at x, y, z (kwargs "z", "zdir"): 3D axes have no arrows or boxes placed in points.
             try:
@@ -898,6 +906,35 @@ class BaseAxisRenderer:
         if index is not None:
             artist._chartlibre_annotation_index = index
         return artist
+
+    @staticmethod
+    def _draw_picture_note(ax: Any, x: float, y: float, text: str, kind: str, xytext: Any, textcoords: str,
+                           arrowprops: Any, size: Any) -> Any | None:
+        """A note that is a picture of the project ("{image:name}"): at its point, or for an arrow at xytext with
+        the arrow to the point. Its height is four times the Size, else 48 points. None without such a picture."""
+        from matplotlib.offsetbox import AnnotationBbox, OffsetImage
+
+        from app.plugin_api.charts import picture_markers
+
+        _words, names = picture_markers.split_title(text)
+        if not names:
+            return None
+        try:
+            side = float(size) * 4 if size else 48.0
+        except (TypeError, ValueError):
+            side = 48.0
+        array = picture_markers.picture(picture_markers.PREFIX + names[0], side, ax.figure.dpi)
+        if array is None:
+            applogger.warning("Annotation picture %r: no such picture in the project.", names[0])
+            return None
+        arrow = kind == "arrow"
+        box = AnnotationBbox(
+            OffsetImage(array, zoom=0.5), (x, y), xybox=xytext if arrow else (x, y),
+            boxcoords=textcoords if arrow else "data", frameon=kind in ("arrow", "boxed text"), pad=0.2,
+            arrowprops=(arrowprops if isinstance(arrowprops, dict) else {"arrowstyle": "->"}) if arrow else None)
+        box._chartlibre_picture = picture_markers.PREFIX + names[0]
+        ax.add_artist(box)
+        return box
 
     @staticmethod
     def _draw_words(ax: Any, x: float, y: float, text: str, colors: str, kwargs: dict[str, Any]) -> Any:

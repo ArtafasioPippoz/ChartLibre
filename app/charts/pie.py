@@ -172,6 +172,13 @@ class PieAxisRenderer(BaseAxisRenderer):
                     "pie becomes a donut."
                 ),
             },
+            "leader_lines": {
+                "default": False,
+                "type": bool,
+                "group": "Layout",
+                "description": "Write the labels beside the pie, each joined to its wedge by a line; for a donut or "
+                               "narrow wedges.",
+            },
             "bar_of": {
                 "default": "",
                 "type": str,
@@ -243,7 +250,8 @@ class PieAxisRenderer(BaseAxisRenderer):
             return
 
         pie_kwargs = self._pie_kwargs(options, wedge_count=values.size)
-        if labels is not None:
+        leaders = bool(self.opt("leader_lines", options)) and labels is not None
+        if labels is not None and not leaders:
             pie_kwargs["labels"] = labels
         if explode is not None:
             pie_kwargs["explode"] = explode
@@ -256,6 +264,8 @@ class PieAxisRenderer(BaseAxisRenderer):
         # A pie drawn on non-square axes is an ellipse, and an ellipse cannot
         # be read: equal aspect is part of the chart, not a preference.
         ax.set_aspect("equal")
+        if leaders:
+            self._draw_leaders(ax, wedges, labels or [])
         if pictures is not None:
             self._draw_pictures(ax, wedges, pictures)
 
@@ -263,6 +273,24 @@ class PieAxisRenderer(BaseAxisRenderer):
             ax.legend(wedges, labels, loc="center left", bbox_to_anchor=(1.0, 0.5))
         # Draw descriptor annotations after renderer-owned artists.
         self.apply_annotations(ax, options or {})
+
+    @staticmethod
+    def _draw_leaders(ax: Any, wedges: Any, labels: list[str]) -> None:
+        """Each label in a column beside the pie, a bent line from the middle of its wedge to it."""
+        places: list[tuple[float, float, float, str]] = []
+        for wedge, label in zip(wedges, labels, strict=False):
+            angle = np.deg2rad((wedge.theta1 + wedge.theta2) / 2)
+            places.append((float(np.cos(angle)), float(np.sin(angle)), float(wedge.r), label))
+        for side in (-1.0, 1.0):
+            # Top to bottom, each at least a line under the one above.
+            column = sorted((p for p in places if (p[0] >= 0) == (side > 0)), key=lambda p: -p[1])
+            height = np.inf
+            for x, y, radius, label in column:
+                height = min(1.25 * radius * y, height - 0.16 * radius)
+                ax.annotate(label, xy=(radius * x, radius * y), xytext=(1.35 * radius * side, height),
+                            ha="left" if side > 0 else "right", va="center",
+                            arrowprops={"arrowstyle": "-", "linewidth": 0.8, "color": "0.4",
+                                        "connectionstyle": f"angle,angleA=0,angleB={np.degrees(np.arctan2(y, x))}"})
 
     # ------------------------------------------------------------------
     # Two levels: groups and their rows

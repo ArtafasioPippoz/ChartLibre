@@ -62,6 +62,8 @@ class SpectralParams:
     #: Fraction of a segment shared with the next, 0..1.
     overlap: float = 0.5
     detrend: str = "constant"
+    #: Length each Welch segment is padded to with zeros before its FFT; 0 (or not longer) pads nothing.
+    nfft: int = 0
     one_sided: bool = True
     scaling: str = "density"
     #: Return 10*log10 of a power/magnitude estimate.
@@ -93,7 +95,8 @@ def welch_kwargs(params: SpectralParams, sample_count: int) -> dict[str, Any]:
     """Shared Welch parameters, with nperseg clamped to the data length."""
     nperseg = min(int(params.nperseg), sample_count)
     nperseg = max(8, nperseg)
-    return {
+    padding = {"nfft": int(params.nfft)} if int(params.nfft) > nperseg else {}
+    return padding | {
         "fs": params.fs,
         "window": params.window,
         "nperseg": nperseg,

@@ -34,7 +34,9 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import numpy as np
-from matplotlib import rcParams
+from matplotlib import colormaps, rcParams
+from matplotlib.colors import Normalize
+from matplotlib.patches import FancyArrow
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
@@ -115,7 +117,7 @@ class QuiverAxisRenderer(BaseAxisRenderer):
     #: A fifth column colours the arrows through the colormap - wind speed,
     #: vorticity, error magnitude - which is the usual reason a quiver plot
     #: is preferred to barbs.
-    OptionalRoles: ClassVar[list[str]] = ["color"]
+    OptionalRoles: ClassVar[list[str]] = ["color", "width"]
 
     Kwargs: ClassVar[dict[str, Any]] = merge(
         _FIELD_KWARGS,
@@ -189,6 +191,24 @@ class QuiverAxisRenderer(BaseAxisRenderer):
                       "description": "What the sample arrow says, e.g. 2 m/s. Empty: its length."},
     }
 
+    def _draw_wide_arrows(self, ax: Any, sd: SeriesData, field: tuple[np.ndarray, ...], magnitudes: Any,
+                          kwargs: dict[str, Any]) -> None:
+        """Arrows from (x, y) to (x + u, y + v), each as wide as its "width": quiver has one width for all."""
+        columns = _field_columns(sd.df)
+        mask = np.logical_and.reduce([np.isfinite(column) for column in columns])
+        widths = to_numbers(column_of(sd.df, "width")).to_numpy(dtype=float)[mask]
+        if magnitudes is not None:
+            norm = Normalize(kwargs.get("vmin"), kwargs.get("vmax"))
+            colours = colormaps[kwargs.get("cmap") or rcParams["image.cmap"]](norm(magnitudes))
+        else:
+            colours = [kwargs.get("color") or "C0"] * len(widths)
+        for (x, y, u, v), width, colour in zip(zip(*field), widths, colours):
+            if not (np.isfinite(width) and width > 0):
+                continue
+            ax.add_patch(FancyArrow(x, y, u, v, width=width, length_includes_head=True,
+                                    head_width=max(2.5 * width, 0.02), color=colour, alpha=kwargs.get("alpha")))
+        ax.autoscale_view()
+
     def _draw_key(self, ax: Any, arrows: Any, options: dict[str, Any]) -> None:
         """One key for the axis, above its right end."""
         length = float(self.opt("key_length", options) or 0.0)
@@ -224,6 +244,10 @@ class QuiverAxisRenderer(BaseAxisRenderer):
                 # argument *is* the colour array, and passing both it and
                 # ``color`` is what Matplotlib refuses.
                 kwargs.pop("color", None)
+
+            if "width" in sd.df.columns:
+                self._draw_wide_arrows(ax, sd, (x, y, u, v), magnitudes, kwargs)
+                continue
 
             try:
                 if magnitudes is not None:

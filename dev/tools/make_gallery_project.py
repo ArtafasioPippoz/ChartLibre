@@ -29,6 +29,8 @@ rng = np.random.default_rng(1)
 
 #: example -> (its axes, rows, columns); an axis is (chart type, series, options), a series (name, data, style).
 EXAMPLES: dict[str, tuple[list, int, int]] = {}
+#: Pictures a figure's project holds, by example: {name: bytes}.
+PICTURES: dict[str, dict[str, bytes]] = {}
 #: example -> options of its figure (not of an axis).
 FIGURES: dict[str, dict] = {}
 
@@ -345,7 +347,7 @@ one("cohere", "Time Series", line(freq[:200], np.clip(np.exp(-((freq[:200] - 2) 
 # -- Pie and polar; scales ------------------------------------------------------------------------------------
 pie = {"label": ["Frogs", "Hogs", "Dogs", "Logs"], "value": [15, 30, 45, 10]}
 one("pie_features", "Pie Chart", s({**pie, "explode": [0, 0.1, 0, 0]}, autopct="%1.1f%%", shadow=True, startangle=90))
-one("pie_and_donut_labels", "Pie Chart", s(pie, wedge_width=0.5, autopct="%d%%"))
+one("pie_and_donut_labels", "Pie Chart", s(pie, wedge_width=0.5), leader_lines=True)
 crops = {"group": ["Fruit"] * 3 + ["Vegetables"] * 3 + ["Grain"] * 2,
          "label": ["apple", "pear", "cherry", "carrot", "bean", "leek", "wheat", "rye"],
          "value": [30, 18, 12, 14, 9, 7, 22, 8]}
@@ -389,10 +391,16 @@ one("fancytextbox_demo", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", ma
 one("placing_text_boxes", "Histogram", s({"value": sample}, bins=40), annotations=[note(62, 105, "$\\mu=100$\n$\\sigma=15$", "boxed text")])
 ex("label_subplots", *[axis("Time Series", line(x10, np.sin((i + 1) * x10))) for i in range(4)], rows=2)
 one("demo_annotation_box", "Scatter Plot", s(xy([0.3, 0.6], [0.55, 0.45]), markersize=12), annotations=[
-    note(0.3, 0.55, "Test 1", "arrow", xytext=(60, 40), bbox={"boxstyle": "round", "fc": "white"})])
-one("arrow_demo", "Scatter Plot", s(xy([0, 1], [0, 1]), color="white", markersize=1), annotations=[
-    note(x, y, "", "arrow", xytext=(-dx, -dy), arrowprops={"arrowstyle": "simple", "color": c}) for x, y, dx, dy, c in
-    [(0.8, 0.8, 90, 60, "red"), (0.8, 0.2, 90, -60, "blue"), (0.2, 0.8, -50, 40, "green")]])
+    note(0.3, 0.55, "Test 1", "arrow", xytext=(60, -40), bbox={"boxstyle": "round", "fc": "white"}),
+    note(0.6, 0.45, "{image:star}", "arrow", xytext=(-70, 50))])
+PICTURES["demo_annotation_box"] = {"star": b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+                                          b'<path fill="#e6a100" d="M32 2l9 20 22 3-16 15 4 22-19-11-19 11 4-22'
+                                          b'L1 25l22-3z"/></svg>'}
+one("arrow_demo", "Quiver", s({"x": [0.1, 0.9, 0.9, 0.1], "y": [0.9, 0.9, 0.1, 0.1], "u": [0.8, 0.0, -0.8, 0.0],
+                              "v": [0.0, -0.8, 0.0, 0.8], "width": [0.09, 0.05, 0.02, 0.035],
+                              "color": [0.45, 0.25, 0.1, 0.2]}, cmap="viridis"), annotations=[
+    note(x, y, letter, fontsize=22) for x, y, letter in ((0.0, 0.93, "A"), (0.95, 0.93, "T"), (0.95, 0.02, "G"),
+                                                       (0.0, 0.02, "C"))])
 blank = s(xy([0, 10], [0, 10]), color="white", markersize=1)
 one("angle_annotation", "Scatter Plot", s(xy([0, 10, 0, 7], [0, 0, 0, 7]), "rays", color="white", markersize=1),
     lines=[{"orientation": "horizontal", "value": 0.0}], paths=[{"points": "0,0; 7,7", "closed": "no"}],
@@ -627,6 +635,8 @@ def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
                 columns = ", ".join(f'"{c}"' for c in data)
                 repo.create_series_descriptor(axis_id=axis_id, series_index=k, name=name,
                                               sql_query=f'SELECT {columns} FROM "{table}"', roles=roles, style=style)
+        for name, data in PICTURES.get(example, {}).items():
+            repo.add_image(name, data)
         made.append((int(figure_id), example))
     repo.optimize_db()
     repo.close()
