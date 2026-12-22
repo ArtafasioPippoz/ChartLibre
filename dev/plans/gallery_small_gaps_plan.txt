@@ -1,7 +1,7 @@
 Gallery examples covered in part: the fault and the fifteen small gaps
 =====================================================================
 
-State (2026-12-22): steps 1-3 done; step 4 in progress.
+State (2026-12-22): steps 1-4 done; step 5 in progress.
 
 The review of the 44 partly covered examples (end of matplotlib_gallery_missing_plan.txt) left one fault
 and fifteen small gaps. One step = one commit, with tests.

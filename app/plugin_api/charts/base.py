@@ -383,7 +383,7 @@ class BaseAxisRenderer:
         spec = self.Options if name in self.Options else self.Kwargs
         return kwarg_spec.resolve_one(spec, name, self._sources(options))
 
-    def add_colorbar(self, ax: Any, mappable: Any, options: dict[str, Any]) -> None:
+    def add_colorbar(self, ax: Any, mappable: Any, options: dict[str, Any], *, extend: str = "neither") -> None:
         """Add a colorbar for *mappable* beside *ax*, labelled by ``colorbar_label``.
 
         ``use_gridspec=False`` is not cosmetic.  Renderers draw while the
@@ -399,7 +399,7 @@ class BaseAxisRenderer:
         figure = getattr(ax, "figure", None)
         if mappable is None or figure is None:
             return
-        colorbar = figure.colorbar(mappable, ax=ax, use_gridspec=False)
+        colorbar = figure.colorbar(mappable, ax=ax, use_gridspec=False, extend=extend)
         label = self.opt("colorbar_label", options)
         if label is not None and str(label).strip() != "":
             colorbar.set_label(str(label))

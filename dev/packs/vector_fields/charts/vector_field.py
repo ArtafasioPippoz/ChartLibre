@@ -182,6 +182,21 @@ class QuiverAxisRenderer(BaseAxisRenderer):
         },
     )
 
+    Options: ClassVar[dict[str, Any]] = {
+        "key_length": {"default": None, "type": float, "min": 0.0, "group": "Key arrow",
+                       "description": "A sample arrow this long above the axes, to read the lengths by. Empty: none."},
+        "key_label": {"default": None, "type": str, "group": "Key arrow",
+                      "description": "What the sample arrow says, e.g. 2 m/s. Empty: its length."},
+    }
+
+    def _draw_key(self, ax: Any, arrows: Any, options: dict[str, Any]) -> None:
+        """One key for the axis, above its right end."""
+        length = float(self.opt("key_length", options) or 0.0)
+        if length <= 0 or any(type(artist).__name__ == "QuiverKey" for artist in ax.get_children()):
+            return
+        label = str(self.opt("key_label", options) or f"{length:g}")
+        ax.quiverkey(arrows, 0.85, 1.03, length, label, labelpos="E", coordinates="axes")
+
     def render_axis(
         self,
         ax: Any,
@@ -212,13 +227,14 @@ class QuiverAxisRenderer(BaseAxisRenderer):
 
             try:
                 if magnitudes is not None:
-                    ax.quiver(x, y, u, v, magnitudes, **kwargs)
+                    arrows = ax.quiver(x, y, u, v, magnitudes, **kwargs)
                 else:
                     kwargs.pop("cmap", None)
                     kwargs.pop("norm", None)
                     kwargs.pop("vmin", None)
                     kwargs.pop("vmax", None)
-                    ax.quiver(x, y, u, v, **kwargs)
+                    arrows = ax.quiver(x, y, u, v, **kwargs)
+                self._draw_key(ax, arrows, axis_options)
             except Exception:
                 applogger.exception("Quiver failed to draw series '%s'.", sd.name)
 

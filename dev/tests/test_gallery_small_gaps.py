@@ -9,7 +9,9 @@ from matplotlib.figure import Figure
 
 from app.charts.bar import BarAxisRenderer
 from app.charts.box import BoxAxisRenderer
+from app.charts.image_plot import ImagePlotAxisRenderer
 from app.charts.scatter import ScatterAxisRenderer
+from app.charts.vector_fields.vector_field import QuiverAxisRenderer
 from app.data.sqlite_repo import SqliteRepo
 from app.plugin_api.charts.base import SeriesData
 from app.plugin_api.charts.render_figure import render_figure_from_descriptor
@@ -101,3 +103,20 @@ def test_the_hatch_has_a_colour_of_its_own() -> None:
     BarAxisRenderer().render_axis(ax, [_series({"X": ["a"], "Y": [1]}, hatch="//", hatchcolor="red",
                                                edgecolor="black")], {})
     assert to_hex(ax.patches[0].get_hatchcolor()) == "#ff0000"
+
+
+def test_values_off_the_scale_and_missing_ones_have_their_colours() -> None:
+    ax = _figure().add_subplot()
+    ImagePlotAxisRenderer().render_axis(ax, [_series({"a": [-5.0, 0.0], "b": [5.0, np.nan]}, vmin=0.0, vmax=1.0)],
+                                        {"under_color": "green", "over_color": "red", "bad_color": "blue"})
+    cmap = ax.images[0].get_cmap()
+    assert [to_hex(c) for c in (cmap.get_under(), cmap.get_over(), cmap.get_bad())] == ["#008000", "#ff0000", "#0000ff"]
+    assert ax.images[0].colorbar.extend == "both"
+
+
+def test_a_quiver_has_a_key_arrow() -> None:
+    ax = _figure().add_subplot()
+    QuiverAxisRenderer().render_axis(ax, [_series({"x": [0, 1], "y": [0, 1], "u": [1, 0], "v": [0, 1]})],
+                                     {"key_length": 1.0, "key_label": "1 m/s"})
+    keys = [artist for artist in ax.get_children() if type(artist).__name__ == "QuiverKey"]
+    assert [key.label for key in keys] == ["1 m/s"]

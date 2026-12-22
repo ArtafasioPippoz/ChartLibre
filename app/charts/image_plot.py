@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
+from matplotlib import colormaps, rcParams
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Normalize
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch
@@ -81,6 +82,12 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
         **COLOR_SCALE_OPTIONS,
         "fade_weak": {"default": False, "type": bool, "group": "Colour scale",
                       "description": "Small values fade out: the opacity grows with the value's size."},
+        "under_color": {"default": None, "type": str, "kind": "color", "group": "Colour scale",
+                        "description": "Colour of the values below vmin; empty: the colormap's first colour."},
+        "over_color": {"default": None, "type": str, "kind": "color", "group": "Colour scale",
+                       "description": "Colour of the values above vmax; empty: the colormap's last colour."},
+        "bad_color": {"default": None, "type": str, "kind": "color", "group": "Colour scale",
+                      "description": "Colour of the missing and masked cells; empty leaves them blank."},
         "annotate": {"default": False, "type": bool, "group": "Cells",
                      "description": "Write each cell's value in it, for a small matrix."},
         "annotate_format": {"default": ".2g", "type": str, "group": "Cells",
@@ -188,6 +195,11 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                 kwargs.pop("vmin", None)
                 kwargs.pop("vmax", None)
                 kwargs["norm"] = norm
+            extremes = {key: str(value) for key, option in (("under", "under_color"), ("over", "over_color"),
+                                                          ("bad", "bad_color"))
+                        if (value := self.opt(option, style))}
+            if extremes:
+                kwargs["cmap"] = colormaps[kwargs.get("cmap") or rcParams["image.cmap"]].with_extremes(**extremes)
             if bool(self.opt("fade_weak", style)):
                 size = np.abs(np.nan_to_num(data.astype(float)))
                 kwargs["alpha"] = size / (size.max() or 1.0)
@@ -222,7 +234,10 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                                                                               {"transform": placed}))
 
         if bool(self.opt("colorbar", style)) and data.ndim == 2:
-            self.add_colorbar(ax, image, style)
+            # The bar's pointed ends show the colours of what is off the scale.
+            under, over = bool(self.opt("under_color", style)), bool(self.opt("over_color", style))
+            extend = "both" if under and over else "min" if under else "max" if over else "neither"
+            self.add_colorbar(ax, image, style, extend=extend)
         self.apply_annotations(ax, options)
 
     @staticmethod

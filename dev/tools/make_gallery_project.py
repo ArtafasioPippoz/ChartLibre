@@ -216,7 +216,8 @@ one("image_demo", "Image Plot", s(img), cmap="RdYlGn")
 masked = np.where(Z > 0.8, np.nan, Z)
 one("image_clip_path", "Image Plot", s(img), cmap="viridis", clip="circle", aspect="equal", colorbar=False)
 one("affine_image", "Image Plot", s(img), cmap="viridis", rotate=30, shear=15, aspect="equal", interpolation="none")
-one("image_masked", "Image Plot", s(matrix(masked), cmap="gray"))
+one("image_masked", "Image Plot", s(matrix(masked), cmap="gray", vmin=-0.5, vmax=1.0),
+    under_color="#2ca02c", over_color="#d62728", bad_color="#1f77b4")
 ex("multi_image", *[axis("Image Plot", s(matrix(rng.random((10, 20)) * (i + 1)), vmin=0, vmax=4, colorbar=True)) for i in range(4)], rows=2)
 ex("interpolation_methods", *[axis("Image Plot", s(matrix(rng.random((4, 4))), interpolation=m), title=m) for m in ["nearest", "bilinear", "bicubic"]])
 one("layer_images", "Image Plot", s(matrix(np.indices((8, 8)).sum(axis=0) % 2), cmap="gray", alpha=0.6))
@@ -260,7 +261,7 @@ one("contours_in_optimization_demo", "Contour Plot", s(xyz(X, Y, (X - 1) ** 2 + 
 qx, qy = grid(12, 0, 2 * np.pi)
 field = {"x": qx.ravel(), "y": qy.ravel(), "u": np.cos(qx).ravel(), "v": np.sin(qy).ravel()}
 one("quiver_simple_demo", "Quiver", s(field))
-one("quiver_demo", "Quiver", s({**field, "color": np.hypot(field["u"], field["v"])}, pivot="mid"))
+one("quiver_demo", "Quiver", s({**field, "color": np.hypot(field["u"], field["v"])}, pivot="mid"), key_length=1.0, key_label="1 m/s")
 bx, by = grid(7, -5, 5)
 one("barb_demo", "Wind Barbs", s({"x": bx.ravel(), "y": by.ravel(), "u": (12 * bx).ravel(), "v": (12 * by).ravel()}))
 sx, sy = grid(30)
@@ -279,7 +280,8 @@ one("matshow", "Image Plot", s(matrix(np.diag(np.arange(1.0, 16.0))), aspect="eq
 tt = np.arange(0, 20, 1 / 200)
 chirp = np.sin(2 * np.pi * 10 * tt) + np.where((tt > 10) & (tt < 12), 2 * np.sin(2 * np.pi * 50 * tt), 0) + rng.normal(0, 0.1, tt.size)
 one("specgram_demo", "Spectrogram", s({"y": chirp, "x": tt}, sampling_rate=200, NFFT=256, noverlap=128, colorbar=True))
-one("barcode_demo", "Image Plot", s(matrix(rng.integers(0, 2, (1, 60)).astype(float)), cmap="binary", interpolation="nearest", aspect="auto"))
+one("barcode_demo", "Image Plot", s(matrix(rng.integers(0, 2, (1, 60)).astype(float)), cmap="binary", interpolation="nearest", aspect="auto"),
+    hide_axis=True, colorbar=False)
 
 # -- Statistics -----------------------------------------------------------------------------------------------
 ex_x = np.arange(0.1, 4, 0.5)
