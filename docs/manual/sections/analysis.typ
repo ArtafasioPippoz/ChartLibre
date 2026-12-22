@@ -38,6 +38,10 @@ Where a data operation works on the series of a chart, an *analysis* works on th
   caption: [Partition of the penguins' body mass: the partition graph, each leaf as wide as its rows, and the permutation importance.],
 )
 #figure(
+  example("analysis_neural", width: 100%),
+  caption: [Neural on the penguins' body mass: actual by predicted, the profile of each X and the permutation importance.],
+)
+#figure(
   example("analysis_discriminant"),
   caption: [Discriminant analysis of the three penguin species from four measures: the canonical plot.],
 )

@@ -140,6 +140,7 @@ def analyses(scratch: Path) -> None:
 
     from app.data.sqlite_repo import SqliteRepo
     from app.data_operations.multivariate.discriminant_dialog import DiscriminantDialog
+    from app.data_operations.modelling.neural_dialog import CHARTS as NEURAL_CHARTS, NeuralDialog
     from app.data_operations.modelling.partition_dialog import CHARTS, PartitionDialog
     from app.data_operations.multivariate.pls_dialog import PLSDialog
     from dev.demo.build_demos import TABLE_SOURCES
@@ -159,6 +160,16 @@ def analyses(scratch: Path) -> None:
                      {"species": "nominal", "sex": "nominal", "flipper_length_mm": "continuous",
                       "bill_depth_mm": "continuous", "body_mass_g": "continuous"}, tree_charts)
     _save(repo, figure_id, "analysis_partition", MULTI)
+
+    def network_charts(dialog) -> None:
+        dialog.chart_form.set_values({f"chart_{key}": key in ("actual", "profile", "importance")
+                                      for key, *_rest in NEURAL_CHARTS})
+
+    figure_id = _run(app, repo, NeuralDialog, "penguins",
+                     {"response": ["body_mass_g"], "factor": ["flipper_length_mm", "bill_length_mm", "sex"]},
+                     {"sex": "nominal", "flipper_length_mm": "continuous", "bill_length_mm": "continuous",
+                      "body_mass_g": "continuous"}, network_charts)
+    _save(repo, figure_id, "analysis_neural", MULTI)
     figure_id = _run(app, repo, DiscriminantDialog, "penguins", {"response": ["species"], "covariate": measures},
                      {"species": "nominal", **{name: "continuous" for name in measures}})
     _save(repo, figure_id, "analysis_discriminant", SINGLE)
