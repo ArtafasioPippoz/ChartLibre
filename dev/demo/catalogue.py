@@ -139,8 +139,8 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "Classify - telling the penguin species apart",
         "Start from a goal: which species is a penguin, from its measures? A box plot "
         "of bill depth by species, then Discriminant (the canonical plot and the "
-        "rows misclassified), Partition (the rules of a tree) and Fit Y by X on "
-        "species by island.",
+        "rows misclassified), Partition (the rules of a tree), Neural (a network, with the "
+        "profile of each measure) and Fit Y by X on species by island.",
         (),
         builder="dev.demo.demo_goals:build_classify_demo",
         preview="Discriminant",
@@ -161,7 +161,8 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "Predict - which card transactions are fraud",
         "Start from a goal: which transactions are fraud, and from what? A box plot of the "
         "distance from home by fraud, then What has the most impact? on fraud, Partition (a "
-        "tree's rules for the suspicious ones) and a logistic Fit Model on the three strongest factors.",
+        "tree's rules for the suspicious ones) and a logistic Fit Model on the three strongest factors. "
+        "Then a measure to predict: the penguins' body mass with a Neural network.",
         (),
         builder="dev.demo.demo_goals:build_predict_demo",
         preview="Partition",
@@ -505,7 +506,8 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "One fill weight measured hourly on three filling heads, on simulated data with the variation built in "
         "known: machine C fills 3 g high, and machine B has one reading taken while its nozzle was blocked. "
         "Advanced SPC has left that point out with its cause and kept each machine's limits, and the pooled and "
-        "overall ones, in the SPC limits table: open it from Analysis to do it again.",
+        "overall ones, in the SPC limits table: open it from Analysis to do it again. Troubleshooting adds the mean by weekday and hour as a heatmap; "
+        "a second table, the next day's readings of one head drifting up, is judged by a Control Chart against those saved limits.",
         (),
         builder="dev.demo.demo_quality:build_spc_demo",
         preview="by machine",

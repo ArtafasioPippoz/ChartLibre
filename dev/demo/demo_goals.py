@@ -8,11 +8,12 @@ columns allow first, then the analyses that answer the questions.
 * Relate - how the penguins' four measures move together: a scatter plot,
   Multivariate, Fit Y by X, Principal Components.
 * Classify - telling the penguin species apart: a box plot, Discriminant,
-  Partition, and Fit Y by X on species by island.
+  Partition, Neural, and Fit Y by X on species by island.
 * Describe and compare - salaries across departments: a histogram,
   Distribution, Are there differences?, What has the most impact?
 * Predict - which card transactions are fraud: What has the most impact?,
-  Partition and a logistic Fit Model.
+  Partition and a logistic Fit Model; the penguins' body mass by a Neural
+  network.
 * Signal - the Keeling curve's season and trend, forecast five years by an
   ARIMA chosen by AIC; the sunspots' eleven-year cycle in their ACF.
 * Anomalies - the card transactions that stand apart: their amounts'
@@ -71,6 +72,8 @@ GOAL_DEMOS: dict[str, tuple[Step, ...]] = {
          {"response": ["species"], "covariate": PENGUIN_MEASURES}),
         ("ask", "app.data_operations.modelling.partition_dialog:PartitionDialog", "penguins",
          {"response": ["species"], "factor": [*PENGUIN_MEASURES, "island", "sex"]}),
+        ("ask", "app.data_operations.modelling.neural_dialog:NeuralDialog", "penguins",
+         {"response": ["species"], "factor": PENGUIN_MEASURES}, {"early_stopping": True}),
         ("ask", "app.data_operations.fit_y_by_x_dialog:FitYByXDialog", "penguins",
          {"response": ["species"], "factor": ["island"]}),
     ),
@@ -95,6 +98,9 @@ GOAL_DEMOS: dict[str, tuple[Step, ...]] = {
         ("ask", "app.data_operations.fit_model_dialog:FitModelDialog", "transactions",
          {"response": ["fraud"], "effects": ["distance_from_home_km", "failed_login_attempts_24h",
                                              "transaction_amount"]}, None, {"fraud": "nominal"}),
+        # A measure to predict, beside the yes/no one: the network's profiles show the shape of each X.
+        ("ask", "app.data_operations.modelling.neural_dialog:NeuralDialog", "penguins",
+         {"response": ["body_mass_g"], "factor": ["flipper_length_mm", "bill_length_mm", "sex"]}),
     ),
     "build_signal_demo": (
         ("chart", "co2_mauna_loa", ["date", "co2_ppm"], 0),

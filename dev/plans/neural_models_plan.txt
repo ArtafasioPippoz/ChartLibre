@@ -37,8 +37,8 @@ Steps (a commit each)
    whose answer is known.
    DONE 2026-12-22: app/analysis/neural.py and the Neural window in the modelling pack (1.1.0); several Y, each a
    network of its own; layers typed as "8, 4"; holdout, k-fold or a validation column; early stopping; L2 penalty.
-   The network is kept as a pickled model (kind "neural"). Tests: dev/tests/test_neural.py. Not tried by hand in
-   the window; no figure of it in the manual yet.
+   The network is kept as a pickled model (kind "neural"). Tests: dev/tests/test_neural.py. Examples in the Classify
+   (species) and Predict (body mass) demos. Not tried by hand in the window; no figure of it in the manual yet.
 3. B, ONNX import as a model kind; a test with a small model exported from scikit-learn (skl2onnx at test time
    only, or a model file kept in dev/tests).
 4. C only if wanted, as a pack.
