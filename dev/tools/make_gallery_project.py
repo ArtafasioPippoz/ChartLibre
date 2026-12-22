@@ -452,6 +452,38 @@ th = np.linspace(0, 2 * np.pi, 50)
 one("fillunder3d", "3D Line Plot", s({"x": th, "y": np.zeros(50), "z": 2 + np.sin(3 * th)}, fill="under", fill_alpha=0.6))
 one("fillbetween3d", "3D Line Plot", s({"x": np.cos(th), "y": np.sin(th), "z": np.full(50, 0.1)}, "below"),
     s({"x": np.cos(th), "y": np.sin(th), "z": 1 + 0.2 * np.sin(4 * th)}, "above", fill="between"))
+shapes3d = {"x": [0.5, 0.2], "y": [0.5, 0.8], "width": [0.6, 0.25], "label": ["origin", "a note"]}
+ex("pathpatch3d", axis("Shapes", s(shapes3d, shape="circle", plane="x"), projection="3d"),
+   axis("Shapes", s(shapes3d, shape="box", plane="y", plane_at=1.0), projection="3d"))
+picture = np.add.outer(np.sin(np.linspace(0, 6, 24)), np.cos(np.linspace(0, 6, 32)))
+ex("imshow3d", *[axis("Image Plot", s(matrix(picture[:, :10]), plane=plane, plane_at=0.0, cmap=cmap, colorbar=False),
+                      projection="3d", title=f"across {plane}") for plane, cmap in (("z", "viridis"), ("x", "plasma"), ("y", "magma"))])
+vx, vy, vz = [c.ravel() for c in np.meshgrid(np.linspace(0, 99, 34), np.linspace(-99, 0, 34), np.linspace(-20, 0, 9), indexing="ij")]
+field = {"x": vx, "y": vy, "z": vz, "value": (vx**2 + vy**2) / 1000 * (1 + vz / 40) + vz}
+one("box3d", "Volume Slices", s(field, show="faces"), elev=30, azim=-40)
+cx, cy, cz = [c.ravel() for c in np.meshgrid(*[np.linspace(-1, 1, 21)] * 3, indexing="ij")]
+one("intersecting_planes", "Volume Slices", s({"x": cx, "y": cy, "z": cz, "value": np.sin(3 * cx) + cy**2 - cz}, cmap="coolwarm"))
+ix, iy, iz = [c.ravel() for c in np.indices((8, 8, 8))]
+low, high = (ix < 3) & (iy < 3) & (iz < 3), (ix >= 5) & (iy >= 5) & (iz >= 5)
+link = np.abs(ix - iy) + np.abs(iy - iz) <= 2
+used = low | high | link
+one("voxels", "Voxels", s({"x": ix[used], "y": iy[used], "z": iz[used],
+    "color": np.where(low, "blue", np.where(high, "green", "red"))[used]}, edgecolor="black"))
+logo = np.zeros((4, 3, 4), dtype=bool)
+logo[0], logo[-1], logo[1, 0, 2], logo[2, 0, 1] = True, True, True, True
+lx, ly, lz = np.nonzero(logo)
+one("voxels_numpy_logo", "Voxels", s({"x": lx, "y": ly, "z": lz, "color": np.where((lx == 1) | (lx == 2), "#FFD65D", "#7A88CC")},
+    gap=0.1, edgecolor="#BFAB6E"))
+mid = (np.arange(14) + 0.5) / 14
+rr, gg, bb = [c.ravel() for c in np.meshgrid(mid, mid, mid, indexing="ij")]
+ball = (rr - 0.5) ** 2 + (gg - 0.5) ** 2 + (bb - 0.5) ** 2 < 0.25
+one("voxels_rgb", "Voxels", s({"x": rr[ball], "y": gg[ball], "z": bb[ball],
+    "color": [f"#{int(255 * a):02x}{int(255 * b):02x}{int(255 * c):02x}" for a, b, c in zip(rr[ball], gg[ball], bb[ball])]},
+    edgecolor="white", linewidth=0.3))
+tr, tth, tz = [c.ravel() for c in np.meshgrid(np.linspace(0.03, 0.97, 16), np.linspace(0, 2 * np.pi, 41)[:-1],
+                                              np.linspace(-0.47, 0.47, 16), indexing="ij")]
+ring = (tr - 0.6) ** 2 + tz**2 < 0.2**2
+one("voxels_torus", "Voxels", s({"x": tr[ring], "y": tth[ring], "z": tz[ring], "color": tth[ring]}, coordinates="cylindrical", cmap="hsv"))
 one("lines3d", "3D Line Plot", s(helix, "parametric curve"))
 state = np.array([0.0, 1.0, 1.05])
 path = []
@@ -559,7 +591,7 @@ def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
             options.setdefault("legend_show", "auto" if len(series) > 1 and len(axes) == 1 else "hide")
             if kind == "Time Series":  # a plain line: the chart's moving average is off
                 options.setdefault("show_rolling", False)
-            if "3D" in kind or kind.startswith("Surface") or kind == "Quiver 3D":
+            if "3D" in kind or kind.startswith("Surface") or kind in ("Quiver 3D", "Volume Slices", "Voxels"):
                 options.setdefault("projection", "3d")
             title = options.pop("title", example if len(axes) == 1 else "")
             axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=index, chart_type=kind, title=title,

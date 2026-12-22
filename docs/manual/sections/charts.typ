@@ -231,7 +231,7 @@ Dated events along a horizontal baseline, each on its own vertical stem with its
 #use[Release histories, project milestones, incident lists — anything that is a list of moments.]
 Key settings: *levels* (how many stem heights to cycle through), *annotate*, *annotation font size*, *stem colour*.
 === Shapes
-An ellipse, circle, box or wedge for each row, centred on (x, y) and sized by `width` and `height`, turned by `angle`; `color` is a number read through a colormap or a colour's name, `label` a text at the centre. Key settings: *shape*, *box style*, *arrow*, *equal aspect*.
+An ellipse, circle, box or wedge for each row, centred on (x, y) and sized by `width` and `height`, turned by `angle`; `color` is a number read through a colormap or a colour's name, `label` a text at the centre. Key settings: *shape*, *box style*, *arrow*, *equal aspect*. On a 3D axis (*Projection* `3d`) the shapes lie on a *plane*, at *plane at*.
 #roles[`x`, `y`, `width`][`height`, `angle`, `sweep`, `color`, `label`]
 #mpl("patches.Ellipse")
 #example("chart_shapes")
@@ -443,7 +443,7 @@ Each grid cell painted with the colour of its own value, with no smoothing betwe
 #use[Reading the exact value in each cell: correlation matrices, plate readers, confusion matrices, calendars.]
 Key settings: *shading* (`flat`/`nearest` keep each cell one colour — the honest reading of measured data; `gouraud` interpolates), *annotate* each cell with its value (with *format*, *font size*, *colour*; skipped automatically on very large grids), *colour bar*.
 === Image Plot
-A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture.
+A table of numbers as an image (each row a row, each numeric column a column), or an image file. Key settings: *colour scale*, *annotate*, *interpolation*, *fade weak*; *spy* (squares or dots) shows only the values that are not zero, above a *precision*; *rotate*, *shear* and *clip* (circle, ellipse, rounded) shape the picture. On a 3D axis (*Projection* `3d`) the picture is painted on a *plane*, at *plane at*.
 #roles[][`label`]
 #mpl("Axes.imshow")
 #example("chart_image_plot")
@@ -571,6 +571,20 @@ A bar at each (x, y) rising to height `z`.
 #example("chart_3d_bar_chart")
 #use[A small table of values read both ways at once — a value per pair of categories — where a heatmap's colour alone is not enough to compare heights.]
 Key settings: bar *width* and *depth*, *bottom*, *shade*, *flat* (two-dimensional bars in the plane of each `y`).
+
+=== Volume Slices
+A value over a grid of `x`, `y` and `z`, read on planes cut through the volume or on the faces of its box.
+#roles[`x`, `y`, `z`, `value`]
+#mpl("Axes3D.plot_surface")
+#use[A field measured or computed on a three-dimensional grid: a temperature in a room, a density in a scan.]
+Every `x` must appear with every `y` and every `z`. Key settings: *show* (`slices` or `faces`), *x at*, *y at*, *z at* (where each plane is cut), *levels*, *colormap*.
+
+=== Voxels
+A block for each row of a three-dimensional grid.
+#roles[`x`, `y`, `z`; optional `color`]
+#mpl("Axes3D.voxels")
+#use[Which cells of a volume are filled, and with what: a segmented scan, a packing, a solid made of cubes.]
+The `color` column holds colour names, `#rrggbb` or numbers. Key settings: *coordinates* (`cylindrical` reads `x`, `y`, `z` as radius, angle in radians and height), *gap*, *edge colour*.
 
 === Riemann Surface
 All the values of a many-valued function drawn as one surface over the complex plane: $z^(p\/q)$, which has $q$ values at each $z$, or $log z$, which has infinitely many. One part of $w$ is the height and the other the colour. Going once around 0 climbs from one sheet to the next: after $q$ turns $z^(p\/q)$ is back where it started, while $log z$ climbs for ever, as a helicoid. The sheets are drawn joined along the branch cut, as they really are. From the *Complex numbers* pack.

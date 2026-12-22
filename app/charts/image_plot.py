@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch
 from matplotlib.transforms import Affine2D
 
@@ -96,10 +98,16 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
                  "description": "Show only the part of the picture inside this shape."},
         "origin": {"default": "upper", "type": ["upper", "lower"], "group": "Cells",
                    "description": "Where the first row is: at the top, as a table, or at the bottom, as a graph."},
+        "plane": {"default": "z", "type": ["z", "x", "y"], "group": "3D plane",
+                  "description": "On a 3D axis (Projection: 3d): the direction across which the picture's pixels lie."},
+        "plane_at": {"default": 0.0, "type": float, "group": "3D plane",
+                     "description": "Where that plane is, on a 3D axis."},
     }
 
     #: Past this many cells no value is written into them.
     MAX_ANNOTATED_CELLS: int = 2500
+    #: A picture on a 3D axis is thinned to this many pixels a side: each is a polygon.
+    MAX_PLANE_PIXELS: int = 100
     #: At most this many column names are written under the picture.
     MAX_COLUMN_LABELS: int = 20
 
@@ -178,6 +186,10 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
             if bool(self.opt("fade_weak", style)):
                 size = np.abs(np.nan_to_num(data.astype(float)))
                 kwargs["alpha"] = size / (size.max() or 1.0)
+        if getattr(ax, "name", "") == "3d":
+            self._paint_plane(ax, data, kwargs, style)
+            self.apply_annotations(ax, options)
+            return
         image = ax.imshow(data, origin="lower", **kwargs)
 
         placed = self._shape_image(ax, image, data.shape[:2], style)
@@ -204,6 +216,33 @@ class ImagePlotAxisRenderer(BaseAxisRenderer):
         if bool(self.opt("colorbar", style)) and data.ndim == 2:
             self.add_colorbar(ax, image, style)
         self.apply_annotations(ax, options)
+
+    def _paint_plane(self, ax: Any, data: np.ndarray, kwargs: dict[str, Any], style: dict[str, Any]) -> None:
+        """The picture painted on a plane of a 3D axis, one face a pixel, thinned when it is large."""
+        step = max(1, -(-max(data.shape[:2]) // self.MAX_PLANE_PIXELS))
+        rows, columns = data.shape[:2]
+        data = data[::step, ::step]
+        mappable = None
+        if data.ndim == 2:
+            norm = kwargs.get("norm") or Normalize(kwargs.get("vmin"), kwargs.get("vmax"))
+            mappable = ScalarMappable(norm=norm, cmap=kwargs.get("cmap") or "viridis")
+            mappable.set_array(data)
+            mappable.autoscale_None()
+            colours = mappable.to_rgba(np.ma.masked_invalid(data))
+        else:
+            colours = data / 255.0 if data.dtype.kind in "ui" else data
+        if kwargs.get("alpha") is not None:
+            colours = colours.copy()
+            colours[..., -1] = kwargs["alpha"]
+        u = np.minimum(np.arange(data.shape[1] + 1) * step, columns) - 0.5
+        v = np.minimum(np.arange(data.shape[0] + 1) * step, rows) - 0.5
+        plane = str(self.opt("plane", style) or "z")
+        grid = list(np.meshgrid(u, v))
+        grid.insert("xyz".index(plane), np.full_like(grid[0], float(self.opt("plane_at", style) or 0.0)))
+        ax.plot_surface(*grid, facecolors=colours, shade=False, rcount=data.shape[0] + 1,
+                        ccount=data.shape[1] + 1, linewidth=0)
+        if mappable is not None and bool(self.opt("colorbar", style)):
+            self.add_colorbar(ax, mappable, style)
 
     def _shape_image(self, ax: Any, image: Any, size: tuple[int, int], style: dict[str, Any]) -> Any:
         """Turn, slant and clip the picture as asked; the transform it was turned by, None when it was not."""

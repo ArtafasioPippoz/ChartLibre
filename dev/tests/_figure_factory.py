@@ -74,6 +74,8 @@ SHOWCASE_CHART_TYPES: tuple[str, ...] = (
     "3D Line Plot",
     "Quiver 3D",
     "3D Bar Chart",
+    "Volume Slices",
+    "Voxels",
     "Fishbone Diagram",
     "Q-Q Plot",
     "P-P Plot",
@@ -1059,6 +1061,22 @@ def _showcase_definitions() -> list[dict[str, Any]]:
                     {},
                 ),
             ],
+        },
+        {
+            "chart_type": "Volume Slices",
+            "name": "Volume Slices showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Volume Slices", "projection": "3d"},
+            "series": [("volume", "WITH s(v) AS (VALUES (-3),(-2),(-1),(0),(1),(2),(3)) SELECT a.v AS x, b.v AS y, "
+                                  "c.v AS z, a.v*a.v + b.v*b.v - 3*c.v AS value FROM s a, s b, s c", {})],
+        },
+        {
+            "chart_type": "Voxels",
+            "name": "Voxels showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Voxels", "projection": "3d"},
+            "series": [("ball", "WITH s(v) AS (VALUES (-3),(-2),(-1),(0),(1),(2),(3)) SELECT a.v AS x, b.v AS y, "
+                                "c.v AS z, c.v AS color FROM s a, s b, s c WHERE a.v*a.v + b.v*b.v + c.v*c.v <= 10", {})],
         },
         {
             "chart_type": "Strip Plot",

@@ -68,6 +68,8 @@ CHART_TYPES_NEEDING_3D_AXES: frozenset[str] = frozenset(
         "Scatter Plot (3D)",
         "3D Line Plot",
         "3D Bar Chart",
+        "Volume Slices",
+        "Voxels",
     }
 )
 

@@ -1,6 +1,6 @@
 # ChartLibre — Master plan
 
-**State:** `app/` has 133,416 lines of code in 341 Python files; `dev/tests` has 44,840 lines in 334 files (measured at this commit).
+**State:** `app/` has 133,765 lines of code in 342 Python files; `dev/tests` has 44,921 lines in 335 files (measured at this commit).
 
 This is the only TODO. The work still open lives in the plans under `dev/plans/`. The list below links the plans still to complete, in the order to take them. A plan that is finished leaves this list; its file stays in the history.
 
@@ -13,9 +13,7 @@ This is the only TODO. The work still open lives in the plans under `dev/plans/`
 ## Plans to complete
 
 1. [Axis from selection](dev/plans/axis_from_selection_plan.txt): a new axis with the part of the main axis' points inside min < x < max and min < y < max, written as a WHERE in the series' queries. Not built; a sketch to settle first.
-2. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): [the missing examples](dev/plans/matplotlib_gallery_missing_plan.txt), steps 0 to 15 done and two parts of 16; of 255 examples 176 covered, 45 partly, 9 missing, 25 left out (dev/plans/matplotlib_gallery_coverage.csv). Open:
-    - step 16, on planes of a 3D axis: flat shapes (pathpatch3d), images (imshow3d), box faces and crossing planes (box3d, intersecting_planes);
-    - step 16, voxels (voxels, voxels_numpy_logo, voxels_rgb, voxels_torus), last;
+2. [Matplotlib gallery](dev/plans/matplotlib_gallery_plan.txt): [the missing examples](dev/plans/matplotlib_gallery_missing_plan.txt), steps 0 to 16 done; of 255 examples 184 covered, 45 partly, 1 missing, 25 left out (dev/plans/matplotlib_gallery_coverage.csv). Open:
     - wire3d_animation: a surface's grid cannot be played by a column yet;
     - images faded by a second matrix (only fade_weak);
     - the new options of steps 1 to 16 were not tried by hand in the application;

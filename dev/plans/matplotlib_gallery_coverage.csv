@@ -199,7 +199,7 @@ mplot3d,2dcollections3d,covered,"3D Line Plot, a constant column for the plane",
 mplot3d,3d_bars,covered,3D Bar Chart (More charts),
 mplot3d,axlim_clip,left out,,
 mplot3d,bars3d,covered,"3D Bar Chart, flat",
-mplot3d,box3d,missing,,the faces of a box
+mplot3d,box3d,covered,"Volume Slices, faces",
 mplot3d,contour3d,covered,"Surface Plot, draw contour",
 mplot3d,contour3d_2,covered,"Surface Plot, extend3d",
 mplot3d,contour3d_3,covered,"Surface Plot, walls",
@@ -210,13 +210,13 @@ mplot3d,errorbar3d,covered,"Scatter Plot (3D), error roles",
 mplot3d,fillbetween3d,covered,"3D Line Plot, fill between",
 mplot3d,fillunder3d,covered,"3D Line Plot, fill under",
 mplot3d,hist3d,partly,3D Bar Chart,counting the data itself
-mplot3d,imshow3d,missing,,an image on a 3D plane
-mplot3d,intersecting_planes,missing,,intersecting planes
+mplot3d,imshow3d,covered,"Image Plot on a 3D axis, plane",
+mplot3d,intersecting_planes,covered,"Volume Slices",
 mplot3d,lines3d,covered,3D Line Plot,
 mplot3d,lorenz_attractor,covered,3D Line Plot,
 mplot3d,mixed_subplots,covered,2D and 3D axes in one figure,
 mplot3d,offset,left out,,
-mplot3d,pathpatch3d,missing,,flat shapes in 3D
+mplot3d,pathpatch3d,covered,"Shapes on a 3D axis, plane",
 mplot3d,polys3d,covered,"3D Line Plot, fill under",
 mplot3d,projections,covered,"3D view, proj_type",
 mplot3d,quiver3d,covered,Quiver 3D (Vector fields),
@@ -235,10 +235,10 @@ mplot3d,tricontourf3d,covered,"Surface Plot (Scattered), filled contour",
 mplot3d,trisurf3d,covered,Surface Plot (Scattered),
 mplot3d,trisurf3d_2,covered,"Surface Plot (Scattered), mask radius",
 mplot3d,view_planes_3d,covered,3D view angles,
-mplot3d,voxels,missing,,voxels
-mplot3d,voxels_numpy_logo,missing,,voxels
-mplot3d,voxels_rgb,missing,,voxels
-mplot3d,voxels_torus,missing,,voxels
+mplot3d,voxels,covered,"Voxels",
+mplot3d,voxels_numpy_logo,covered,"Voxels, gap",
+mplot3d,voxels_rgb,covered,"Voxels, color column",
+mplot3d,voxels_torus,covered,"Voxels, cylindrical",
 mplot3d,wire3d,covered,"Surface Plot, wireframe",
 mplot3d,wire3d_animation,missing,,animated wireframe
 mplot3d,wire3d_zero_stride,covered,"Surface Plot, wireframe stride 0",

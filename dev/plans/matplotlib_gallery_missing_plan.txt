@@ -97,5 +97,8 @@ First part done 2026-12-16: text3d (annotations with "z"), surface3d_3 (checker)
 (hillshade); also projections (proj_type) and scales3d.
 
 Second part done 2026-12-22: bars3d (3D Bar Chart, "flat"), polys3d, fillunder3d and fillbetween3d (3D Line Plot,
-"fill"), 2dcollections3d (a constant column for the plane, nothing new). Left: pathpatch3d, imshow3d, box3d,
-intersecting_planes, then the voxels.
+"fill"), 2dcollections3d (a constant column for the plane, nothing new).
+
+Done the same day: pathpatch3d (Shapes on a 3D axis, "plane"), imshow3d (Image Plot on a 3D axis, "plane"), box3d
+and intersecting_planes (new chart "Volume Slices"), the four voxel examples (new chart "Voxels"), both in
+app/charts/volume.py. Step 16 is complete.

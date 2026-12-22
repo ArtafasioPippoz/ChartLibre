@@ -8,6 +8,7 @@ from matplotlib.collections import PatchCollection
 from matplotlib.colors import to_rgba
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch, Wedge
 from matplotlib.transforms import Affine2D
+from mpl_toolkits.mplot3d import art3d
 
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
 from app.utils.coercion import column_of, to_numbers
@@ -63,6 +64,10 @@ class ShapesAxisRenderer(BaseAxisRenderer):
                      "description": "Add a colorbar for a numeric color column."},
         "equal_aspect": {"default": True, "type": bool, "group": "Layout",
                          "description": "Same length for one unit of x and of y, so a circle stays round."},
+        "plane": {"default": "z", "type": ["z", "x", "y"], "group": "3D plane",
+                  "description": "On a 3D axis (Projection: 3d): the direction across which the shapes lie."},
+        "plane_at": {"default": 0.0, "type": float, "group": "3D plane",
+                     "description": "Where that plane is, on a 3D axis."},
     }
 
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
@@ -106,6 +111,12 @@ class ShapesAxisRenderer(BaseAxisRenderer):
                     except ValueError:
                         applogger.warning("Shapes: the color column holds neither numbers nor colour names.")
                 collection = PatchCollection(patches, facecolor=faces, **look)
+            if getattr(ax, "name", "") == "3d":
+                self._on_plane(ax, sd, patches, collection, rows, numbers, chosen)
+                if chosen.get("colorbar") and collection.get_array() is not None:
+                    self.add_colorbar(ax, collection, style)
+                drawn += len(rows)
+                continue
             collection.set_label(str((sd.style or {}).get("label") or sd.name))
             ax.add_collection(collection)
 
@@ -122,11 +133,37 @@ class ShapesAxisRenderer(BaseAxisRenderer):
                 self.add_colorbar(ax, collection, style)
             equal = equal or bool(chosen.get("equal_aspect"))
             drawn += len(rows)
-        if drawn:
+        if drawn and getattr(ax, "name", "") != "3d":
             ax.autoscale_view()
             if equal:
                 ax.set_aspect("equal", adjustable="datalim")
         self.apply_annotations(ax, options)
+
+    def _on_plane(self, ax: Any, sd: SeriesData, patches: list[Any], collection: Any, rows: Any,
+                  numbers: dict[str, Any], chosen: dict[str, Any]) -> None:
+        """The same shapes lying on a plane of a 3D axis, each a patch of its own; the arrows are left out."""
+        plane = str(chosen.get("plane") or "z")
+        at = float(chosen.get("plane_at") or 0.0)
+        collection.update_scalarmappable()
+        faces = collection.get_facecolor()
+
+        def place(u: Any, v: Any) -> list[Any]:
+            points = [u, v]
+            points.insert("xyz".index(plane), np.full_like(u, at, dtype=float))
+            return points
+
+        for index, (patch, row) in enumerate(zip(patches, rows)):
+            outline = patch.get_path().transformed(patch.get_patch_transform()).vertices
+            ax.auto_scale_xyz(*place(outline[:, 0], outline[:, 1]), had_data=ax.has_data() or index > 0)
+            flat = PathPatch(patch.get_path().transformed(patch.get_patch_transform()),
+                             facecolor=faces[index % len(faces)], edgecolor=chosen.get("edgecolor") or "none",
+                             linewidth=chosen.get("linewidth"), alpha=chosen.get("alpha"))
+            ax.add_patch(flat)
+            art3d.pathpatch_2d_to_3d(flat, z=at, zdir=plane)
+            if "label" in sd.df.columns:
+                centre = place(np.array(numbers["x"][row]), np.array(numbers["y"][row]))
+                ax.text(*[float(value) for value in centre], str(sd.df["label"].iloc[row]), ha="center",
+                        va="center", fontsize="small", zorder=1000)
 
     @staticmethod
     def _patch(shape: str, box_style: str, x: float, y: float, width: float, height: float, angle: float,
