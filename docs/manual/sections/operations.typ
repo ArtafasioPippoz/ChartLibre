@@ -33,7 +33,7 @@ An operation added by you or a plugin (see @advanced-operation) names its own ca
 
 Every operation opens the same kind of window, operating on the figure currently shown:
 
-- *On the left*, in tabs: the *Axis / Series* selector (which axis of the figure, and which of its series to read), the *Model* (the method, with a link to its documentation), and the *Parameters* of that model. Each parameter explains itself in its tooltip.
+- *On the left*, in tabs: the *Axis / Series* selector (which axis of the figure, and which of its series to read), and the *Parameters*: at the top the model (the method, with a link to its documentation), under it the parameters of that model. *Fit Curve* and *Function* keep the *Model* on a tab of its own. Each parameter explains itself in its tooltip.
 - *On the right*, the *Results* pane: a formatted report of what was computed — tables of numbers, fit statistics, warnings — and below it the log of the computation.
 - *At the bottom*, the buttons: *Preview*, *Copy* (copies the report), *OK* and *Close*.
 
@@ -116,10 +116,10 @@ Reports descriptive statistics and hypothesis tests on the ticked series, and ca
 Fits a curve through a series with models that do not assume an algebraic formula, and evaluates it on a dense grid over the data's x range.
 
 #defs(
-  [*RANSAC*], [Robust straight line: fits random subsets (*max trials*) and keeps the one most points agree with. Ignores gross outliers completely.],
+  [*RANSAC*], [Robust straight line: fits random subsets (*max trials*) and keeps the one most points agree with. Ignores gross outliers completely. *Inlier threshold* is how far from the line, in the units of y, a point still counts; set it on a steep line, where *Auto* (the median absolute deviation of y) is too wide.],
   [*Huber*], [Robust straight line that down-weights large residuals; *epsilon* near 1 is more robust, larger behaves like ordinary least squares; *alpha* regularizes.],
   [*Isotonic*], [The best-fitting curve that only rises (or only falls, or *auto*). No shape assumed beyond monotonicity.],
-  [*Random Forest*], [Average of many regression trees (*estimators*, *max depth*). Flexible, step-like.],
+  [*Random Forest*], [Average of many regression trees (*estimators*, *max depth*). Flexible, step-like. More *points per leaf*, here and in Gradient Boosting, give a smoother curve.],
   [*Gradient Boosting*], [Trees added one after another, each correcting the last (*learning rate*). Flexible and often accurate.],
 )
 
@@ -171,7 +171,7 @@ The *Multi-peak builder* creates a sum of *N* Gaussian, Lorentzian or pseudo-Voi
 
 *The report* gives the fitted expression, each parameter with its standard error, t value, p value and 95% confidence interval, the parameter correlation matrix, and goodness of fit (R², RMSE, residual sum of squares, reduced chi-squared, AIC and BIC). Parameters can be copied, saved as CSV, or reused as the starting point of the next fit.
 
-*Extra output:* *95% confidence band* (where the true curve lies, given the parameter uncertainty), *95% prediction band* (where a new measurement would fall), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to an *output table* when something needs one: the bands, the residual charts, a 2D, global or multi-peak fit, a model written as code, or dates on x.
+*Extra output:* *confidence band* (where the true curve lies, given the parameter uncertainty), *prediction band* (where a new measurement would fall), both at the *level* you set (95% at first), a *residuals vs x* chart (structure in the residuals means the model is missing something) and a *measured vs fit* chart (a perfect fit lies on the diagonal). Fitted values and residuals are saved to an *output table* when something needs one: the bands, the residual charts, a 2D, global or multi-peak fit, a model written as code, or dates on x.
 
 #refs("scipy.optimize.least_squares", "scipy.optimize.minimize", "scipy.optimize.differential_evolution", "scipy.optimize.dual_annealing", "scipy.optimize.basinhopping", "scipy.optimize.shgo")
 #example("op_fit")
@@ -186,7 +186,7 @@ Gaussian process regression: a smooth curve through the data *and* a ±2σ band 
   [*Rational Quadratic*], [A mix of length scales — for data with both slow and fast variation.],
 )
 
-*Length scale* (how quickly the curve may vary with x) and *noise level* are starting guesses; both are optimized during the fit, and the fitted kernel and log marginal likelihood are reported.
+*Length scale* (how quickly the curve may vary with x) and *noise level* (a share of the variance of y) are starting guesses: both are optimized during the fit, and the fitted kernel and log marginal likelihood are reported. Untick *Adjust to the data* to fit with exactly the values you typed. *Band* is how many standard deviations the band goes either side of the mean (2 is about 95%).
 
 #refs("sklearn.gaussian_process.GaussianProcessRegressor", "sklearn.gaussian_process.kernels.RBF", "sklearn.gaussian_process.kernels.Matern", "sklearn.gaussian_process.kernels.RationalQuadratic", "sklearn.gaussian_process.kernels.WhiteKernel")
 #use[Interpolating sparse or expensive measurements with an honest uncertainty; deciding where the next measurement would be most informative.]
@@ -426,15 +426,24 @@ Produces a smoothed copy of a series, drawn beside the original. The *data type*
 Changes the signal itself in the frequency domain — the complement of Spectral Analysis, which only measures it.
 
 #defs(
-  [*IIR filter*], [Family *Butterworth* (maximally flat), *Chebyshev I/II* or *Elliptic* (sharper roll-off with ripple: set *ripple* and *attenuation* in dB), or *Bessel* (best preserves wave shape). Response *lowpass*, *highpass*, *bandpass* or *bandstop*, with an *order* and one or two *cutoffs*. Applied forward and backward, so there is no phase shift.],
-  [*FIR filter*], [Linear-phase filter with a number of *taps* and a *window*. No ringing on steps.],
-  [*Analytic signal*], [Via the Hilbert transform: the *amplitude envelope*, *instantaneous phase* or *instantaneous frequency*. Used for AM demodulation and vibration envelopes.],
+  [*IIR filter*], [Family *Butterworth* (maximally flat), *Chebyshev I/II* or *Elliptic* (sharper roll-off with ripple: set *ripple* and *attenuation* in dB), or *Bessel* (best preserves wave shape). Response *lowpass*, *highpass*, *bandpass* or *bandstop*, with an *order* and one or two *cutoffs*. Applied forward and backward, so there is no phase shift; ripple and attenuation are those of the two passes together.],
+  [*FIR filter*], [Linear-phase filter with a number of *taps* and a *window*, centred on each point: no phase shift. No ringing on steps.],
+  [*Analytic signal*], [Via the Hilbert transform: the *amplitude envelope*, *instantaneous phase* or *instantaneous frequency*. Used for AM demodulation and vibration envelopes. All three describe one oscillation around zero: *Remove first* takes out what it oscillates around (*Auto*: the trend line when there is one, else the mean), and *Carrier from* / *to* keep one band when there is noise or more than one tone. The frequency is averaged over about one cycle, or over the *samples* you set. Where the amplitude is under the *amplitude threshold* (10% of its largest value), phase and frequency are left empty. Both are drawn on axes of their own.],
   [*Detrend*], [Removes a *linear* trend or a *constant* (the mean), on its own or before filtering.],
 )
 
+Two settings say how much a filter does:
+
+#defs(
+  [*Threshold*], [An amplitude, in the units of y. A lowpass takes out only the fast changes smaller than it, so noise goes and edges and peaks stay; a highpass or a bandpass keeps only what is larger than it. *None* is the whole filter.],
+  [*Strength*], [How much of the change is made, for the filters and Detrend: 100% is the whole filter, 50% goes halfway from the data to it.],
+)
+
+At the cutoff a Butterworth, a Bessel and a FIR filter halve the amplitude. For Chebyshev I and Elliptic the cutoff is where the ripple ends, for Chebyshev II where the full attenuation begins.
+
 The cutoffs are in the same units as the sampling frequency, which is taken from x as in Spectral Analysis.
 
-#refs("scipy.signal.iirfilter", "scipy.signal.firwin", "scipy.signal.sosfiltfilt", "scipy.signal.filtfilt", "scipy.signal.hilbert", "scipy.signal.detrend")
+#refs("scipy.signal.iirfilter", "scipy.signal.firwin", "scipy.signal.bessel", "scipy.signal.sosfiltfilt", "scipy.signal.hilbert")
 #example("op_filtering")
 #use[Removing mains hum (bandstop at 50/60 Hz), separating slow drift from fast signal, extracting an envelope.]
 
@@ -445,14 +454,14 @@ Computes how a signal's energy is distributed over frequency, or how it correlat
   [*Power spectral density (Welch)*], [The standard estimate of power per frequency for a noisy signal: averages the spectra of overlapping segments.],
   [*Cross spectral density (Welch)*], [For a pair of signals: where they share power, and with what phase.],
   [*Coherence*], [The normalized cross spectrum: how linearly related two signals are at each frequency, from 0 to 1.],
-  [*Magnitude / Phase (unwrapped) / Angle (wrapped) spectrum*], [The raw one-sided FFT, for deterministic signals where Welch's averaging would smear sharp peaks.],
+  [*Magnitude / Phase (unwrapped) / Angle (wrapped) spectrum*], [The raw one-sided FFT, for deterministic signals where Welch's averaging would smear sharp peaks. A *window* over the whole signal reduces the leakage of a tone cut mid-cycle; for the phase, an *amplitude threshold* leaves empty the frequencies too weak to have one.],
   [*Laplace transform (damped FFT)*], [The FFT of the signal weighted by e#super[−σt], for decaying or growing signals. *Damping σ* = 0 reduces it to the Fourier transform.],
   [*Wavelet power spectrum (Morlet)*], [Frequency content *over time* — how the spectrum changes along the signal. *Morlet w0* trades frequency resolution for time resolution; *scales* sets how many frequencies are evaluated.],
   [*Autocorrelation*], [How similar the signal is to itself shifted by each lag — reveals periodicity.],
   [*Cross-correlation*], [The same between two signals — reveals which one leads and by how much.],
 )
 
-The *sampling frequency* is derived from the spacing of x (with a warning if the spacing is not uniform) or typed in. Welch estimators take a *segment length*, *overlap*, *window* and *detrend*; spectra can be *one-sided* and in *decibels*; correlations take *max lags* and a *normalisation* (unbiased, biased, none). Two-signal estimators pair the *first* ticked series with each of the others.
+The *sampling frequency* is derived from the spacing of x (with a warning if the spacing is not uniform) or typed in. Welch estimators take a *segment length*, *overlap*, *window* and *detrend*; spectra can be *one-sided* and in *decibels* (10 log#sub[10] of a power, 20 log#sub[10] of the amplitude that Magnitude and Laplace give); correlations take *max lags* and a *normalisation* (unbiased, biased, none). Two-signal estimators pair the *first* ticked series with each of the others.
 
 #refs("numpy.fft.rfft", "scipy.signal.welch", "scipy.signal.csd", "scipy.signal.coherence", "scipy.signal.correlate")
 #example("op_spectral")
@@ -482,7 +491,7 @@ Replaces y with a transformed version of itself, point for point (same x, same n
   [*Power transform*], [Makes a skewed distribution closer to normal. *Yeo-Johnson* accepts any values; *Box-Cox* often fits better but needs strictly positive values. The fitted λ is reported.],
   [*Quantile transform*], [Maps values through their ranks onto a *uniform* or *normal* distribution. Very strong: any shape becomes the target shape.],
   [*Standard scaler*], [z-scores: subtract the mean, divide by the standard deviation.],
-  [*Robust scaler*], [Subtract the median, divide by the IQR — unaffected by outliers. *With centering* and *with scaling* switch the two steps.],
+  [*Robust scaler*], [Subtract the median, divide by the IQR — unaffected by outliers. *With centering* and *with scaling* switch the two steps; *middle share* is the part of the values whose width is the scale (50% is the IQR).],
 )
 
 #refs("sklearn.preprocessing.PowerTransformer", "sklearn.preprocessing.QuantileTransformer", "sklearn.preprocessing.StandardScaler", "sklearn.preprocessing.RobustScaler")

@@ -195,7 +195,7 @@ def find_columns(repo: Any, table: str, names: Iterable[str]) -> list[str]:
     return found
 
 
-def _list_of_columns(value: Any) -> list[str]:
+def list_of_columns(value: Any) -> list[str]:
     """Columns as a list, also when written as text: "['a', 'b']" or "a, b"."""
     if isinstance(value, str):
         return [part.strip(" '\"") for part in value.strip("[] ").split(",") if part.strip(" '\"")]
@@ -218,8 +218,8 @@ def _filled_dialog(repo: Any, analysis: str, table: str, roles: Mapping[str, Any
     name, entry = find_analysis(analysis)
     table = find_table(repo, table)
     series = [dict(one) for one in series or []]
-    casting = {str(key): (_list_of_columns(columns) if series  # a query's own columns, which may not be the table's
-                          else find_columns(repo, table, _list_of_columns(columns)))
+    casting = {str(key): (list_of_columns(columns) if series  # a query's own columns, which may not be the table's
+                          else find_columns(repo, table, list_of_columns(columns)))
                for key, columns in dict(roles or {}).items()}
     cls = import_class_from_file(entry)
     if cls is None:  # its file went, or did not load: the log says why
@@ -618,7 +618,7 @@ def make_chart(repo: Any, table: str, chart_type: str, y: Any, x: str = "", titl
     cls = chart_class(chart_type)
     chart_type = str(cls.Name)
     table = find_table(repo, table)
-    y = find_columns(repo, table, _list_of_columns(y))
+    y = find_columns(repo, table, list_of_columns(y))
     required = list(getattr(cls, "RequiredRoles", ()) or ())
     known = {*required, *(getattr(cls, "OptionalRoles", ()) or ())}
     shared = {str(key): str(value) for key, value in dict(roles or {}).items()}

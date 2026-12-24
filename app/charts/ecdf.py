@@ -120,6 +120,9 @@ class EcdfAxisRenderer(ScatterAxisRenderer, BaseAxisRenderer):
     Goals: ClassVar[list[str]] = ["describe"]
     Link: str = "https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.ecdf.html"
 
+    #: Not the scatter's: its point labels need a row per point.
+    Options: ClassVar[dict[str, Any]] = {}
+
     # Options this renderer consumes itself.  They must not reach ax.scatter,
     # which would reject them, and they are stripped before delegating.
     ECDF_ONLY_OPTIONS: frozenset[str] = frozenset(

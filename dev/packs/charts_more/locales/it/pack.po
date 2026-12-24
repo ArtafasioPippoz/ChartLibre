@@ -2,10 +2,145 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D Bar Chart"
+msgstr "Grafico a barre 3D"
+
+msgid "3D and volumetric data"
+msgstr "Dati 3D e volumetrici"
+
+msgid "A daily value as one coloured square per day, laid out like a calendar - weekdays down, weeks across, a block per year: weekly rhythm, seasons and odd days at a glance."
+msgstr "Un valore giornaliero rappresentato da un quadrato colorato per ogni giorno, disposto come un calendario: i giorni della settimana in verticale, le settimane in orizzontale, un blocco per ogni anno: ritmo settimanale, stagioni e giorni particolari a colpo d'occhio."
+
+msgid "A row of tick marks per series at each x where an event happened - a digital signal's edges, an error log, a spike train."
+msgstr "Una riga di segni di spunta per serie in corrispondenza di ogni x in cui si è verificato un evento: i fronti di un segnale digitale, un registro degli errori, una sequenza di impulsi."
+
+msgid "A running total as floating bars: what each step added or took away between a start and an end, with subtotals where marked."
+msgstr "Un totale parziale sotto forma di barre mobili: ciò che ogni passaggio ha aggiunto o sottratto tra un inizio e una fine, con i subtotali nei punti indicati."
+
+msgid "A value per category as a thin stem with a dot at its end: a bar chart with less ink, clearer with many categories, a ranking when sorted."
+msgstr "Un valore per categoria come una linea sottile con un punto all'estremità: un grafico a barre con meno inchiostro, più chiaro con molte categorie, una classificazione quando ordinato."
+
+msgid "Bars rising from the x/y plane to z - categorical data in three dimensions, where a Heatmap's flat colour alone is not enough."
+msgstr "Barre che si innalzano dal piano x/y verso z - dati categoriali in tre dimensioni, dove il solo colore piatto di una mappa di calore non è sufficiente."
+
+msgid "Broken Bar"
+msgstr "Barra interrotta"
+
+msgid "Broken Bar (Vertical)"
+msgstr "Barra interrotta (verticale)"
+
+msgid "Calendar Heatmap"
+msgstr "Mappa di calore del calendario"
+
+msgid "Cell Plot"
+msgstr "Grafico a celle"
+
+msgid "Dated events on a baseline, each on a stem with its label, for release histories and anything else that is a list of moments."
+msgstr "Eventi datati su una linea di base, ciascuno su un asse con la propria etichetta, per le cronologie delle release e qualsiasi altro elemento che costituisca un elenco di momenti."
+
+msgid "Diagnostic plots"
+msgstr "Grafici diagnostici"
+
+msgid "Dumbbell Plot"
+msgstr "Grafico a manubrio"
+
+msgid "Each category's value at two moments, joined by a line: which rose, which fell, which overtook which."
+msgstr "Il valore di ciascuna categoria in due momenti, uniti da una linea: quale è aumentato, quale è diminuito, quale ha superato quale."
+
+msgid "Each group's distribution as a smooth density curve, stacked and slightly overlapping: shifts, spreads and second peaks compared down the column."
+msgstr "La distribuzione di ciascun gruppo come curva di densità regolare, sovrapposta e leggermente intersecante: spostamenti, dispersioni e secondi picchi confrontati lungo la colonna."
+
+msgid "Event Plot"
+msgstr "Grafico degli eventi"
+
+msgid "Flows between stages as ribbons as wide as the quantity: where something came from, where it went, and how it divided on the way."
+msgstr "Flussi tra le fasi sotto forma di nastri larghi quanto la quantità: da dove proviene qualcosa, dove è diretto e come si è suddiviso lungo il percorso."
+
+msgid "Gridded data"
+msgstr "Dati a griglia"
+
+msgid "How often each direction occurs, as bars around a circle, stacked by bands of a second value such as the speed. Also for any angle or hour of the day."
+msgstr "La frequenza con cui si verifica ciascuna direzione, rappresentata da barre disposte intorno a un cerchio e impilate in base a fasce di un secondo valore, come la velocità. Anche per qualsiasi angolo o ora del giorno."
+
+msgid "Interval bars grouped by category (Gantt-style)."
+msgstr "Barre di intervallo raggruppate per categoria (stile Gantt)."
+
+msgid "Interval bars grouped by category, stacked in columns."
+msgstr "Barre di intervallo raggruppate per categoria, impilate in colonne."
+
+msgid "Irregularly gridded data"
+msgstr "Dati con griglia irregolare"
+
+msgid "Lollipop Chart"
+msgstr "Grafico a lecca-lecca"
 
 msgid "More chart types"
 msgstr "Altri tipi di grafici"
 
+msgid "One spoke per column and a polygon per group: how profiles of several measurements compare, each column on its own scale."
+msgstr "Un raggio per colonna e un poligono per gruppo: come si confrontano i profili di più misurazioni, ogni colonna sulla propria scala."
+
+msgid "Pairwise data"
+msgstr "Dati a coppie"
+
+msgid "Parts of a whole as tiles whose areas are their values, grouped by colour: a breakdown with too many parts for a pie."
+msgstr "Parti di un insieme rappresentate come tasselli le cui aree corrispondono ai loro valori, raggruppate per colore: una scomposizione con troppe parti per un grafico a torta."
+
+msgid "Radar Chart"
+msgstr "Grafico a radar"
+
+msgid "Ridgeline Plot"
+msgstr "Grafico a linee di cresta"
+
+msgid "Sankey Diagram"
+msgstr "Diagramma di Sankey"
+
 msgid "Sankey, treemap, ternary, wind rose, radar, ridgeline, calendar heatmap, cell plot, dumbbell, slope, waterfall, timeline, broken bar, event plot, lollipop, 3D bars and triangular meshes."
 msgstr "Sankey, treemap, ternario, rosa dei venti, radar, ridgeline, heatmap del calendario, grafico a celle, dumbbell, slope, cascata, cronologia, grafico a barre interrotte, grafico degli eventi, lollipop, barre 3D e mesh triangolari."
+
+msgid "Scattered samples triangulated and filled by value - the unstructured answer to a pcolormesh, for a field measured wherever it could be measured."
+msgstr "Campioni sparsi triangolati e riempiti in base al valore: la risposta non strutturata a una pcolormesh, per un campo misurato ovunque fosse possibile misurarlo."
+
+msgid "Slope Chart"
+msgstr "Grafico a pendenza"
+
+msgid "Specialized charts"
+msgstr "Grafici specializzati"
+
+msgid "Statistical distributions"
+msgstr "Distribuzioni statistiche"
+
+msgid "Ternary Plot"
+msgstr "Diagramma ternario"
+
+msgid "The table as coloured cells, one column per variable and one row per row, each column on its own colour scale: runs, clusters and missing values across the table."
+msgstr "La tabella come celle colorate, una colonna per variabile e una riga per riga, ogni colonna con la propria scala cromatica: sequenze, cluster e valori mancanti nella tabella."
+
+msgid "The triangulation of scattered points, drawn as edges and vertices. Shows where the samples are and what an interpolating renderer will assume between them."
+msgstr "La triangolazione di punti sparsi, disegnati come bordi e vertici. Mostra dove si trovano i campioni e cosa un renderer di interpolazione assumerà tra di essi."
+
+msgid "Three parts of a whole - a mixture's components - as points in a triangle, each corner one pure component, grid lines every 10%."
+msgstr "Tre parti di un insieme - i componenti di una miscela - come punti in un triangolo, ogni angolo un componente puro, linee della griglia ogni 10%."
+
+msgid "Timeline"
+msgstr "Timeline"
+
+msgid "Treemap"
+msgstr "Treemap"
+
+msgid "Triangular Color Mesh"
+msgstr "Mesh triangolare a colori"
+
+msgid "Triangular Mesh"
+msgstr "Mesh triangolare"
+
+msgid "Two values per category - before and after, two methods, two years - as two dots joined by a line: how far and which way each one moved."
+msgstr "Due valori per categoria - prima e dopo, due metodi, due anni - come due punti uniti da una linea: quanto lontano e in quale direzione si è spostato ciascuno."
+
+msgid "Waterfall Chart"
+msgstr "Grafico a cascata"
+
+msgid "Wind Rose"
+msgstr "Rosa dei venti"

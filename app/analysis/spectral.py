@@ -57,6 +57,10 @@ class SpectralParams:
     #: Samples per unit of x.
     fs: float = 1.0
     window: str = "hann"
+    #: The window over the whole signal of the magnitude, phase and angle spectra; "boxcar" is none.
+    fft_window: str = "boxcar"
+    #: Phase and angle: a frequency weaker than this share of the strongest has no phase to read (NaN).
+    phase_floor: float = 0.0
     #: Welch segment length; clamped to the data (and to at least 8).
     nperseg: int = 256
     #: Fraction of a segment shared with the next, 0..1.
@@ -66,7 +70,7 @@ class SpectralParams:
     nfft: int = 0
     one_sided: bool = True
     scaling: str = "density"
-    #: Return 10*log10 of a power/magnitude estimate.
+    #: In decibels: 10*log10 of a power, 20*log10 of an amplitude (magnitude, Laplace).
     decibels: bool = False
     #: Damping of the Laplace transform; 0 is the Fourier magnitude.
     sigma: float = 0.0
@@ -106,20 +110,36 @@ def welch_kwargs(params: SpectralParams, sample_count: int) -> dict[str, Any]:
     }
 
 
-def to_decibels(values: np.ndarray) -> np.ndarray:
-    """Return 10*log10(values), with zeros floored to the smallest positive.
+def to_decibels(values: np.ndarray, *, amplitude: bool = False) -> np.ndarray:
+    """Return 10*log10 of a power, or 20*log10 of an *amplitude*, with zeros floored to the smallest positive.
+
+    The two agree: an amplitude squared is a power, so a line reads the same
+    height above the noise in a magnitude spectrum as in a power one.
 
     Why floor rather than drop: a zero bin is a real measurement and
     removing it would shift every later point on the frequency axis.
     """
     positive = values[values > 0.0]
     floor = float(positive.min()) if positive.size else 1e-20
-    return 10.0 * np.log10(np.maximum(values, floor))
+    return (20.0 if amplitude else 10.0) * np.log10(np.maximum(values, floor))
 
 
-def one_sided_fft(y_values: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
-    """Return (frequencies, complex spectrum) for the positive half."""
-    spectrum = np.fft.rfft(y_values - float(np.mean(y_values)))
+def remove_trend(y_values: np.ndarray, detrend: str) -> np.ndarray:
+    """*y_values* without its mean ("constant"), its best-fit line ("linear") or as it is ("none")."""
+    if detrend == "none":
+        return np.asarray(y_values, dtype=float)
+    return np.asarray(scipy_signal.detrend(y_values, type=detrend), dtype=float)
+
+
+def one_sided_fft(
+    y_values: np.ndarray, fs: float, *, window: str = "boxcar", detrend: str = "constant"
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return (frequencies, complex spectrum) for the positive half.
+
+    Divided by the window's mean, so a tone keeps its height whatever the window.
+    """
+    weights = scipy_signal.get_window(window, y_values.size)
+    spectrum = np.fft.rfft(remove_trend(y_values, detrend) * weights) / float(np.mean(weights))
     frequencies = np.fft.rfftfreq(y_values.size, d=1.0 / fs)
     return frequencies, spectrum
 
@@ -236,11 +256,12 @@ def correlate(
     *,
     normalisation: str = "unbiased",
     max_lags: int = 0,
+    detrend: str = "constant",
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return (lags, correlation) for two mean-removed signals."""
+    """Return (lags, correlation) for two signals, their mean (or *detrend*) removed."""
     length = min(first.size, second.size)
-    a = first[:length] - float(np.mean(first[:length]))
-    b = second[:length] - float(np.mean(second[:length]))
+    a = remove_trend(first[:length], detrend)
+    b = remove_trend(second[:length], detrend)
 
     # FFT-based when that is faster, direct otherwise (PF-03).
     raw = scipy_signal.correlate(a, b, mode="full", method="auto")
@@ -300,20 +321,23 @@ def estimate(method: str, y_values: np.ndarray, params: SpectralParams) -> Spect
         return _frequency_spectrum(frequencies, power, "power")
 
     if method in {METHOD_MAGNITUDE, METHOD_PHASE, METHOD_ANGLE}:
-        frequencies, spectrum = one_sided_fft(y_values, params.fs)
-        if method == METHOD_PHASE:
-            return _frequency_spectrum(frequencies, np.unwrap(np.angle(spectrum)), "radians")
-        if method == METHOD_ANGLE:
-            return _frequency_spectrum(frequencies, np.angle(spectrum), "radians")
+        frequencies, spectrum = one_sided_fft(
+            y_values, params.fs, window=params.fft_window, detrend=params.detrend)
         magnitude = np.abs(spectrum)
+        if method in {METHOD_PHASE, METHOD_ANGLE}:
+            angle = np.angle(spectrum)
+            strong = magnitude >= params.phase_floor * np.max(magnitude)
+            if method == METHOD_PHASE:  # unwrapped over the strong ones: noise between them would add turns
+                angle[strong] = np.unwrap(angle[strong])
+            return _frequency_spectrum(frequencies, np.where(strong, angle, np.nan), "radians")
         if params.decibels:
-            return _frequency_spectrum(frequencies, to_decibels(magnitude), "dB")
+            return _frequency_spectrum(frequencies, to_decibels(magnitude, amplitude=True), "dB")
         return _frequency_spectrum(frequencies, magnitude, "magnitude")
 
     if method == METHOD_LAPLACE:
         frequencies, magnitude = laplace_spectrum(y_values, params.fs, params.sigma)
         if params.decibels:
-            return _frequency_spectrum(frequencies, to_decibels(magnitude), "dB")
+            return _frequency_spectrum(frequencies, to_decibels(magnitude, amplitude=True), "dB")
         return _frequency_spectrum(frequencies, magnitude, "magnitude")
 
     if method == METHOD_WAVELET:
@@ -336,6 +360,7 @@ def estimate(method: str, y_values: np.ndarray, params: SpectralParams) -> Spect
         lags, correlation = correlate(
             y_values, y_values,
             normalisation=params.correlation_norm, max_lags=params.max_lags,
+            detrend=params.detrend,
         )
         return Spectrum(
             x=lags, y=correlation, x_label="lag", y_label="correlation",
@@ -380,6 +405,7 @@ def estimate_pair(
         lags, correlation = correlate(
             first, second,
             normalisation=params.correlation_norm, max_lags=params.max_lags,
+            detrend=params.detrend,
         )
         return Spectrum(
             x=lags, y=correlation, x_label="lag", y_label="correlation",

@@ -2,10 +2,37 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D and volumetric data"
+msgstr "Datos 3D y volumétricos"
+
+msgid "A complex function drawn over the complex plane: the colour is the argument of f(z), the lightness its modulus. Zeros and poles are where all the colours meet."
+msgstr "Una función compleja dibujada sobre el plano complejo: el color es el argumento de f(z), la luminosidad su módulo. Los ceros y los polos son los puntos en los que se juntan todos los colores."
+
+msgid "A path in the complex plane coloured by its parameter, with arrows for its direction. With a function f, the image f(z(t)) is drawn instead."
+msgstr "Una trayectoria en el plano complejo coloreada según su parámetro, con flechas que indican su dirección. Con una función f, se dibuja en su lugar la imagen f(z(t))."
+
+msgid "All the values of z^(p/q) or log z drawn as one surface over the complex plane: one part of w as height, the other as colour. Going around 0 climbs from sheet to sheet."
+msgstr "Todos los valores de z^(p/q) o log z dibujados como una sola superficie sobre el plano complejo: una parte de w como altura, la otra como color. Al dar vueltas alrededor de 0, se sube de una hoja a otra."
+
+msgid "Complex Path"
+msgstr "Trayectoria compleja"
 
 msgid "Complex functions over the complex plane: Domain Colouring shows f(z) as colour, the argument as hue and the modulus as lightness, so zeros, poles and branch cuts can be seen; Complex Path follows a path z(t), or its image f(z(t)), coloured by t; Riemann Surface draws all the values of z^(p/q) or log z as one surface."
 msgstr "Funciones complejas sobre el plano complejo: La coloración del dominio muestra f(z) como color, el argumento como tono y el módulo como luminosidad, de modo que se pueden ver los ceros, los polos y las ramas de corte; la trayectoria compleja sigue una trayectoria z(t), o su imagen f(z(t)), coloreada por t; la superficie de Riemann dibuja todos los valores de z^(p/q) o log z como una sola superficie."
 
 msgid "Complex numbers"
 msgstr "Números complejos"
+
+msgid "Domain Colouring"
+msgstr "Coloración del dominio"
+
+msgid "Gridded data"
+msgstr "Datos en cuadrícula"
+
+msgid "Pairwise data"
+msgstr "Datos por pares"
+
+msgid "Riemann Surface"
+msgstr "Superficie de Riemann"

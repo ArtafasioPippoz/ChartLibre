@@ -6,17 +6,25 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.4.1
+## New since 0.5.0
 
-- **Advanced SPC** (Analysis menu): a guided study of one parameter on one or several machines - limits per machine, signals, data checks, and a report with the steps to follow at a signal. A demo shows it.
-- **Functions and scripts**: Fit Curve's functions are real functions of the project - a fitted curve is the chosen function with its parameters, and Fit Model saves each response's model as a function. Symbolic derivatives come from SymPy.
-- **Fit Curve** steers by SymPy's derivatives and tries a wider Monte Carlo search, so more starting points find the right valley.
-- **Series properties** redesigned: Draw as (Default, Line, Markers, Line and markers, Nothing), and an option to edit all the series of an axis together.
-- **Cycler editor** for the style's property cycle; a series on Default takes its line style and marker from the cycle.
-- **Grid and tick colours** per axis.
-- **Matplotlib gallery**: more examples covered, with new line styles and chart types; a SPC troubleshooting demo.
-- **Validation** in the README and the manual: NIST and JMP reports as pages, with each number judged.
-- Translations for the new strings in Italian, German, Spanish and French.
+- **Guided lessons** (Lessons, in the navigation rail): fourteen short lessons done on real charts, a step at a time - nine of statistics, from centre and spread to control charts, and five of calculus, from the derivative to Taylor's series. They come in a pack of their own, and any pack can bring more.
+- **Help in reading a report**: the statistics' words (p, R², Cpk...) are links to a short explanation with its pitfalls.
+- **Calculus and function study**: exact derivatives and antiderivatives of a stored function, limits, extrema, inflections, zeros and asymptotes, operators on surfaces, and functions of a complex variable drawn over the plane.
+- **Function list** with search and pictures, and 56 more library functions: 142 in all.
+- **Neural analysis**: a small neural network on a table's columns, with validation, importance and profiles, saved as a model.
+- **Filters**: a threshold and a strength say how much a filter does, and the analytic signal takes out the offset or the trend first and can keep one band.
+- **Advanced SPC**: EWMA and CUSUM charts, a weekday-by-hour heatmap, and saved limits that Control Chart can use.
+- **Charts**: clone a figure or an axis, make a zoomed subplot linked to its rectangle, one legend or colour bar for the whole figure, volume slices and voxels, shapes and images on 3D planes, and many more of the Matplotlib gallery's examples.
+- **Point labels**: a scatter plot can write the text of a column next to each point, with its own position, angle, size and colour. So can the time series, bar, strip and joint charts.
+- **Chart panel**: the crosshair, Reload and a "Zoom to fit" switch are on the toolbar, and a bar opens and closes the chart's analysis.
+- **Extension packs**: remove a pack, install its libraries, open its manual page; the packs' demos are in Load demo.
+- **Select points**: a click on a point always selects it; now and then it was taken for a drag and selected nothing.
+- **Accessibility**: buttons with only an icon and fields without a label have a name for screen readers.
+
+The lessons and the other new texts are translated into Italian, German, French and Spanish. Corrections from native speakers are welcome.
+
+**Results that change from 0.5.0**: at the cutoff, Bessel and FIR filters now halve the amplitude as Butterworth does, and a Chebyshev or elliptic filter has the ripple and attenuation you type, not twice as much. The instantaneous phase and frequency are measured around the signal's mean or trend. Run one of these again and its curve can differ from the one saved by 0.5.0.
 
 ## Download
 

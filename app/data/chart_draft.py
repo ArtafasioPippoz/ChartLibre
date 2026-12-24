@@ -282,6 +282,12 @@ def default_axis_options(chart_type: str) -> dict[str, Any] | None:
     return None
 
 
+def default_series_style(chart_type: str) -> dict[str, Any]:
+    """The style a new series of *chart_type* starts with: a time series is a line, its values in their order (the
+    renderer alone draws points: saved charts keep what they show)."""
+    return {"linestyle": "-"} if chart_type == "Time Series" else {}
+
+
 def axis_title_from_series(drafts: Sequence[SeriesDraft]) -> str:
     """A readable axis title from the series' names."""
     names = [draft.name.strip() for draft in drafts if draft.name.strip()]
@@ -333,8 +339,9 @@ def write_axes(repo: Any, figure_id: int, chart_type: str, groups: Sequence[Sequ
     return axis_ids
 
 
-def write_series(repo: Any, axis_ids: Sequence[int], groups: Sequence[Sequence[SeriesDraft]]) -> int:
-    """Each group's series on its axis, after the series it has; how many were written."""
+def write_series(repo: Any, axis_ids: Sequence[int], groups: Sequence[Sequence[SeriesDraft]],
+                 chart_type: str = "") -> int:
+    """Each group's series on its axis, a *chart_type* one, after the series it has; how many were written."""
     written = 0
     for axis_id, group in zip(axis_ids, groups):
         for draft in group:
@@ -344,7 +351,7 @@ def write_series(repo: Any, axis_ids: Sequence[int], groups: Sequence[Sequence[S
                 name=draft.name,
                 sql_query=draft.sql,
                 roles=series_roles(draft),
-                style={"label": draft.name},
+                style={"label": draft.name, **default_series_style(chart_type)},
             )
             written += 1
     return written

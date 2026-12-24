@@ -33,7 +33,8 @@ import numpy as np
 import pandas as pd
 
 from app.utils.assistant import AssistantTools
-from app.utils.config import get_value, set_value
+from app.utils import trust as _trust
+from app.utils.config import get_value
 
 #: Builtins a workpad may call with the filter on.
 SAFE_BUILTINS = (
@@ -82,21 +83,13 @@ def fingerprint(function: Mapping[str, Any]) -> str:
     return hashlib.sha256(str(function.get("code", "")).strip().encode("utf-8")).hexdigest()
 
 
-def _trusted() -> set[str]:
-    value = get_value(TRUST_KEY, [])
-    return {str(item) for item in value} if isinstance(value, list) else set()
-
-
 def is_trusted(function: Mapping[str, Any]) -> bool:
-    return fingerprint(function) in _trusted()
+    return fingerprint(function) in _trust.trusted(TRUST_KEY)
 
 
 def trust(functions: Iterable[Mapping[str, Any]]) -> None:
     """Remember on this computer that these analysis functions may run."""
-    known = _trusted()
-    new = {fingerprint(function) for function in functions} - known
-    if new:
-        set_value(TRUST_KEY, sorted(known | new))
+    _trust.trust(TRUST_KEY, (fingerprint(function) for function in functions))
 
 
 def _checked_lambdify(lambdify: Callable[..., Any]) -> Callable[..., Any]:

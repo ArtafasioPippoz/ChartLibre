@@ -14,7 +14,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.image import BboxImage
 from matplotlib.transforms import Bbox, TransformedBbox
 
-from app.plugin_api.charts import kwarg_spec
+from app.plugin_api.charts import kwarg_spec, point_labels
 from app.plugin_api.charts.base import (
     ARTIST_ADVANCED_KWARGS,
     ARTIST_KWARGS,
@@ -62,7 +62,7 @@ class BarAxisRenderer(BaseAxisRenderer):
     Link="https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.bar.html"
 
     RequiredRoles: ClassVar[list[str]] = ["Y"]
-    OptionalRoles: ClassVar[list[str]] = ["X", "color", "YError", "XError", "Bottom", "Left"]
+    OptionalRoles: ClassVar[list[str]] = ["X", "color", "YError", "XError", "Bottom", "Left", "label"]
     RoleHelp: ClassVar[dict[str, str]] = {
         "Y": "The height of each bar.",
         "X": "Where each bar stands, or its label.",
@@ -430,7 +430,7 @@ class BarAxisRenderer(BaseAxisRenderer):
             bars = ax.bar(positions, values, width=bar_thickness, bottom=base, yerr=yerr, label=label, **kwargs)
         # A brim has no height to write.
         self._write_values(ax, bars, np.full_like(values, np.nan) if reference is not None and layer_index == 0
-                           else values, merged_options)
+                           else values, merged_options, point_labels.texts(df))
         if self.opt("gradient", merged_options) and not picture:
             self._draw_gradients(ax, bars, values)
         if picture:
@@ -438,9 +438,13 @@ class BarAxisRenderer(BaseAxisRenderer):
                                 label_for_legend if show_in_legend else "", base)
 
 
-    def _write_values(self, ax: Any, bars: Any, values: np.ndarray, options: dict[str, Any]) -> None:
-        """Each bar's own value on it (a stacked segment's, not the pile's); nothing on a gap."""
+    def _write_values(self, ax: Any, bars: Any, values: np.ndarray, options: dict[str, Any],
+                      texts: np.ndarray | None = None) -> None:
+        """Each bar's own value on it (a stacked segment's, not the pile's); nothing on a gap. *texts*, a label
+        column's, are written in the values' place, beyond the end unless value_labels says otherwise."""
         where = str(self.opt("value_labels", options) or "none")
+        if texts is not None and where == "none":
+            where = "end"
         if where not in ("end", "center"):
             return
         pattern = str(self.opt("value_format", options) or "%g")
@@ -450,6 +454,8 @@ class BarAxisRenderer(BaseAxisRenderer):
         except (ValueError, TypeError, KeyError, IndexError):
             applogger.warning("Bar values: %r is not a number format, the values are written plain.", pattern)
             labels = [f"{value:g}" if np.isfinite(value) else "" for value in values]
+        if texts is not None:
+            labels = [text if np.isfinite(value) else "" for text, value in zip(texts, values)]
         size = str(self.opt("value_fontsize", options) or "auto")
         ax.bar_label(bars, labels=labels, label_type="edge" if where == "end" else "center",
                      padding=2 if where == "end" else 0, **({} if size == "auto" else {"fontsize": float(size)}))

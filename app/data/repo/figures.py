@@ -23,10 +23,9 @@ from app.utils.figure_metrics import (
 )
 from app.data.repo._common import _dumps_json, _loads_json, descriptor_write_wrapper, ensure_connection_wrapper
 
-#: How the figures are ordered: by position where there is one, else by id.
 #: A subplot's physical size, as a fraction of its source's.
 SUBPLOT_SIZE_FRACTION = 0.6
-
+#: How the figures are ordered: by position where there is one, else by id.
 FIGURE_ORDER = "COALESCE(position, id), id"
 #: Axis options that tie an axis to the others of its figure, or to a zoom: not copied with it. "zoom_links" (on
 #: the source axis) lists the subplots drawn from it; "zoom_source" (on a subplot's axis) names the axis it zooms.

@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "0 chooses them by cross-validation: another component only while it cuts the prediction error by 5% or more."
 msgstr "0 wählt sie durch Kreuzvalidierung aus: eine andere Komponente nur, während sie den Vorhersagefehler um 5% oder mehr schneidet."
@@ -67,6 +67,9 @@ msgstr "Cluster-Mittel"
 msgid "Cluster profiles"
 msgstr "Clusterprofile"
 
+msgid "Clustering"
+msgstr "Clustering"
+
 msgid "Clusters"
 msgstr "Cluster"
 
@@ -118,6 +121,12 @@ msgstr "Schnittschwelle"
 msgid "Cut threshold for distance/inconsistent criteria. Leave at auto for median linkage distance."
 msgstr "Cut-Schwellenwert für die Entfernung/uneinheitliche Kriterien, bei der mittleren Verknüpfungsentfernung bei auto belassen."
 
+msgid "Dendrogram"
+msgstr "Dendrogramm"
+
+msgid "Diagnostic plots"
+msgstr "Diagnosediagramme"
+
 msgid "Discriminant"
 msgstr "Diskriminierend"
 
@@ -135,6 +144,9 @@ msgstr "Jedes Feature dividiert durch seine Standardabweichung, so dass jedes gl
 
 msgid "Each feature's mean in each cluster."
 msgstr "Jeder Feature-Mittelwert in jedem Cluster."
+
+msgid "Each row a line across one vertical axis per column, each on its own scale: patterns, groups and outliers across many measurements at once."
+msgstr "Jede Zeile ist eine Linie über eine vertikale Achse pro Spalte, jede auf ihrer eigenen Skala: Muster, Gruppen und Ausreißer über viele Messungen gleichzeitig."
 
 msgid "Each row across the features as a parallel plot, coloured by its cluster."
 msgstr "Jede Zeile kreuzt die Merkmale als parallele Handlung, gefärbt durch ihren Cluster."
@@ -165,6 +177,9 @@ msgstr "Familie"
 
 msgid "Features"
 msgstr "Merkmale"
+
+msgid "Fewest rows that can form a cluster in HDBSCAN."
+msgstr "Kleinste Zahl von Zeilen, die in HDBSCAN einen Cluster bilden kann."
 
 msgid "For X in different units. Off for a spectrum: scaling gives the wavelengths that carry only noise the weight of the bands."
 msgstr "Für X in verschiedenen Einheiten. Aus für ein Spektrum: Skalierung gibt den Wellenlängen, die nur Rauschen tragen, das Gewicht der Bänder."
@@ -232,11 +247,11 @@ msgstr "Mittlere Silhouette"
 msgid "Method"
 msgstr "Methode"
 
+msgid "Min cluster size"
+msgstr "Minimale Clustergröße"
+
 msgid "Min samples"
 msgstr "Min.proben"
-
-msgid "Minimum samples for DBSCAN/OPTICS core points."
-msgstr "Mindeststichproben für DBSCAN/OPTICS-Kernpunkte."
 
 msgid "Multivariate"
 msgstr "Multivariant"
@@ -262,6 +277,9 @@ msgstr "Nummer"
 msgid "Number of clusters to request."
 msgstr "Anzahl der anzufordernden Cluster."
 
+msgid "Number of samples used to estimate local density, including the point itself."
+msgstr "Zahl der Werte, mit denen die lokale Dichte geschätzt wird, einschließlich des Punkts selbst."
+
 msgid "On"
 msgstr "am"
 
@@ -276,6 +294,9 @@ msgstr "PLS"
 
 msgid "Pairwise correlations, strongest evidence first"
 msgstr "Paarweise Korrelationen, stärkste Beweise zuerst"
+
+msgid "Parallel Plot"
+msgstr "Parallelkoordinatendiagramm"
 
 msgid "Partial Least Squares"
 msgstr "Teilweise kleinste Quadrate"
@@ -361,11 +382,14 @@ msgstr "Die vielen Maßnahmen, um sie vorherzusagen aus: Spalten eines Spektrums
 msgid "The rows on the first two principal components of the features, coloured by cluster."
 msgstr "Die Zeilen zu den ersten beiden Hauptkomponenten der Merkmale, gefärbt nach Clustern."
 
+msgid "The tree of a hierarchical clustering: which rows join first, at what distance, and where a cut gives a sensible number of groups."
+msgstr "Der Baum einer hierarchischen Clusteranalyse: Welche Zeilen sich zuerst verbinden, in welchem Abstand und wo ein Schnitt eine sinnvolle Anzahl von Gruppen ergibt."
+
 msgid "The values to predict: a concentration, a property."
 msgstr "Die Werte zu prognostizieren: eine Konzentration, eine Eigenschaft."
 
-msgid "Try every k from 2 to the largest and keep the one with the best mean silhouette. DBSCAN, OPTICS and MeanShift find their own number of clusters."
-msgstr "Probieren Sie jedes K von 2 bis zur größten und behalten Sie die mit der besten mittleren Silhouette. DBSCAN, OPTICS und MeanShift finden Ihre eigene Anzahl von Clustern."
+msgid "Try every k from 2 to the largest and keep the one with the best mean silhouette. DBSCAN, HDBSCAN, OPTICS and MeanShift find their own number of clusters."
+msgstr "Probiert jedes k von 2 bis zum größten und behält das mit der besten mittleren Silhouette. DBSCAN, HDBSCAN, OPTICS und MeanShift finden ihre Clusterzahl selbst."
 
 msgid "Variable (in column order)"
 msgstr "Variable (in Spaltenreihenfolge)"
@@ -426,3 +450,9 @@ msgstr "{x} und {y} sind korreliert"
 
 msgid "{x} and {y} were not correlated"
 msgstr "{x} und {y} waren nicht korreliert"
+
+msgid "Minimum samples for DBSCAN/OPTICS core points."
+msgstr "Mindeststichproben für DBSCAN/OPTICS-Kernpunkte."
+
+msgid "Try every k from 2 to the largest and keep the one with the best mean silhouette. DBSCAN, OPTICS and MeanShift find their own number of clusters."
+msgstr "Probieren Sie jedes K von 2 bis zur größten und behalten Sie die mit der besten mittleren Silhouette. DBSCAN, OPTICS und MeanShift finden Ihre eigene Anzahl von Clustern."

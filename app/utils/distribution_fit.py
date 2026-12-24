@@ -15,7 +15,6 @@ import warnings
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import stats
 
 from app.analysis import NUMERICAL_FAILURES
 from app.utils.logger import applogger
@@ -89,6 +88,8 @@ class DistributionFit:
         A curve that cannot be evaluated comes back as zeros rather than
         raising: one unusable candidate must not take the chart with it.
         """
+        from scipy import stats
+
         try:
             distribution = getattr(stats, self.name)
             function = distribution.cdf if cumulative else distribution.pdf
@@ -103,6 +104,7 @@ def available_distributions(*, exhaustive: bool = False) -> tuple[str, ...]:
     """Return the candidate names, curated or as much of scipy as is practical."""
     if not exhaustive:
         return CURATED_DISTRIBUTIONS
+    from scipy import stats
 
     names = sorted(
         name
@@ -130,6 +132,8 @@ def fit_one(values: np.ndarray, name: str) -> DistributionFit | None:
     sample = sample[np.isfinite(sample)]
     if sample.size < 3:
         return None
+
+    from scipy import stats  # here, not at the top: a histogram with no fit draws without it
 
     distribution = getattr(stats, name, None)
     if distribution is None:

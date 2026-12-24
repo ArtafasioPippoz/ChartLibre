@@ -1,0 +1,64 @@
+{
+  "id": "function_study",
+  "title": "Reading a curve",
+  "topic": "Calculus",
+  "order": 4,
+  "level": "Intermediate",
+  "minutes": 15,
+  "summary": "The study of a function: where it exists, where it is heading, its peaks and its bends, on a curve in two pieces, a bell and a dose of medicine.",
+  "source": "Formulas; the medicine's was made up for the lesson",
+  "functions": {
+    "two_pieces": {"expression": "(x**2 - 3)/(x - 2)", "from": -6, "to": 10, "points": 401, "description": "A fraction whose bottom is 0 at 2"},
+    "far_away": {"expression": "(x**2 - 3)/(x - 2)", "from": -100, "to": 100, "points": 401, "description": "The same fraction, seen from far away"},
+    "bell": {"expression": "exp(-x**2/2)", "from": -4, "to": 4, "points": 301, "description": "The shape of the normal distribution, its peak brought to 1"},
+    "dose": {"expression": "10*x*exp(-x/2)", "from": 0, "to": 12, "points": 301, "description": "The milligrams per litre of a medicine in the blood, x hours after a pill"}
+  },
+  "steps": [
+    {
+      "title": "Something at 2",
+      "text": "A chart shows a curve; a study says what the curve does, also where the chart does not reach or gets it wrong. Take the function two_pieces: (x² - 3)/(x - 2).",
+      "do": "Draw it: New chart, type Scatter Plot, on the function two_pieces, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "two_pieces"},
+      "question": "Put 2 in place of x in the formula. What happens, and what does the chart draw there?",
+      "answer": "The bottom is 0, and nothing can be divided by 0: at 2 the function does not exist. The chart joins the points it has with a line, almost upright, that belongs to no value of the function. The first question of a study is this one: for which x does the function exist? It is its domain."
+    },
+    {
+      "title": "The whole study",
+      "text": "The function study asks the questions in order: the domain, the symmetries, where the function is 0, its maxima and minima, its inflections, and the straight lines it comes close to, the asymptotes. It draws the points on the curve and writes the rest in the report.",
+      "do": "Open Calculus and function study on the chart of two_pieces, with the model Analytic derivative (SymPy). Tick Function study, untick Second derivative and Antiderivative, and in Charts choose to draw on a new figure. Then press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "two_pieces", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_second": false, "axis_integral": false}},
+      "question": "The report finds a maximum at 1, where the function is 2, and a minimum at 3, where it is 6. How can the maximum be lower than the minimum?",
+      "answer": "They are local: 2 is the highest value near 1, and 6 the lowest near 3. The two are on different pieces, with the break at 2 between them. This function has no largest value at all, nor a smallest one: next to 2 it goes as high and as low as you like."
+    },
+    {
+      "title": "From far away",
+      "text": "The report lists two asymptotes. The upright one, x = 2, is the break. The other is slanted: y = x + 2. The function far_away is the same formula, with x from -100 to 100.",
+      "do": "Draw it: New chart, type Scatter Plot, on the function far_away, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "far_away"},
+      "question": "Where did the break go? And why does the curve look like a straight line?",
+      "answer": "The break is still there, a small notch near 2, too narrow for this scale. The formula can be written x + 2 + 1/(x - 2): far from 2 the last piece is almost nothing, and x + 2 is left. At 100 the function is 102.01. An asymptote says what a curve becomes when one looks from far away."
+    },
+    {
+      "title": "The bell",
+      "text": "The function bell is the shape of the normal distribution, the one that heights and errors of measurement often follow, with its peak brought to 1.",
+      "do": "Draw the function bell with New chart. Then open Calculus and function study on its chart, as before: Function study ticked, Second derivative and Antiderivative not, on a new figure. Press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "bell", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_second": false, "axis_integral": false}},
+      "question": "The report finds no zeros, a symmetry, one maximum and two inflections, at -1 and at 1. What does each of them say of the bell?",
+      "answer": "No zeros: however far from the centre, a value is rare but never impossible. The symmetry: as many values above the mean as below it. The maximum: the values near the mean are the most common. At -1 and 1 the curve changes its bend: that distance from the centre is the standard deviation."
+    },
+    {
+      "title": "A dose of medicine",
+      "text": "After a pill the medicine passes into the blood, and the body clears it away. The function dose gives the milligrams per litre after x hours: 10 times x, times a factor that shrinks as time goes by.",
+      "do": "Draw the function dose with New chart. Then open Calculus and function study on its chart, with Function study ticked, Second derivative and Antiderivative not, on a new figure, and press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "dose", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_second": false, "axis_integral": false}},
+      "question": "When is the level highest? When does it fall fastest? And when is there nothing left?",
+      "answer": "It is highest at 2 hours, with 7.4 milligrams per litre. It falls fastest at 4 hours, at the inflection: from there on it falls more and more slowly. By this formula it never gets to 0, which is its asymptote: after 12 hours 0.3 is left, and the next pill is added to it."
+    },
+    {
+      "title": "What to remember",
+      "text": "To study a function: where does it exist; what happens at the edges of the domain and far away; where is it 0; where does its derivative change sign, for the maxima and minima; where does it change its bend. Then draw it, or look at the chart again: each answer should be visible, and a chart that says otherwise has something to explain.",
+      "question": "A chart, drawn from ten points, shows a smooth curve with no breaks. The formula has x - 5 at the bottom. Whom do you believe?",
+      "answer": "The formula. If no point falls near 5, the chart joins what is on the two sides and the break is not seen. A chart knows only its points: the study tells you where to put more."
+    }
+  ]
+}

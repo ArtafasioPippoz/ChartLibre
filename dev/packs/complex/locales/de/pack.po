@@ -2,10 +2,37 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D and volumetric data"
+msgstr "3D- und Volumendaten"
+
+msgid "A complex function drawn over the complex plane: the colour is the argument of f(z), the lightness its modulus. Zeros and poles are where all the colours meet."
+msgstr "Eine komplexe Funktion, die über der komplexen Ebene gezeichnet ist: Die Farbe ist das Argument von f(z), die Helligkeit ihr Betrag. Nullstellen und Pole sind dort, wo alle Farben aufeinandertreffen."
+
+msgid "A path in the complex plane coloured by its parameter, with arrows for its direction. With a function f, the image f(z(t)) is drawn instead."
+msgstr "Ein Pfad in der komplexen Ebene, der durch seinen Parameter eingefärbt ist, mit Pfeilen für seine Richtung. Bei einer Funktion f wird stattdessen das Bild f(z(t)) gezeichnet."
+
+msgid "All the values of z^(p/q) or log z drawn as one surface over the complex plane: one part of w as height, the other as colour. Going around 0 climbs from sheet to sheet."
+msgstr "Alle Werte von z^(p/q) oder log z, dargestellt als eine Fläche über der komplexen Ebene: ein Teil von w als Höhe, der andere als Farbe. Wenn man um 0 herumgeht, steigt man von Blatt zu Blatt."
+
+msgid "Complex Path"
+msgstr "Komplexer Pfad"
 
 msgid "Complex functions over the complex plane: Domain Colouring shows f(z) as colour, the argument as hue and the modulus as lightness, so zeros, poles and branch cuts can be seen; Complex Path follows a path z(t), or its image f(z(t)), coloured by t; Riemann Surface draws all the values of z^(p/q) or log z as one surface."
 msgstr "Komplexe Funktionen über der komplexen Ebene: Die Definitionsbereichsfärbung zeigt f(z) als Farbe, das Argument als Farbton und den Betrag als Helligkeit, sodass Nullstellen, Pole und Verzweigungsschnitte sichtbar sind; der komplexe Pfad folgt einem Pfad z(t) oder seinem Bild f(z(t)), gefärbt durch t; die Riemannsche Fläche zeichnet alle Werte von z^(p/q) oder log z als eine Fläche."
 
 msgid "Complex numbers"
 msgstr "Komplexe Zahlen"
+
+msgid "Domain Colouring"
+msgstr "Bereichsfärbung"
+
+msgid "Gridded data"
+msgstr "Gitterdaten"
+
+msgid "Pairwise data"
+msgstr "Paarweise Daten"
+
+msgid "Riemann Surface"
+msgstr "Riemannsche Fläche"

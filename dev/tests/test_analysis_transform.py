@@ -81,3 +81,10 @@ def test_the_result_has_the_length_of_the_input_and_an_unknown_kind_is_refused()
     assert tf.transform_values(tf.KIND_STANDARD, np.arange(7.0)).y.shape == (7,)
     with pytest.raises(ValueError, match="Unsupported transform"):
         tf.transform_values("nope", np.arange(7.0))
+
+
+def test_the_middle_share_is_the_width_the_robust_scaler_divides_by() -> None:
+    values = np.arange(101.0)
+    for share in (50.0, 80.0, 100.0):
+        out = tf.transform_values(tf.KIND_ROBUST, values, tf.TransformSettings(middle_share=share)).y
+        assert out == pytest.approx((values - 50.0) / share)

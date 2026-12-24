@@ -72,12 +72,18 @@ def fit_gaussian_process(
     *,
     length_scale: float = 1.0,
     noise_level: float = 1.0,
+    optimize: bool = True,
+    band_sigmas: float = BAND_SIGMAS,
 ) -> GaussianProcessFit:
-    """Fit a GP to ``(x, y)`` and predict it over :data:`GRID_POINTS` points."""
+    """Fit a GP to ``(x, y)`` and predict it over :data:`GRID_POINTS` points.
+
+    Without *optimize* the kernel keeps the length scale and the noise given.
+    """
     model = GaussianProcessRegressor(
         kernel=build_kernel(kernel_name, length_scale=length_scale, noise_level=noise_level),
         normalize_y=True,
-        n_restarts_optimizer=3,
+        optimizer="fmin_l_bfgs_b" if optimize else None,
+        n_restarts_optimizer=3 if optimize else 0,
         random_state=0,
     )
     model.fit(x.reshape(-1, 1), y)
@@ -94,8 +100,8 @@ def fit_gaussian_process(
     return GaussianProcessFit(
         x=x_grid,
         mean=mean,
-        upper=mean + BAND_SIGMAS * std,
-        lower=mean - BAND_SIGMAS * std,
+        upper=mean + band_sigmas * std,
+        lower=mean - band_sigmas * std,
         kernel=repr(model.kernel_),
         log_marginal_likelihood=log_likelihood,
     )

@@ -143,6 +143,22 @@ class SeriesRegressionDialog(DataOperationDialogBase):
     RUN_IN_BACKGROUND = True
 
     PARAMS = (
+        FloatParam(
+            "inlier_threshold",
+            "Inlier threshold",
+            tooltip=(
+                "How far from the line, in the units of y, a point still counts as "
+                "part of it; farther ones are outliers and are ignored. Auto is the "
+                "median absolute deviation of y: too wide on a steep line."
+            ),
+            default_value=0.0,
+            minimum=0.0,
+            maximum=1e12,
+            decimals=6,
+            step=0.1,
+            special_text="Auto",
+            visible_for={"model": (REGRESSION_RANSAC,)},
+        ),
         IntParam(
             "max_trials",
             "Max trials",
@@ -204,6 +220,15 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             default_value=0,
             minimum=0,
             maximum=100,
+            visible_for={"model": (REGRESSION_RANDOM_FOREST, REGRESSION_GRADIENT_BOOSTING)},
+        ),
+        IntParam(
+            "min_leaf",
+            "Points per leaf",
+            tooltip="The fewest points a tree may average together. More gives a smoother curve that follows the noise less.",
+            default_value=1,
+            minimum=1,
+            maximum=10_000,
             visible_for={"model": (REGRESSION_RANDOM_FOREST, REGRESSION_GRADIENT_BOOSTING)},
         ),
         FloatParam(
@@ -275,12 +300,14 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             y_values,
             RegressionSettings(
                 max_trials=int(params.get("max_trials", 100)),
+                inlier_threshold=float(params.get("inlier_threshold", 0.0)),
                 epsilon=float(params.get("epsilon", 1.35)),
                 alpha=float(params.get("alpha", 0.0001)),
                 increasing=str(params.get("increasing", "auto")),
                 n_estimators=int(params.get("n_estimators", 100)),
                 max_depth=int(params.get("max_depth", 0)),
                 learning_rate=float(params.get("learning_rate", 0.1)),
+                min_leaf=int(params.get("min_leaf", 1)),
             ),
         )
         return RegressionResult(

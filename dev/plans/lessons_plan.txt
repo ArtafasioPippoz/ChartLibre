@@ -40,12 +40,56 @@ D. Lessons from a pack: a lesson file in an extension pack appears in the panel,
 
 Steps (a commit each)
 ---------------------
-1. The lesson file format, its checks, and one lesson (5, Anscombe) run by a test with no window.
-2. The Lessons panel (a navigation panel, fits 1280 x 720), "Show me", progress.
-3. Lessons 1-4; then 6-9, each with its demo; the manual's chapter.
-4. Lessons from packs; "Writing a lesson" in DEVELOPMENT.md.
+(Since 2026-12-24 the files named app/lessons/ below are in the pack Lessons, dev/packs/lessons/lessons/.)
+1. DONE 2026-12-23. The lesson file format (app/lessons/*.json, app/utils/lessons.py), its checks, and lesson 5
+   (Anscombe). The tables are written in the file; "demo": name (added 2026-12-24) starts a lesson from a copy of that
+   demo project instead, or as well. None of the nine uses it: each needs a table or two, not a whole project.
+2. DONE 2026-12-23. The Lessons panel (app/widgets/lessons_panel.py), "Show me", progress (user.json).
+   dev/tests/test_lessons.py does the whole lesson in the window.
+   Lesson 1 (centre and spread) DONE 2026-12-23: app/lessons/centre_and_spread.json. A step's check reads the series
+   a data operation records (Distribution) too, not only an analysis' roles.
+   Lesson 2 (samples and confidence) DONE 2026-12-23: app/lessons/samples_and_confidence.json. New action "chart": a
+   step that asks for a chart; Show me makes it, a chart made with New chart counts too.
+   Lesson 3 (the p-value) DONE 2026-12-24: app/lessons/p_value.json. The 252 ways to split the same ten plants show
+   what chance alone does; 1,000 plants with the same difference; significant but small; twenty trials of nothing.
+   Lesson 4 (comparing groups) DONE 2026-12-24: app/lessons/comparing_groups.json. The penguins' weights (written in
+   the file, not read from the demo): t test, ANOVA, Tukey, Levene; the Adelie dealt into six groups, fifteen t tests.
+   Lesson 6 (the residuals of a line) DONE 2026-12-24: app/lessons/residuals.json. Heights and weights (a U), the
+   Gentoo (a cloud), Engel's families (a funnel). New key "effects" of an analysis: Fit Model's terms, checked and
+   set by Show me. Show me opens a window with its own choices, not those it was last left with; an analysis opened
+   on a table reads it even if it was left on "Data from: Chart"; Revert puts the Charts tab back too.
+   Lesson 7 (overfitting) DONE 2026-12-24: app/lessons/overfitting.json. A tree that learns two dice by heart, then the
+   Gentoo with validation rows, Automatic, test rows. New key "parameters" of an analysis (apply_settings of the
+   window). Partition is in the modelling pack: a step whose pack is off says which one it needs (lessons.missing).
+   The partition graph numbers its leaves, without their rules, when they are more than six.
+3. DONE 2026-12-24. Lessons 8 and 9, and the manual's chapter (docs/manual/sections/lessons.typ; its picture is made by
+   dev/manual/make_screenshots.py).
+   Lesson 8 (is the process in control): app/lessons/control_charts.json. Three ovens, one point out, a drift; the Nile,
+   its level changed after 1898; in control is not good enough (LSL, Cpk).
+   Lesson 9 (time series): app/lessons/time_series.json. The carbon dioxide of Mauna Loa: trend, season, like with
+   like, a forecast and what came (13 months of 24 in its band); a coin that seems to have a trend.
+   What they changed in the application: the report of an analysis run on a table goes under the chart it drew, not
+   under the one that was open, and that chart is the one shown, whole; the values of a control chart are blue, its
+   signals alone red; a new Time Series chart is a line, cut only where the gap is out of step with the data; the
+   history keeps the forecast's model.
+4. Calculus (asked 2026-12-24; topic "Calculus", same readers and format; real functions of one variable):
+   C1. The derivative DONE 2026-12-24: app/lessons/derivative.json. A ball, average speeds over shorter steps, the exact
+       derivative, the function study, Bolt's 100 metres from the points. New in the format: "functions" (the project's
+       stored functions), "function" in an action, "draw_on"; the model of a data operation is checked. The list of
+       lessons has a heading for each topic.
+   C2. Maxima and minima DONE 2026-12-24: app/lessons/maxima.json. The best box cut from a sheet; the end of the interval;
+       a zero of f' that is no maximum; the can with the least metal. New: "order", a lesson's place in its topic. The
+       function study lists a flat inflection among the inflections too.
+   C3. The integral DONE 2026-12-24: integral.json. A car's distance from its speed, the two sums that close in on it,
+       the area so far and its derivative, a ball back in the hand (area below zero), a day's electricity from points.
+   C4. The study of a function DONE 2026-12-24: function_study.json. A fraction in two pieces (domain, a maximum lower
+       than the minimum, asymptotes from far away), the bell and its inflections, a dose of medicine.
+   C5. Taylor polynomials DONE 2026-12-24: taylor.json. The sine from its tangent to degree 9, where the factorials come
+       from, the first term left out as the error, 1/(1 + x²) where more terms are worse beyond 1.
+5. DONE 2026-12-24. Lessons from packs: the lessons/ folder of any pack that is on; ours are the pack Lessons
+   (dev/packs/lessons, on by default). make_pack.py checks each file. "Writing a lesson" is in DEVELOPMENT.md 7.6.
 
-Open questions
+Open questions (answered 2026-12-23: students; English, translated by the owner; a panel beside the window)
 --------------
 1. For whom first: students meeting statistics, or people who know JMP and want the ChartLibre way?
 2. Which language first: English only, translated by the owner, as the rest?

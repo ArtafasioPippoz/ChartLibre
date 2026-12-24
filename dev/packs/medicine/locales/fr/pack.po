@@ -2,10 +2,25 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "Charts of the clinic: the left ventricle's 17-segment bullseye and multi-channel traces such as an EEG."
 msgstr "Graphiques de la clinique : la cible à 17 segments du ventricule gauche et les tracés multicanaux tels qu’un EEG."
 
+msgid "Each series is a channel drawn around its own baseline, one above the other."
+msgstr "Chaque série est un canal tracé autour de sa propre ligne de base, l'un au-dessus de l'autre."
+
+msgid "Left Ventricle Bullseye"
+msgstr "Cible du ventricule gauche"
+
 msgid "Medicine"
 msgstr "Médecine"
+
+msgid "Specialized charts"
+msgstr "Graphiques spécialisés"
+
+msgid "Stacked Traces"
+msgstr "Tracés superposés"
+
+msgid "The AHA 17-segment polar map of the heart muscle, each segment coloured by its value."
+msgstr "La carte polaire AHA à 17 segments du muscle cardiaque, chaque segment étant coloré en fonction de sa valeur."

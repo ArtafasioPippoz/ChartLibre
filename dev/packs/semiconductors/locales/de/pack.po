@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Ein darüber liegender gemessener Chip wird als „Hoch“ eingestuft; leer: keine Obergrenze."
@@ -12,6 +12,9 @@ msgstr "Ein darunter gemessener Chip wird als „Niedrig“ eingestuft; leer: ke
 
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Eine Kerbe bei Wafern ab 200 mm, eine Abflachung bei kleineren Wafern."
+
+msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
+msgstr "Ein Wafer zum Skalieren – seine Kerbe oder Abflachung, der Randabstand und das Die-Raster – mit Punkten, einer Kontur oder nach einem Wert gefärbten Dies: Dickenkarten, Die-Bins, Fehlerkarten."
 
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Messungen eines Wafers oder Defekte auf dem Wafer und pro Chip: Konturkarte, Chip-Bins und Ausbeute, Defektdichte – Kerbe oder Abflachung, beliebiger Durchmesser, Drehung."
@@ -74,6 +77,9 @@ msgid "Points across the wafer the measurements are interpolated on."
 msgstr "Punkte auf dem Wafer, auf denen die Messungen interpoliert werden."
 
 msgid "Quality and Process"
+msgstr "Qualität und Prozess"
+
+msgid "Quality and process"
 msgstr "Qualität und Prozess"
 
 msgid "Rotation"

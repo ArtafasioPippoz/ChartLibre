@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Un die misurato sopra di esso è binned High; vuoto: nessun limite superiore."
@@ -12,6 +12,9 @@ msgstr "Un die misurato sotto è binned Low; vuoto: nessun limite inferiore."
 
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Una tacca su wafer da 200 mm e su, un piatto su quelli più piccoli."
+
+msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
+msgstr "Un wafer da scalare - con la sua tacca o il suo spianamento, l'esclusione dei bordi e la griglia dei die - con punti, un contorno o die colorati in base a un valore: mappe dello spessore, bin dei die, mappe dei difetti."
 
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Misure o difetti di un wafer sulla wafer e per die: mappa del contorno, die bins e resa, densità di difetto - tacca o piatta, qualsiasi diametro, rotazione."
@@ -74,6 +77,9 @@ msgid "Points across the wafer the measurements are interpolated on."
 msgstr "I punti attraverso il wafer le misurazioni sono interpolate."
 
 msgid "Quality and Process"
+msgstr "Qualità e processo"
+
+msgid "Quality and process"
 msgstr "Qualità e processo"
 
 msgid "Rotation"

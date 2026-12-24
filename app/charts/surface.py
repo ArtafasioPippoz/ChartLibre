@@ -42,6 +42,7 @@ from matplotlib import colormaps, rcParams
 from matplotlib.colors import LightSource, is_color_like, to_rgba
 
 from app.utils.logger import applogger
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     ARTIST_KWARGS,
     CMAP_KWARGS,
@@ -445,7 +446,7 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/gallery/mplot3d/scatter3d.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y", "z"]
-    OptionalRoles: ClassVar[list[str]] = ["color", "size", "xerr", "yerr", "zerr"]
+    OptionalRoles: ClassVar[list[str]] = ["color", "size", "xerr", "yerr", "zerr", "label"]
     RoleHelp: ClassVar[dict[str, str]] = {
         "xerr": "The error bar each side of a point, along x.",
         "yerr": "The error bar each side of a point, along y.",
@@ -506,6 +507,7 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
     #: The camera, and the stems: read here rather than forwarded.
     Options: ClassVar[dict[str, Any]] = merge(
         VIEW_OPTIONS,
+        point_labels.LABEL_OPTIONS_FREE,
         {
             "stem": {"default": "off", "type": ["off", "z", "x", "y"], "group": "Stems",
                      "description": "A line from each point to a base plane, along this direction."},
@@ -572,6 +574,12 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
                 applogger.exception(
                     "Scatter Plot (3D) failed to draw series '%s'.", sd.name
                 )
+
+            tags.follow(())  # the labels: only a render redraws them
+            keep = np.isfinite(np.column_stack([to_numbers(column_of(sd.df, role)).to_numpy(dtype=float)
+                                                for role in ("x", "y", "z")])).all(axis=1)
+            point_labels.draw(ax, (x, y, z), point_labels.texts(sd.df, keep),
+                              lambda key, merged=merged: self.opt(key, merged), name=sd.name)
 
         tags.done()
         self.apply_view(ax, axis_options)
@@ -651,7 +659,7 @@ class Line3DAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/gallery/mplot3d/lines3d.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y", "z"]
-    OptionalRoles: ClassVar[list[str]] = []
+    OptionalRoles: ClassVar[list[str]] = ["label"]
 
     Kwargs: ClassVar[dict[str, Any]] = merge(
         pick(ARTIST_KWARGS, "alpha", "label", "zorder", "visible", "rasterized"),
@@ -678,6 +686,7 @@ class Line3DAxisRenderer(BaseAxisRenderer):
     #: Read here rather than forwarded: the camera, and the fill.
     Options: ClassVar[dict[str, Any]] = merge(
         VIEW_OPTIONS,
+        point_labels.LABEL_OPTIONS_FREE,
         {
             "fill": {"default": "none", "type": ["none", "under", "between"], "group": "Fill",
                      "description": "Colour under each curve, down to a height of z, or between each curve and "
@@ -728,6 +737,12 @@ class Line3DAxisRenderer(BaseAxisRenderer):
                 applogger.exception(
                     "3D Line Plot failed to draw series '%s'.", sd.name
                 )
+
+            tags.follow(())  # the labels: only a render redraws them
+            keep = np.isfinite(np.column_stack([to_numbers(column_of(sd.df, role)).to_numpy(dtype=float)
+                                                for role in ("x", "y", "z")])).all(axis=1)
+            point_labels.draw(ax, (x, y, z), point_labels.texts(sd.df, keep),
+                              lambda key, merged=merged: self.opt(key, merged), name=sd.name)
 
         tags.done()
         self.apply_view(ax, axis_options)

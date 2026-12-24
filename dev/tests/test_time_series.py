@@ -4,8 +4,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.figure import Figure
 
 from app.analysis import time_series as ts
+from app.charts.time_series import TimeSeriesAxisRenderer
+from app.plugin_api.charts.base import SeriesData
+from dev.tests._helpers import wait_for_job
 
 
 def _ar1(n: int = 300, phi: float = 0.7, seed: int = 3) -> np.ndarray:
@@ -43,6 +47,15 @@ def test_arima_finds_the_ar_coefficient_and_forecasts_toward_the_mean() -> None:
     assert abs(forecast["Forecast"].iloc[-1] - result.parameters.set_index("Term").loc["const", "Estimate"]) < 0.2
     assert result.forecast["Time"].iloc[0] == 301  # the row order, carried on
     assert result.summary["Residuals: Ljung-Box Prob>Q"] > 0.05 and not result.notes
+
+
+def test_the_forecast_s_interval_is_at_the_level_asked_for() -> None:
+    frame = pd.DataFrame({"y": _ar1()})
+    wide, narrow = (ts.analyse(frame, "y", model=ts.ARIMA, order=(1, 0, 0), horizon=5, confidence=level).forecast
+                    for level in (0.95, 0.8))
+    assert list(narrow.columns) == ["Time", "Forecast", "Lower 80%", "Upper 80%"]
+    ratio = (narrow["Upper 80%"] - narrow["Forecast"]) / (wide["Upper 95%"] - wide["Forecast"])
+    assert ratio.to_numpy() == pytest.approx(1.2816 / 1.9600, abs=1e-3)
 
 
 def test_monthly_dates_give_a_season_of_twelve_stl_and_an_ets_forecast() -> None:
@@ -91,6 +104,36 @@ def test_ok_writes_the_tables_and_draws_the_series_its_correlations_and_parts(qa
     finally:
         dialog.close()
         repo.close()
+
+
+def test_the_history_keeps_the_forecast_s_model(qapp, tmp_path) -> None:
+    from app.data.sqlite_repo import SqliteRepo
+    from dev.packs.modelling.data_operations.time_series_dialog import TimeSeriesDialog
+
+    repo = SqliteRepo(db_path=tmp_path / "a.dhub")
+    repo.import_dataframe(_monthly(), table_name="shop", normalize_columns=False)
+    dialog = TimeSeriesDialog(repo=repo, table="shop")
+    try:
+        dialog.roles_widget.set_casting({"response": ["sales"], "time": ["month"]})
+        dialog._parameter_form_spec.set_values({"model": ts.NONE})
+        dialog.ok()
+        wait_for_job(qapp, dialog)
+        assert repo.operations()[-1].parameters["model"] == ts.NONE
+    finally:
+        dialog.close()
+        repo.close()
+
+
+@pytest.mark.parametrize(("step", "gap", "cut"), [("1min", "90min", 0), ("1min", "3h", 1), ("1D", "2D", 0),
+                                                  ("1D", "9D", 1), ("31D", "62D", 0), ("31D", "310D", 1)])
+def test_a_line_of_dates_is_cut_where_some_are_missing_and_not_at_every_step(step: str, gap: str, cut: int) -> None:
+    times = pd.date_range("2026-01-01", periods=20, freq=step)
+    times = times[:10].append(times[10:] + pd.Timedelta(gap))
+    axes = Figure().add_subplot()
+    TimeSeriesAxisRenderer().render_axis(
+        axes, [SeriesData(name="a", df=pd.DataFrame({"x": times, "y": np.arange(20.0)}), style={"linestyle": "-"})],
+        {"show_rolling": False})
+    assert int(np.isnan(np.asarray(axes.lines[0].get_ydata(), dtype=float)).sum()) == cut
 
 
 def test_mid_month_dates_are_monthly_too() -> None:

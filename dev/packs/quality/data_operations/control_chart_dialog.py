@@ -792,6 +792,8 @@ class SeriesControlChartDialog(DataOperationDialogBase):
                 linewidth=1.2,
                 marker="o",
                 markersize=4.0,
+                # Its own: the cycle's fourth, after the three lines, is the red of the limits and signals.
+                color="#1f77b4",
             ),
         )
 

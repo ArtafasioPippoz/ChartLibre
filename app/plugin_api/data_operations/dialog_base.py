@@ -295,6 +295,20 @@ class _PageScroll(QScrollArea):
         return QSize(max(hint.width(), width), hint.height())
 
 
+def _align_labels(forms: Sequence[QFormLayout]) -> None:
+    """Give the labels shown in *forms* one width, so that the fields of all of them start at the same x."""
+    labels: list[tuple[QFormLayout, QWidget]] = []
+    for form in forms:
+        for row in range(form.rowCount()):
+            item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
+            if item is not None and isinstance(item.widget(), QLabel):
+                labels.append((form, item.widget()))
+    width = max((label.sizeHint().width() for _form, label in labels if not label.isHidden()), default=0)
+    for form, label in labels:
+        cast(QLabel, label).setAlignment(form.labelAlignment() | Qt.AlignmentFlag.AlignVCenter)
+        label.setMinimumWidth(width)
+
+
 class _OperationTabs(QTabWidget):
     """The inputs' tabs: at least LEFT_MINIMUM wide, and as wide as the widest page needs.
 
@@ -392,6 +406,9 @@ class DataOperationDialogBase(QDialog):
     SHOW_MODEL: bool = True
     SHOW_PARAMETERS: bool = True
     SHOW_CHART: bool = True
+    #: The model above its parameters, on one Parameters tab. Off for a window whose two pages are both tall
+    #: (Fit Curve, Function): one under the other they do not fit a laptop, so each keeps a tab.
+    MODEL_WITH_PARAMETERS: bool = True
     #: The data sources offered on the Data page: a table's columns (FROM_DATA), a chart's series
     #: (FROM_CHART). With one of them off, the other is the source and its choice is not shown.
     FROM_DATA: bool = True
@@ -429,7 +446,7 @@ class DataOperationDialogBase(QDialog):
     MODEL_TOOLTIP: ClassVar[str] = "Choose the model."
 
     #: The combo's label, when MODELS builds it ("Operation", "Method"...).
-    MODEL_LABEL: ClassVar[str] = "Model:"
+    MODEL_LABEL: ClassVar[str] = "Model"
 
     #: Declared parameters.  An operation that sets this gets its parameter
     #: form built, wired and read back for free; see ``parameter_spec``.
@@ -713,10 +730,23 @@ class DataOperationDialogBase(QDialog):
     def revert_entries(self) -> None:
         """Every entry back to its default, as JMP's Revert: what the window had when first opened."""
         set_dialog_entries(self, self._default_entries, quietly=False)
-        if self._parameter_form_spec is not None:
-            self._parameter_form_spec.set_values(self._default_parameters)
+        for form in self.parameter_forms():  # the Charts tab's too
+            form.set_values(self._default_parameters)
         self._show_source_page()
         self._refresh_visibility()
+        self.mark_results_stale()
+
+    def apply_settings(self, settings: Mapping[str, Any]) -> None:
+        """What a lesson sets beside the columns: its ``parameters``, by name, the model among them, and where the
+        result is drawn (``draw_on``); an analysis adds what else it has."""
+        parameters = settings.get("parameters") or {}
+        if self.MODELS and parameters.get("model") in self.MODELS:
+            index = self.model_combo.findData(parameters["model"])
+            self.model_combo.setCurrentIndex(index if index >= 0 else self.model_combo.findText(parameters["model"]))
+        for form in self.parameter_forms():
+            form.set_values(parameters)
+        if settings.get("draw_on") and self.destination_combo is not None:
+            self.destination_combo.setCurrentIndex(self.destination_combo.findData(settings["draw_on"]))
         self.mark_results_stale()
 
     def _series_display_name(self, row: Any) -> str:
@@ -1672,22 +1702,61 @@ class DataOperationDialogBase(QDialog):
         return scroll
 
     def input_pages(self) -> list[tuple[QWidget, str]]:
-        """The tabs before Charts, as (page, title): Data, Model, Parameters, Graphics, then extra_tabs.
+        """The tabs before Charts, as (page, title): Data, Parameters, then extra_tabs.
 
-        A page its SHOW_ switch turns off is left out (Data, for an operation that selects nothing), and so
+        The model is at the top of Parameters, or on a Model tab before it (MODEL_WITH_PARAMETERS off, or
+        no parameters to put it with). A page its SHOW_ switch turns off is left out (Data, for an operation that selects nothing), and so
         is Model when there is no model to pick, and Parameters when there is none to set.
         """
         pages = []
         if self.SHOW_DATA:
             pages.append((self.axis_series_panel, _("Data")))
         # The bare combo with nothing in it is no choice: an operation without models has no Model tab.
-        if self.SHOW_MODEL and not (self._bare_model_combo and not self.model_combo.count()):
-            pages.append((self.model_panel, _("Model")))
+        model = self.SHOW_MODEL and not (self._bare_model_combo and not self.model_combo.count())
         # The bare widget of an operation without PARAMS has nothing on it: no Parameters tab either.
-        if self.SHOW_PARAMETERS and self.parameters_panel.layout() is not None:
-            pages.append((self.parameters_panel, _("Parameters")))
+        parameters = self.SHOW_PARAMETERS and self.parameters_panel.layout() is not None
+        if model and parameters and self.MODEL_WITH_PARAMETERS:
+            pages.append((self._model_and_parameters(), _("Parameters")))
+        else:
+            if model:
+                pages.append((self.model_panel, _("Model")))
+            if parameters:
+                pages.append((self.parameters_panel, _("Parameters")))
         pages.extend(self.extra_tabs())
         return pages
+
+    def _model_and_parameters(self) -> QWidget:
+        """The model, a thin line, and the parameters it uses under it: one page, the fields in one column."""
+        page = QWidget(self)
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(8)
+        line = QFrame(page)
+        line.setObjectName("modelParametersLine")
+        line.setFrameShape(QFrame.Shape.HLine)
+        line.setFrameShadow(QFrame.Shadow.Sunken)
+        # A model card's inset, and its form's, would put its fields out of line with the parameters'.
+        for layout in (self.model_panel.layout(), *self.model_panel.findChildren(QFormLayout)):
+            if layout is not None:
+                layout.setContentsMargins(0, 0, 0, 0)
+        # Its own height, the room left under the parameters.
+        self.model_panel.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        column.addWidget(self.model_panel, 0)
+        column.addWidget(line)
+        column.addWidget(self.parameters_panel, 1)
+
+        spec = self._parameter_form_spec
+        if spec is None:
+            return page
+
+        def arrange() -> None:
+            # A model with nothing to set (Transform's) has no line above nothing.
+            line.setVisible(any(not spec.field(param.name).isHidden() for param in self.PARAMS if param.tab != "charts"))
+            _align_labels([*self.model_panel.findChildren(QFormLayout), *self.parameters_panel.findChildren(QFormLayout)])
+
+        spec.after_refresh.append(arrange)
+        arrange()
+        return page
 
     def _build_common_ui(self) -> None:
         """Build the common shell: the inputs as tabs on the left, the results on the right."""
@@ -3120,6 +3189,12 @@ class DataOperationDialogBase(QDialog):
         except Exception:
             applogger.exception("Failed to emit preview refresh signal.")
 
+    def report_figure_id(self) -> int | None:
+        """The figure the report being published is about: the last one its run drew, or the one drawn from a
+        table's columns; None: the chart the window was opened on."""
+        figures = [*self.created_figure_ids, self._result_figure_id, self._table_figure_id]
+        return max((int(figure) for figure in figures if figure is not None), default=None)
+
     def drawn_figure_ids(self) -> list[int]:
         """The figures an applied run made: its report figures, the new figure its result is on, and the one
         drawn from a table's columns (Same axis puts the result there)."""
@@ -3198,9 +3273,10 @@ class DataOperationDialogBase(QDialog):
         """Refresh UI and update the results pane after Preview/Apply."""
         self.store_cached_results(results)
         formatted = self.results_report(results) or f"{verb}: {len(results)} result(s)."
-        if verb == "Applied" and self._result_figure_id is not None:
+        markup = self.results_report_html(formatted, results) if verb == "Applied" else ""
+        if markup and self._result_figure_id is not None:
             # Before the window opens its tab: the new figure is the one shown, and said "No analysis".
-            self._keep_report_on_figure(int(self._result_figure_id), self.results_report_html(formatted, results))
+            self._keep_report_on_figure(int(self._result_figure_id), markup)
         self._refresh_after_preview_state_change()
         self.publish_results(formatted)
 
@@ -3208,8 +3284,8 @@ class DataOperationDialogBase(QDialog):
         # so that is when it is handed to the chart it describes.  A preview is
         # deliberately excluded: it is undone on Close, and a note about
         # results that no longer exist is worse than no note.
-        if verb == "Applied":
-            self.results_published.emit(self.results_report_html(formatted, results))
+        if markup:
+            self.results_published.emit(markup)
 
     def _keep_report_on_figure(self, figure_id: int, markup: str) -> None:
         """Put the report in the notes of the new figure its result is drawn on."""

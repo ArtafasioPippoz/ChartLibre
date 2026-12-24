@@ -94,3 +94,27 @@ def test_the_fit_is_repeatable() -> None:
 def test_an_unknown_kind_is_a_value_error() -> None:
     with pytest.raises(ValueError, match="Unsupported regression"):
         rg.fit_regression("nope", X, WILD)
+
+
+def test_the_inlier_threshold_keeps_outliers_out_of_a_steep_line() -> None:
+    """RANSAC's own threshold is the spread of y: on a steep line outliers of 20 pass for points of it."""
+    x = np.linspace(0.0, 10.0, 60)
+    y = 10.0 * x + np.random.default_rng(0).normal(0.0, 0.2, x.size)
+    y[::6] += 20.0
+
+    def inliers(threshold: float) -> str:
+        return rg.fit_regression(rg.KIND_RANSAC, x, y, rg.RegressionSettings(inlier_threshold=threshold))
+
+    assert inliers(0.0).details["inliers"] == "60/60"
+    kept = inliers(1.0)
+    assert kept.details["inliers"] == "50/60"
+    assert float(kept.estimator.estimator_.coef_[0]) == pytest.approx(10.0, abs=0.05)
+
+
+def test_more_points_per_leaf_is_a_smoother_curve() -> None:
+    x = np.linspace(0.0, 10.0, 200)
+    y = np.sin(x) + np.random.default_rng(0).normal(0.0, 0.3, x.size)
+    for kind in (rg.KIND_RANDOM_FOREST, rg.KIND_GRADIENT_BOOSTING):
+        rough, smooth = (np.abs(np.diff(rg.fit_regression(kind, x, y, rg.RegressionSettings(
+            n_estimators=30, min_leaf=leaf)).y)).sum() for leaf in (1, 20))
+        assert smooth < 0.8 * rough, kind

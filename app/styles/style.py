@@ -151,6 +151,7 @@ from app.styles.widgets import (
     polish_dialog,
     mark_editor_panel,
     mark_icon_only,
+    name_controls,
     relax_minimum_width,
     repolish_widget,
     set_doc_link,

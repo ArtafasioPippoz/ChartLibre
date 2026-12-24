@@ -74,3 +74,10 @@ def test_the_fit_is_repeatable() -> None:
     first = gp.fit_gaussian_process(gp.KERNEL_MATERN_52, X, Y)
     second = gp.fit_gaussian_process(gp.KERNEL_MATERN_52, X, Y)
     np.testing.assert_array_equal(first.mean, second.mean)
+
+
+def test_a_fixed_kernel_is_the_one_given_and_the_band_as_wide_as_asked() -> None:
+    fixed = gp.fit_gaussian_process(gp.KERNEL_RBF, X, Y, length_scale=5.0, noise_level=0.5, optimize=False)
+    assert "length_scale=5" in fixed.kernel and "noise_level=0.5" in fixed.kernel
+    two, one = (gp.fit_gaussian_process(gp.KERNEL_RBF, X, Y, optimize=False, band_sigmas=s) for s in (2.0, 1.0))
+    assert two.upper - two.mean == pytest.approx(2.0 * (one.upper - one.mean))

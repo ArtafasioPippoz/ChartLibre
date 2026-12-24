@@ -1,0 +1,128 @@
+{
+  "id": "comparing_groups",
+  "title": "Which groups differ",
+  "topic": "Comparing groups",
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "Three species of penguins on the scales. Do they weigh the same - and why not simply do a t test for every pair?",
+  "source": "K. B. Gorman, T. D. Williams, W. R. Fraser, PLoS ONE 9(3), e90081 (2014), from the palmerpenguins data (CC0); the six groups were dealt at random",
+  "tables": {
+    "two_species": {
+      "species": ["Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap"],
+      "body_mass_g": [3750.0, 3800.0, 3250.0, 3450.0, 3650.0, 3625.0, 4675.0, 3475.0, 4250.0, 3300.0, 3700.0, 3200.0, 3800.0, 4400.0, 3700.0, 3450.0, 4500.0, 3325.0, 4200.0, 3400.0, 3600.0, 3800.0, 3950.0, 3800.0, 3800.0, 3550.0, 3200.0, 3150.0, 3950.0, 3250.0, 3900.0, 3300.0, 3900.0, 3325.0, 4150.0, 3950.0, 3550.0, 3300.0, 4650.0, 3150.0, 3900.0, 3100.0, 4400.0, 3000.0, 4600.0, 3425.0, 2975.0, 3450.0, 4150.0, 3500.0, 4300.0, 3450.0, 4050.0, 2900.0, 3700.0, 3550.0, 3800.0, 2850.0, 3750.0, 3150.0, 4400.0, 3600.0, 4050.0, 2850.0, 3950.0, 3350.0, 4100.0, 3050.0, 4450.0, 3600.0, 3900.0, 3550.0, 4150.0, 3700.0, 4250.0, 3700.0, 3900.0, 3550.0, 4000.0, 3200.0, 4700.0, 3800.0, 4200.0, 3350.0, 3550.0, 3800.0, 3500.0, 3950.0, 3600.0, 3550.0, 4300.0, 3400.0, 4450.0, 3300.0, 4300.0, 3700.0, 4350.0, 2900.0, 4100.0, 3725.0, 4725.0, 3075.0, 4250.0, 2925.0, 3550.0, 3750.0, 3900.0, 3175.0, 4775.0, 3825.0, 4600.0, 3200.0, 4275.0, 3900.0, 4075.0, 2900.0, 3775.0, 3350.0, 3325.0, 3150.0, 3500.0, 3450.0, 3875.0, 3050.0, 4000.0, 3275.0, 4300.0, 3050.0, 4000.0, 3325.0, 3500.0, 3500.0, 4475.0, 3425.0, 3900.0, 3175.0, 3975.0, 3400.0, 4250.0, 3400.0, 3475.0, 3050.0, 3725.0, 3000.0, 3650.0, 4250.0, 3475.0, 3450.0, 3750.0, 3700.0, 4000.0, 3500.0, 3900.0, 3650.0, 3525.0, 3725.0, 3950.0, 3250.0, 3750.0, 4150.0, 3700.0, 3800.0, 3775.0, 3700.0, 4050.0, 3575.0, 4050.0, 3300.0, 3700.0, 3450.0, 4400.0, 3600.0, 3400.0, 2900.0, 3800.0, 3300.0, 4150.0, 3400.0, 3800.0, 3700.0, 4550.0, 3200.0, 4300.0, 3350.0, 4100.0, 3600.0, 3900.0, 3850.0, 4800.0, 2700.0, 4500.0, 3950.0, 3650.0, 3550.0, 3500.0, 3675.0, 4450.0, 3400.0, 4300.0, 3250.0, 3675.0, 3325.0, 3950.0, 3600.0, 4050.0, 3350.0, 3450.0, 3250.0, 4050.0, 3800.0, 3525.0, 3950.0, 3650.0, 3650.0, 4000.0, 3400.0, 3775.0, 4100.0, 3775.0]
+    },
+    "penguins": {
+      "species": ["Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Adelie", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Gentoo", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap", "Chinstrap"],
+      "body_mass_g": [3750.0, 3800.0, 3250.0, 3450.0, 3650.0, 3625.0, 4675.0, 3475.0, 4250.0, 3300.0, 3700.0, 3200.0, 3800.0, 4400.0, 3700.0, 3450.0, 4500.0, 3325.0, 4200.0, 3400.0, 3600.0, 3800.0, 3950.0, 3800.0, 3800.0, 3550.0, 3200.0, 3150.0, 3950.0, 3250.0, 3900.0, 3300.0, 3900.0, 3325.0, 4150.0, 3950.0, 3550.0, 3300.0, 4650.0, 3150.0, 3900.0, 3100.0, 4400.0, 3000.0, 4600.0, 3425.0, 2975.0, 3450.0, 4150.0, 3500.0, 4300.0, 3450.0, 4050.0, 2900.0, 3700.0, 3550.0, 3800.0, 2850.0, 3750.0, 3150.0, 4400.0, 3600.0, 4050.0, 2850.0, 3950.0, 3350.0, 4100.0, 3050.0, 4450.0, 3600.0, 3900.0, 3550.0, 4150.0, 3700.0, 4250.0, 3700.0, 3900.0, 3550.0, 4000.0, 3200.0, 4700.0, 3800.0, 4200.0, 3350.0, 3550.0, 3800.0, 3500.0, 3950.0, 3600.0, 3550.0, 4300.0, 3400.0, 4450.0, 3300.0, 4300.0, 3700.0, 4350.0, 2900.0, 4100.0, 3725.0, 4725.0, 3075.0, 4250.0, 2925.0, 3550.0, 3750.0, 3900.0, 3175.0, 4775.0, 3825.0, 4600.0, 3200.0, 4275.0, 3900.0, 4075.0, 2900.0, 3775.0, 3350.0, 3325.0, 3150.0, 3500.0, 3450.0, 3875.0, 3050.0, 4000.0, 3275.0, 4300.0, 3050.0, 4000.0, 3325.0, 3500.0, 3500.0, 4475.0, 3425.0, 3900.0, 3175.0, 3975.0, 3400.0, 4250.0, 3400.0, 3475.0, 3050.0, 3725.0, 3000.0, 3650.0, 4250.0, 3475.0, 3450.0, 3750.0, 3700.0, 4000.0, 4500.0, 5700.0, 4450.0, 5700.0, 5400.0, 4550.0, 4800.0, 5200.0, 4400.0, 5150.0, 4650.0, 5550.0, 4650.0, 5850.0, 4200.0, 5850.0, 4150.0, 6300.0, 4800.0, 5350.0, 5700.0, 5000.0, 4400.0, 5050.0, 5000.0, 5100.0, 4100.0, 5650.0, 4600.0, 5550.0, 5250.0, 4700.0, 5050.0, 6050.0, 5150.0, 5400.0, 4950.0, 5250.0, 4350.0, 5350.0, 3950.0, 5700.0, 4300.0, 4750.0, 5550.0, 4900.0, 4200.0, 5400.0, 5100.0, 5300.0, 4850.0, 5300.0, 4400.0, 5000.0, 4900.0, 5050.0, 4300.0, 5000.0, 4450.0, 5550.0, 4200.0, 5300.0, 4400.0, 5650.0, 4700.0, 5700.0, 4650.0, 5800.0, 4700.0, 5550.0, 4750.0, 5000.0, 5100.0, 5200.0, 4700.0, 5800.0, 4600.0, 6000.0, 4750.0, 5950.0, 4625.0, 5450.0, 4725.0, 5350.0, 4750.0, 5600.0, 4600.0, 5300.0, 4875.0, 5550.0, 4950.0, 5400.0, 4750.0, 5650.0, 4850.0, 5200.0, 4925.0, 4875.0, 4625.0, 5250.0, 4850.0, 5600.0, 4975.0, 5500.0, 4725.0, 5500.0, 4700.0, 5500.0, 4575.0, 5500.0, 5000.0, 5950.0, 4650.0, 5500.0, 4375.0, 5850.0, 4875.0, 6000.0, 4925.0, 4850.0, 5750.0, 5200.0, 5400.0, 3500.0, 3900.0, 3650.0, 3525.0, 3725.0, 3950.0, 3250.0, 3750.0, 4150.0, 3700.0, 3800.0, 3775.0, 3700.0, 4050.0, 3575.0, 4050.0, 3300.0, 3700.0, 3450.0, 4400.0, 3600.0, 3400.0, 2900.0, 3800.0, 3300.0, 4150.0, 3400.0, 3800.0, 3700.0, 4550.0, 3200.0, 4300.0, 3350.0, 4100.0, 3600.0, 3900.0, 3850.0, 4800.0, 2700.0, 4500.0, 3950.0, 3650.0, 3550.0, 3500.0, 3675.0, 4450.0, 3400.0, 4300.0, 3250.0, 3675.0, 3325.0, 3950.0, 3600.0, 4050.0, 3350.0, 3450.0, 3250.0, 4050.0, 3800.0, 3525.0, 3950.0, 3650.0, 3650.0, 4000.0, 3400.0, 3775.0, 4100.0, 3775.0]
+    },
+    "dealt": {
+      "letter": ["A", "D", "F", "E", "F", "C", "E", "D", "B", "A", "A", "F", "F", "F", "A", "D", "F", "B", "E", "F", "D", "E", "D", "C", "C", "B", "B", "E", "D", "D", "C", "A", "E", "E", "B", "F", "C", "C", "F", "B", "C", "E", "A", "F", "D", "B", "F", "C", "A", "D", "C", "B", "E", "E", "D", "C", "F", "B", "B", "D", "C", "E", "C", "D", "A", "E", "B", "A", "B", "C", "A", "F", "E", "B", "B", "F", "A", "D", "A", "C", "D", "E", "A", "A", "F", "D", "D", "A", "E", "E", "A", "A", "B", "F", "C", "A", "C", "D", "D", "E", "C", "C", "F", "A", "A", "E", "C", "D", "C", "D", "C", "D", "F", "E", "B", "D", "D", "F", "E", "A", "E", "B", "A", "B", "E", "C", "C", "F", "E", "E", "C", "B", "B", "A", "B", "B", "C", "F", "E", "B", "A", "D", "F", "B", "B", "A", "A", "F", "F", "D", "F"],
+      "body_mass_g": [3750.0, 3800.0, 3250.0, 3450.0, 3650.0, 3625.0, 4675.0, 3475.0, 4250.0, 3300.0, 3700.0, 3200.0, 3800.0, 4400.0, 3700.0, 3450.0, 4500.0, 3325.0, 4200.0, 3400.0, 3600.0, 3800.0, 3950.0, 3800.0, 3800.0, 3550.0, 3200.0, 3150.0, 3950.0, 3250.0, 3900.0, 3300.0, 3900.0, 3325.0, 4150.0, 3950.0, 3550.0, 3300.0, 4650.0, 3150.0, 3900.0, 3100.0, 4400.0, 3000.0, 4600.0, 3425.0, 2975.0, 3450.0, 4150.0, 3500.0, 4300.0, 3450.0, 4050.0, 2900.0, 3700.0, 3550.0, 3800.0, 2850.0, 3750.0, 3150.0, 4400.0, 3600.0, 4050.0, 2850.0, 3950.0, 3350.0, 4100.0, 3050.0, 4450.0, 3600.0, 3900.0, 3550.0, 4150.0, 3700.0, 4250.0, 3700.0, 3900.0, 3550.0, 4000.0, 3200.0, 4700.0, 3800.0, 4200.0, 3350.0, 3550.0, 3800.0, 3500.0, 3950.0, 3600.0, 3550.0, 4300.0, 3400.0, 4450.0, 3300.0, 4300.0, 3700.0, 4350.0, 2900.0, 4100.0, 3725.0, 4725.0, 3075.0, 4250.0, 2925.0, 3550.0, 3750.0, 3900.0, 3175.0, 4775.0, 3825.0, 4600.0, 3200.0, 4275.0, 3900.0, 4075.0, 2900.0, 3775.0, 3350.0, 3325.0, 3150.0, 3500.0, 3450.0, 3875.0, 3050.0, 4000.0, 3275.0, 4300.0, 3050.0, 4000.0, 3325.0, 3500.0, 3500.0, 4475.0, 3425.0, 3900.0, 3175.0, 3975.0, 3400.0, 4250.0, 3400.0, 3475.0, 3050.0, 3725.0, 3000.0, 3650.0, 4250.0, 3475.0, 3450.0, 3750.0, 3700.0, 4000.0]
+    },
+    "pairs": {
+      "pair": ["A - B", "A - C", "A - D", "A - E", "A - F", "B - C", "B - D", "B - E", "B - F", "C - D", "C - E", "C - F", "D - E", "D - F", "E - F"],
+      "difference": [28.0, -191.0, 119.0, 2.0, 20.0, -219.0, 91.0, -26.0, -8.0, 310.0, 193.0, 211.0, -117.0, -99.0, 18.0],
+      "low": [-224.0, -440.0, -128.0, -227.0, -225.0, -496.0, -184.0, -284.0, -282.0, 37.0, -63.0, -60.0, -371.0, -368.0, -234.0],
+      "high": [280.0, 58.0, 366.0, 231.0, 265.0, 58.0, 366.0, 232.0, 266.0, 583.0, 449.0, 482.0, 137.0, 170.0, 270.0],
+      "p_value": [0.823, 0.13, 0.337, 0.985, 0.87, 0.119, 0.51, 0.841, 0.953, 0.027, 0.136, 0.124, 0.358, 0.463, 0.886]
+    }
+  },
+  "steps": [
+    {
+      "title": "Two species",
+      "text": "On some islands of Antarctica three species of penguins were caught, weighed and let go. The table two_species holds two of them, Adelie and Chinstrap, with the weight of each penguin in grams.",
+      "do": "Open Fit Y by X on the table two_species with body_mass_g as Y and species as X, then press OK. In the report under the chart compare the two means, then find pvalue in the row One-way ANOVA: with two groups it is the same as the t test.",
+      "action": {
+        "analysis": "Fit Y by X",
+        "table": "two_species",
+        "roles": {
+          "response": ["body_mass_g"],
+          "factor": ["species"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "species": "nominal"
+        }
+      },
+      "question": "Do the two species differ in weight?",
+      "answer": "These penguins do not show it. The means are 3,701 and 3,733 grams: 32 grams apart, when single penguins of one species easily differ by 400. The p-value is 0.61: if the two species had the same mean, chance alone would often give a difference like this one."
+    },
+    {
+      "title": "Three species",
+      "text": "The table penguins adds the third species, Gentoo. Now there are three pairs to compare. Before looking at the pairs, one test asks a single question about all the groups: do they all have the same mean? It is the analysis of variance, ANOVA. It compares how far the means are from each other with how much the penguins of one species differ among themselves. If all the species had the same mean, its statistic would be around 1.",
+      "do": "Open Fit Y by X on the table penguins with body_mass_g as Y and species as X, then press OK. Read statistic and pvalue in the row One-way ANOVA.",
+      "action": {
+        "analysis": "Fit Y by X",
+        "table": "penguins",
+        "roles": {
+          "response": ["body_mass_g"],
+          "factor": ["species"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "species": "nominal"
+        }
+      },
+      "question": "What does this result say, and what does it not say?",
+      "answer": "The statistic is 344 and the p-value is less than 0.0001: the three means are not all the same. It does not say which ones differ. The box plot suggests it, but a picture is not a test."
+    },
+    {
+      "title": "Which ones",
+      "text": "In the same report, below Tests, find the table Tukey HSD. It has a row for each pair of species: the difference between the two means, its p-value, and the two ends of its interval.",
+      "question": "Which species have a different weight?",
+      "answer": "Gentoo, from both the others: it weighs over 1,300 grams more, and both p-values are less than 0.0001. Adelie and Chinstrap still do not show a difference. Their p-value is 0.88 here, and it was 0.61 when they were alone. Tukey asks for stronger evidence, because it knows that three pairs are being compared. We will see why in a moment."
+    },
+    {
+      "title": "Do the groups spread alike?",
+      "text": "ANOVA and Tukey suppose that the weights vary by about the same amount in every group. Look at Std Dev in the table Means, then at the row Levene equal variances in Tests: a small p-value there says that the groups do not vary alike.",
+      "question": "Is that so here, and does it change the conclusion?",
+      "answer": "The standard deviations go from 384 to 504, and Levene's p-value is 0.0064: they are not alike. For this case the report has two versions that do not ask for it: the row Welch ANOVA, and the table Games-Howell in place of Tukey. They say the same thing here, so the conclusion holds. If they had disagreed, these two would be the ones to believe."
+    },
+    {
+      "title": "Fifteen pairs of nothing",
+      "text": "Why not simply do a t test for each pair? Let us try it where there is nothing to find. We took the Adelie penguins only, and dealt them at random, like cards, into six groups, from A to F. Six groups make fifteen pairs. The table pairs has the t test of each one: the difference, the two ends of its 95% interval, and the p-value.",
+      "do": "With New chart make a Forest Plot of the table pairs: pair as label, difference as estimate, low as lower, high as upper. The dashed line is at 0: no difference.",
+      "action": {
+        "chart": "Forest Plot",
+        "table": "pairs",
+        "roles": {
+          "label": "pair",
+          "estimate": "difference",
+          "lower": "low",
+          "upper": "high"
+        },
+        "options": {
+          "null_value": 0.0,
+          "value_format": ".0f"
+        }
+      },
+      "question": "Which pair looks different?",
+      "answer": "C and D: 310 grams apart, and the p-value in the table is 0.027. Yet they are the same species, dealt at random. One t test gives a false alarm 5 times in 100, but here there are fifteen of them, and each has its chance to be wrong. If you dealt the penguins again and again, more than one deal in three would have at least one false alarm. This is one of those."
+    },
+    {
+      "title": "Tukey on the same groups",
+      "text": "The table dealt holds the same penguins, each with the letter of its group in the column letter.",
+      "do": "Open Fit Y by X on the table dealt with body_mass_g as Y and letter as X, then press OK. Read the row One-way ANOVA, then look for C - D in the table Tukey HSD.",
+      "action": {
+        "analysis": "Fit Y by X",
+        "table": "dealt",
+        "roles": {
+          "response": ["body_mass_g"],
+          "factor": ["letter"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "letter": "nominal"
+        }
+      },
+      "question": "What happened to the difference between C and D?",
+      "answer": "It is still 310 grams, but its p-value went from 0.027 to 0.16, and its interval now holds 0. ANOVA finds nothing either: 0.29. Tukey makes every interval wider, so that a false alarm anywhere among the fifteen pairs comes up only 5 times in 100. It has a price: a difference that is real but small is harder to see. So compare only the groups you need."
+    },
+    {
+      "title": "What to remember",
+      "text": "ANOVA says whether the means are all the same, not which ones differ. Tukey compares every pair and takes their number into account; a t test for each pair does not. When the groups do not vary alike, read Welch and Games-Howell. And look at the size of the differences, not only at the p-values.",
+      "question": "Someone compares ten diets, two at a time: 45 t tests. Two have a p-value below 0.05. Did they find two diets that work?",
+      "answer": "Probably not. Even if all the diets did the same, 45 tests at 5 in 100 would give about two false alarms. They should compare the pairs with Tukey, and say how many comparisons were made."
+    }
+  ]
+}

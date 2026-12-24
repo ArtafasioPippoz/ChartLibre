@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "1 leaves x alone; 2 doubles it about the centre below."
 msgstr "1 lässt x unverändert; 2 verdoppelt es um den Mittelpunkt unten."
@@ -12,6 +12,9 @@ msgstr "1 lässt y unverändert; 2 verdoppelt es um den Mittelpunkt unten."
 
 msgid "1 leaves z alone; 2 doubles it about the centre below."
 msgstr "1 lässt z unverändert; 2 verdoppelt es um den Mittelpunkt unten."
+
+msgid "3D and volumetric data"
+msgstr "3D- und Volumendaten"
 
 msgid "A field in space needs both Z and W; a flat one neither."
 msgstr "Ein Feld im Raum benötigt sowohl Z als auch W; ein ebenes Feld keines von beiden."
@@ -42,6 +45,12 @@ msgstr "Fügt diesen Wert von x für jede Einheit von y oberhalb der Mitte hinzu
 
 msgid "Adds this much y for each unit of x right of the centre."
 msgstr "Fügt diesen Wert von y für jede Einheit von x rechts vom Mittelpunkt hinzu."
+
+msgid "An arrow at each point in space showing a 3D vector field's direction and size (u, v, w)."
+msgstr "Ein Pfeil an jedem Punkt im Raum, der die Richtung und Größe eines 3D-Vektorfeldes (u, v, w) anzeigt."
+
+msgid "An arrow at each sample showing a vector field's direction and magnitude, read from u and v components. Draws wherever the samples are; use Stream Plot for the flow through an even grid."
+msgstr "Ein Pfeil an jeder Abtastprobe, der die Richtung und die Größe eines Vektorfeldes anzeigt, abgelesen aus den Komponenten u und v. Zeichnet an jeder Stelle, an der sich die Abtastwerte befinden; verwenden Sie das Stromliniendiagramm für den Fluss durch ein gleichmäßiges Raster."
 
 msgid "Angle"
 msgstr "Winkel"
@@ -105,6 +114,12 @@ msgstr "Jede Rolle benötigt eine eigene Spalte."
 
 msgid "Field"
 msgstr "Feld"
+
+msgid "Geometry"
+msgstr "Geometrie"
+
+msgid "Gridded data"
+msgstr "Rasterdaten"
 
 msgid "How much of x goes into the new x."
 msgstr "Wie viel von x in das neue x eingeht."
@@ -187,6 +202,12 @@ msgstr "Anzahl"
 msgid "Query"
 msgstr "Abfrage"
 
+msgid "Quiver"
+msgstr "Quiver"
+
+msgid "Quiver 3D"
+msgstr "Quiver 3D"
+
 msgid "Rotate, move, scale or mirror a series' coordinates"
 msgstr "Koordinaten einer Serie drehen, verschieben, skalieren oder spiegeln"
 
@@ -223,6 +244,12 @@ msgstr "Scherung y pro x"
 msgid "Show grid"
 msgstr "Raster anzeigen"
 
+msgid "Stream Plot"
+msgstr "Stromliniendiagramm"
+
+msgid "Streamlines traced through a vector field, for seeing where a flow goes rather than what it does at each sample. Needs an evenly spaced grid; use Quiver for scattered samples."
+msgstr "Stromlinien, die durch ein Vektorfeld gezogen werden, um zu sehen, wohin ein Fluss verläuft, und nicht, was er an jeder Stichprobe bewirkt. Benötigt ein gleichmäßig verteiltes Raster; verwenden Sie Quiver für verstreute Proben."
+
 msgid "The field's x component."
 msgstr "Die x-Komponente des Feldes."
 
@@ -249,6 +276,9 @@ msgstr "Das y der Knoten."
 
 msgid "The other half of the fixed point."
 msgstr "Die andere Hälfte des Fixpunkts."
+
+msgid "Transform"
+msgstr "Transformieren"
 
 msgid "U"
 msgstr "U"

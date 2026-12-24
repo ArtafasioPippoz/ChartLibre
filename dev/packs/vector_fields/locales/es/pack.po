@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "1 leaves x alone; 2 doubles it about the centre below."
 msgstr "1 deja x como está; 2 lo duplica respecto al centro de abajo."
@@ -12,6 +12,9 @@ msgstr "1 deja y como está; 2 lo duplica respecto al centro de abajo."
 
 msgid "1 leaves z alone; 2 doubles it about the centre below."
 msgstr "1 deja z como está; 2 lo duplica alrededor del centro de abajo."
+
+msgid "3D and volumetric data"
+msgstr "Datos 3D y volumétricos"
 
 msgid "A field in space needs both Z and W; a flat one neither."
 msgstr "Un campo en el espacio necesita tanto Z como W; uno plano no necesita ninguno de los dos."
@@ -42,6 +45,12 @@ msgstr "Añade esta cantidad de x por cada unidad de y por encima del centro."
 
 msgid "Adds this much y for each unit of x right of the centre."
 msgstr "Añade esta cantidad de y por cada unidad de x a la derecha del centro."
+
+msgid "An arrow at each point in space showing a 3D vector field's direction and size (u, v, w)."
+msgstr "Una flecha en cada punto del espacio que muestra la dirección y el tamaño de un campo vectorial 3D (u, v, w)."
+
+msgid "An arrow at each sample showing a vector field's direction and magnitude, read from u and v components. Draws wherever the samples are; use Stream Plot for the flow through an even grid."
+msgstr "Una flecha en cada muestra que indica la dirección y la magnitud de un campo vectorial, leídas a partir de los componentes u y v. Dibuja donde estén las muestras; utilice el gráfico de flujo para el flujo a través de una cuadrícula uniforme."
 
 msgid "Angle"
 msgstr "Ángulo"
@@ -105,6 +114,12 @@ msgstr "Cada función necesita su propia columna."
 
 msgid "Field"
 msgstr "Campo"
+
+msgid "Geometry"
+msgstr "Geometría"
+
+msgid "Gridded data"
+msgstr "Datos en cuadrícula"
 
 msgid "How much of x goes into the new x."
 msgstr "Cuánto de x va al nuevo x."
@@ -187,6 +202,12 @@ msgstr "Cantidad"
 msgid "Query"
 msgstr "Consulta"
 
+msgid "Quiver"
+msgstr "Diagrama de vectores"
+
+msgid "Quiver 3D"
+msgstr "Diagrama de vectores 3D"
+
 msgid "Rotate, move, scale or mirror a series' coordinates"
 msgstr "Girar, mover, escalar o reflejar las coordenadas de una serie"
 
@@ -223,6 +244,12 @@ msgstr "Cizallamiento y por x"
 msgid "Show grid"
 msgstr "Mostrar cuadrícula"
 
+msgid "Stream Plot"
+msgstr "Diagrama de flujo"
+
+msgid "Streamlines traced through a vector field, for seeing where a flow goes rather than what it does at each sample. Needs an evenly spaced grid; use Quiver for scattered samples."
+msgstr "Líneas de corriente trazadas a través de un campo vectorial, para ver adónde va un flujo en lugar de qué hace en cada muestra. Requiere una cuadrícula con espaciado uniforme; utilice Quiver para muestras dispersas."
+
 msgid "The field's x component."
 msgstr "La componente x del campo."
 
@@ -249,6 +276,9 @@ msgstr "La «y» de los nodos."
 
 msgid "The other half of the fixed point."
 msgstr "La otra mitad del punto fijo."
+
+msgid "Transform"
+msgstr "Transformar"
 
 msgid "U"
 msgstr "U"

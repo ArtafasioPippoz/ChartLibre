@@ -39,6 +39,8 @@ Free, no account, nothing else to install. Installation steps are [below](#insta
 - **Charts** — dozens of Matplotlib chart types, from scatter plots and violins to surfaces, Kaplan-Meier curves and control charts. Several axes per figure, annotations, a style editor for every rcParam, and export to PNG, JPEG, SVG and PDF. The **Chart builder** draws as you select columns.
 - **Analysis of tables** — Fit Model (least squares, logistic, generalized regression), Partition with bootstrap forests and boosted trees, Discriminant, and Partial Least Squares. Results are written back beside the data.
 - **Data operations** — curve fitting, statistics and hypothesis tests, smoothing and filtering, spectral analysis, peaks, control charts, clustering, outliers and more, each previewed on the chart before it is applied.
+- **Calculus and function study** — derivatives, antiderivatives, extrema and asymptotes of a function, worked out exactly and drawn.
+- **Guided lessons** — statistics and calculus learnt by doing, a step at a time, on real charts.
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding the data and every chart built on it. Copy it, email it, commit it to git.
 - **Import and export** — CSV, Excel, JSON, XML, clipboard, web URLs, SQLite, PostgreSQL and MySQL. Export tables, charts and whole projects.
 - **No code required, but no black box** — every dialog has a *Copy as Python* equivalent, and *Project > History* can save an analysis as a function or script.
@@ -47,7 +49,7 @@ The optional **assistant** panel (off by default) can answer questions about you
 
 ## Advanced SPC
 
-**Advanced SPC** is in this version: a guided study of one parameter measured on one or several machines, with control limits, comparison between machines and signals of non-random variation. After 0.5 it gets EWMA and CUSUM charts as choices, and a calendar heatmap.
+**Advanced SPC** is in this version: a guided study of one parameter measured on one or several machines, with control limits, comparison between machines and signals of non-random variation. EWMA and CUSUM charts are among the choices, and a heatmap shows each weekday and hour.
 
 ## Validation
 

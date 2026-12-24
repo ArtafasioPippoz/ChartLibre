@@ -73,5 +73,5 @@ certifi==2026.11.20
 # application is the same; without keyring the API key is read from the
 # environment (ANTHROPIC_API_KEY) instead of the macOS Keychain or the Windows
 # Credential Manager. Both are pure Python, on every platform.
-anthropic==2.22.0
+anthropic==2.25.0
 keyring==25.7.0

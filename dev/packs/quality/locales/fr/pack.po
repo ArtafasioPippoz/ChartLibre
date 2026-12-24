@@ -16,6 +16,9 @@ msgstr "3 est la convention de Shewhart : sur un processus normal stable, elle 
 msgid "A log of what happened (maintenance, new lot, setting changed...): a table with a date, a machine and a kind of event. Its events are set against the charts."
 msgstr "Un journal des événements (maintenance, nouveau lot, paramètre modifié…) : un tableau avec une date, une machine et un type d’événement. Ses événements sont reportés sur les graphiques."
 
+msgid "A measure against its target, over grey bands for poor, fair and good: a compact gauge, one row per measure."
+msgstr "Une mesure par rapport à son objectif, sur des bandes grises pour les niveaux faible, moyen et bon : une jauge compacte, une ligne par mesure."
+
 msgid "Act on the cause, then watch the next points. Do not adjust a process that shows no signal."
 msgstr "Agissez sur la cause, puis observez les points suivants. Ne pas ajuster un processus qui n'affiche aucun signal."
 
@@ -67,8 +70,8 @@ msgstr "Autocorrélation par décalage"
 msgid "Automatic"
 msgstr "Automatique"
 
-msgid "Automatic: individuals without a subgroup; X-bar and R up to 8 values in a subgroup, X-bar and S from 9 or with unequal subgroups."
-msgstr "Automatique : individus sans sous-groupe ; X-barre et R jusqu'à 8 valeurs dans un sous-groupe, X-barre et S à partir de 9 ou avec des sous-groupes inégaux."
+msgid "Automatic: individuals without a subgroup; X-bar and R up to 8 values in a subgroup, X-bar and S from 9 or with unequal subgroups. EWMA and CUSUM are for small shifts of the mean: they add up what one point at a time does not show."
+msgstr "Automatique : valeurs individuelles sans sous-groupe ; X-barre et R jusqu'à 8 valeurs par sous-groupe, X-barre et S à partir de 9 ou avec des sous-groupes inégaux. EWMA et CUSUM servent aux petits décalages de la moyenne : ils additionnent ce qu'un point à la fois ne montre pas."
 
 msgid "Behind the record"
 msgstr "Derrière l'enregistrement"
@@ -97,11 +100,20 @@ msgstr "Bland-Altman"
 msgid "Bland-Altman agreement"
 msgstr "Concordance de Bland-Altman"
 
+msgid "Bullet Chart"
+msgstr "Graphique à puces"
+
+msgid "CUSUM decision (h, sigmas)"
+msgstr "Décision CUSUM (h, sigmas)"
+
 msgid "CUSUM h (sigma)"
 msgstr "CUSUM h (sigma)"
 
 msgid "CUSUM k (sigma)"
 msgstr "CUSUM k (sigma)"
+
+msgid "CUSUM reference (k, sigmas)"
+msgstr "Référence CUSUM (k, sigmas)"
 
 msgid "CUSUM: a change of slope is a change of level"
 msgstr "CUSUM : un changement de pente est un changement de niveau"
@@ -150,6 +162,9 @@ msgstr "Confiance"
 
 msgid "Consecutive points averaged into each plotted subgroup. Rational subgrouping: choose it so variation within a subgroup is only common-cause noise."
 msgstr "Points consécutifs moyennés dans chaque sous-groupe tracé. Sous-groupage rationnel : choisissez-le de manière à ce que la variation au sein d'un sous-groupe ne soit qu'un bruit dû à des causes communes."
+
+msgid "Control Chart"
+msgstr "Graphique de contrôle"
 
 msgid "Control chart"
 msgstr "Carte de contrôle"
@@ -217,6 +232,9 @@ msgstr "Chaque test sur chaque machine ; seuls les résultats avec un p inféri
 msgid "Each time value"
 msgstr "Chaque valeur temporelle"
 
+msgid "Each value by an outer factor and an inner one, with the cell means joined and each group's mean: where the variation is - within, between cells, between groups."
+msgstr "Chaque valeur par un facteur extérieur et un facteur intérieur, avec les moyennes des cellules réunies et la moyenne de chaque groupe : où se situe la variation - à l'intérieur, entre les cellules, entre les groupes."
+
 msgid "Error variance ratio"
 msgstr "Ratio de variance d’erreur"
 
@@ -271,8 +289,14 @@ msgstr "Erreurs brutes : écart absolu médian"
 msgid "Half the shift to detect, in sigmas: 0.5 for a shift of one sigma."
 msgstr "La moitié du décalage à détecter, en sigmas : 0,5 pour un décalage d'un sigma."
 
+msgid "Half the shift to detect, in sigmas: 0.5 looks for a shift of one sigma."
+msgstr "La moitié du décalage à détecter, en sigmas : 0.5 cherche un décalage d'un sigma."
+
 msgid "Highlight flagged"
 msgstr "Mettre en évidence les éléments signalés"
+
+msgid "Hour"
+msgstr "Heure"
 
 msgid "How long each kind of event acts: a while (maintenance, a stop) or until the next one of its kind (a new lot, a new setting)."
 msgstr "Durée d’action de chaque type d’événement : un certain temps (maintenance, arrêt) ou jusqu’au prochain événement du même type (nouveau lot, nouveau paramètre)."
@@ -282,6 +306,9 @@ msgstr "Part de la variation ajoutée par le système de mesure : répétabilit
 
 msgid "Identity"
 msgstr "Identité"
+
+msgid "Judge these points by the limits in force in the SPC limits table, for the measurement of the same name: the pooled-within ones, or the machine's when there is only one. Individuals and X-bar charts; the limits' own sigma multiple is used."
+msgstr "Juge ces points selon les limites en vigueur dans la table des limites SPC, pour la mesure du même nom : celles communes à l'intérieur des machines, ou celles de la machine s'il n'y en a qu'une. Cartes de valeurs individuelles et X-barre ; le multiple de sigma des limites elles-mêmes est utilisé."
 
 msgid "Judged against limits computed from these same data."
 msgstr "Évalué par rapport aux limites calculées à partir de ces mêmes données."
@@ -379,6 +406,9 @@ msgstr "Moyenne des deux méthodes"
 msgid "Mean upper limit"
 msgstr "Limite supérieure de la moyenne"
 
+msgid "Mean {measure} by weekday and hour"
+msgstr "Moyenne de {measure} par jour de la semaine et heure"
+
 msgid "Measurement"
 msgstr "Mesure"
 
@@ -397,11 +427,20 @@ msgstr "Surveiller la stabilité du processus (I-MR, X-bar, p, np, c, u)"
 msgid "Month"
 msgstr "Mois"
 
+msgid "Multi-Vari Chart"
+msgstr "Graphique multi-variables"
+
 msgid "Nelson rules"
 msgstr "Règles de Nelson"
 
+msgid "No limits are saved for {measure}."
+msgstr "Aucune limite n'est enregistrée pour {measure}."
+
 msgid "No limits are saved in this project yet: calculate them first."
 msgstr "Aucune limite n'est encore enregistrée dans ce projet : calculez-les d'abord."
+
+msgid "No limits are saved in this project yet: calculate them with Advanced SPC first."
+msgstr "Aucune limite n'est encore enregistrée dans ce projet : calculez-les d'abord avec SPC avancé."
 
 msgid "No points signal. The process is in statistical control - which says it is stable, not that it meets any specification."
 msgstr "Aucun point ne signale quoi que ce soit. Le processus est sous contrôle statistique, ce qui indique qu'il est stable, mais pas qu'il répond à une quelconque spécification."
@@ -571,6 +610,9 @@ msgstr "Les points de signalement sont principalement séparés par {factor}."
 msgid "Signals"
 msgstr "Signaux"
 
+msgid "Specialized charts"
+msgstr "Graphiques spécialisés"
+
 msgid "Splits"
 msgstr "Divisions"
 
@@ -652,8 +694,17 @@ msgstr "Les résultats de la méthode testée."
 msgid "The same samples' results by the reference method."
 msgstr "Les résultats des mêmes échantillons obtenus par la méthode de référence."
 
+msgid "The saved limits of {measure} have no pooled set to use."
+msgstr "Les limites enregistrées de {measure} n'ont pas d'ensemble commun à utiliser."
+
+msgid "The sum that signals, in sigmas: 4 or 5 is usual."
+msgstr "La somme qui déclenche le signal, en sigmas : 4 ou 5 est l'usage."
+
 msgid "The upper and lower limits. Without them the chart is a run chart - the points, but nothing to judge them against."
 msgstr "Les limites supérieure et inférieure. Sans elles, le graphique est un graphique séquentiel : il y a les points, mais rien par rapport auquel les évaluer."
+
+msgid "The weight of the newest point: small sees small shifts, 1 is a Shewhart chart."
+msgstr "Le poids du point le plus récent : petit, il voit les petits décalages ; 1 est une carte de Shewhart."
 
 msgid "The width of the specification: adds each source's share of it (% Tolerance)."
 msgstr "La largeur de la spécification : ajoute la part de chaque source (% de tolérance)."
@@ -688,6 +739,9 @@ msgstr "Spécification supérieure (USL)"
 msgid "Upper specification (USL)"
 msgstr "Spécification supérieure (USL)"
 
+msgid "Use the limits saved by Advanced SPC"
+msgstr "Utiliser les limites enregistrées par SPC avancé"
+
 msgid "Values by leaf"
 msgstr "Valeurs par feuille"
 
@@ -696,6 +750,9 @@ msgstr "Composantes de variance"
 
 msgid "Week"
 msgstr "Semaine"
+
+msgid "Weekday (1 = Monday)"
+msgstr "Jour de la semaine (1 = lundi)"
 
 msgid "Weibull"
 msgstr "Weibull"
@@ -804,6 +861,9 @@ msgstr "{y} - {x}"
 
 msgid "{y} against {x}"
 msgstr "{y} par rapport à {x}"
+
+msgid "Automatic: individuals without a subgroup; X-bar and R up to 8 values in a subgroup, X-bar and S from 9 or with unequal subgroups."
+msgstr "Automatique : individus sans sous-groupe ; X-barre et R jusqu'à 8 valeurs dans un sous-groupe, X-barre et S à partir de 9 ou avec des sous-groupes inégaux."
 
 msgid "A point is after an event when it is among the {window} at or after it. The p values compare with the same number of events at moments drawn at random; those below {alpha} are said. An event that goes with a change is not thereby its cause."
 msgstr "Un point est postérieur à un événement lorsqu’il se situe parmi les {window} à cet événement ou après celui-ci. Les valeurs p sont comparées au même nombre d’événements à des moments tirés au hasard ; celles inférieures à {alpha} sont indiquées. Un événement qui accompagne un changement n'en est pas pour autant la cause."

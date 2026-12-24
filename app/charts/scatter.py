@@ -18,7 +18,7 @@ from matplotlib.patches import Ellipse
 from matplotlib.transforms import Affine2D
 
 from app.utils.logger import applogger
-from app.plugin_api.charts import marker_rotation
+from app.plugin_api.charts import marker_rotation, point_labels
 from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.markers import FACE, edge_of
 from app.plugin_api.charts.base import (
@@ -78,6 +78,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         "picture",
         # A column turning each point's marker: a heading, a wind direction (charts.marker_rotation).
         "rotation",
+        # A column with the text written at each point (charts.point_labels).
+        "label",
         # Error bars: one column for a symmetric half-width, or a low/high pair
         # for an asymmetric interval.  See BaseAxisRenderer.error_values.
         "xerr",
@@ -278,6 +280,9 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         **ERROR_BAR_KWARGS,
     }
 
+    #: Read here, never forwarded: how the label column is written.
+    Options: ClassVar[dict[str, Any]] = point_labels.LABEL_OPTIONS
+
     @staticmethod
     def _x_values(column: Any) -> tuple[pd.Series, bool]:
         """The x column as plottable numbers, and whether it was dates.
@@ -338,6 +343,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
             turn_values = marker_rotation.turns(
                 sd.df["rotation"][mask] if "rotation" in sd.df.columns else None, style, int(mask.sum()))
 
+            label_values = point_labels.texts(sd.df, mask)
+
             # Optional sort by X ascending.
             order = np.arange(x_values.size)
             if bool(style.get("sort_x", False)):
@@ -352,6 +359,8 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                     picture_values = picture_values[order]
                 if turn_values is not None:
                     turn_values = turn_values[order]
+                if label_values is not None:
+                    label_values = label_values[order]
 
             show_in_legend = bool(style.get("show_in_legend", True))
             series_label = self._series_label(sd, style, options)
@@ -397,6 +406,12 @@ class ScatterAxisRenderer(BaseAxisRenderer):
                 label = series_label if show_in_legend and series_label else None
                 legend_handles_found |= self._draw_line(ax, style, x_values, y_values, line_style, series_colour,
                                                         label)
+
+            if label_values is not None:
+                tags.follow(())  # only a render redraws them
+                merged = self.merge_style(options, style)
+                point_labels.draw(ax, (x_values, y_values), label_values, lambda key, merged=merged: self.opt(key, merged),
+                                  name=sd.name)
 
         tags.done()
         if temporal:

@@ -40,6 +40,7 @@ from matplotlib.patches import FancyArrow
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     ARTIST_KWARGS,
     CMAP_KWARGS,
@@ -117,7 +118,7 @@ class QuiverAxisRenderer(BaseAxisRenderer):
     #: A fifth column colours the arrows through the colormap - wind speed,
     #: vorticity, error magnitude - which is the usual reason a quiver plot
     #: is preferred to barbs.
-    OptionalRoles: ClassVar[list[str]] = ["color", "width"]
+    OptionalRoles: ClassVar[list[str]] = ["color", "width", "label"]
 
     Kwargs: ClassVar[dict[str, Any]] = merge(
         _FIELD_KWARGS,
@@ -185,6 +186,7 @@ class QuiverAxisRenderer(BaseAxisRenderer):
     )
 
     Options: ClassVar[dict[str, Any]] = {
+        **point_labels.LABEL_OPTIONS,
         "key_length": {"default": None, "type": float, "min": 0.0, "group": "Key arrow",
                        "description": "A sample arrow this long above the axes, to read the lengths by. Empty: none."},
         "key_label": {"default": None, "type": str, "group": "Key arrow",
@@ -236,6 +238,9 @@ class QuiverAxisRenderer(BaseAxisRenderer):
                 applogger.info("Series '%s' skipped: no finite vectors.", sd.name)
                 continue
             x, y, u, v = finite
+            keep = np.isfinite(np.column_stack(_field_columns(sd.df))).all(axis=1)
+            point_labels.draw(ax, (x, y), point_labels.texts(sd.df, keep),
+                              lambda key: self.opt(key, axis_options), name=sd.name)
 
             kwargs = dict(base_kwargs)
             magnitudes = self._magnitudes(sd, x.size)

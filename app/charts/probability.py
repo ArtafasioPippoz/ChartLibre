@@ -87,7 +87,6 @@ class QQPlotAxisRenderer(ScatterAxisRenderer, BaseAxisRenderer):
     Kwargs: ClassVar[dict[str, Any]] = dict(ScatterAxisRenderer.Kwargs)
 
     Options: ClassVar[dict[str, Any]] = merge(
-        ScatterAxisRenderer.Options,
         _SHARED_OPTIONS,
         {
             "standardized": {
@@ -133,7 +132,7 @@ class QQPlotAxisRenderer(ScatterAxisRenderer, BaseAxisRenderer):
         return f"Theoretical quantiles ({plot.distribution}, {units})", "Sample quantiles"
 
     def _scatter_options(self, options: dict[str, Any]) -> dict[str, Any]:
-        own = set(self.Options) - set(ScatterAxisRenderer.Options)
+        own = set(self.Options)
         cleaned = {key: value for key, value in options.items() if key not in own}
         for name in self.VALUE_SOURCES:
             nested = cleaned.get(name)
@@ -200,7 +199,7 @@ class PPPlotAxisRenderer(QQPlotAxisRenderer, BaseAxisRenderer):
     OptionalRoles: ClassVar[list[str]] = []
 
     Kwargs: ClassVar[dict[str, Any]] = dict(ScatterAxisRenderer.Kwargs)
-    Options: ClassVar[dict[str, Any]] = merge(ScatterAxisRenderer.Options, _SHARED_OPTIONS)
+    Options: ClassVar[dict[str, Any]] = merge(_SHARED_OPTIONS)
 
     def compute(self, values: np.ndarray, options: dict[str, Any]) -> ProbabilityPlot:
         return pp_plot(

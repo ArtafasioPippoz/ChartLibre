@@ -219,3 +219,11 @@ def test_what_arrived_is_saved_when_the_service_fails(dialog, tmp_path: Path, mo
     # Saved without a Save or a Close: a crash afterwards loses nothing.
     assert i18n._parse_po(tmp_path / "de" / "LC_MESSAGES" / "ChartLibre.po")["Pear"] == "Birne"
     assert not dialog._dirty
+
+
+def test_a_plugin_s_name_is_collected_with_or_without_an_annotation(tmp_path: Path) -> None:
+    (tmp_path / "chart.py").write_text(
+        'class Plain:\n    Name = "Plain chart"\n\nclass Annotated:\n    Name: str = "Annotated chart"\n    Name2: str = "No"\n',
+        encoding="utf-8",
+    )
+    assert i18n.source_translator_calls(tmp_path) == {"Plain chart", "Annotated chart"}

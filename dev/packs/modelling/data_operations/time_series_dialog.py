@@ -29,6 +29,7 @@ from app.plugin_api.data_operations.column_roles import (
 from app.plugin_api.data_operations.parameter_spec import (
     BoolParam,
     ChoiceParam,
+    FloatParam,
     IntParam,
     TextParam,
 )
@@ -102,6 +103,10 @@ class TimeSeriesDialog(RolesOperationDialogBase):
                  default_value=0, minimum=0, maximum=400),
         IntParam("horizon", "Forecast periods", tooltip="How many times ahead to forecast.",
                  default_value=12, minimum=1, maximum=1000),
+        FloatParam("confidence", "Prediction interval", default_value=95.0, minimum=50.0, maximum=99.9, decimals=1,
+                   step=1.0, suffix=" %",
+                   tooltip="How often the next values should fall between the two bounds drawn around the forecast. "
+                           "Higher is wider.", advanced=True),
         BoolParam("input_in_model", "X, input in the model (transfer function)",
                   tooltip="ARIMA only: the input enters the model at the lag where its prewhitened "
                           "cross-correlation is strongest; its coefficient says how much Y moves per unit of X. "
@@ -170,6 +175,7 @@ class TimeSeriesDialog(RolesOperationDialogBase):
             season=-1 if season == 0 else (0 if season == 1 else season),
             horizon=int(params.get("horizon", 12)), lags=int(params.get("lags", 25)),
             validate=bool(params.get("validate", True)),
+            confidence=round(float(params.get("confidence", 95.0)) / 100.0, 4),
         )
         # BoolParam values are restored and saved by the operation framework with
         # the other declared PARAMS. Filter only the presentation table: the
@@ -282,11 +288,11 @@ class TimeSeriesDialog(RolesOperationDialogBase):
             forecast = tables["time_series_forecast"]
             sql, roles = self.series_select(forecast, {"x": "Time", "y": "Forecast"})
             series.append((_("Forecast"), sql, roles, {"linestyle": "-", "marker": "", "color": "#d62728"}))
-            for bound in ("Lower 95%", "Upper 95%"):
+            for bound in [name for name in result.forecast.columns if name.startswith(("Lower ", "Upper "))]:
                 sql, roles = self.series_select(forecast, {"x": "Time", "y": bound})
-                series.append((_("95% prediction interval"), sql, roles,
+                series.append((_("{level} prediction interval").format(level=bound.split()[1]), sql, roles,
                                {"linestyle": ":", "marker": "", "color": "#d62728",
-                                "show_in_legend": bound == "Lower 95%"}))
+                                "show_in_legend": bound.startswith("Lower")}))
         if "Trend" in result.rows:
             sql, roles = self.series_select(rows, {"x": "Time", "y": "Trend"})
             series.append((_("Trend"), sql, roles, {"linestyle": "-", "marker": "", "color": "#16a34a"}))

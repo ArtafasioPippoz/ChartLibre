@@ -1,0 +1,10 @@
+{
+  "id": "lessons",
+  "name": "Lessons",
+  "version": "1.0.0",
+  "description": "Statistics and calculus explained by doing them, a step at a time, in the Lessons panel.",
+  "author": "ChartLibre",
+  "needs_app": "0.6.0",
+  "packages": [],
+  "default": true
+}

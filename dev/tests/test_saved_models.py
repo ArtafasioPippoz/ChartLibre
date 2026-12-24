@@ -8,6 +8,7 @@ import pytest
 from app.analysis import models
 from app.analysis.models import CONTINUOUS, NOMINAL, PICKLED, PORTABLE, Feature, ModelError, SavedModel
 from app.data.sqlite_repo import SqliteRepo
+from app.utils import trust
 
 
 @SavedModel.register
@@ -47,8 +48,8 @@ FEATURES = [Feature("x", CONTINUOUS), Feature("g", NOMINAL, ["a", "b"])]
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     project = SqliteRepo(db_path=tmp_path / "m.dhub")
     project.trusted = trusted  # type: ignore[attr-defined]
     yield project

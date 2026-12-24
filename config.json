@@ -340,6 +340,13 @@
       "SegoeFluent": "EA80",
       "ThemeIcon": "dialog-information"
     },
+    "nav_lessons": {
+      "text": "Lessons",
+      "description": "Learn statistics by doing it, a step at a time",
+      "SFSymbol": "graduationcap",
+      "SegoeFluent": "E7BE",
+      "ThemeIcon": "help-contents"
+    },
     "packs": {
       "text": "Packages",
       "description": "Extension packs: more analyses, chart types and file readers, switched on or off",

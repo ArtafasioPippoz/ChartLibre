@@ -149,16 +149,17 @@ Charts of one quantity against another: the everyday x/y family.
 
 === Scatter Plot
 One mark per row at (x, y). Optional columns colour each point (`color`: numbers through a colormap, integers as categories) and size it (`size`). The basic chart for two measured quantities, and the one most data operations add their results to. A `group` column splits one series into a line for each of its values, on this chart and on Time Series.
-#roles[`x`, `y`][`group`, `color`, `size`, `picture`, `xerr`, `yerr`, `xerr_low`, `xerr_high`, `yerr_low`, `yerr_high`]
+#roles[`x`, `y`][`group`, `color`, `size`, `label`, `picture`, `xerr`, `yerr`, `xerr_low`, `xerr_high`, `yerr_low`, `yerr_high`]
 #mpl("Axes.scatter", "Axes.errorbar")
 #example("chart_scatter_plot")
 #use[Looking for a relationship between two measurements, spotting clusters and outliers, comparing data with a fitted curve.]
 A `picture` column names, for each point, a picture of the project (see *Pictures*) to draw it as - a flag per country, an icon per species; a point whose name the project does not have keeps the ordinary marker. The marker size sets their size; *Marker > Picture* draws all the points with one picture.
+A `label` column writes a text at each point: a name, a sample id. The *Point labels* settings place it: *label position* (above, below, right, left, center, or *x axis*: at the point's x along the axis), *rotation*, *font size*, *color*, *avoid overlap* (moved apart, joined to their points by a thin line; needs _adjustText_) and *label max*. Time Series, Stem, Strip, Joint, Ternary, Quiver, Wind Barbs and the 3D scatter, line and quiver take the same role; on a bar or a lollipop the label is written in the place of the value.
 Key settings: marker shape and size, the shared *trend line*, *confidence ellipse* and *error bar* settings described above.
 
 === Time Series
 A line through (x, y) in x order, where x is a number or a timestamp. A real date/time column gets date ticks automatically. A *rolling average* line (window *N* samples) can be drawn over the raw line, and *gap threshold* breaks the line wherever two samples are further apart than a given time (`30min`, `2h`, `1D`), so an outage reads as a gap instead of a straight line across it.
-#roles[`x`, `y`][`group`, `color`, error-bar roles as Scatter Plot]
+#roles[`x`, `y`][`group`, `color`, `label`, error-bar roles as Scatter Plot]
 #mpl("Axes.plot", "Axes.errorbar")
 #example("chart_time_series")
 #use[Measurements over time: sensor logs, prices, monitoring data.]
@@ -166,7 +167,7 @@ Key settings: *rolling window*, *show raw* / *show rolling*, *rolling line style
 
 === Bar Chart and Horizontal Bar Chart
 One bar per row, of height `Y`, at category `X` (or at the row number when there is no `X`). Several series are drawn as groups of bars side by side within each category. `YError`/`XError` add error bars, and `Bottom`/`Left` let bars start somewhere other than zero (for floating or stacked bars). The horizontal version is the same chart turned on its side, better when category names are long.
-#roles[`Y`][`X`, `color`, `YError`, `XError`, `Bottom`, `Left`]
+#roles[`Y`][`X`, `color`, `YError`, `XError`, `Bottom`, `Left`, `label`]
 #mpl("Axes.bar", "Axes.barh")
 #example("chart_bar_chart", "chart_horizontal_bar_chart")
 #use[Comparing a quantity across categories: sales per region, counts per class, means per group.]
@@ -201,7 +202,7 @@ Key setting: *baseline* — `zero` (usual), `sym` (centred on zero) or the two `
 
 === Stem Plot
 A vertical stem from a baseline to each value, topped by a marker. With a `base` column each stem starts at its row's value instead.
-#roles[`x`, `y`][`base`]
+#roles[`x`, `y`][`base`, `label`]
 #mpl("Axes.stem")
 #example("chart_stem_plot")
 #use[Values defined only at discrete x: impulse responses, discrete spectra, sampled signals, probability mass functions.]
@@ -290,7 +291,7 @@ The empirical cumulative distribution function: for every value, the fraction of
 Key settings: *complementary* (draw 1 − F, the fraction above each value — better for upper tails), *as percent*, *distribution fit* (the gap between the steps and the fitted curve is what the Kolmogorov–Smirnov test measures).
 === Strip Plot
 Every value of each group as a point, jittered or packed as a beeswarm. Key settings: *layout*, *summary*, *horizontal*.
-#roles[`y`][`x`]
+#roles[`y`][`x`, `label`]
 #mpl("Axes.scatter")
 #example("chart_strip_plot")
 #use[Seeing every observation when there are few or moderately many.]
@@ -380,7 +381,7 @@ A grid with one row and one column per numeric variable (`column_1` … `column_
 Key settings: *diagonal* (histogram, density, none), *upper* (correlation, scatter, none), *bins*, *max points* (scatters use a random sample of this many rows; histograms and correlations always use every row).
 === Joint Plot
 A scatter of x against y with each one's distribution along the top and right margins. Key settings: *margin kind*, *bins*, *margin size*.
-#roles[`x`, `y`][`group`]
+#roles[`x`, `y`][`group`, `label`]
 #mpl("Axes.scatter", "Axes.hist")
 #example("chart_joint_plot")
 #use[The relation of two variables and each one's distribution together.]
@@ -467,7 +468,7 @@ Key settings: *azimuth* (where the light comes from, in degrees clockwise from n
 
 === Quiver
 An arrow at each (x, y) pointing in the direction of the vector (`u`, `v`), with length proportional to its magnitude. Works on scattered samples too.
-#roles[`x`, `y`, `u`, `v`][`color`, `width`]
+#roles[`x`, `y`, `u`, `v`][`color`, `width`, `label`]
 #mpl("Axes.quiver")
 #example("chart_quiver")
 #use[Vector fields: wind, currents, gradients, displacement measurements.]
@@ -483,7 +484,7 @@ Key settings: *density* of the lines, *arrow size*, *broken streamlines*.
 
 === Wind Barbs
 The meteorological symbol for a vector: a shaft pointing along (`u`, `v`) with flags and half-flags counting the speed.
-#roles[`x`, `y`, `u`, `v`]
+#roles[`x`, `y`, `u`, `v`][`label`]
 #mpl("Axes.barbs")
 #example("chart_wind_barbs")
 #use[Wind data, where meteorologists read speed from the flags more precisely than from arrow length.]
@@ -550,7 +551,7 @@ A surface over scattered x/y/z points, built from their triangulation.
 
 === Scatter Plot (3D)
 Points in three dimensions, optionally coloured and sized by further columns. Distant points fade (*depth shade*), the main depth cue a still image has.
-#roles[`x`, `y`, `z`][`color`, `size`]
+#roles[`x`, `y`, `z`][`color`, `size`, `label`]
 #mpl("Axes3D.scatter")
 #example("chart_scatter_plot_3d")
 #use[Point clouds whose shape is the message: clusters, a plane, an outlier in three variables.]
@@ -558,7 +559,7 @@ The roles `xerr`, `yerr` and `zerr` draw error bars; *stem* draws a line from ea
 
 === 3D Line Plot
 Points connected in row order through three dimensions.
-#roles[`x`, `y`, `z`]
+#roles[`x`, `y`, `z`][`label`]
 #mpl("Axes3D.plot")
 #example("chart_3d_line_plot")
 #use[Trajectories and parametric curves: a particle path, a robot's motion, a phase portrait.]
@@ -697,7 +698,7 @@ Key settings: the names of the two moments, *colour by* direction or category, *
 
 === Lollipop Chart
 A thin stem with a dot at its end for each category.
-#roles[`x`, `y`]
+#roles[`x`, `y`][`label`]
 #mpl("Axes.hlines", "Axes.plot")
 #example("chart_lollipop_chart")
 #use[Instead of bars with many categories; a ranking when sorted.]
@@ -721,7 +722,7 @@ Key settings: *colormap*, *scale*, the most rows shown. From the *More chart typ
 
 === Ternary Plot
 Three parts of a whole as points in a triangle, each corner one pure component.
-#roles[`a`, `b`, `c`][`group`]
+#roles[`a`, `b`, `c`][`group`, `label`]
 #mpl("Axes.scatter")
 #example("chart_ternary_plot")
 #use[Mixtures of three components: soils, alloys, formulations.]
@@ -761,7 +762,7 @@ Key settings: *method*, *metric*, *standardize*, *cut height*, *orientation*. Fr
 
 === Quiver 3D
 An arrow at each point of space, showing a vector field.
-#roles[`x`, `y`, `z`, `u`, `v`, `w`][`color`]
+#roles[`x`, `y`, `z`, `u`, `v`, `w`][`color`, `label`]
 #mpl("Axes3D.quiver")
 #example("chart_quiver_3d")
 #use[Direction and strength of a field in three dimensions.]

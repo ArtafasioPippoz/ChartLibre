@@ -208,12 +208,9 @@ class ChartToolsMixin(_Host):
     def _init_crosshair(self) -> None:
         """Reset crosshair state to "off, nothing drawn"."""
         self._crosshair_enabled = False
-        #: axes -> its vertical line, shared x across every axes.
-        self._crosshair_vlines: dict[Any, Any] = {}
-        #: axes -> its horizontal line, only ever visible on the one axes
-        #: under the pointer - y scales are not shared, so a horizontal
-        #: line on every axes would compare unrelated numbers.
-        self._crosshair_hlines: dict[Any, Any] = {}
+        #: The lines at the pointer now. In no axes: the legend, an export and the search of the nearest
+        #: point never meet them; ChartPanel._paint_overlay draws them over the chart's pixels.
+        self._crosshair_lines: list[Line2D] = []
         #: The linked-zoom/pan toggle lives here too: both are "act across
         #: every axes of this figure" settings a person turns on together
         #: when comparing stacked panels.
@@ -221,15 +218,12 @@ class ChartToolsMixin(_Host):
         self._syncing_x_limits = False
 
     def _discard_crosshair(self) -> None:
-        """Forget the crosshair's artists after figure.clear() destroyed them.
+        """Forget the crosshair's lines after figure.clear() destroyed their axes.
 
-        Mirrors _discard_hover_annotation: the enabled flags
-        survive a reload (a person's choice to see a crosshair should not
-        reset itself every time the chart redraws), only the per-axes
-        artists and the pending link-zoom guard do not.
+        The enabled flags survive a reload: a person's choice to see a
+        crosshair should not reset itself every time the chart redraws.
         """
-        self._crosshair_vlines = {}
-        self._crosshair_hlines = {}
+        self._crosshair_lines = []
         self._syncing_x_limits = False
 
     def _on_toggle_crosshair(self, checked: bool) -> None:
@@ -240,72 +234,36 @@ class ChartToolsMixin(_Host):
     def _on_toggle_link_x_zoom(self, checked: bool) -> None:
         self._link_x_zoom_enabled = bool(checked)
 
-    def _update_crosshair(self, event: Any | None) -> None:
-        """Move the crosshair to the pointer, across every chart axes.
+    def _move_crosshair(self, event: Any | None) -> None:
+        """The lines through the pointer; painted by the caller, with the readout, in one pass.
 
-        Always a full draw_idle() rather than blitting: the hover
-        annotation's blit restores a *cached* background snapshot, and
-        that snapshot is only ever valid with the crosshair at the
-        position it was captured at. Keeping the crosshair on the blit
-        path too would mean re-capturing the background on every single
-        pointer move - the crosshair's whole reason to exist - which
-        defeats blitting's purpose anyway. draw_idle() here also drops
-        _hover_background through the existing draw_event connection
-        (_invalidate_hover_background), so the *next* blit-only hover
-        update - crosshair off, or pointer over a bare point - always
-        recaptures a fresh background rather than reusing a stale one.
+        A vertical one on every chart axes - they share x - and a horizontal
+        one only under the pointer: y scales are not shared, and a line on
+        every axes would compare unrelated numbers.
         """
+        self._crosshair_lines = []
         if event is None or event.xdata is None:
-            self._hide_crosshair()
             return
-
-        active_axes = event.inaxes
         for axes in self._figure.axes:
             if not hasattr(axes, "_chartlibre_axis_id"):
                 continue  # a colorbar or other helper axes, not a chart one
+            self._crosshair_lines.append(
+                self._crosshair_line(axes, [event.xdata] * 2, [0, 1], axes.get_xaxis_transform()))
+            if axes is event.inaxes and event.ydata is not None:
+                self._crosshair_lines.append(
+                    self._crosshair_line(axes, [0, 1], [event.ydata] * 2, axes.get_yaxis_transform()))
 
-            vline = self._crosshair_vlines.get(axes)
-            if vline is None:
-                vline = axes.axvline(
-                    event.xdata,
-                    color=self.CROSSHAIR_COLOR,
-                    linewidth=0.8,
-                    linestyle="--",
-                    zorder=9_000,
-                )
-                self._crosshair_vlines[axes] = vline
-            else:
-                vline.set_xdata([event.xdata, event.xdata])
-            vline.set_visible(True)
-
-            hline = self._crosshair_hlines.get(axes)
-            if axes is active_axes and event.ydata is not None:
-                if hline is None:
-                    hline = axes.axhline(
-                        event.ydata,
-                        color=self.CROSSHAIR_COLOR,
-                        linewidth=0.8,
-                        linestyle="--",
-                        zorder=9_000,
-                    )
-                    self._crosshair_hlines[axes] = hline
-                else:
-                    hline.set_ydata([event.ydata, event.ydata])
-                hline.set_visible(True)
-            elif hline is not None:
-                hline.set_visible(False)
-
-        self._canvas.draw_idle()
+    def _crosshair_line(self, axes: Any, x: list[float], y: list[float], transform: Any) -> Line2D:
+        line = Line2D(x, y, color=self.CROSSHAIR_COLOR, linewidth=0.8, linestyle="--", transform=transform)
+        line.set_figure(axes.figure)
+        line.set_clip_path(axes.patch)
+        return line
 
     def _hide_crosshair(self) -> None:
-        """Hide every crosshair line without discarding the artists."""
-        changed = False
-        for line in (*self._crosshair_vlines.values(), *self._crosshair_hlines.values()):
-            if line.get_visible():
-                line.set_visible(False)
-                changed = True
-        if changed:
-            self._canvas.draw_idle()
+        """Take the crosshair away; nothing is painted when there is none."""
+        if self._crosshair_lines:
+            self._crosshair_lines = []
+            self._paint_overlay()
 
     def _connect_x_sync_callbacks(self) -> None:
         """Wire every chart axes' xlim_changed to the link-zoom sync.
@@ -596,7 +554,9 @@ class ChartToolsMixin(_Host):
         x1, y1 = point
         x_min, x_max = sorted((x0, x1))
         y_min, y_max = sorted((y0, y1))
-        if x_min == x_max or y_min == y_max:
+        # In pixels: the drawing between press and release may lay the axes out again, a hair away.
+        width, height = np.abs(np.subtract(*axes.transData.transform([(x0, y0), (x1, y1)])))
+        if width < 1.0 or height < 1.0:
             # A click, not a drag: the point under it selects its row - Shift adds it or takes it away - and
             # a click on nothing clears the selection.
             self._last_selection = None

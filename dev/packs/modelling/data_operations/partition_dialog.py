@@ -81,11 +81,17 @@ def _leaf_label(rule: str) -> str:
     return str(rule).replace(" & ", "\n")
 
 
+#: With more leaves than this their rules would be written over each other in the partition graph: numbers only.
+LEAVES_WITH_RULES = 6
+
+
 def _graph_layout(result: pt.PartitionResult) -> pt.LeafLayout:
-    """The leaf layout, each leaf labelled with its rule."""
+    """The leaf layout, each leaf labelled with its number and - when they are few - its rule (the report has them)."""
     layout = pt.leaf_layout(result)
     rules = result.leaves.set_index("Leaf")["Rule"]
-    labels = [f"{number}. {_leaf_label(rules.get(number, ''))}" for number in layout.leaves["Leaf"]]
+    numbers = layout.leaves["Leaf"]
+    labels = ([f"{number}. {_leaf_label(rules.get(number, ''))}" for number in numbers]
+              if len(numbers) <= LEAVES_WITH_RULES else [str(number) for number in numbers])
     return pt.LeafLayout(layout.positions, layout.segments, layout.leaves.assign(label=labels), layout.mean)
 
 
@@ -187,6 +193,11 @@ class PartitionDialog(RolesOperationDialogBase):
         self._auto = True
         self.inputs_changed()
         self.preview()
+
+    def apply_settings(self, settings: Mapping[str, Any]) -> None:
+        """``auto`` is no parameter of the form: the Automatic button's choice."""
+        self._auto = bool((settings.get("parameters") or {}).get("auto"))
+        super().apply_settings(settings)
 
     def charts(self) -> list[str]:
         return [key for key, *_rest in CHARTS if self.chart_enabled(f"chart_{key}")]
@@ -411,7 +422,7 @@ class PartitionDialog(RolesOperationDialogBase):
 
     def _partition_graph(self, result: pt.PartitionResult, names: Mapping[str, str], layout: pt.LeafLayout) -> tuple:
         """JMP's partition graph: Y by row, the rows grouped by leaf, each leaf as wide as its rows,
-        a line at each leaf's mean labelled with its rule and a grey one at the mean of all rows."""
+        a line at each leaf's mean, labelled (_graph_layout), and a grey one at the mean of all rows."""
         role = self.quoted("Partition role")
         series = []
         for name, where, style in (

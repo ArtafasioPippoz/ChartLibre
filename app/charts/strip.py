@@ -19,6 +19,7 @@ import pandas as pd
 from matplotlib import rcParams
 from matplotlib.markers import MarkerStyle
 
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
     BaseAxisRenderer,
@@ -79,7 +80,7 @@ class StripAxisRenderer(BaseAxisRenderer):
     Link: str = "https://seaborn.pydata.org/generated/seaborn.swarmplot.html"
 
     RequiredRoles: ClassVar[list[str]] = ["y"]
-    OptionalRoles: ClassVar[list[str]] = ["x"]
+    OptionalRoles: ClassVar[list[str]] = ["x", "label"]
 
     Kwargs: ClassVar[dict[str, Any]] = {
         "s": {"default": 18.0, "type": float, "min": 1.0, "max": 400.0, "group": "Points",
@@ -92,6 +93,7 @@ class StripAxisRenderer(BaseAxisRenderer):
 
     Options: ClassVar[dict[str, Any]] = merge(
         LEGEND_OPTIONS,
+        point_labels.LABEL_OPTIONS,
         {
             "layout": {"default": "beeswarm", "type": ["beeswarm", "jitter"], "group": "Layout",
                        "description": "Pack the points side by side without overlap, or scatter them at random."},
@@ -120,7 +122,9 @@ class StripAxisRenderer(BaseAxisRenderer):
             values = to_numbers(column_of(sd.df, "y"))
             groups = (pd.Series(np.asarray(sd.df["x"]).astype(str)) if "x" in sd.df.columns
                       else pd.Series([sd.name] * len(values)))
-            frames.append(pd.DataFrame({"group": groups.to_numpy(), "series": index, "value": values.to_numpy()}))
+            labels = point_labels.texts(sd.df)
+            frames.append(pd.DataFrame({"group": groups.to_numpy(), "series": index, "value": values.to_numpy(),
+                                        "label": "" if labels is None else labels}))
         data = pd.concat(frames, ignore_index=True).dropna(subset=["value"])
         if data.empty:
             return
@@ -151,7 +155,8 @@ class StripAxisRenderer(BaseAxisRenderer):
                 rcParams["scatter.marker"] if marker is None else marker).is_filled() else {}
             first = True
             for group_index, group in enumerate(groups):
-                values = data.loc[(data["group"] == group) & (data["series"] == index), "value"].to_numpy(float)
+                rows = data.loc[(data["group"] == group) & (data["series"] == index)]
+                values = rows["value"].to_numpy(float)
                 if not values.size:
                     continue
                 centre = group_index + ((index - (dodge - 1) / 2.0) * slot if dodge > 1 else 0.0)
@@ -164,6 +169,8 @@ class StripAxisRenderer(BaseAxisRenderer):
                 xy = (values, positions) if horizontal else (positions, values)
                 artist = ax.scatter(*xy, color=colours, label=sd.name if first else "_nolegend_",
                                     linewidths=0.4, zorder=3, **edge_style, **kwargs)
+                point_labels.draw(ax, xy, rows["label"].to_numpy(dtype=object),
+                                  lambda key, style=style: self.opt(key, style), name=sd.name)
                 if first:
                     handles.append(artist)
                     first = False

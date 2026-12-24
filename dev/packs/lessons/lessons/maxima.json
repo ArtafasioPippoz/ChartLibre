@@ -1,0 +1,64 @@
+{
+  "id": "maxima",
+  "title": "The best box",
+  "topic": "Calculus",
+  "order": 2,
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "Maxima and minima: the largest box from a sheet of cardboard, and why a derivative of 0 is not the whole story.",
+  "source": "Formulas; the can holds 330 cubic centimetres",
+  "functions": {
+    "volume": {"expression": "x*(30 - 2*x)**2", "from": 0, "to": 15, "points": 301, "description": "The volume in cubic centimetres of a box folded from a 30 cm square sheet, with squares of side x cut from its corners"},
+    "low_box": {"expression": "x*(30 - 2*x)**2", "from": 0, "to": 4, "points": 301, "description": "The same box, no higher than 4 centimetres"},
+    "car": {"expression": "(x - 2)**3 + 8", "from": 0, "to": 4, "points": 301, "description": "The metres covered by a car after x seconds: it brakes to a stop, then sets off again"},
+    "can": {"expression": "2*pi*x**2 + 660/x", "from": 1, "to": 8, "points": 301, "description": "The metal, in square centimetres, of a closed can of radius x that holds 330 cubic centimetres"}
+  },
+  "steps": [
+    {
+      "title": "A box from a sheet",
+      "text": "Take a square sheet of cardboard, 30 centimetres wide. Cut a square of side x from each corner, fold up the four sides, and you have an open box, x high. Its base is 30 - 2x wide, so its volume is x(30 - 2x)². Small squares make a wide, low box; large ones a narrow, high one. The function volume holds the formula.",
+      "do": "Draw it: New chart, type Scatter Plot, on the function volume, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "volume"},
+      "question": "Read the chart: which x gives the largest box? And why does the curve stop at 0 and at 15?",
+      "answer": "About 5 centimetres, with about 2000 cubic centimetres. At 0 nothing is cut and there are no sides; at 15 the four squares take the whole sheet and there is no base. The box exists only in between."
+    },
+    {
+      "title": "Where the slope is 0",
+      "text": "A chart gives about 5. The derivative gives the exact value: before the top the curve rises and the derivative is above 0, after it the curve falls and the derivative is below 0. At the top it is 0.",
+      "do": "Open Calculus and function study on the chart of volume, with the model Analytic derivative (SymPy). Tick Function study, untick Antiderivative, and in Charts choose to draw on a new figure. Then press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "volume", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_integral": false}},
+      "question": "The derivative is 12(x - 15)(x - 5). It is 0 at two places. What is at each of them?",
+      "answer": "At 5 it goes from above 0 to below: a maximum, 2000 cubic centimetres. At 15 the volume is 0: a minimum, the worst box of all. A derivative of 0 finds both the best and the worst, and its sign on the two sides tells them apart."
+    },
+    {
+      "title": "The best is at the edge",
+      "text": "Now the box must go on a shelf, and cannot be higher than 4 centimetres. The function low_box is the same formula, with x from 0 to 4.",
+      "do": "Draw it: New chart, type Scatter Plot, on the function low_box, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "low_box"},
+      "question": "From 0 to 4 the derivative is never 0. Is there no largest box?",
+      "answer": "There is: the one 4 centimetres high, with 4 · 22² = 1936 cubic centimetres. The curve is still rising when it stops. So look at the points where the derivative is 0, and at the two ends as well."
+    },
+    {
+      "title": "A stop that is no top",
+      "text": "A car brakes, stands still for an instant, and sets off again the same way. The function car gives the metres it has covered after x seconds.",
+      "do": "Draw the function car with New chart. Then open Calculus and function study on its chart, as in the second step: Function study ticked, Antiderivative not, on a new figure. Press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "car", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_integral": false}},
+      "question": "The derivative, the speed, is 0 at 2 seconds. Is the distance at a maximum there?",
+      "answer": "No. The speed comes down to 0 and goes up again without changing sign: the distance rises before and after. It is a level stretch in a curve that keeps rising, an inflection. For a maximum the derivative must change sign, not only touch 0."
+    },
+    {
+      "title": "The least metal",
+      "text": "A closed can must hold 330 cubic centimetres. If its radius is x centimetres, its metal is 2πx² for the two ends and 660/x for the side: a wide can has large ends, a narrow one a tall side. Somewhere between the two is the least metal.",
+      "do": "Draw the function can with New chart. Then open Calculus and function study on its chart, with Function study ticked, Antiderivative not, on a new figure, and press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "can", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_integral": false}},
+      "question": "The minimum is at a radius of 3.74 centimetres: a can as wide as it is high. Many cans have a radius near 3.3 and are taller. How much metal does that waste?",
+      "answer": "Little: 268.4 square centimetres in place of 264.4, 1.5% more. Near a minimum the curve is almost flat, so a small step away from the best costs almost nothing, and leaves room for other reasons: a can that fits the hand, for one. Further away the cost grows fast: with a radius of 2.5 it is 15% more."
+    },
+    {
+      "title": "What to remember",
+      "text": "To find the largest or the smallest value: write the quantity as a function of one variable, find where its derivative is 0, and see whether the sign changes there. From above 0 to below it is a maximum, from below to above a minimum, with no change neither. Then compare with the two ends of the interval.",
+      "question": "A shop's profit rises with the price up to 12 euros and falls after it. What can you say of the derivative of the profit at 12 euros, and of a price of 12.10?",
+      "answer": "At 12 euros the derivative is 0, if the curve is smooth there. At 12.10 the profit is almost the same: near the top a small mistake in the price costs very little."
+    }
+  ]
+}

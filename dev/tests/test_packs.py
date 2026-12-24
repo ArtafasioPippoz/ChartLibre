@@ -34,6 +34,10 @@ def make_pack(folder: Path, pack_id: str = "lab", *, manifest: dict | None = Non
 @pytest.fixture
 def folders(tmp_path, monkeypatch):
     """The application's and the user's pack folders, and a user.json, of this test alone."""
+    # Scanned now, from the application's own folders: a first import in here would list these for every later test.
+    import app.scanners.axis_renderer_scanner
+    import app.scanners.data_operation_scanner  # noqa: F401
+
     monkeypatch.delenv(packs.ALL_PACKS_ENV, raising=False)  # these tests are about the switches
     monkeypatch.setattr(packs, "APP_DIR", tmp_path / "app")
     monkeypatch.setattr(packs, "BUILTIN_DIR", tmp_path / "app" / "packages")

@@ -73,6 +73,8 @@ def test_a_click_selects_a_point_shift_adds_or_takes_it_away_and_a_click_on_noth
     try:
         panel.resize(600, 400)
         panel.ensure_rendered()
+        panel.set_zoom_percent(100)  # not the one the last chart of another test was left at
+        panel._canvas.draw()  # as on screen: the first drawing lays the axes out
         panel._on_toggle_select_mode(True)
         axes = panel._canvas.figure.axes[0]
 

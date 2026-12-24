@@ -19,7 +19,7 @@ from matplotlib.markers import MarkerStyle
 
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
-from app.plugin_api.charts import marker_rotation
+from app.plugin_api.charts import marker_rotation, point_labels
 from app.plugin_api.charts.dashes import line_ends
 from app.plugin_api.charts.markers import edge_of
 from app.plugin_api.charts.base import (
@@ -31,6 +31,10 @@ from app.plugin_api.charts.base import (
     in_legend,
 )
 from app.utils.coercion import coerce_axis, column_of, to_numbers
+
+
+#: The gap threshold read from the data: five of its typical (median) steps, and at least 2 h.
+AUTO_GAP = "auto"
 
 
 class TimeSeriesAxisRenderer(BaseAxisRenderer):
@@ -66,6 +70,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         "picture",
         # A column turning each point's marker: a heading, a wind direction (charts.marker_rotation).
         "rotation",
+        # A column with the text written at each point (charts.point_labels).
+        "label",
         # Error bands: one column for a symmetric half-width, or a low/high
         # pair for an asymmetric interval.
         "xerr",
@@ -164,11 +170,11 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             ),
         },
         "gap_threshold": {
-            "default": "2h",
+            "default": AUTO_GAP,
             "type": str,
             "description": (
-                "Time gap threshold for inserting NaN gaps in the line. "
-                'Examples: "30min", "2h", "1D".'
+                "The line is cut where two dates are further apart than this. "
+                'Examples: "30min", "2h", "1D". "auto": five typical steps, and at least 2 h.'
             ),
         },
         "show_raw": {
@@ -196,6 +202,9 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         },
         **ERROR_BAR_KWARGS,
     }
+
+    #: Read here, never forwarded: how the label column is written.
+    Options: ClassVar[dict[str, Any]] = point_labels.LABEL_OPTIONS
 
     def render_axis(self, ax, series: list[SeriesData], options: dict) -> None:
         """Render one or more time series on the given axis."""
@@ -227,7 +236,7 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
         show_raw = bool(base_kwargs.get("show_raw", True))
         show_rolling = bool(base_kwargs.get("show_rolling", True))
         rolling_window = int(base_kwargs.get("rolling_window", 15))
-        gap_threshold = str(base_kwargs.get("gap_threshold", "2h"))
+        gap_threshold = str(base_kwargs.get("gap_threshold", AUTO_GAP))
         # A name, or the tuple of a pattern of its own (kwarg_spec.resolve).
         default_rolling_linestyle = base_kwargs.get("rolling_linestyle", "--")
 
@@ -304,6 +313,9 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
             # The pictures named per point, in the frame's order (before the gaps add rows of their own).
             point_pictures = (sd.df["picture"][mask].reindex(frame.index).astype(str).to_numpy()
                               if "picture" in sd.df.columns else None)
+            label_values = None
+            if "label" in sd.df.columns:
+                label_values = point_labels.texts(sd.df, mask)[mask.index[mask].get_indexer(frame.index)]
             picture_xy = (frame["x"].to_numpy(), frame["y"].to_numpy(dtype=float))
 
             frame = self._insert_gaps(frame, gap_threshold, temporal=x_is_temporal)
@@ -354,6 +366,12 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
                 legend_handles_found |= self._draw_rolling(
                     ax, frame, common_line_kwargs, style, default_rolling_linestyle, rolling_window, has_marker,
                     series_label if show_in_legend else "", raw_drawn=show_raw and (has_line or has_marker))
+
+            if label_values is not None:
+                tags.follow(())  # only a render redraws them
+                merged = self.merge_style(options, style)
+                point_labels.draw(ax, picture_xy, label_values,
+                                  lambda key, merged=merged: self.opt(key, merged), name=sd.name)
 
         tags.done()
         # Only install date machinery when the axis really is temporal: on a
@@ -779,7 +797,8 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
 
         This breaks the plotted line visually where discontinuities exceed the
         given threshold.  On a numeric axis the threshold is read as a plain
-        number; on a time axis it is a pandas offset string such as "2h".
+        number; on a time axis it is a pandas offset string such as "2h", or
+        AUTO_GAP: a fixed one cut daily and monthly values into points.
         """
         if frame.empty:
             return frame
@@ -788,6 +807,10 @@ class TimeSeriesAxisRenderer(BaseAxisRenderer):
 
         if temporal:
             result["x"] = pd.to_datetime(result["x"], errors="coerce")
+            if threshold == AUTO_GAP:
+                steps = result["x"].diff()
+                step = steps[steps > pd.Timedelta(0)].median()
+                threshold = "2h" if pd.isna(step) else max(5 * step, pd.Timedelta("2h"))
             try:
                 thr = pd.Timedelta(threshold)
             except ValueError:

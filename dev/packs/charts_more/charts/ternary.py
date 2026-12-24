@@ -13,6 +13,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
     BaseAxisRenderer,
@@ -47,7 +48,7 @@ class TernaryAxisRenderer(BaseAxisRenderer):
     Link: str = "https://en.wikipedia.org/wiki/Ternary_plot"
 
     RequiredRoles: ClassVar[list[str]] = ["a", "b", "c"]
-    OptionalRoles: ClassVar[list[str]] = ["group"]
+    OptionalRoles: ClassVar[list[str]] = ["group", "label"]
 
     Kwargs: ClassVar[dict[str, Any]] = {
         "s": {"default": 20.0, "type": float, "min": 0.5, "max": 500.0, "group": "Marker",
@@ -58,6 +59,7 @@ class TernaryAxisRenderer(BaseAxisRenderer):
 
     Options: ClassVar[dict[str, Any]] = merge(
         LEGEND_OPTIONS,
+        point_labels.LABEL_OPTIONS_FREE,
         {
             "grid_step": {
                 "default": 10, "type": int, "min": 0, "max": 50, "group": "Triangle",
@@ -99,6 +101,8 @@ class TernaryAxisRenderer(BaseAxisRenderer):
         for sd in valid:
             a, b, c = (to_numbers(column_of(sd.df, key)).to_numpy(dtype=float) for key in ("a", "b", "c"))
             x, y = ternary_xy(a, b, c)
+            point_labels.draw(ax, (x, y), point_labels.texts(sd.df),
+                              lambda key: self.opt(key, options), name=sd.name)
             if "group" in sd.df.columns:
                 groups = np.asarray(sd.df["group"], dtype=object)
                 for value in dict.fromkeys(groups.tolist()):

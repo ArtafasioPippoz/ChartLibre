@@ -2,13 +2,13 @@
 
 A pack is a zip renamed .clpack. Inside, a manifest (pack.json) and one folder per plugin family, named as
 under app/ - charts, data_operations, importers, functions, ai_providers - plus lib/<pack id>/ for the pack's
-own helper modules and locales/ for its translations. The packs that come with the application are in
-app/packages/ (their source in dev/packs/, built by dev/tools/make_pack.py), those the user adds in
-user/packages/.
+own helper modules, lessons/ for its lessons (app.utils.lessons) and locales/ for its translations. The packs
+that come with the application are in app/packages/ (their source in dev/packs/, built by dev/tools/make_pack.py),
+those the user adds in user/packages/.
 
 An enabled pack is installed: its plugin files are copied beside the application's own, each family's in
 its folder - app/charts/<pack id>/, app/data_operations/<pack id>/ and so on - where the families' scan
-finds them like any other plugin; the rest of it (lib, locales) goes to app/packages/installed/<pack id>/.
+finds them like any other plugin; the rest of it (lib, lessons, locales) goes to app/packages/installed/<pack id>/.
 A pack switched off is taken out again. sync() does both, before the families are scanned, so a switch in
 Preferences applies at the next start. Every folder a pack is installed in carries a marker file: nothing
 without it is ever replaced or removed.
@@ -34,12 +34,15 @@ from pathlib import Path, PurePosixPath
 
 from app import APP_VERSION
 from app.utils.logger import applogger
+from app.utils import trust as _trust
 from app.utils.config import USER_CONTENT_DIR, get_value, set_value
 
 SUFFIX = ".clpack"
 MANIFEST = "pack.json"
 #: The folders of a pack that hold plugins, each named as its family's folder under app/.
 FAMILIES = ("charts", "data_operations", "importers", "functions", "ai_providers")
+#: The folder of a pack's lessons, one .json file each: data, not plugins.
+LESSONS = "lessons"
 #: The application's folder: an installed pack's plugins go in APP_DIR/<family>/<pack id>/.
 APP_DIR: Path = Path(__file__).resolve().parent.parent
 BUILTIN_DIR: Path = APP_DIR / "packages"
@@ -141,20 +144,14 @@ def _state() -> dict:
     return value if isinstance(value, dict) else {}
 
 
-def _trusted() -> set[str]:
-    value = get_value(TRUST_KEY, [])
-    return {str(item) for item in value} if isinstance(value, list) else set()
-
-
 def is_trusted(pack: Pack) -> bool:
-    return pack.builtin or pack.fingerprint in _trusted()
+    return pack.builtin or pack.fingerprint in _trust.trusted(TRUST_KEY)
 
 
 def trust(pack: Pack) -> None:
     """Remember on this computer that this pack, as it is now, may run."""
-    known = _trusted()
-    if pack.fingerprint and pack.fingerprint not in known:
-        set_value(TRUST_KEY, sorted(known | {pack.fingerprint}))
+    if pack.fingerprint:
+        _trust.trust(TRUST_KEY, [pack.fingerprint])
 
 
 def is_switched_on(pack: Pack) -> bool:
@@ -196,7 +193,7 @@ def _checked_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
 
 
 def _installed_dir() -> Path:
-    """Where what is not a plugin file of the installed packs is kept: their lib/ and locales/."""
+    """Where what is not a plugin file of the installed packs is kept: their lib/, lessons/, locales/..."""
     return BUILTIN_DIR / "installed"
 
 
@@ -346,6 +343,7 @@ def _sync() -> None:
                 continue
         for family in FAMILIES:
             _remove_sync_copies(family_folder(family, pack_id), pack_id)
+        _remove_sync_copies(_installed_dir() / pack_id, pack_id)
         lib = _installed_dir() / pack_id / "lib"
         if lib.is_dir() and str(lib) not in sys.path:
             sys.path.append(str(lib))  # the pack's own modules: "from <pack id> import ..."
@@ -353,7 +351,7 @@ def _sync() -> None:
 
 #: A copy a file-syncing service (iCloud Drive, OneDrive, Dropbox) makes when a file is replaced under it:
 #: "peaks_dialog 2.py" beside "peaks_dialog.py".
-_SYNC_COPY = re.compile(r"^(?P<stem>.+) \d+(?P<suffix>\.py)$")
+_SYNC_COPY = re.compile(r"^(?P<stem>.+) \d+(?P<suffix>\.py|\.json)$")
 
 
 def _remove_sync_copies(folder: Path, pack_id: str) -> None:
@@ -366,7 +364,7 @@ def _remove_sync_copies(folder: Path, pack_id: str) -> None:
     """
     if not folder.is_dir() or _marker(folder).get("id") != pack_id:
         return
-    for path in folder.rglob("* *.py"):
+    for path in folder.rglob("* *.*"):
         match = _SYNC_COPY.match(path.name)
         if match and (path.parent / f"{match['stem']}{match['suffix']}").is_file():
             try:
@@ -411,12 +409,17 @@ def _plugin_files(pack: Pack) -> dict[str, str]:
 
 
 def contents(pack: Pack) -> dict[str, int]:
-    """family -> how many plugin files *pack* holds for it, read from the archive without unpacking."""
+    """family, or "lessons" -> how many files *pack* holds for it, read from the archive without unpacking."""
     counts: dict[str, int] = {}
     for name in _plugin_files(pack):
         family = PurePosixPath(name).parts[0]
         counts[family] = counts.get(family, 0) + 1
-    return counts
+    try:
+        with zipfile.ZipFile(pack.path) as archive:
+            lessons = sum(PurePosixPath(name).match(f"{LESSONS}/*.json") for name in archive.namelist())
+    except (OSError, zipfile.BadZipFile):
+        lessons = 0
+    return {**counts, LESSONS: lessons} if lessons else counts
 
 
 #: The pack's example picture, at the root of the file like pack.json (the way a chart type has its preview).
@@ -452,10 +455,18 @@ def doc_text(pack: Pack) -> str:
         return ""
 
 
+def _installed_folders(name: str) -> list[Path]:
+    return [folder for pack_id in sorted(installed()) if (folder := _installed_dir() / pack_id / name).is_dir()]
+
+
 def demo_folders() -> list[Path]:
     """The demo/ folders of the installed packs, listed in Load demo beside the application's own."""
-    return [folder for pack_id in sorted(installed())
-            if (folder := _installed_dir() / pack_id / "demo").is_dir()]
+    return _installed_folders("demo")
+
+
+def lesson_folders() -> list[Path]:
+    """The lessons/ folders of the installed packs, whose lessons the Lessons panel lists."""
+    return _installed_folders(LESSONS)
 
 
 def missing_packages(pack: Pack) -> list[str]:

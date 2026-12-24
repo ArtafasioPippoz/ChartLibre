@@ -67,6 +67,8 @@ class SeriesFitResult(FrameResult):
     #: the curve is then a table, as before.
     stored: dict[str, Any] | None = None
     source_sql: str = ""
+    #: The level the bands were computed at, in percent.
+    band_level: float = 95.0
 
     @property
     def parameters(self) -> dict[str, Any]:

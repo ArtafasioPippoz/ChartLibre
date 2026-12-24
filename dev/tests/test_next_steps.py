@@ -83,7 +83,7 @@ def test_the_main_window_opens_the_next_question_on_its_table(qapp, tmp_path: Pa
     window = main_window_module.MainWindow(repo=repo, db_path=repo.db_path)
     opened: list = []
     monkeypatch.setattr(window, "_on_table_operation_requested",
-                        lambda operation, *, roles=None, kinds=None: opened.append((operation["value"], roles)))
+                        lambda operation, *, roles=None, **_more: opened.append((operation["value"], roles)))
     try:
         step = next_steps.NextStep("", "Fit Model", "plant", {"response": ["y"], "_x": ["temp"]})
         window._open_next_step_url(next_steps.step_url(step))
@@ -96,13 +96,13 @@ def test_the_main_window_opens_the_next_question_on_its_table(qapp, tmp_path: Pa
 
 
 def test_a_report_link_reaches_its_pane_from_the_event_loop(qapp) -> None:
-    from app.widgets.html_results import HtmlResultsView, _open_link
+    from app.widgets.html_results import HtmlResultsView, open_report_link
 
     pane = HtmlResultsView()
     received: list[str] = []
     pane.link_requested.connect(received.append)
     url = next_steps.step_url(next_steps.NextStep("", "Fit Model", "t", {}))
-    _open_link(pane, url)
+    open_report_link(pane, url)
     assert received == []  # not inside the viewer's own callback
     qapp.processEvents()
     assert received == [url]

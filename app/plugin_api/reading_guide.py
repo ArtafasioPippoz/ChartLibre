@@ -160,10 +160,12 @@ def r_squared(value: Any, *, y: str) -> str:
     number = _number(value)
     if number is None:
         return ""
-    percent = max(0, min(100, round(number * 100)))
+    share = max(0.0, min(100.0, number * 100))
+    # 0.999 is not all of it: a decimal where the whole number would say 100 and 0.
+    percent = round(share, 1 if share >= 99.5 else None)
     return _("R² = {value}: the fit accounts for {percent}% of how much {y} varies from row to row; the other "
              "{rest}% it leaves unexplained. Near 1 is a close fit - how close is enough depends on the field.").format(
-        value=_n(number), percent=percent, y=y, rest=100 - percent)
+        value=_n(number), percent=f"{percent:g}", y=y, rest=f"{100 - percent:g}")
 
 
 def rmse(value: Any, *, y: str) -> str:
@@ -417,13 +419,47 @@ def smoothing(method: str, *, points: int) -> str:
 
 
 def frequency_filter(response: str, *, cutoff: Any) -> str:
-    """A filter's cut-off, read in the data's own terms."""
+    """A filter's cut-off - or a band's two, as "20 - 50" - read in the data's own terms."""
     value = _number(cutoff)
     if value is None:
-        return ""
+        if not cutoff:
+            return ""
+        return _("{response} at {cutoff} (cycles per unit of x): the two ends of the band. Near each of them a change "
+                 "is only partly kept - a peak there loses some of its height.").format(
+            response=_(response), cutoff=cutoff)
     return _("{response} at {cutoff} (cycles per unit of x): changes on the other side of it are taken out, those on "
              "this side pass. Near the cut-off both are only partly kept - a peak there loses some of its "
              "height.").format(response=_(response), cutoff=_n(value))
+
+
+def analytic_signal(output: str, values: Any) -> str:
+    """What the envelope, the phase or the frequency of an oscillation is a measure of."""
+    known = [number for number in map(_number, values) if number is not None]
+    if not known:
+        return ""
+    middle = sorted(known)[len(known) // 2]
+    if output == "envelope":
+        return _("The envelope is how far the signal swings on each side of its centre, {middle} at the middle of its "
+                 "range: an amplitude, not the height of the curve.").format(middle=_n(middle))
+    if output == "phase":
+        return _("The phase is in radians and grows by 6.28 every cycle: a straight line is a steady frequency, a "
+                 "bend a change of it.")
+    if middle == 0:
+        return ""
+    return _("The middle frequency is {frequency} cycles per unit of x: a cycle every {period}. It is the frequency of "
+             "one oscillation: with noise or several tones it falls somewhere between them, unless a carrier band "
+             "singles one out.").format(frequency=_n(middle), period=_n(1 / abs(middle)))
+
+
+def faint_points(values: Any, *, threshold: Any) -> str:
+    """The points an analytic signal leaves empty."""
+    numbers = [_number(value) for value in values]
+    empty = numbers.count(None)
+    if not empty:
+        return ""
+    return _("{share}% of the points are empty: the signal is weaker there than {threshold}% of its largest amplitude, "
+             "and has no phase to read.").format(share=_n(100 * empty / len(numbers)),
+                                                 threshold=_n(_number(threshold) or 0))
 
 
 def baseline(area: Any, *, corrected_area: Any) -> str:
@@ -486,12 +522,14 @@ def function_curve(name: str, *, parameters: Mapping[str, Any]) -> str:
     return line + " " + _("To find the parameters that match measured points, use Fit Curve with this function.")
 
 
-def gp_band(width: Any, *, widest_x: Any) -> str:
+def gp_band(width: Any, *, widest_x: Any, sigmas: float = 2.0) -> str:
     """A Gaussian process's band: where it knows and where it guesses."""
     band, where = _number(width), _number(widest_x)
     if band is None:
         return ""
-    line = _("The band is the process's 95% range for the curve; at its widest it spans {width}").format(width=_n(band))
+    level = 100 * math.erf(sigmas / math.sqrt(2))
+    line = _("The band is the process's {level}% range for the curve; at its widest it spans {width}").format(
+        level=f"{level:.0f}" if level < 99 else f"{level:.1f}", width=_n(band))
     if where is not None:
         line += _(" (near x = {x})").format(x=_n(where))
     return line + ". " + _("Narrow where there are points, wide between and beyond them: there the mean line is "

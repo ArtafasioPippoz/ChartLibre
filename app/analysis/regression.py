@@ -37,6 +37,9 @@ class RegressionSettings:
 
     #: RANSAC: random subsets tried before the best is kept.
     max_trials: int = 100
+    #: RANSAC: how far from the line a point still counts as one of it, in y's units; 0 is the library's
+    #: own, the median absolute deviation of y - which on a steep line lets the outliers in.
+    inlier_threshold: float = 0.0
     #: Huber: robustness/efficiency trade-off, and the ridge penalty.
     epsilon: float = 1.35
     alpha: float = 0.0001
@@ -47,6 +50,8 @@ class RegressionSettings:
     n_estimators: int = 100
     max_depth: int = 0
     learning_rate: float = 0.1
+    #: Forest and boosting: the fewest points a leaf may hold. More is a smoother curve.
+    min_leaf: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,7 +89,8 @@ def fit_regression(
     features_grid = x_grid.reshape(-1, 1)
 
     if kind == KIND_RANSAC:
-        estimator = RANSACRegressor(max_trials=int(settings.max_trials), random_state=0)
+        estimator = RANSACRegressor(max_trials=int(settings.max_trials), random_state=0,
+                                    residual_threshold=float(settings.inlier_threshold) or None)
         estimator.fit(features, y)
         inlier_mask = getattr(estimator, "inlier_mask_", None)
         if inlier_mask is not None:
@@ -101,6 +107,7 @@ def fit_regression(
         estimator = RandomForestRegressor(
             n_estimators=int(settings.n_estimators),
             max_depth=int(settings.max_depth) or None,
+            min_samples_leaf=max(1, int(settings.min_leaf)),
             random_state=0,
         )
         estimator.fit(features, y)
@@ -110,6 +117,7 @@ def fit_regression(
             n_estimators=int(settings.n_estimators),
             learning_rate=float(settings.learning_rate),
             max_depth=int(settings.max_depth) or 3,
+            min_samples_leaf=max(1, int(settings.min_leaf)),
             random_state=0,
         )
         estimator.fit(features, y)

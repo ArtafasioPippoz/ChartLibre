@@ -6,6 +6,8 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import QHBoxLayout, QScrollArea, QSizePolicy, QToolButton, QWidget
 
+from app.utils.i18n import _
+
 #: How far one press of an arrow moves the strip: two buttons.
 _ARROW_STEP = 56
 
@@ -41,6 +43,8 @@ class NavigationStrip(QWidget):
         layout.setSpacing(0)
         self._back = self._arrow(Qt.ArrowType.LeftArrow, -_ARROW_STEP)
         self._forward = self._arrow(Qt.ArrowType.RightArrow, _ARROW_STEP)
+        self._back.setAccessibleName(_("Scroll left"))
+        self._forward.setAccessibleName(_("Scroll right"))
         layout.addWidget(self._back)
         layout.addWidget(self._area, 1)
         layout.addWidget(self._forward)

@@ -32,6 +32,7 @@ FAMILY_WORDS = {
     "importers": "file readers",
     "functions": "fit functions",
     "ai_providers": "assistant providers",
+    packs.LESSONS: "lessons",
 }
 
 

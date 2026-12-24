@@ -55,6 +55,7 @@ from app.styles.style import (
     create_menu,
     create_menu_item,
     create_toolbar_button,
+    name_controls,
     theme_is_dark,
 )
 from app.utils.config import get_constant, get_section, update_section
@@ -423,6 +424,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         self._toolbar = ChartNavigation(self._canvas, parent=self, coordinates=False)
 
         self._init_ui()
+        name_controls(self)  # the pill's buttons are icons only
         self.set_resize_mode(self._resize_mode, persist=False, redraw=False)
         if self._needs_initial_render:
             self._capture_fixed_metrics_from_rendered_figure()
@@ -875,6 +877,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
 
         self._zoom_slider = QSlider(Qt.Orientation.Horizontal, top_row)
         self._zoom_slider.setObjectName("chartZoomSlider")
+        self._zoom_slider.setAccessibleName(_("Zoom"))
         self._zoom_slider.setMinimum(self._min_zoom_percent)
         self._zoom_slider.setMaximum(self._max_zoom_percent)
         self._zoom_slider.setValue(self._zoom_percent)
@@ -1926,18 +1929,18 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
     def _on_canvas_drawn(self, _event: Any) -> None:
         """After every full draw: note what is on screen, and keep it for hovering.
 
-        The pixels just drawn are the background the hover readout blits over,
-        unless the readout or the crosshair is part of them. Taking them now -
-        a copy of the buffer - spares the first hover after every redraw a
-        second full draw of its own.
+        The pixels just drawn are the background the readout and the crosshair
+        are painted over; a draw never has them in it. Taking them now - a copy
+        of the buffer - spares the first hover after every redraw a second full
+        draw of its own. What is shown over the chart is then put back.
         """
         self._drawn_state = self._draw_state()
-        annotation = self._hover_annotation
-        if self._crosshair_enabled or (annotation is not None and annotation.get_visible()):
+        if self._canvas.is_saving():  # an export's pixels, at its own size: not what is on screen
             self._hover_background = None
             return
         try:
             self._hover_background = self._canvas.copy_from_bbox(self._figure.bbox)  # pyright: ignore[reportAttributeAccessIssue]
+            self._draw_overlay()
         except (AttributeError, RuntimeError, ValueError):
             self._hover_background = None
 
@@ -1970,23 +1973,23 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         event = self._hover_event
         inaxes = getattr(event, "inaxes", None) if event is not None else None
 
-        if self._crosshair_enabled:
-            # Tracks the raw pointer position regardless of whether a data
-            # point is nearby - unlike the annotation below, which only
-            # shows for an actual hit. Always a full draw_idle() rather
-            # than the blit path: see _update_crosshair for why, and why
-            # that is safe to mix with the hover annotation's own blitting.
-            self._update_crosshair(event if inaxes is not None else None)
-
         if inaxes is None:
+            self._hide_crosshair()
             self._hide_hover_annotation()
             self._show_axis_part_hint(event)
             return
         self._show_axis_part_hint(None)
+        if self._crosshair_enabled:
+            self._move_crosshair(event)  # follows the pointer itself, near a data point or not
 
         hit = self._nearest_point_to(event)
         if hit is None:
-            self._hide_hover_annotation()
+            if self._crosshair_enabled:
+                if self._hover_annotation is not None:
+                    self._hover_annotation.set_visible(False)
+                self._paint_overlay()
+            else:
+                self._hide_hover_annotation()
             return
 
         artist, x_value, y_value = hit
@@ -2006,13 +2009,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         annotation.xy = (x_value, y_value)
         annotation.set_text(text)
         annotation.set_visible(True)
-        if self._crosshair_enabled:
-            # _update_crosshair already issued a draw_idle() this tick;
-            # blitting on top of it would restore a background captured
-            # before the crosshair moved - see the comment there.
-            self._canvas.draw_idle()
-        else:
-            self._blit_hover(axes, annotation)
+        self._paint_overlay()
 
     def _show_axis_part_hint(self, event: Any) -> None:
         """Over an axis' ticks, label or title: a pointing hand and what a click will edit (S-01).
@@ -2092,9 +2089,6 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
                 self._hover_annotation.remove()
             except Exception:
                 pass  # removed already, with its axes
-            # The annotation was part of the old axes' contents, so the cached
-            # background no longer matches what is on screen.
-            self._hover_background = None
 
         annotation = axes.annotate(
             "",
@@ -2108,31 +2102,36 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             bbox={"boxstyle": "round,pad=0.4", "fc": "#ffffe0", "ec": "#808080", "alpha": 0.95},
             arrowprops={"arrowstyle": "-", "color": "#808080", "linewidth": 0.8},
             annotation_clip=False,
+            animated=True,  # left out of a full draw: _draw_overlay paints it
         )
         annotation.set_visible(False)
         self._hover_annotation = annotation
         self._hover_axes = axes
         return annotation
 
-    def _blit_hover(self, axes: Any, annotation: Any) -> None:
-        """Repaint only the annotation, over a cached copy of the chart.
+    def _draw_overlay(self) -> None:
+        """The crosshair and the readout, onto the canvas' buffer."""
+        renderer = self._canvas.get_renderer()  # pyright: ignore[reportAttributeAccessIssue]
+        for line in self._crosshair_lines:
+            line.draw(renderer)
+        annotation = self._hover_annotation
+        if annotation is not None and annotation.get_visible():
+            annotation.draw(renderer)
+
+    def _paint_overlay(self) -> None:
+        """Repaint only the crosshair and the readout, over a cached copy of the chart.
 
         This is the whole reason hovering is affordable. A full draw() re-runs
         every renderer for every series; blitting restores a bitmap and draws
-        one text box, so the cost does not grow with the size of the data.
+        a few lines and one text box, so the cost does not grow with the data.
         """
         canvas = self._canvas
         try:
             if self._hover_background is None:
-                # Capture without the annotation, or it would be baked into
-                # the background and smear across the plot as the pointer moves.
-                annotation.set_visible(False)
-                canvas.draw()
-                self._hover_background = canvas.copy_from_bbox(self._figure.bbox)  # pyright: ignore[reportAttributeAccessIssue]
-                annotation.set_visible(True)
-
+                canvas.draw()  # _on_canvas_drawn keeps the pixels and paints the overlay
+                return
             canvas.restore_region(self._hover_background)
-            axes.draw_artist(annotation)
+            self._draw_overlay()
             canvas.blit(self._figure.bbox)  # pyright: ignore[reportAttributeAccessIssue]
         except Exception:
             # Any backend that cannot blit still gets a correct, slower chart.
@@ -2146,14 +2145,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             return
 
         annotation.set_visible(False)
-        try:
-            if self._hover_background is not None:
-                self._canvas.restore_region(self._hover_background)
-                self._canvas.blit(self._figure.bbox)  # pyright: ignore[reportAttributeAccessIssue]
-                return
-        except Exception:
-            self._hover_background = None
-        self._canvas.draw_idle()
+        self._paint_overlay()
 
     # ==================================================================
     # Menus: The chart's menus: actions, right-click, reference lines and annotations added from them.

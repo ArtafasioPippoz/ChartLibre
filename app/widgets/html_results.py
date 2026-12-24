@@ -25,7 +25,7 @@ from typing import cast
 
 import shiboken6
 from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices
+from PySide6.QtGui import QColor, QCursor, QDesktopServices
 from PySide6.QtWidgets import (
     QBoxLayout,
     QApplication,
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QTextBrowser,
     QVBoxLayout,
+    QWhatsThis,
     QWidget,
 )
 
@@ -42,6 +43,7 @@ from app.styles.style import (
     mark_editor_panel,
     stdSizeAndlayout,
 )
+from app.utils import glossary
 from app.utils.i18n import _
 
 _HTML_TAG_RE = re.compile(
@@ -75,7 +77,7 @@ try:
 
         def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
             if navigation_type == QWebEnginePage.NavigationType.NavigationTypeLinkClicked:
-                _open_link(self.parent(), url.toString())
+                open_report_link(self.parent(), url.toString())
                 return False
             return super().acceptNavigationRequest(url, navigation_type, is_main_frame)
 
@@ -83,14 +85,20 @@ except ImportError:  # QtWebEngine is optional; QTextBrowser needs no page.
     pass
 
 
-def _open_link(pane: object, url: str) -> None:
-    """A link clicked in a report: a "What next?" one to the pane's owner, any other to the browser.
+def open_report_link(pane: object, url: str) -> None:
+    """A link clicked in a report: a "What next?" one to the pane's owner, a word of the glossary to its
+    explanation beside the pointer, any other to the browser.
 
     Handed on from the event loop, not from inside Chromium's navigation
     callback: what it opens - a dialog, its event loop - must not run there.
     """
     from app.plugin_api.data_operations.next_steps import is_step_url
 
+    term = glossary.term_of(url)
+    if term is not None:
+        where = QCursor.pos()
+        QTimer.singleShot(0, lambda: QWhatsThis.showText(where, glossary.explanation(term)))
+        return
     if not is_step_url(url):
         QDesktopServices.openUrl(QUrl(url))
         return
@@ -376,8 +384,8 @@ class HtmlResultsView(QWidget):
 
         browser = QTextBrowser(self)
         browser.setStyleSheet("QTextBrowser { background: white; color: black; }")
-        browser.setOpenLinks(False)  # each link through _open_link, as the web view's
-        browser.anchorClicked.connect(lambda url: _open_link(self, url.toString()))
+        browser.setOpenLinks(False)  # each link through open_report_link, as the web view's
+        browser.anchorClicked.connect(lambda url: open_report_link(self, url.toString()))
         browser.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextBrowserInteraction
             | Qt.TextInteractionFlag.TextSelectableByMouse

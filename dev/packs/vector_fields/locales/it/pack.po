@@ -13,6 +13,9 @@ msgstr "1 lascia y da solo; 2 raddoppia circa il centro qui sotto."
 msgid "1 leaves z alone; 2 doubles it about the centre below."
 msgstr "1 foglie z da solo; 2 lo raddoppia circa il centro sottostante."
 
+msgid "3D and volumetric data"
+msgstr "Dati 3D e volumetrici"
+
 msgid "A field in space needs both Z and W; a flat one neither."
 msgstr "Un campo nello spazio ha bisogno sia di Z che di W; uno piatto nemmeno."
 
@@ -42,6 +45,12 @@ msgstr "Aggiunge così tanto x per ogni unità di voi sopra il centro."
 
 msgid "Adds this much y for each unit of x right of the centre."
 msgstr "Aggiunge così tanto y per ogni unità di x destra del centro."
+
+msgid "An arrow at each point in space showing a 3D vector field's direction and size (u, v, w)."
+msgstr "Una freccia in ogni punto dello spazio che mostra la direzione e la grandezza di un campo vettoriale 3D (u, v, w)."
+
+msgid "An arrow at each sample showing a vector field's direction and magnitude, read from u and v components. Draws wherever the samples are; use Stream Plot for the flow through an even grid."
+msgstr "Una freccia in corrispondenza di ogni campione che mostra la direzione e l'entità di un campo vettoriale, lette dalle componenti u e v. Disegna ovunque si trovino i campioni; utilizzare il Diagramma a flusso per il flusso attraverso una griglia uniforme."
 
 msgid "Angle"
 msgstr "Angolo"
@@ -105,6 +114,12 @@ msgstr "Ogni ruolo ha bisogno di una colonna propria."
 
 msgid "Field"
 msgstr "Campo d'azione"
+
+msgid "Geometry"
+msgstr "Geometria"
+
+msgid "Gridded data"
+msgstr "Dati su griglia"
 
 msgid "How much of x goes into the new x."
 msgstr "Quanto di x va nella nuova x."
@@ -187,6 +202,12 @@ msgstr "Quantità"
 msgid "Query"
 msgstr "Query"
 
+msgid "Quiver"
+msgstr "Quiver"
+
+msgid "Quiver 3D"
+msgstr "Quiver 3D"
+
 msgid "Rotate, move, scale or mirror a series' coordinates"
 msgstr "Ruotare, spostare, scalare o specchiare le coordinate di una serie"
 
@@ -223,6 +244,12 @@ msgstr "Guarnizione per x"
 msgid "Show grid"
 msgstr "Mostra la griglia"
 
+msgid "Stream Plot"
+msgstr "Diagramma a flusso"
+
+msgid "Streamlines traced through a vector field, for seeing where a flow goes rather than what it does at each sample. Needs an evenly spaced grid; use Quiver for scattered samples."
+msgstr "Linee di flusso tracciate attraverso un campo vettoriale, per vedere dove va un flusso piuttosto che cosa fa in corrispondenza di ciascun campione. Richiede una griglia con spaziatura uniforme; utilizzare Quiver per campioni sparsi."
+
 msgid "The field's x component."
 msgstr "Il componente x del campo."
 
@@ -249,6 +276,9 @@ msgstr "I nodi sono voi."
 
 msgid "The other half of the fixed point."
 msgstr "L'altra metà del punto fisso."
+
+msgid "Transform"
+msgstr "Trasformazione"
 
 msgid "U"
 msgstr "U"

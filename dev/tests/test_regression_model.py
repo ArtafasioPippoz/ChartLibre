@@ -17,6 +17,7 @@ from app.analysis.regression import (
 )
 from app.data.sqlite_repo import SqliteRepo
 from app.data_operations.regression_dialog import source_names
+from app.utils import trust
 
 
 @pytest.mark.parametrize("kind", [KIND_RANSAC, KIND_HUBER, KIND_ISOTONIC, KIND_RANDOM_FOREST, KIND_GRADIENT_BOOSTING])
@@ -32,8 +33,8 @@ def test_the_model_gives_the_values_of_the_curve_it_drew(kind: str) -> None:
 
 def test_it_survives_the_project_and_counts_what_it_cannot_read(tmp_path, monkeypatch) -> None:
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     x = np.linspace(0.0, 10.0, 40)
     fitted = fit_regression(KIND_HUBER, x, 3.0 * x)
     repo = SqliteRepo(db_path=tmp_path / "r.dhub")

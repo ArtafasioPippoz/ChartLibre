@@ -448,12 +448,14 @@ class BaseAxisRenderer:
             if "group" not in sd.df.columns:
                 found.append(sd)
                 continue
-            groups = pd.Series(sd.df["group"]).astype(str).to_numpy()
-            for value in dict.fromkeys(groups.tolist()):
-                mask = groups == value
-                rows = SeriesFrame({column: np.asarray(sd.df[column])[mask] for column in sd.df.columns})
-                found.append(SeriesData(name=sd.name, df=rows, roles=sd.roles,
-                                        style={**(sd.style or {}), "label": value}))
+            codes, values = pd.factorize(pd.Series(sd.df["group"]).astype(str).to_numpy())
+            # Sorted once by group, the rows' order kept within each: many groups do not mean many passes.
+            rows_of = np.split(np.argsort(codes, kind="stable"), np.cumsum(np.bincount(codes))[:-1]) if len(codes) else []
+            columns = {column: np.asarray(sd.df[column]) for column in sd.df.columns}
+            for value, rows in zip(values, rows_of):
+                found.append(SeriesData(name=sd.name, roles=sd.roles, style={**(sd.style or {}), "label": value},
+                                        df=SeriesFrame({name: data[rows] for name, data in columns.items()}),
+                                        ids=None if sd.ids is None else sd.ids[rows]))
         return found
 
     def valid_series(

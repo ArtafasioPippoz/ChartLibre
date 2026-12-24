@@ -227,6 +227,10 @@ def source_translator_calls(root: Path | None = None) -> set[str]:
     """
     app_dir = root or Path(__file__).resolve().parent.parent
     found: set[str] = set()
+    if (app_dir / "lessons").is_dir():  # a pack's lessons: their texts are in their own files, not in the code
+        from app.utils.lessons import texts
+
+        found.update(texts(app_dir / "lessons"))
     for path in sorted(app_dir.rglob("*.py")):
         if "__pycache__" in path.parts or "tests" in path.parts:
             continue
@@ -245,10 +249,10 @@ def source_translator_calls(root: Path | None = None) -> set[str]:
             ):
                 found.add(node.args[0].value)
             elif (
-                isinstance(node, ast.Assign)
+                isinstance(node, (ast.Assign, ast.AnnAssign))
                 and any(
                     isinstance(target, ast.Name) and target.id in TRANSLATED_ATTRIBUTES
-                    for target in node.targets
+                    for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
                 )
                 and isinstance(node.value, ast.Constant)
                 and isinstance(node.value.value, str)

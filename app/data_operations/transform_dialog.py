@@ -34,6 +34,7 @@ from app.plugin_api.data_operations.dialog_base import (
 from app.plugin_api.data_operations.parameter_spec import (
     BoolParam,
     ChoiceParam,
+    FloatParam,
     IntParam,
 )
 from app.plugin_api.data_operations.results import XYResult
@@ -160,6 +161,22 @@ class SeriesTransformDialog(DataOperationDialogBase):
             default_value=True,
             visible_for={"model": (TRANSFORM_ROBUST,)},
         ),
+        FloatParam(
+            "middle_share",
+            "Middle share",
+            tooltip=(
+                "The part of the values, around the median, whose width is the scale. "
+                "50% is the interquartile range; more counts the tails in, less resists "
+                "more outliers."
+            ),
+            default_value=50.0,
+            minimum=5.0,
+            maximum=100.0,
+            decimals=0,
+            step=5.0,
+            suffix=" %",
+            visible_for={"model": (TRANSFORM_ROBUST,), "with_scaling": (True,)},
+        ),
     )
 
     Icon = SVG.TRANSFORM
@@ -202,6 +219,7 @@ class SeriesTransformDialog(DataOperationDialogBase):
                 n_quantiles=int(params.get("n_quantiles", 1000)),
                 with_centering=bool(params.get("with_centering", True)),
                 with_scaling=bool(params.get("with_scaling", True)),
+                middle_share=float(params.get("middle_share", 50.0)),
             ),
         )
         return TransformResult(

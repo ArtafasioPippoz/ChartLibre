@@ -401,7 +401,7 @@ def test_a_charts_own_report_has_that_chart_alone(qapp, showcase, tmp_path: Path
 
     panel = ChartPanel(repo, ids["Kaplan-Meier"])
     exports = [action.text() for action in panel._export_button.menu().actions()]
-    assert [text for text in exports if text] == ["Save figure…", "Export report…", "Copy view data", "Export view as CSV or Excel…"]
+    assert [text for text in exports if text] == ["Save figure…", "Export report…", "Clone", "Copy view data", "Export view as CSV or Excel…"]
     menu_texts = [action.text() for action in panel._build_actions_menu().actions()]
     assert not {text for text in exports if text} & set(menu_texts)  # the exports are in the toolbar button's menu alone
     dialogs: list[ProjectReportDialog] = []

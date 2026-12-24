@@ -130,7 +130,8 @@ def _found_sections(result: Any) -> str:
               [(kinds[kind], number(x), number(y)) for x, y, kind in points
                if kind in ("maximum", "minimum", "stationary")]),
         table(_("Inflections"), ("x", "f(x)"), [(number(x), number(y)) for x, y, kind in points
-                                                if kind == "inflection"]),
+                                                # The slope 0 with one sign on both sides: a flat inflection.
+                                                if kind in ("inflection", "stationary")]),
         report_html.section(_("Asymptotes"), report_html.table(
             (_("Kind"), _("Equation"), _("Where")),
             [(asymptote_kinds[kind], html.escape(readable(equation)),

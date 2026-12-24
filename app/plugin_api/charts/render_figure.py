@@ -18,19 +18,19 @@ from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, Literal
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import is_color_like
+from matplotlib.colors import BoundaryNorm, is_color_like
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch
-from matplotlib.ticker import NullLocator
+from matplotlib.ticker import MaxNLocator, NullLocator
 
 from app.data.descriptors import AxisDescriptor, FigureDescriptor, SeriesDescriptor
 from app.data.series_frame import SeriesFrame
@@ -1284,7 +1284,8 @@ def _scale_axes_text(ax: Any, factor: float) -> None:
         texts.append(axis.label)
         texts.append(axis.get_offset_text())
         for which in ("major", "minor"):
-            ticks = axis.get_major_ticks() if which == "major" else axis.get_minor_ticks()
+            # One tick tells the size of all: asking for every tick would build them here, to be built again later.
+            ticks = axis.get_major_ticks(1) if which == "major" else axis.get_minor_ticks(1)
             if ticks:
                 size = ticks[0].label1.get_fontsize()
                 axis.set_tick_params(which=which, labelsize=size * factor)
@@ -1930,6 +1931,16 @@ def _apply_tick_font(figure: Figure, fig_desc: FigureDescriptor) -> None:
         ax.tick_params(which="both", labelfontfamily=family)
 
 
+@lru_cache(maxsize=None)
+def _known_font(path: str, _modified: int) -> str:
+    """The family of the font at *path*, told to Matplotlib once: each addfont adds it to the list again and empties
+    the cache of every font found, and a figure is drawn many times."""
+    from matplotlib import font_manager
+
+    font_manager.fontManager.addfont(path)
+    return font_manager.FontProperties(fname=path).get_name()
+
+
 def _font_file_family(fig_desc: FigureDescriptor) -> str:
     """The family of the figure's "font_file" (a .ttf or .otf), made known to Matplotlib; empty when it has none.
 
@@ -1939,13 +1950,12 @@ def _font_file_family(fig_desc: FigureDescriptor) -> str:
     path = str(options.get("font_file") or "").strip()
     if not path:
         return ""
-    from matplotlib import font_manager, get_data_path
+    from matplotlib import get_data_path
 
     if not Path(path).is_file() and Path(path).name == path:
         path = str(Path(get_data_path()) / "fonts" / "ttf" / path)
     try:
-        font_manager.fontManager.addfont(path)
-        return font_manager.FontProperties(fname=path).get_name()
+        return _known_font(path, Path(path).stat().st_mtime_ns)
     except Exception:
         applogger.warning("The font file %s cannot be read.", path)
         return ""
@@ -1980,7 +1990,11 @@ def _apply_shared_colorbar(figure: Figure, fig_desc: FigureDescriptor) -> None:
         if mappable.colorbar is not None:
             mappable.colorbar.remove()
     first = found[0][1]
-    first.set_clim(low, high)
+    if isinstance(first.norm, BoundaryNorm):  # its levels are the first chart's: as many again over all the values
+        levels = MaxNLocator(max(len(first.norm.boundaries) - 1, 2)).tick_values(low, high)
+        first.set_norm(BoundaryNorm(levels, first.norm.Ncmap))
+    else:
+        first.set_clim(low, high)
     for _ax, mappable in found[1:]:
         mappable.set_cmap(first.get_cmap())
         mappable.set_norm(first.norm)
@@ -2011,8 +2025,7 @@ def _x_labels_overlap(ax: Any, renderer: Any, angle: float = 0.0) -> bool:
     between their ticks, across the slant, is more than a line of text -
     their boxes, square to the axes, overlap long before the text does.
     """
-    labels = sorted((label for label in ax.get_xticklabels() if label.get_visible() and label.get_text()),
-                    key=lambda label: label.get_window_extent(renderer).x0)
+    labels = [label for label in ax.get_xticklabels() if label.get_visible() and label.get_text()]
     if len(labels) < 2:
         return False
     if angle:
@@ -2021,7 +2034,7 @@ def _x_labels_overlap(ax: Any, renderer: Any, angle: float = 0.0) -> bool:
         gap = min((b - a for a, b in zip(centres, centres[1:])), default=ax.bbox.width)
         line = max(renderer.points_to_pixels(label.get_fontsize()) * 1.2 for label in labels)
         return gap * math.sin(math.radians(angle)) < line + 2
-    boxes = [label.get_window_extent(renderer) for label in labels]
+    boxes = sorted((label.get_window_extent(renderer) for label in labels), key=lambda box: box.x0)
     return any(left.x1 + 2 > right.x0 for left, right in zip(boxes, boxes[1:]))
 
 

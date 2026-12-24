@@ -1,0 +1,1433 @@
+# Español translation for the pack lessons.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "150 grams. Keep this number in mind: in the next steps we act as if we did not know it, and see how near we get."
+msgstr "150 gramos. Recuerde este número: en los próximos pasos hacemos como si no lo supiéramos, y vemos lo cerca que llegamos."
+
+msgid "2 centimetres: 62 against 60. The p-value is 0.54. The next step shows where such a number comes from."
+msgstr "2 centímetros: 62 frente a 60. El valor p es 0.54. El próximo paso muestra de dónde sale un número así."
+
+msgid "3 · 100 - 1000/10 = 200 metres, as the strips said. Its derivative is 6x - 3x²/10, the speed again. The integral and the derivative undo each other: this is why areas, which look so hard, are often easy."
+msgstr "3 · 100 - 1000/10 = 200 metros, como decían las tiras. Su derivada es 6x - 3x²/10, otra vez la velocidad. La integral y la derivada se deshacen una a otra: por eso las áreas, que parecen tan difíciles, son a menudo fáciles."
+
+msgid "A Taylor polynomial has the same value and the same derivatives as the function at one point. Near that point a few terms are enough, and the first term left out tells about how large the error is. Far from it, never trust one without looking: more terms may help, as with the sine, or harm."
+msgstr "Un polinomio de Taylor tiene el mismo valor y las mismas derivadas que la función en un punto. Cerca de ese punto bastan unos pocos términos, y el primer término que se deja fuera dice más o menos lo grande que es el error. Lejos de él, no se fíe nunca de uno sin mirar: más términos pueden ayudar, como con el seno, o perjudicar."
+
+msgid "A baker makes loaves of 500 grams, and every morning weighs one. No two weigh the same: the flour, the damp, the hand that cuts the dough change a little every day. A control chart shows the weights in the order they came, with a line in the middle and two limits. Between the limits is what this oven does by itself, day after day."
+msgstr "Una panadería hace panes de 500 gramos, y cada mañana se pesa uno. No hay dos que pesen lo mismo: la harina, la humedad, la mano que corta la masa cambian un poco cada día. Un gráfico de control muestra los pesos en el orden en que llegaron, con una línea en el centro y dos límites. Entre los límites está lo que este horno hace por sí mismo, día tras día."
+
+msgid "A ball in the air"
+msgstr "Una pelota en el aire"
+
+msgid "A ball is thrown straight up at 15 metres per second. After x seconds its height in metres is 15x - 5x². The project holds this formula as a function, height, listed in Tables with the tables."
+msgstr "Se lanza una pelota recta hacia arriba a 15 metros por segundo. Después de x segundos su altura en metros es 15x - 5x². El proyecto tiene esta fórmula como función, height, listada en «Cuadros» con las tablas."
+
+msgid "A box from a sheet"
+msgstr "Una caja con una lámina"
+
+msgid "A car brakes, stands still for an instant, and sets off again the same way. The function car gives the metres it has covered after x seconds."
+msgstr "Un coche frena, se queda quieto un instante y arranca de nuevo en el mismo sentido. La función car da los metros que ha recorrido después de x segundos."
+
+msgid "A car sets off, and in 10 seconds it reaches 30 metres per second, 108 kilometres per hour. The function speed gives its speed after x seconds. How far has it gone? At a steady speed it would be easy: speed times time. Here the speed changes all the time."
+msgstr "Un coche arranca, y en 10 segundos alcanza 30 metros por segundo, 108 kilómetros por hora. La función speed da su velocidad después de x segundos. ¿Cuánto ha recorrido? A velocidad constante sería fácil: velocidad por tiempo. Aquí la velocidad cambia todo el rato."
+
+msgid "A centre without a spread is half a description: say both. Mean and standard deviation go together, and suit values that lie evenly around the middle. Median and quartiles go together, and suit values with a long tail or a few far away. When mean and median are far apart, look at the histogram to see why."
+msgstr "Un centro sin dispersión es media descripción: diga ambos. La media y la desviación estándar van juntas, y convienen a valores repartidos por igual alrededor del centro. La mediana y los cuartiles van juntos, y convienen a valores con una cola larga o unos pocos muy lejanos. Cuando la media y la mediana están muy separadas, mire el histograma para ver por qué."
+
+msgid "A chart gives about 5. The derivative gives the exact value: before the top the curve rises and the derivative is above 0, after it the curve falls and the derivative is below 0. At the top it is 0."
+msgstr "Un gráfico da alrededor de 5. La derivada da el valor exacto: antes de la cima la curva sube y la derivada está por encima de 0, después la curva baja y la derivada está por debajo de 0. En la cima es 0."
+
+msgid "A chart shows a curve; a study says what the curve does, also where the chart does not reach or gets it wrong. Take the function two_pieces: (x² - 3)/(x - 2)."
+msgstr "Un gráfico muestra una curva; un estudio dice qué hace la curva, también donde el gráfico no llega o se equivoca. Tome la función two_pieces: (x² - 3)/(x - 2)."
+
+msgid "A chart, drawn from ten points, shows a smooth curve with no breaks. The formula has x - 5 at the bottom. Whom do you believe?"
+msgstr "Un gráfico, dibujado con diez puntos, muestra una curva suave sin cortes. La fórmula tiene x - 5 en el denominador. ¿A quién cree?"
+
+msgid "A closed can must hold 330 cubic centimetres. If its radius is x centimetres, its metal is 2πx² for the two ends and 660/x for the side: a wide can has large ends, a narrow one a tall side. Somewhere between the two is the least metal."
+msgstr "Una lata cerrada debe contener 330 centímetros cúbicos. Si su radio es de x centímetros, su metal es 2πx² para las dos tapas y 660/x para el lado: una lata ancha tiene tapas grandes, una estrecha un lado alto. En algún lugar entre las dos está el mínimo de metal."
+
+msgid "A curve from powers"
+msgstr "Una curva hecha de potencias"
+
+msgid "A curve instead"
+msgstr "Una curva en su lugar"
+
+msgid "A decision tree finds rules in the throws of two dice. How do you tell what a model has learned from what it knows by heart?"
+msgstr "Un árbol de decisión encuentra reglas en las tiradas de dos dados. ¿Cómo se distingue lo que un modelo ha aprendido de lo que sabe de memoria?"
+
+msgid "A dose of medicine"
+msgstr "Una dosis de medicina"
+
+msgid "A firm writes that its losses are growing more slowly. What are the function and its derivatives doing?"
+msgstr "Una empresa escribe que sus pérdidas crecen más despacio. ¿Qué hacen la función y sus derivadas?"
+
+msgid "A forecast carries trend and season forward. An honest one also says how sure it is: around the red line there are two dotted ones, and between them the model expects 95 months out of 100."
+msgstr "Una previsión prolonga la tendencia y la estacionalidad. Una honrada dice también lo segura que está: alrededor de la línea roja hay dos punteadas, y entre ellas el modelo espera 95 meses de cada 100."
+
+msgid "A hidden row stays in the table, greyed, but no chart and no analysis reads it. You can show it again at any time."
+msgstr "Una fila oculta sigue en la tabla, en gris, pero ningún gráfico ni análisis la lee. Puede mostrarla de nuevo en cualquier momento."
+
+msgid "A line can always be drawn, and RSquare can be high even when it is the wrong shape. So look at the residuals, every time. A cloud around 0 is what you want. A curve says that the shape is wrong: add a square, or try another model. A funnel says that the errors are not all of the same size. A point far from all the others deserves a look of its own."
+msgstr "Una recta siempre se puede dibujar, y RSquare puede ser alto aunque la forma esté mal. Así que mire los residuos, siempre. Una nube alrededor de 0 es lo que quiere. Una curva dice que la forma está mal: añada un cuadrado, o pruebe otro modelo. Un embudo dice que los errores no son todos del mismo tamaño. Un punto lejos de todos los demás merece una mirada aparte."
+
+msgid "A line cannot bend, but higher powers can. The polynomial x - x³/6 has the same value as the sine at 0, and the same first, second and third derivatives. Adding x⁵/120 makes five derivatives agree, and so on. These are the Taylor polynomials of the sine around 0. The table powers holds those of degree 3, 5 and 9."
+msgstr "Una recta no puede curvarse, pero las potencias más altas sí. El polinomio x - x³/6 tiene el mismo valor que el seno en 0, y las mismas derivadas primera, segunda y tercera. Al añadir x⁵/120 coinciden cinco derivadas, y así sucesivamente. Estos son los polinomios de Taylor del seno alrededor de 0. La tabla powers tiene los de grado 3, 5 y 9."
+
+msgid "A line has RSquare 0.95, and you want to use it to predict. What do you do first?"
+msgstr "Una recta tiene RSquare 0.95, y quiere usarla para predecir. ¿Qué hace primero?"
+
+msgid "A line that goes nowhere"
+msgstr "Una línea que no va a ninguna parte"
+
+msgid "A line with RSquare 0.99 that is wrong, and one with 0.49 that is right. The residuals tell which is which."
+msgstr "Una recta con RSquare 0.99 que está mal, y una con 0.49 que está bien. Los residuos dicen cuál es cuál."
+
+msgid "A line with a lower RSquare"
+msgstr "Una recta con un RSquare más bajo"
+
+msgid "A loaf is lighter than yesterday's, a river carries less water. When is it chance, and when has something happened?"
+msgstr "Un pan pesa menos que el de ayer, un río lleva menos agua. ¿Cuándo es el azar, y cuándo ha pasado algo?"
+
+msgid "A model with enough freedom can fit any rows it is shown, even throws of dice. So a good fit on the training rows proves nothing: judge a model on rows it has never seen. When the training line goes on rising and the validation line turns down, you have gone too far. And of two models that predict equally well, take the simpler one."
+msgstr "Un modelo con suficiente libertad puede ajustarse a cualquier fila que se le enseñe, incluso a tiradas de dados. Así que un buen ajuste en las filas de entrenamiento no prueba nada: juzgue un modelo con filas que nunca ha visto. Cuando la línea de entrenamiento sigue subiendo y la de validación empieza a bajar, ha ido demasiado lejos. Y de dos modelos que predicen igual de bien, quédese con el más simple."
+
+msgid "A p-value of 0.54 does not say that the feed is useless. It says that ten plants cannot tell. So a nursery repeats the trial with a thousand plants, 500 for each feed."
+msgstr "Un valor p de 0.54 no dice que el abono sea inútil. Dice que diez plantas no bastan para saberlo. Así que un vivero repite el ensayo con mil plantas, 500 para cada abono."
+
+msgid "A process can also change without any point going outside. Look at the third oven, and at which side of the middle line its loaves fall."
+msgstr "Un proceso también puede cambiar sin que ningún punto salga. Mire el tercer horno, y a qué lado de la línea central caen sus panes."
+
+msgid "A residual is what the line gets wrong for a point: the weight you measured minus the weight the line predicts. Drawn on their own, the residuals can be seen much larger. If the line has the right shape they are scattered around 0 with no pattern: what is left is only chance."
+msgstr "Un residuo es lo que la recta falla en un punto: el peso medido menos el peso que la recta predice. Dibujados solos, los residuos se ven mucho más grandes. Si la recta tiene la forma correcta se dispersan alrededor de 0 sin ningún patrón: lo que queda es solo azar."
+
+msgid "A river"
+msgstr "Un río"
+
+msgid "A sample gives an estimate, never the exact value: always give the interval with it. About 95 intervals in 100, made in this way, hold the true value. To halve the width you need four times the rows. All this holds only if the sample was taken at random."
+msgstr "Una muestra da una estimación, nunca el valor exacto: dé siempre con ella el intervalo. Unos 95 intervalos de cada 100, hechos de esta manera, contienen el valor verdadero. Para reducir la anchura a la mitad hacen falta cuatro veces más filas. Todo esto vale solo si la muestra se tomó al azar."
+
+msgid "A second feed is tried on another thousand plants, again 500 for each group."
+msgstr "Se prueba un segundo abono en otras mil plantas, otra vez 500 para cada grupo."
+
+msgid "A shop's profit rises with the price up to 12 euros and falls after it. What can you say of the derivative of the profit at 12 euros, and of a price of 12.10?"
+msgstr "El beneficio de una tienda sube con el precio hasta 12 euros y baja después. ¿Qué puede decir de la derivada del beneficio en 12 euros, y de un precio de 12.10?"
+
+msgid "A stop that is no top"
+msgstr "Una parada que no es una cima"
+
+msgid "A tap fills a tub, and you know at every moment how many litres per minute come out. What is the area under that curve? And what is the derivative of the water in the tub?"
+msgstr "Un grifo llena una bañera, y usted sabe en cada momento cuántos litros por minuto salen. ¿Qué es el área bajo esa curva? ¿Y cuál es la derivada del agua en la bañera?"
+
+msgid "A thousand plants"
+msgstr "Mil plantas"
+
+msgid "A tree for the dice"
+msgstr "Un árbol para los dados"
+
+msgid "A very good line"
+msgstr "Una recta muy buena"
+
+msgid "ANOVA and Tukey suppose that the weights vary by about the same amount in every group. Look at Std Dev in the table Means, then at the row Levene equal variances in Tests: a small p-value there says that the groups do not vary alike."
+msgstr "ANOVA y Tukey suponen que los pesos varían más o menos lo mismo en cada grupo. Mire Std Dev en la tabla «Medias», y después la fila Levene equal variances en «Pruebas»: un valor p pequeño ahí dice que los grupos no varían igual."
+
+msgid "ANOVA says whether the means are all the same, not which ones differ. Tukey compares every pair and takes their number into account; a t test for each pair does not. When the groups do not vary alike, read Welch and Games-Howell. And look at the size of the differences, not only at the p-values."
+msgstr "ANOVA dice si las medias son todas iguales, no cuáles se diferencian. Tukey compara cada par y tiene en cuenta cuántos son; una prueba t para cada par, no. Cuando los grupos no varían igual, lea Welch y Games-Howell. Y mire el tamaño de las diferencias, no solo los valores p."
+
+msgid "About 5 centimetres, with about 2000 cubic centimetres. At 0 nothing is cut and there are no sides; at 15 the four squares take the whole sheet and there is no base. The box exists only in between."
+msgstr "Unos 5 centímetros, con unos 2000 centímetros cúbicos. En 0 no se corta nada y no hay lados; en 15 los cuatro cuadrados se llevan toda la lámina y no hay base. La caja solo existe entre ambos."
+
+msgid "About 6 parts per million from top to bottom: nearly 3 above the trend in May, 3 below it in September and October. The plants of the northern half of the world take carbon dioxide out of the air while they grow, in summer, and give it back in autumn and winter. The remainder is small, almost always less than half a part per million: trend and season say nearly everything."
+msgstr "Unas 6 partes por millón de arriba abajo: casi 3 por encima de la tendencia en mayo, 3 por debajo en septiembre y octubre. Las plantas de la mitad norte del mundo toman dióxido de carbono del aire mientras crecen, en verano, y lo devuelven en otoño e invierno. El resto es pequeño, casi siempre menos de media parte por millón: la tendencia y la estacionalidad lo dicen casi todo."
+
+msgid "About half: from 146 to 159, some 13 grams wide against 24 and 28. Std Err Mean, the typical error of the mean, is Std Dev divided by the square root of the number of rows, and the square root of 4 is 2. Std Dev itself did not shrink: the apples differ from each other as much as before."
+msgstr "Más o menos la mitad: de 146 a 159, unos 13 gramos de ancho frente a 24 y 28. Std Err Mean, el error típico de la media, es Std Dev dividido entre la raíz cuadrada del número de filas, y la raíz cuadrada de 4 es 2. Std Dev en sí no se redujo: las manzanas se diferencian entre ellas tanto como antes."
+
+msgid "Above 0 the ball rises, below 0 it falls, and where the derivative crosses 0 the function has its maximum: 11.25 metres at 1.5 seconds. The second derivative is -10 everywhere: each second the ball loses 10 metres per second. That is gravity."
+msgstr "Por encima de 0 la pelota sube, por debajo de 0 baja, y donde la derivada cruza 0 la función tiene su máximo: 11.25 metros a los 1.5 segundos. La segunda derivada es -10 en todas partes: cada segundo la pelota pierde 10 metros por segundo. Eso es la gravedad."
+
+msgid "Adding it all up"
+msgstr "Sumarlo todo"
+
+msgid "After 1898. Up to that year 26 years out of 28 are above the middle line, from 1899 on 55 out of 72 are below it. This is not a wet year or a dry one: the river went from one level to another. The chart says when, the reason must be looked for elsewhere: in those years less rain fell where the Nile rises, and in 1899 work began on the first dam at Aswan."
+msgstr "Después de 1898. Hasta ese año, 26 de 28 años están por encima de la línea central; desde 1899, 55 de 72 están por debajo. No es un año húmedo ni seco: el río pasó de un nivel a otro. El gráfico dice cuándo, la razón hay que buscarla en otra parte: en esos años llovió menos donde nace el Nilo, y en 1899 empezaron las obras de la primera presa de Asuán."
+
+msgid "After a pill the medicine passes into the blood, and the body clears it away. The function dose gives the milligrams per litre after x hours: 10 times x, times a factor that shrinks as time goes by."
+msgstr "Después de una pastilla la medicina pasa a la sangre, y el cuerpo la elimina. La función dose da los miligramos por litro después de x horas: 10 por x, por un factor que se reduce con el paso del tiempo."
+
+msgid "All the loaves are inside the limits. Why does the answer say no?"
+msgstr "Todos los panes están dentro de los límites. ¿Por qué la respuesta es no?"
+
+msgid "All the moments at once"
+msgstr "Todos los momentos a la vez"
+
+msgid "All three are r = 0.816. Most people picture three similar clouds, rising from left to right. The next steps show whether they are."
+msgstr "Las tres tienen r = 0.816. La mayoría imagina tres nubes parecidas, que suben de izquierda a derecha. Los próximos pasos muestran si lo son."
+
+msgid "Almost everything: R² = 0.67 became 1, and the slope went from 0.5 to about 0.35."
+msgstr "Casi todo: R² = 0.67 pasó a 1, y la pendiente de 0.5 a unos 0.35."
+
+msgid "An analysis can take a series apart into three pieces which, added up, give it back: the trend; the season, the same for every year; and the remainder, what neither of them explains."
+msgstr "Un análisis puede desmontar una serie en tres piezas que, sumadas, la devuelven: la tendencia; la estacionalidad, la misma cada año; y el resto, lo que ninguna de las dos explica."
+
+msgid "An area below zero"
+msgstr "Un área por debajo de cero"
+
+msgid "An orchard gave 500 apples, and the table crop holds the weight of every one, in grams. All of them together are the population: what we want to know about. Here we can look at it. In real life we almost never can."
+msgstr "Un huerto dio 500 manzanas, y la tabla crop tiene el peso de cada una, en gramos. Todas juntas son la población: aquello de lo que queremos saber. Aquí podemos mirarla. En la vida real casi nunca."
+
+msgid "And if that day had taken 880 minutes, not 88?"
+msgstr "¿Y si ese día hubiera tardado 880 minutos, no 88?"
+
+msgid "Another ten"
+msgstr "Otras diez"
+
+msgid "Ask what was different that morning, and ask soon, while people remember: someone new at the scales, a sack of other flour, the oven door left open. This is a special cause: it does not belong to the process, it can be found, and it can be kept from coming back. The chart says when to look, not what you will find."
+msgstr "Preguntar qué era distinto esa mañana, y pronto, mientras la gente se acuerda: alguien nuevo en la báscula, un saco de otra harina, la puerta del horno abierta. Esto es una causa especial: no pertenece al proceso, se puede encontrar, y se puede evitar que vuelva. El gráfico dice cuándo buscar, no qué encontrará."
+
+msgid "At 1 second it is 15 - 10 = 5, as the table said. It is 0 at 1.5 seconds: there the ball has stopped rising and has not begun to fall. It is the top."
+msgstr "A 1 segundo vale 15 - 10 = 5, como decía la tabla. Es 0 a los 1.5 segundos: ahí la pelota ha dejado de subir y no ha empezado a caer. Es la cima."
+
+msgid "At 12 euros the derivative is 0, if the curve is smooth there. At 12.10 the profit is almost the same: near the top a small mistake in the price costs very little."
+msgstr "En 12 euros la derivada es 0, si la curva es suave ahí. En 12.10 el beneficio es casi el mismo: cerca de la cima un pequeño error en el precio cuesta muy poco."
+
+msgid "At 3 seconds the integral is 0. Has the ball not moved?"
+msgstr "A los 3 segundos la integral es 0. ¿No se ha movido la pelota?"
+
+msgid "At 5 it goes from above 0 to below: a maximum, 2000 cubic centimetres. At 15 the volume is 0: a minimum, the worst box of all. A derivative of 0 finds both the best and the worst, and its sign on the two sides tells them apart."
+msgstr "En 5 pasa de estar por encima de 0 a estar por debajo: un máximo, 2000 centímetros cúbicos. En 15 el volumen es 0: un mínimo, la peor caja de todas. Una derivada de 0 encuentra tanto lo mejor como lo peor, y su signo a ambos lados los distingue."
+
+msgid "At 6. Up to there both lines go up: the tree is learning something that holds for the other penguins too, and on the validation rows R² reaches 0.53. After that only the training line goes on, to 0.83, while the validation line comes down to 0.43. The tree has begun to learn its 82 penguins by heart."
+msgstr "En 6. Hasta ahí suben ambas líneas: el árbol está aprendiendo algo que vale también para los demás pingüinos, y en las filas de validación R² llega a 0.53. Después solo sigue la línea de entrenamiento, hasta 0.83, mientras la de validación baja a 0.43. El árbol ha empezado a aprenderse de memoria sus 82 pingüinos."
+
+msgid "At a steady 30 metres per second it would cover 300 metres in 10 seconds: on the chart, a rectangle 10 wide and 30 high. Has the car covered more or less than half of that?"
+msgstr "A 30 metros por segundo constantes recorrería 300 metros en 10 segundos: en el gráfico, un rectángulo de 10 de ancho y 30 de alto. ¿Ha recorrido el coche más o menos de la mitad de eso?"
+
+msgid "Because every time you look at them and then change the model, you are choosing the one that suits them. After a while the model has learned them too, only more slowly, and there are no new rows left to judge it."
+msgstr "Porque cada vez que las mira y después cambia el modelo, está eligiendo el que les conviene. Al cabo de un tiempo el modelo también las ha aprendido, solo que más despacio, y no quedan filas nuevas con las que juzgarlo."
+
+msgid "Because from morning 21 to morning 30 they are all above the middle line. A loaf falls above it or below it like heads or tails, and nine on the same side in a row come up by luck about once in 256 times. In fact from morning 21 this oven makes its loaves 7 grams heavier. The chart said so on morning 29, with the ninth: small changes take longer to show."
+msgstr "Porque de la mañana 21 a la mañana 30 están todos por encima de la línea central. Un pan cae por encima o por debajo como cara o cruz, y nueve seguidos del mismo lado salen por suerte más o menos una vez de cada 256. De hecho, desde la mañana 21 este horno hace sus panes 7 gramos más pesados. El gráfico lo dijo la mañana 29, con el noveno: los cambios pequeños tardan más en mostrarse."
+
+msgid "Beginner"
+msgstr "Principiante"
+
+msgid "Bending the line"
+msgstr "Curvar la recta"
+
+msgid "Between -1 and 1 they help: at 0.5 degree 16 is right to five decimals. Outside they harm: at 1.2 the function is 0.41, degree 4 gives 1.6 and degree 16 gives 11. The powers of a number above 1 grow without end, and adding more of them does not cure it. How far a polynomial can reach is set by the function, not by our patience."
+msgstr "Entre -1 y 1 ayudan: en 0.5 el grado 16 acierta hasta cinco decimales. Fuera perjudican: en 1.2 la función es 0.41, el grado 4 da 1.6 y el grado 16 da 11. Las potencias de un número mayor que 1 crecen sin fin, y añadir más no lo cura. Hasta dónde puede llegar un polinomio lo fija la función, no nuestra paciencia."
+
+msgid "C and D: 310 grams apart, and the p-value in the table is 0.027. Yet they are the same species, dealt at random. One t test gives a false alarm 5 times in 100, but here there are fifteen of them, and each has its chance to be wrong. If you dealt the penguins again and again, more than one deal in three would have at least one false alarm. This is one of those."
+msgstr "C y D: 310 gramos de diferencia, y el valor p en la tabla es 0.027. Sin embargo son la misma especie, repartida al azar. Una prueba t da una falsa alarma 5 veces de cada 100, pero aquí hay quince, y cada una tiene su ocasión de equivocarse. Si repartiera los pingüinos una y otra vez, más de un reparto de cada tres tendría al menos una falsa alarma. Esta es una de ellas."
+
+msgid "Calculus"
+msgstr "Cálculo"
+
+msgid "Carbon dioxide above a volcano climbs, and breathes once a year. What can be forecast, and how far can you trust it?"
+msgstr "El dióxido de carbono sobre un volcán sube, y respira una vez al año. ¿Qué se puede prever, y hasta dónde puede fiarse?"
+
+msgid "Centre and spread"
+msgstr "Centro y dispersión"
+
+msgid "Compare like with like"
+msgstr "Comparar lo comparable"
+
+msgid "Compare the function with its first derivative: what does the function do where the derivative is above 0, and where it is below? And what is the second derivative?"
+msgstr "Compare la función con su primera derivada: ¿qué hace la función donde la derivada está por encima de 0, y donde está por debajo? ¿Y cuál es la segunda derivada?"
+
+msgid "Comparing groups"
+msgstr "Comparar grupos"
+
+msgid "Correlation is not a line"
+msgstr "La correlación no es una recta"
+
+msgid "Cut the 10 seconds into strips, and in each one pretend that the speed does not change: the strip is then a rectangle, and rectangles are easy to add. With the speed at the start of each strip the total is too small, because the car keeps gaining speed; with the speed at the end it is too large. Each row of the table strips has the width of the strips, in seconds, and one of the two totals."
+msgstr "Corte los 10 segundos en tiras, y en cada una haga como si la velocidad no cambiara: la tira es entonces un rectángulo, y los rectángulos se suman fácilmente. Con la velocidad al inicio de cada tira el total es demasiado pequeño, porque el coche sigue ganando velocidad; con la del final es demasiado grande. Cada fila de la tabla strips tiene la anchura de las tiras, en segundos, y uno de los dos totales."
+
+msgid "Days it has never seen"
+msgstr "Días que nunca ha visto"
+
+msgid "Describing data"
+msgstr "Describir datos"
+
+msgid "Did the corrections help?"
+msgstr "¿Ayudaron las correcciones?"
+
+msgid "Do the groups spread alike?"
+msgstr "¿Se dispersan igual los grupos?"
+
+msgid "Do the two species differ in weight?"
+msgstr "¿Se diferencian en peso las dos especies?"
+
+msgid "Do these residuals look like chance?"
+msgstr "¿Parecen azar estos residuos?"
+
+msgid "Does the line describe these points well?"
+msgstr "¿Describe bien la recta estos puntos?"
+
+msgid "Draw it: New chart, type Scatter Plot, on the function far_away, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función far_away, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function gap, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función gap, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function height, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función height, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function low_box, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función low_box, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function speed, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función speed, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function two_pieces, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función two_pieces, con x como x e y como y."
+
+msgid "Draw it: New chart, type Scatter Plot, on the function volume, with x as x and y as y."
+msgstr "Dibújela: «Nuevo gráfico», tipo «Scatter Plot», sobre la función volume, con x como x e y como y."
+
+msgid "Draw the function ball_speed with New chart. Then open Calculus and function study on its chart, with the model Analytic integral, antiderivative (SymPy) and Zero at the start of the interval ticked, and press OK."
+msgstr "Dibuje la función ball_speed con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, con el modelo «Integral analítica, primitiva (SymPy)» y «Cero al inicio del intervalo» marcado, y pulse OK."
+
+msgid "Draw the function bell with New chart. Then open Calculus and function study on its chart, as before: Function study ticked, Second derivative and Antiderivative not, on a new figure. Press OK."
+msgstr "Dibuje la función bell con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, como antes: «Estudio de la función» marcado, «Segunda derivada» y «Primitiva» no, en una nueva figura. Pulse OK."
+
+msgid "Draw the function can with New chart. Then open Calculus and function study on its chart, with Function study ticked, Antiderivative not, on a new figure, and press OK."
+msgstr "Dibuje la función can con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, con «Estudio de la función» marcado, «Primitiva» no, en una nueva figura, y pulse OK."
+
+msgid "Draw the function car with New chart. Then open Calculus and function study on its chart, as in the second step: Function study ticked, Antiderivative not, on a new figure. Press OK."
+msgstr "Dibuje la función car con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, como en el segundo paso: «Estudio de la función» marcado, «Primitiva» no, en una nueva figura. Pulse OK."
+
+msgid "Draw the function degree_5 with New chart. Then open Calculus and function study on its chart, with the model Analytic derivative (SymPy), and press OK."
+msgstr "Dibuje la función degree_5 con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, con el modelo «Derivada analítica (SymPy)», y pulse OK."
+
+msgid "Draw the function dose with New chart. Then open Calculus and function study on its chart, with Function study ticked, Second derivative and Antiderivative not, on a new figure, and press OK."
+msgstr "Dibuje la función dose con «Nuevo gráfico». Abra después «Cálculo y estudio de funciones» sobre su gráfico, con «Estudio de la función» marcado, «Segunda derivada» y «Primitiva» no, en una nueva figura, y pulse OK."
+
+msgid "Draw the residuals. If they make a U, the line is wrong in a way you can foresee, and it gets worse at the two ends - just where you would go to predict beyond the data."
+msgstr "Dibujar los residuos. Si hacen una U, la recta se equivoca de una manera previsible, y empeora en los dos extremos - justo adonde iría para predecir más allá de los datos."
+
+msgid "Each one follows the sine a little further, on both sides. In the end each one leaves it and never comes back: a polynomial always runs off to infinity, while the sine stays between -1 and 1."
+msgstr "Cada uno sigue al seno un poco más lejos, a ambos lados. Al final cada uno lo abandona y no vuelve: un polinomio siempre se escapa al infinito, mientras que el seno se queda entre -1 y 1."
+
+msgid "Errors that grow"
+msgstr "Errores que crecen"
+
+msgid "Every process varies. A control chart tells the variation that is always there from the one that has a cause of its own. Inside the limits, and with no long run on one side, leave single values alone. When there is a signal, look for the cause at once. And do not mix up the two pairs of limits: the control limits say what the process does, the specification says what you need."
+msgstr "Todo proceso varía. Un gráfico de control distingue la variación que siempre está ahí de la que tiene una causa propia. Dentro de los límites, y sin una racha larga a un lado, deje estar los valores sueltos. Cuando haya una señal, busque la causa enseguida. Y no confunda los dos pares de límites: los límites de control dicen lo que hace el proceso, la especificación dice lo que usted necesita."
+
+msgid "Far from cities and forests, on the Mauna Loa volcano in Hawaii, the carbon dioxide of the air has been measured since 1958. The table air holds ten years of it, a mean for every month from 1988 to 1997, in parts per million. What makes it a time series is that the order counts: every value has a before and an after."
+msgstr "Lejos de ciudades y bosques, en el volcán Mauna Loa de Hawái, se mide el dióxido de carbono del aire desde 1958. La tabla air tiene diez años, una media para cada mes de 1988 a 1997, en partes por millón. Lo que la hace una serie temporal es que el orden cuenta: cada valor tiene un antes y un después."
+
+msgid "Fifteen pairs of nothing"
+msgstr "Quince pares de nada"
+
+msgid "Fit Y by X draws the straight line that passes closest to the points. R² says how much of the ups and downs of y the line accounts for: it is r multiplied by itself."
+msgstr "«Ajuste Y por X» dibuja la recta que pasa más cerca de los puntos. R² dice qué parte de las subidas y bajadas de y explica la recta: es r multiplicado por sí mismo."
+
+msgid "For 150 days you throw two dice in the morning and write down the score, together with the temperature, the hours you slept, the coffees you drank and the minutes you walked. A decision tree looks for rules in all this: it splits the days in two where the scores differ most, then splits each part again, and so on."
+msgstr "Durante 150 días tira dos dados por la mañana y anota la puntuación, junto con la temperatura, las horas que durmió, los cafés que bebió y los minutos que caminó. Un árbol de decisión busca reglas en todo esto: divide los días en dos donde más difieren las puntuaciones, después divide otra vez cada parte, y así sucesivamente."
+
+msgid "For small ones. At 10 degrees the error is half of one percent, and few would notice it. At 30 degrees it is almost 5%. It is the tangent of the first step: every formula made simple by small angles is a Taylor polynomial of degree 1."
+msgstr "Para las pequeñas. A 10 grados el error es de medio por ciento, y pocos lo notarían. A 30 grados es de casi el 5%. Es la tangente del primer paso: toda fórmula simplificada por ángulos pequeños es un polinomio de Taylor de grado 1."
+
+msgid "Forty apples"
+msgstr "Cuarenta manzanas"
+
+msgid "Forty mornings"
+msgstr "Cuarenta mañanas"
+
+msgid "Four data sets, one correlation, one line - and four stories: a line with scatter, a curve, one point that decides, one point that pulls. A correlation sums up a straight line; it cannot tell you that there is one. Draw the chart first, then read the number."
+msgstr "Cuatro conjuntos de datos, una correlación, una recta - y cuatro historias: una recta con dispersión, una curva, un punto que decide, un punto que tira. Una correlación resume una recta; no puede decirle que la haya. Dibuje primero el gráfico, lea después el número."
+
+msgid "Four sets of numbers with the same correlation and the same line. Are they the same story?"
+msgstr "Cuatro conjuntos de números con la misma correlación y la misma recta. ¿Cuentan la misma historia?"
+
+msgid "Four times the apples: how much narrower is the interval?"
+msgstr "Cuatro veces más manzanas: ¿cuánto más estrecho es el intervalo?"
+
+msgid "From 0 to 4 the derivative is never 0. Is there no largest box?"
+msgstr "De 0 a 4 la derivada nunca es 0. ¿No hay una caja más grande que todas?"
+
+msgid "From far away"
+msgstr "Desde muy lejos"
+
+msgid "From toss 104 on the score fell from 16 to -8, and the forecast goes on falling. Do you believe it?"
+msgstr "Desde el lanzamiento 104 la puntuación cayó de 16 a -8, y la previsión sigue cayendo. ¿Se la cree?"
+
+msgid "Function study draws a function and its derivatives in one figure, and marks the points that matter. The second derivative is the derivative of the derivative: how fast the speed itself changes."
+msgstr "«Estudio de la función» dibuja una función y sus derivadas en una sola figura, y marca los puntos que importan. La segunda derivada es la derivada de la derivada: lo rápido que cambia la propia velocidad."
+
+msgid "Gentoo, from both the others: it weighs over 1,300 grams more, and both p-values are less than 0.0001. Adelie and Chinstrap still do not show a difference. Their p-value is 0.88 here, and it was 0.61 when they were alone. Tukey asks for stronger evidence, because it knows that three pairs are being compared. We will see why in a moment."
+msgstr "Gentoo, respecto a las otras dos: pesa más de 1300 gramos más, y ambos valores p son menores que 0.0001. Adelie y Chinstrap siguen sin mostrar una diferencia. Su valor p es aquí 0.88, y era 0.61 cuando estaban solas. Tukey pide pruebas más fuertes, porque sabe que se comparan tres pares. En un momento veremos por qué."
+
+msgid "Hands off"
+msgstr "Sin tocar nada"
+
+msgid "How could you tell, if you did not know that they are dice? Keep some rows aside. In the column rows 50 days out of 150, picked at random, are marked Validation. The tree grows on the others, the training rows, and is then tried on these."
+msgstr "¿Cómo podría saberlo, si no supiera que son dados? Aparte algunas filas. En la columna rows, 50 días de 150, elegidos al azar, están marcados Validation. El árbol crece con los demás, las filas de entrenamiento, y después se prueba con estos."
+
+msgid "How do you get a narrower interval? With more apples. The table forty_apples holds one sample of forty."
+msgstr "¿Cómo se consigue un intervalo más estrecho? Con más manzanas. La tabla forty_apples tiene una muestra de cuarenta."
+
+msgid "How far apart are the mean and the median?"
+msgstr "¿A qué distancia están la media y la mediana?"
+
+msgid "How fast is the ball exactly 1 second after the throw? An average speed needs two moments: the metres gained divided by the seconds between them. At 1 second the ball is at 10 metres, and at 2 seconds at 10 metres again: average 0, though it was never still for long. So take a shorter time. Each row of the table averages starts from 1 second, moves by step seconds, later or earlier, and gives the average speed in between."
+msgstr "¿A qué velocidad va la pelota exactamente 1 segundo después del lanzamiento? Una velocidad media necesita dos momentos: los metros ganados divididos entre los segundos que hay entre ellos. A 1 segundo la pelota está a 10 metros, y a los 2 segundos otra vez a 10 metros: media 0, aunque casi nunca estuvo quieta. Tome entonces un tiempo más corto. Cada fila de la tabla averages parte de 1 segundo, se mueve step segundos, después o antes, y da la velocidad media entre ambos."
+
+msgid "How fast, right now"
+msgstr "A qué velocidad, ahora mismo"
+
+msgid "How large is the season, and when is it highest?"
+msgstr "¿Qué tamaño tiene la estacionalidad, y cuándo es más alta?"
+
+msgid "How large the error is"
+msgstr "Qué tamaño tiene el error"
+
+msgid "How many movements do you see in the line?"
+msgstr "¿Cuántos movimientos ve en la línea?"
+
+msgid "How many of the twenty intervals miss the dashed line?"
+msgstr "¿Cuántos de los veinte intervalos no tocan la línea discontinua?"
+
+msgid "How much did one point out of eleven change?"
+msgstr "¿Cuánto cambió un punto de once?"
+
+msgid "How much taller are the plants with the new feed, and what is the p-value?"
+msgstr "¿Cuánto más altas son las plantas con el abono nuevo, y cuál es el valor p?"
+
+msgid "How sure is the model of January 1998, and of December 1999?"
+msgstr "¿Hasta qué punto está seguro el modelo de enero de 1998, y de diciembre de 1999?"
+
+msgid "If the feed does nothing, is a difference of 2 centimetres or more, in either direction, unusual?"
+msgstr "Si el abono no hace nada, ¿es insólita una diferencia de 2 centímetros o más, en un sentido o en otro?"
+
+msgid "In 1857 Ernst Engel studied how much Belgian working families spent on food. The table households holds 235 of them: the income of a year and the money spent on food, in francs."
+msgstr "En 1857 Ernst Engel estudió cuánto gastaban en comida las familias trabajadoras belgas. La tabla households tiene 235 de ellas: los ingresos de un año y el dinero gastado en comida, en francos."
+
+msgid "In May 1997 there were 366.7 parts per million, in September of that year 360.2. In September 1996 they were 359.4."
+msgstr "En mayo de 1997 había 366.7 partes por millón, en septiembre de ese año 360.2. En septiembre de 1996 había 359.4."
+
+msgid "In Tables, right-click the fifth row, the one with 88, and choose \"Hide selected rows\". Then come back to Lessons."
+msgstr "En «Cuadros», haga clic derecho en la quinta fila, la de 88, y elija «Ocultar filas seleccionadas». Después vuelva a «Lecciones»."
+
+msgid "In Tables, right-click the row with x = 13 (the third) and choose \"Hide selected rows\". Then come back to Lessons."
+msgstr "En «Cuadros», haga clic derecho en la fila con x = 13 (la tercera) y elija «Ocultar filas seleccionadas». Después vuelva a «Lecciones»."
+
+msgid "In a company a few people earn far more than all the others. Which number says what a typical person there earns?"
+msgstr "En una empresa unas pocas personas ganan mucho más que todas las demás. ¿Qué número dice lo que gana allí una persona típica?"
+
+msgid "In a time series the order counts. Look at it first: is there a trend, is there a season? Compare a month with the same month of another year. Never take a forecast without its band, nor a band for a promise: it counts only the surprises already seen. And check that the model does better than repeating the last value."
+msgstr "En una serie temporal el orden cuenta. Mírela primero: ¿hay una tendencia, hay una estacionalidad? Compare un mes con el mismo mes de otro año. No acepte nunca una previsión sin su banda, ni una banda como promesa: solo cuenta las sorpresas ya vistas. Y compruebe que el modelo lo hace mejor que repetir el último valor."
+
+msgid "In control is not good"
+msgstr "Bajo control no quiere decir bueno"
+
+msgid "In the report of the bus, Std Dev is 1.73 and the quartiles are 29 and 31. What do they tell someone who takes it?"
+msgstr "En el informe del autobús, Std Dev es 1.73 y los cuartiles son 29 y 31. ¿Qué le dicen a quien lo toma?"
+
+msgid "In the same report, below Tests, find the table Tukey HSD. It has a row for each pair of species: the difference between the two means, its p-value, and the two ends of its interval."
+msgstr "En el mismo informe, debajo de «Pruebas», busque la tabla «Tukey HSD». Tiene una fila para cada par de especies: la diferencia entre las dos medias, su valor p y los dos extremos de su intervalo."
+
+msgid "In the second half, once he had stopped gaining speed: the derivative is about 12.2 metres per second at 60 and at 80 metres, 44 kilometres per hour, and a little less at the end. His top speed may have been higher: with a point every 20 metres each value is still an average, and the step cannot be made shorter."
+msgstr "En la segunda mitad, cuando ya había dejado de ganar velocidad: la derivada es de unos 12.2 metros por segundo a los 60 y a los 80 metros, 44 kilómetros por hora, y algo menos al final. Su velocidad máxima pudo ser mayor: con un punto cada 20 metros cada valor sigue siendo una media, y el paso no se puede acortar."
+
+msgid "Intermediate"
+msgstr "Intermedio"
+
+msgid "Is it a good line?"
+msgstr "¿Es una buena recta?"
+
+msgid "Is it right to leave this day out?"
+msgstr "¿Es correcto dejar fuera este día?"
+
+msgid "Is that so here, and does it change the conclusion?"
+msgstr "¿Es así aquí, y cambia la conclusión?"
+
+msgid "Is there still something to explain?"
+msgstr "¿Queda algo por explicar?"
+
+msgid "It depends on how much error you accept. At 0.5 the sine is 0.479: the line is off by 4%. At 1 it is off by 19%, and at 2 it is of no use. Near 0 it is very good: at 0.1 the error is 0.2%."
+msgstr "Depende de cuánto error acepte. En 0.5 el seno es 0.479: la recta se desvía un 4%. En 1 se desvía un 19%, y en 2 no sirve de nada. Cerca de 0 es muy buena: en 0.1 el error es del 0.2%."
+
+msgid "It depends on the question. For \"how long does the bus usually take?\", yes, if you say that you did it. For \"how often will I be late?\", no: that day is part of the answer."
+msgstr "Depende de la pregunta. Para «¿cuánto tarda normalmente el autobús?», sí, si dice que lo hizo. Para «¿con qué frecuencia llegaré tarde?», no: ese día es parte de la respuesta."
+
+msgid "It expects 365.0 for January 1998, give or take half a part per million, and 366.9 for December 1999, give or take 1.5: the further ahead, the wider the band. Relative to naive says if the model is worth using. Its errors were 0.23 times those of the simplest forecast of all, which repeats the last value: here it is."
+msgstr "Espera 365.0 para enero de 1998, media parte por millón arriba o abajo, y 366.9 para diciembre de 1999, 1.5 arriba o abajo: cuanto más adelante, más ancha la banda. Relative to naive dice si vale la pena usar el modelo. Sus errores fueron 0.23 veces los de la previsión más simple de todas, que repite el último valor: aquí vale la pena."
+
+msgid "It has: 11.25 metres up and 11.25 down, 22.5 in all. An area below the axis counts as negative, so the integral is not the way travelled but the change of place: at 3 seconds the ball is back in the hand. The formula, 5x(3 - x), is the ball's height, 15x - 5x²."
+msgstr "Sí: 11.25 metros hacia arriba y 11.25 hacia abajo, 22.5 en total. Un área por debajo del eje cuenta como negativa, así que la integral no es el camino recorrido sino el cambio de lugar: a los 3 segundos la pelota está otra vez en la mano. La fórmula, 5x(3 - x), es la altura de la pelota, 15x - 5x²."
+
+msgid "It is gone. The residuals are all within 0.3 kilograms, and Root Mean Square Error, the typical size of a residual, went from 0.71 to 0.18. RSquare could hardly tell you: it only went from 0.991 to 0.999. Ramsey RESET is still below 0.05, at 0.0038: these are averages, so regular that even a tiny wave shows. Whether 0.3 kilograms matter is for you to say."
+msgstr "Ha desaparecido. Los residuos están todos a menos de 0.3 kilogramos, y la raíz del error cuadrático medio, el tamaño típico de un residuo, pasó de 0.71 a 0.18. RSquare apenas podía decírselo: solo pasó de 0.991 a 0.999. Ramsey RESET sigue por debajo de 0.05, en 0.0038: son medias, tan regulares que se ve hasta una onda minúscula. Si 0.3 kilogramos importan, lo decide usted."
+
+msgid "It is highest at 2 hours, with 7.4 milligrams per litre. It falls fastest at 4 hours, at the inflection: from there on it falls more and more slowly. By this formula it never gets to 0, which is its asymptote: after 12 hours 0.3 is left, and the next pill is added to it."
+msgstr "Es más alto a las 2 horas, con 7.4 miligramos por litro. Baja más deprisa a las 4 horas, en la inflexión: a partir de ahí baja cada vez más despacio. Según esta fórmula nunca llega a 0, que es su asíntota: después de 12 horas quedan 0.3, y la siguiente pastilla se le suma."
+
+msgid "It is still 310 grams, but its p-value went from 0.027 to 0.16, and its interval now holds 0. ANOVA finds nothing either: 0.29. Tukey makes every interval wider, so that a false alarm anywhere among the fifteen pairs comes up only 5 times in 100. It has a price: a difference that is real but small is harder to see. So compare only the groups you need."
+msgstr "Sigue siendo de 310 gramos, pero su valor p pasó de 0.027 a 0.16, y su intervalo contiene ahora 0. ANOVA tampoco encuentra nada: 0.29. Tukey ensancha todos los intervalos, para que una falsa alarma en cualquiera de los quince pares ocurra solo 5 veces de cada 100. Tiene un precio: una diferencia real pero pequeña es más difícil de ver. Así que compare solo los grupos que necesita."
+
+msgid "It looks like one. RSquare is 0.99: the line accounts for 99% of how much the weights differ, and the points are almost on it. Many people would stop here. The next step looks at the little that is left."
+msgstr "Lo parece. RSquare es 0.99: la recta explica el 99% de cuánto difieren los pesos, y los puntos están casi sobre ella. Mucha gente se detendría aquí. El próximo paso mira lo poco que queda."
+
+msgid "It predicts less well: penguins with the same flippers can differ by several hundred grams. But its shape is right. The residuals are a cloud around 0 with no pattern, and Ramsey RESET finds no missing curve: 0.39. RSquare says how close the points are to the line, the residuals say whether a line is the right thing to draw. They are two different questions."
+msgstr "Predice peor: pingüinos con las mismas aletas pueden diferir en varios cientos de gramos. Pero su forma es correcta. Los residuos son una nube alrededor de 0 sin ningún patrón, y Ramsey RESET no encuentra que falte una curva: 0.39. RSquare dice lo cerca que están los puntos de la recta, los residuos dicen si una recta es lo que hay que dibujar. Son dos preguntas distintas."
+
+msgid "Kilowatts times hours: 18.4 kilowatt-hours. The unit of an area is always the two units multiplied. The bill can differ: a kettle switched on and off between two readings is not in the table. The meter does not miss it, because it adds up all the time."
+msgstr "Kilovatios por horas: 18.4 kilovatios hora. La unidad de un área es siempre el producto de las dos unidades. La factura puede ser distinta: un hervidor encendido y apagado entre dos lecturas no está en la tabla. Al contador no se le escapa, porque suma todo el tiempo."
+
+msgid "Last month sales went down by 3%, and you are asked to explain it. What do you do first?"
+msgstr "El mes pasado las ventas bajaron un 3%, y le piden que lo explique. ¿Qué hace primero?"
+
+msgid "Learning by heart"
+msgstr "Aprender de memoria"
+
+msgid "Leave the day out"
+msgstr "Dejar fuera el día"
+
+msgid "Leave the point out"
+msgstr "Dejar fuera el punto"
+
+msgid "Lessons"
+msgstr "Lecciones"
+
+msgid "Let the validation rows choose"
+msgstr "Deje elegir a las filas de validación"
+
+msgid "Little: 268.4 square centimetres in place of 264.4, 1.5% more. Near a minimum the curve is almost flat, so a small step away from the best costs almost nothing, and leaves room for other reasons: a can that fits the hand, for one. Further away the cost grows fast: with a radius of 2.5 it is 15% more."
+msgstr "Poco: 268.4 centímetros cuadrados en lugar de 264.4, un 1.5% más. Cerca de un mínimo la curva es casi plana, así que un pequeño paso lejos de lo mejor no cuesta casi nada, y deja sitio a otras razones: una lata que quepa bien en la mano, por ejemplo. Más lejos el coste crece deprisa: con un radio de 2.5 es un 15% más."
+
+msgid "Make a Forest Plot of the table samples_of_40, with the same roles and null_value 150. Compare it with the first one, and read the numbers along the bottom."
+msgstr "Haga un «Diagrama de bosque» de la tabla samples_of_40, con los mismos papeles y null_value 150. Compárelo con el primero, y lea los números de abajo."
+
+msgid "Make a chart: New chart, type Scatter Plot, on the table averages, with step as x and speed as y."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Scatter Plot», sobre la tabla averages, con step como x y speed como y."
+
+msgid "Make a chart: New chart, type Scatter Plot, on the table limited, with x as x, y as y and curve as group."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Scatter Plot», sobre la tabla limited, con x como x, y como y y curve como group."
+
+msgid "Make a chart: New chart, type Scatter Plot, on the table powers, with x as x, y as y and curve as group."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Scatter Plot», sobre la tabla powers, con x como x, y como y y curve como group."
+
+msgid "Make a chart: New chart, type Scatter Plot, on the table strips, with width as x and metres as y."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Scatter Plot», sobre la tabla strips, con width como x y metres como y."
+
+msgid "Make a chart: New chart, type Scatter Plot, on the table tangent, with x as x, y as y and curve as group."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Scatter Plot», sobre la tabla tangent, con x como x, y como y y curve como group."
+
+msgid "Make a chart: New chart, type Time Series, on the table air, with month as x and co2 as y."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Series temporales», sobre la tabla air, con month como x y co2 como y."
+
+msgid "Make a chart: New chart, type Time Series, on the table what_came, with month as x, co2 as y and line as group."
+msgstr "Haga un gráfico: «Nuevo gráfico», tipo «Series temporales», sobre la tabla what_came, con month como x, co2 como y y line como group."
+
+msgid "Maxima and minima: the largest box from a sheet of cardboard, and why a derivative of 0 is not the whole story."
+msgstr "Máximos y mínimos: la caja más grande con una lámina de cartón, y por qué una derivada de 0 no es toda la historia."
+
+msgid "More than half. A straight line from 0 to 30 would leave half the rectangle under it, 150 metres, and this curve stays above that line. The distance is the area under the curve, whatever its shape."
+msgstr "Más de la mitad. Una recta de 0 a 30 dejaría medio rectángulo debajo, 150 metros, y esta curva queda por encima de esa recta. La distancia es el área bajo la curva, sea cual sea su forma."
+
+msgid "Most of the time there are only measurements. The table race holds the times of Usain Bolt every 20 metres, when he ran 100 metres in 9.58 seconds in Berlin in 2009. Without a formula the derivative is worked out from the points near each one, as the averages were."
+msgstr "Casi siempre solo hay medidas. La tabla race tiene los tiempos de Usain Bolt cada 20 metros, cuando corrió 100 metros en 9.58 segundos en Berlín en 2009. Sin fórmula, la derivada se calcula a partir de los puntos cercanos a cada uno, como se hizo con las medias."
+
+msgid "Nine in a row"
+msgstr "Nueve seguidos"
+
+msgid "No row has step 0. Why not? And what would you write there?"
+msgstr "Ninguna fila tiene step 0. ¿Por qué no? ¿Y qué escribiría ahí?"
+
+msgid "No zeros: however far from the centre, a value is rare but never impossible. The symmetry: as many values above the mean as below it. The maximum: the values near the mean are the most common. At -1 and 1 the curve changes its bend: that distance from the centre is the standard deviation."
+msgstr "Ningún cero: por lejos que esté del centro, un valor es raro pero nunca imposible. La simetría: tantos valores por encima de la media como por debajo. El máximo: los valores cercanos a la media son los más comunes. En -1 y 1 la curva cambia su curvatura: esa distancia al centro es la desviación estándar."
+
+msgid "No, it is better. It has 6 splits instead of 12, so fewer rules to read, and it predicts penguins it has never seen better: 0.53 against 0.43. But 6 is not a law of nature: with other validation rows the best number would be another one, most often between 4 and 11."
+msgstr "No, es mejor. Tiene 6 divisiones en lugar de 12, así que menos reglas que leer, y predice mejor pingüinos que nunca ha visto: 0.53 frente a 0.43. Pero 6 no es una ley de la naturaleza: con otras filas de validación el mejor número sería otro, casi siempre entre 4 y 11."
+
+msgid "No, it is only the season: it goes down every summer. With a season, compare a month with the same month of the year before: September 1997 is 0.8 above September 1996. The same mistake is made with sales after Christmas and with ice cream in autumn."
+msgstr "No, es solo la estacionalidad: baja cada verano. Con una estacionalidad, compare un mes con el mismo mes del año anterior: septiembre de 1997 está 0.8 por encima de septiembre de 1996. El mismo error se comete con las ventas después de Navidad y con los helados en otoño."
+
+msgid "No, they made it worse. The limits were 484 and 515, now they are 474 and 526, and the loaves under 490 grams were one, now they are four. Each correction answers a chance that is already gone, and adds it to the next one. When a process is in control, do not chase single values: leave it alone, or change the way it works."
+msgstr "No, lo empeoraron. Los límites eran 484 y 515, ahora son 474 y 526, y los panes por debajo de 490 gramos eran uno, ahora son cuatro. Cada corrección responde a un azar que ya pasó, y se lo suma al siguiente. Cuando un proceso está bajo control, no persiga valores sueltos: déjelo estar, o cambie su manera de funcionar."
+
+msgid "No. It is a precise answer about that tree. No number of rows makes up for a sample that was not taken from the whole crop."
+msgstr "No. Es una respuesta precisa sobre ese árbol. Ningún número de filas compensa una muestra que no se tomó de toda la cosecha."
+
+msgid "No. Its mean is 138.9 because chance picked more light apples than heavy ones. The interval, from about 127 to 151, says how far off such a mean can easily be - and 150 is inside it, near the end."
+msgstr "No. Su media es 138.9 porque el azar escogió más manzanas ligeras que pesadas. El intervalo, de unos 127 a 151, dice cuánto puede desviarse fácilmente una media así - y 150 está dentro, cerca del final."
+
+msgid "No. The interval is about the mean, not about single apples: in the crop they go from 88 to 212 grams. For where the single values lie, look at Std Dev and at the quantiles."
+msgstr "No. El intervalo trata de la media, no de las manzanas una a una: en la cosecha van de 88 a 212 gramos. Para saber dónde están los valores uno a uno, mire Std Dev y los cuantiles."
+
+msgid "No. The oven is in control, so that loaf has no cause of its own: it is what this oven does. Cpk is 0.63, and below 1 loaves under 490 grams are to be expected: about 3 in every 100, the report says, this month and the next. To have fewer, change the process: a little more dough in every loaf, or a way of cutting it that varies less."
+msgstr "No. El horno está bajo control, así que ese pan no tiene una causa propia: es lo que hace este horno. Cpk es 0.63, y por debajo de 1 hay que esperar panes de menos de 490 gramos: unos 3 de cada 100, dice el informe, este mes y el próximo. Para tener menos, cambie el proceso: un poco más de masa en cada pan, o una manera de cortarla que varíe menos."
+
+msgid "No. The p-value starts by supposing that the feed does nothing, and says how often you would then see a difference at least this large. It cannot say how probable that supposition is. In the same way, a p-value of 0.03 does not mean that the feed works with 97% probability."
+msgstr "No. El valor p empieza suponiendo que el abono no hace nada, y dice con qué frecuencia vería entonces una diferencia al menos así de grande. No puede decir lo probable que es esa suposición. Del mismo modo, un valor p de 0.03 no quiere decir que el abono funcione con una probabilidad del 97%."
+
+msgid "No. The quartiles are -2.15 and 2.15: half of the splits give a difference even larger than that. Counting those of 2 centimetres or more gives 136 out of 252, or 54%. That share is a p-value: how often chance alone would give a difference at least as large as yours. The report found the same 0.54 with a formula instead of counting."
+msgstr "No. Los cuartiles son -2.15 y 2.15: la mitad de las divisiones da una diferencia aún mayor. Contando las de 2 centímetros o más salen 136 de 252, el 54%. Esa parte es un valor p: con qué frecuencia el azar por sí solo daría una diferencia al menos tan grande como la suya. El informe encontró el mismo 0.54 con una fórmula en lugar de contar."
+
+msgid "No. The speed comes down to 0 and goes up again without changing sign: the distance rises before and after. It is a level stretch in a curve that keeps rising, an inflection. For a maximum the derivative must change sign, not only touch 0."
+msgstr "No. La velocidad baja hasta 0 y vuelve a subir sin cambiar de signo: la distancia crece antes y después. Es un tramo llano en una curva que sigue subiendo, una inflexión. Para un máximo la derivada debe cambiar de signo, no solo tocar 0."
+
+msgid "No: one in twenty, as before, and not the same person. A larger sample does not make the interval right more often - that is always about 95% - it makes it say more, because it is narrower."
+msgstr "No: uno de veinte, como antes, y no la misma persona. Una muestra mayor no hace que el intervalo acierte más a menudo - eso es siempre alrededor del 95% - hace que diga más, porque es más estrecho."
+
+msgid "No: the coin does not know that it was falling. The line has climbs and falls that look like trends, and the model took the last one for good. Two things give it away. The band is very wide, from about -26 to 0. And Relative to naive is 0.99: the model does no better than repeating the last value. Prices on a stock market look very much like this."
+msgstr "No: la moneda no sabe que estaba cayendo. La línea tiene subidas y bajadas que parecen tendencias, y el modelo tomó la última por buena. Dos cosas lo delatan. La banda es muy ancha, de unos -26 a 0. Y Relative to naive es 0.99: el modelo no lo hace mejor que repetir el último valor. Los precios de la bolsa se parecen mucho a esto."
+
+msgid "No: they make a U. The line is too low for the shortest and the tallest women, by more than a kilogram, and too high for those in the middle. The weights follow a curve, and the line cuts across it. In the report, in Residual diagnostics, the row Ramsey RESET asks the same question - is a curve missing? - and its p-value is less than 0.0001."
+msgstr "No: hacen una U. La recta queda demasiado baja para las mujeres más bajas y las más altas, en más de un kilogramo, y demasiado alta para las del medio. Los pesos siguen una curva, y la recta la atraviesa. En el informe, en «Diagnóstico residual», la fila Ramsey RESET hace la misma pregunta - ¿falta una curva? - y su valor p es menor que 0.0001."
+
+msgid "Nobody adds a hundred strips when there is a formula. Let the area grow from 0 to x: it is a new function, the distance covered after x seconds. How fast does it grow? By the speed at that moment. So the speed is its derivative, and to find it one reads the rules of the derivative backwards: the result is an antiderivative."
+msgstr "Nadie suma cien tiras cuando hay una fórmula. Deje crecer el área de 0 a x: es una nueva función, la distancia recorrida después de x segundos. ¿A qué ritmo crece? Al de la velocidad en ese momento. Así que la velocidad es su derivada, y para encontrarla se leen al revés las reglas de la derivada: el resultado es una primitiva."
+
+msgid "Nothing. 511 is inside the limits, 484 to 515: a loaf like that is part of what this oven does, as one of 488 is. It has no cause of its own, only the many small ones of every day, called common causes. A process that has only these is said to be in control."
+msgstr "Nada. 511 está dentro de los límites, de 484 a 515: un pan así es parte de lo que hace este horno, como uno de 488. No tiene una causa propia, solo las muchas pequeñas de cada día, llamadas causas comunes. De un proceso que solo tiene estas se dice que está bajo control."
+
+msgid "Now a ball thrown straight up at 15 metres per second. Its speed falls by 10 every second: the function ball_speed is 15 - 10x. After 1.5 seconds it goes below 0, because the ball is coming down."
+msgstr "Ahora una pelota lanzada recta hacia arriba a 15 metros por segundo. Su velocidad baja 10 cada segundo: la función ball_speed es 15 - 10x. Después de 1.5 segundos pasa por debajo de 0, porque la pelota está bajando."
+
+msgid "Now a case where there is something to learn. The table gentoo holds 123 Gentoo penguins: the length of a flipper, the length and the depth of the bill, and the weight. A third of them, picked at random, are marked Validation."
+msgstr "Ahora un caso en el que hay algo que aprender. La tabla gentoo tiene 123 pingüinos Gentoo: la longitud de una aleta, la longitud y la altura del pico, y el peso. Un tercio de ellos, elegidos al azar, están marcados Validation."
+
+msgid "Now real data. The table nile holds how much water the Nile carried past Aswan every year from 1871 to 1970, in cubic kilometres."
+msgstr "Ahora datos reales. La tabla nile tiene cuánta agua llevó el Nilo más allá de Asuán cada año de 1871 a 1970, en kilómetros cúbicos."
+
+msgid "Now suppose that twenty people do it, ten apples each. The table samples_of_10 has one row for each person: the mean and the two ends of the interval. A Forest Plot draws each row as a line, from one end to the other, with a square at the mean."
+msgstr "Suponga ahora que lo hacen veinte personas, diez manzanas cada una. La tabla samples_of_10 tiene una fila para cada persona: la media y los dos extremos del intervalo. Un «Diagrama de bosque» dibuja cada fila como una línea, de un extremo al otro, con un cuadrado en la media."
+
+msgid "Now the box must go on a shelf, and cannot be higher than 4 centimetres. The function low_box is the same formula, with x from 0 to 4."
+msgstr "Ahora la caja debe ir en un estante, y no puede medir más de 4 centímetros de alto. La función low_box es la misma fórmula, con x de 0 a 4."
+
+msgid "Now the second oven. A point outside the limits is another matter: the process hardly ever goes there by itself, about once in 370 times."
+msgstr "Ahora el segundo horno. Un punto fuera de los límites es otra cosa: el proceso casi nunca llega ahí por sí mismo, más o menos una vez de cada 370."
+
+msgid "Now the train. Look at Mean and median first, then at Std Dev and the quartiles."
+msgstr "Ahora el tren. Mire primero la media y la mediana, después Std Dev y los cuartiles."
+
+msgid "Now twenty gardeners try, with forty plants each, a feed that is only coloured water: it does nothing at all. The table twenty_trials has one row for each: the difference they found, the two ends of its 95% interval, and the p-value."
+msgstr "Ahora veinte personas prueban en su huerto, con cuarenta plantas cada una, un abono que es solo agua coloreada: no hace nada en absoluto. La tabla twenty_trials tiene una fila para cada una: la diferencia que encontró, los dos extremos de su intervalo del 95% y el valor p."
+
+msgid "Now y2, with the same x. Write down R² and the slope before you look at the chart."
+msgstr "Ahora y2, con la misma x. Anote R² y la pendiente antes de mirar el gráfico."
+
+msgid "On morning 37 the loaf weighed 511 grams, the heaviest of all. What happened that morning?"
+msgstr "La mañana 37 el pan pesó 511 gramos, el más pesado de todos. ¿Qué pasó esa mañana?"
+
+msgid "On some islands of Antarctica three species of penguins were caught, weighed and let go. The table two_species holds two of them, Adelie and Chinstrap, with the weight of each penguin in grams."
+msgstr "En algunas islas de la Antártida se capturaron, pesaron y soltaron pingüinos de tres especies. La tabla two_species tiene dos de ellas, Adelie y Chinstrap, con el peso de cada pingüino en gramos."
+
+msgid "On the training rows R² is 0.49, on the validation rows it is -0.32. Below 0 is worse than answering the average score every day. In the chart the training line goes up at every split, whatever the tree learns, so on its own it proves nothing. The validation line goes down: the more rules, the worse the predictions."
+msgstr "En las filas de entrenamiento R² es 0.49, en las de validación es -0.32. Por debajo de 0 es peor que responder cada día la puntuación media. En el gráfico la línea de entrenamiento sube en cada división, aprenda lo que aprenda el árbol, así que por sí sola no prueba nada. La línea de validación baja: cuantas más reglas, peores las predicciones."
+
+msgid "On the training rows R² went down, from 0.83 to 0.78. Is this tree worse?"
+msgstr "En las filas de entrenamiento R² bajó, de 0.83 a 0.78. ¿Es peor este árbol?"
+
+msgid "On which days. If they are the days it was built on, the number says nothing: a tree does well on dice too. Ask how it did on days it had never seen - and for the market these must be later days, because that is how it would be used."
+msgstr "Con qué días. Si son los días con los que se construyó, el número no dice nada: un árbol también lo hace bien con dados. Pregunte cómo lo hizo en días que nunca había visto - y para la bolsa deben ser días posteriores, porque así es como se usaría."
+
+msgid "One bad day"
+msgstr "Un mal día"
+
+msgid "One loaf weighed 488 grams. Do you look for what happened that morning?"
+msgstr "Un pan pesó 488 gramos. ¿Busca qué pasó esa mañana?"
+
+msgid "One point decides"
+msgstr "Un punto decide"
+
+msgid "One point pulls"
+msgstr "Un punto que tira"
+
+msgid "One year, 1913, with 45.6 cubic kilometres: the lower limit is 51. It was a year of great drought in that part of Africa. On the chart of all the years it was outside too, but among eight other signals. With the right limits it stands alone."
+msgstr "Un año, 1913, con 45.6 kilómetros cúbicos: el límite inferior es 51. Fue un año de gran sequía en esa parte de África. En el gráfico de todos los años también estaba fuera, pero entre otras ocho señales. Con los límites correctos se queda solo."
+
+msgid "One, the seventh. That is what 95% means: if many people take a sample and work out the interval in this way, about 95 intervals in 100 hold the true mean, and about 5 miss it. With twenty other samples it could be none, or two or three."
+msgstr "Uno, el séptimo. Eso es lo que significa 95%: si mucha gente toma una muestra y calcula el intervalo de esta manera, unos 95 intervalos de cada 100 contienen la verdadera media, y unos 5 no. Con otras veinte muestras podría no haber ninguno, o dos o tres."
+
+msgid "One. The mean went from 30 to 35 and Std Dev from 1.73 to 17.6, because of a single day. The median is still 30, the quartiles still 29 and 31."
+msgstr "Uno. La media pasó de 30 a 35 y Std Dev de 1.73 a 17.6, por un solo día. La mediana sigue siendo 30, los cuartiles siguen siendo 29 y 31."
+
+msgid "One: the point at 19. The other ten share the same x4, so on their own they say nothing about how y4 changes with it. Take that point away and there is no line to draw."
+msgstr "Uno: el punto en 19. Los otros diez tienen el mismo x4, así que por sí solos no dicen nada de cómo cambia y4 con él. Quite ese punto y no hay recta que dibujar."
+
+msgid "Open Calculus and function study on the chart of height again, with only height ticked and the model Analytic derivative (SymPy). Tick Function study, untick Antiderivative, and in Charts choose to draw on a new figure. Then press OK."
+msgstr "Abra otra vez «Cálculo y estudio de funciones» sobre el gráfico de height, con solo height marcada y el modelo «Derivada analítica (SymPy)». Marque «Estudio de la función», desmarque «Primitiva», y en «Gráficos» elija dibujar en una nueva figura. Después pulse OK."
+
+msgid "Open Calculus and function study on the chart of height, with the model Analytic derivative (SymPy), then press OK. The derivative is drawn below the function; the report gives its formula."
+msgstr "Abra «Cálculo y estudio de funciones» sobre el gráfico de height, con el modelo «Derivada analítica (SymPy)», y pulse OK. La derivada se dibuja debajo de la función; el informe da su fórmula."
+
+msgid "Open Calculus and function study on the chart of speed, with the model Analytic integral, antiderivative (SymPy). Tick Zero at the start of the interval, then press OK. The area so far is drawn below the speed; the report gives its formula."
+msgstr "Abra «Cálculo y estudio de funciones» sobre el gráfico de speed, con el modelo «Integral analítica, primitiva (SymPy)». Marque «Cero al inicio del intervalo», y pulse OK. El área hasta cada punto se dibuja debajo de la velocidad; el informe da su fórmula."
+
+msgid "Open Calculus and function study on the chart of two_pieces, with the model Analytic derivative (SymPy). Tick Function study, untick Second derivative and Antiderivative, and in Charts choose to draw on a new figure. Then press OK."
+msgstr "Abra «Cálculo y estudio de funciones» sobre el gráfico de two_pieces, con el modelo «Derivada analítica (SymPy)». Marque «Estudio de la función», desmarque «Segunda derivada» y «Primitiva», y en «Gráficos» elija dibujar en una nueva figura. Después pulse OK."
+
+msgid "Open Calculus and function study on the chart of volume, with the model Analytic derivative (SymPy). Tick Function study, untick Antiderivative, and in Charts choose to draw on a new figure. Then press OK."
+msgstr "Abra «Cálculo y estudio de funciones» sobre el gráfico de volume, con el modelo «Derivada analítica (SymPy)». Marque «Estudio de la función», desmarque «Primitiva», y en «Gráficos» elija dibujar en una nueva figura. Después pulse OK."
+
+msgid "Open Calculus and function study on the table day, with hour as X and kilowatts as Y, and the model Integral (total area). Then press OK."
+msgstr "Abra «Cálculo y estudio de funciones» sobre la tabla day, con hour como X y kilowatts como Y, y el modelo «Integral (área total)». Después pulse OK."
+
+msgid "Open Calculus and function study on the table race, with seconds as X and metres as Y, and the model Derivative (finite difference). Then press OK."
+msgstr "Abra «Cálculo y estudio de funciones» sobre la tabla race, con seconds como X y metres como Y, y el modelo «Derivada (diferencias finitas)». Después pulse OK."
+
+msgid "Open Control Chart on the table ovens, with morning as X and first_oven as Y. In Parameters write 490 in Lower spec (LSL), then press OK. In the report look for Cpk."
+msgstr "Abra «Gráfico de control» sobre la tabla ovens, con morning como X y first_oven como Y. En «Parámetros» escriba 490 en «Especificación inferior (LSL)», y pulse OK. En el informe busque Cpk."
+
+msgid "Open Distribution on the table crop with weight as Y, then press OK. In the report under the chart find Mean, in Moments."
+msgstr "Abra «Distribución» sobre la tabla crop con weight como Y, y pulse OK. En el informe bajo el gráfico busque Mean, en «Momentos»."
+
+msgid "Open Distribution on the table forty_apples with weight as Y, then press OK. Compare Std Dev, Std Err Mean and the interval with those of the ten apples."
+msgstr "Abra «Distribución» sobre la tabla forty_apples con weight como Y, y pulse OK. Compare Std Dev, Std Err Mean y el intervalo con los de las diez manzanas."
+
+msgid "Open Distribution on the table shuffled with difference as Y, then press OK. In Quantiles look at the 25% and the 75% quartile."
+msgstr "Abra «Distribución» sobre la tabla shuffled con difference como Y, y pulse OK. En «Quantiles» mire los cuartiles del 25% y del 75%."
+
+msgid "Open Distribution on the table ten_apples with first as Y, then press OK. Find Mean, Lower 95% Mean and Upper 95% Mean."
+msgstr "Abra «Distribución» sobre la tabla ten_apples con first como Y, y pulse OK. Busque Mean, Lower 95% Mean y Upper 95% Mean."
+
+msgid "Open Distribution on the table ten_apples with second as Y, then press OK."
+msgstr "Abra «Distribución» sobre la tabla ten_apples con second como Y, y pulse OK."
+
+msgid "Open Distribution with bus as Y, then press OK. In the report under the chart find Mean, in Moments, and the median, in Quantiles."
+msgstr "Abra «Distribución» con bus como Y, y pulse OK. En el informe bajo el gráfico busque Mean, en «Momentos», y la mediana, en «Quantiles»."
+
+msgid "Open Distribution with bus_late as Y once more, then press OK."
+msgstr "Abra una vez más «Distribución» con bus_late como Y, y pulse OK."
+
+msgid "Open Distribution with bus_late as Y, then press OK."
+msgstr "Abra «Distribución» con bus_late como Y, y pulse OK."
+
+msgid "Open Distribution with train as Y, then press OK."
+msgstr "Abra «Distribución» con train como Y, y pulse OK."
+
+msgid "Open Fit Model on the table gentoo with body_mass_g as Y. Add flipper_length_mm to the Effects, then press OK. Look at Residual by predicted, at RSquare and at Ramsey RESET."
+msgstr "Abra «Ajustar modelo» sobre la tabla gentoo con body_mass_g como Y. Añada flipper_length_mm a «Efectos», y pulse OK. Mire «Residual by predicted», R² y Ramsey RESET."
+
+msgid "Open Fit Model on the table households with food as Y. Add income to the Effects, then press OK. Look at Residual by predicted, from left to right."
+msgstr "Abra «Ajustar modelo» sobre la tabla households con food como Y. Añada income a «Efectos», y pulse OK. Mire «Residual by predicted», de izquierda a derecha."
+
+msgid "Open Fit Model on the table women again with weight as Y. Add height to the Effects as before, then, with only height selected, press Cross: it adds height*height. Press OK, then look at Residual by predicted, and at Root Mean Square Error in the report."
+msgstr "Abra otra vez «Ajustar modelo» sobre la tabla women con weight como Y. Añada height a «Efectos» como antes, y después, con solo height seleccionada, pulse «Cruz»: añade height*height. Pulse OK, y mire «Residual by predicted», y «Raíz del error cuadrático medio» en el informe."
+
+msgid "Open Fit Model on the table women with weight as Y. Select height in the list of the columns and press Add, in Effects; then press OK. Look at the chart Residual by predicted."
+msgstr "Abra «Ajustar modelo» sobre la tabla women con weight como Y. Seleccione height en la lista de columnas y pulse «Añadir», en «Efectos»; después pulse OK. Mire el gráfico «Residual by predicted»."
+
+msgid "Open Fit Y by X on the table another_thousand with height as Y and feed as X, then press OK. Read the p-value first, then the two means."
+msgstr "Abra «Ajuste Y por X» sobre la tabla another_thousand con height como Y y feed como X, y pulse OK. Lea primero el valor p, después las dos medias."
+
+msgid "Open Fit Y by X on the table dealt with body_mass_g as Y and letter as X, then press OK. Read the row One-way ANOVA, then look for C - D in the table Tukey HSD."
+msgstr "Abra «Ajuste Y por X» sobre la tabla dealt con body_mass_g como Y y letter como X, y pulse OK. Lea la fila One-way ANOVA, y busque C - D en la tabla «Tukey HSD»."
+
+msgid "Open Fit Y by X on the table penguins with body_mass_g as Y and species as X, then press OK. Read statistic and pvalue in the row One-way ANOVA."
+msgstr "Abra «Ajuste Y por X» sobre la tabla penguins con body_mass_g como Y y species como X, y pulse OK. Lea statistic y pvalue en la fila One-way ANOVA."
+
+msgid "Open Fit Y by X on the table ten_plants with height as Y and feed as X, then press OK. In the report under the chart compare the two means, then find pvalue in the row One-way ANOVA: with two groups it is the same as the t test."
+msgstr "Abra «Ajuste Y por X» sobre la tabla ten_plants con height como Y y feed como X, y pulse OK. En el informe bajo el gráfico compare las dos medias, y busque pvalue en la fila One-way ANOVA: con dos grupos es el mismo que el de la prueba t."
+
+msgid "Open Fit Y by X on the table thousand_plants with height as Y and feed as X, then press OK. Compare the means, Std Dev and pvalue with those of the ten plants."
+msgstr "Abra «Ajuste Y por X» sobre la tabla thousand_plants con height como Y y feed como X, y pulse OK. Compare las medias, Std Dev y pvalue con los de las diez plantas."
+
+msgid "Open Fit Y by X on the table two_species with body_mass_g as Y and species as X, then press OK. In the report under the chart compare the two means, then find pvalue in the row One-way ANOVA: with two groups it is the same as the t test."
+msgstr "Abra «Ajuste Y por X» sobre la tabla two_species con body_mass_g como Y y species como X, y pulse OK. En el informe bajo el gráfico compare las dos medias, y busque pvalue en la fila One-way ANOVA: con dos grupos es el mismo que el de la prueba t."
+
+msgid "Open Fit Y by X on the table women with weight as Y and height as X, then press OK. Look at the chart, and find RSquare in the report under it."
+msgstr "Abra «Ajuste Y por X» sobre la tabla women con weight como Y y height como X, y pulse OK. Mire el gráfico, y busque RSquare en el informe de debajo."
+
+msgid "Open Fit Y by X with y1 as Y and x as X, then press OK. Look at the chart, and read R² and the slope in the report under it."
+msgstr "Abra «Ajuste Y por X» con y1 como Y y x como X, y pulse OK. Mire el gráfico, y lea R² y la pendiente en el informe de debajo."
+
+msgid "Open Fit Y by X with y2 as Y and x as X, then press OK."
+msgstr "Abra «Ajuste Y por X» con y2 como Y y x como X, y pulse OK."
+
+msgid "Open Fit Y by X with y3 as Y and x as X once more, then press OK."
+msgstr "Abra una vez más «Ajuste Y por X» con y3 como Y y x como X, y pulse OK."
+
+msgid "Open Fit Y by X with y3 as Y and x as X, then press OK."
+msgstr "Abra «Ajuste Y por X» con y3 como Y y x como X, y pulse OK."
+
+msgid "Open Fit Y by X with y4 as Y and x4 as X, then press OK."
+msgstr "Abra «Ajuste Y por X» con y4 como Y y x4 como X, y pulse OK."
+
+msgid "Open Is it in control? again on the table ovens, with morning as X and first_oven_corrected as Y, then press OK. Compare the limits with those of before."
+msgstr "Abra otra vez «¿Tiene el control?» sobre la tabla ovens, con morning como X y first_oven_corrected como Y, y pulse OK. Compare los límites con los de antes."
+
+msgid "Open Is it in control? on the table nile, with year as X and flow as Y, then press OK. Look at which side of the middle line the years fall."
+msgstr "Abra «¿Tiene el control?» sobre la tabla nile, con year como X y flow como Y, y pulse OK. Mire a qué lado de la línea central caen los años."
+
+msgid "Open Is it in control? on the table nile_from_1899, with year as X and flow as Y, then press OK."
+msgstr "Abra «¿Tiene el control?» sobre la tabla nile_from_1899, con year como X y flow como Y, y pulse OK."
+
+msgid "Open Is it in control? on the table ovens, with morning as X and first_oven as Y, then press OK. Look at the chart, and read the answer in the report."
+msgstr "Abra «¿Tiene el control?» sobre la tabla ovens, con morning como X y first_oven como Y, y pulse OK. Mire el gráfico, y lea la respuesta en el informe."
+
+msgid "Open Is it in control? on the table ovens, with morning as X and second_oven as Y, then press OK. Find the red point."
+msgstr "Abra «¿Tiene el control?» sobre la tabla ovens, con morning como X y second_oven como Y, y pulse OK. Busque el punto rojo."
+
+msgid "Open Is it in control? on the table ovens, with morning as X and third_oven as Y, then press OK. Read in the report which rule was broken."
+msgstr "Abra «¿Tiene el control?» sobre la tabla ovens, con morning como X y third_oven como Y, y pulse OK. Lea en el informe qué regla se incumplió."
+
+msgid "Open Multivariate with x, y1, y2 and y3 as Y, then press OK. In the report under the chart read the row of x in the Correlations table."
+msgstr "Abra «Multivariante» con x, y1, y2 e y3 como Y, y pulse OK. En el informe bajo el gráfico lea la fila de x en la tabla «Correlaciones»."
+
+msgid "Open Partition on the table dice again with the same Y and X, and put rows in Validation. Set Splits to 15 and press OK. Compare R² (training) with R² (validation), and look at the chart R² by number of splits."
+msgstr "Abra otra vez «Partición» sobre la tabla dice con las mismas Y y X, y ponga rows en «Validación». Ponga «Dividencias» en 15 y pulse OK. Compare «R² (entrenamiento)» con «R² (validación)», y mire el gráfico «R2 por número de divisiones»."
+
+msgid "Open Partition on the table dice with score as Y, and temperature, sleep_hours, coffees and walk_minutes as X. In Tree set Splits to 15, then press OK. In the report find R² (training), and read some of the rules in Leaf report."
+msgstr "Abra «Partición» sobre la tabla dice con score como Y, y temperature, sleep_hours, coffees y walk_minutes como X. En «Árbol» ponga «Dividencias» en 15, y pulse OK. En el informe busque «R² (entrenamiento)», y lea algunas de las reglas en «Informe Leaf»."
+
+msgid "Open Partition on the table gentoo again with the same columns. In Tree press Automatic, then OK. In the report look at Splits and at the two R²."
+msgstr "Abra otra vez «Partición» sobre la tabla gentoo con las mismas columnas. En «Árbol» pulse «Automático», y después OK. En el informe mire «Dividencias» y los dos R²."
+
+msgid "Open Partition on the table gentoo with body_mass_g as Y, flipper_length_mm, bill_length_mm and bill_depth_mm as X, and rows in Validation. Set Splits to 12 and press OK. Look at the chart R² by number of splits."
+msgstr "Abra «Partición» sobre la tabla gentoo con body_mass_g como Y, flipper_length_mm, bill_length_mm y bill_depth_mm como X, y rows en «Validación». Ponga «Dividencias» en 12 y pulse OK. Mire el gráfico «R2 por número de divisiones»."
+
+msgid "Open the analysis Time Series on the table air again with the same columns. In Forecast choose Exponential smoothing, set Forecast periods to 24, then press OK. In the report read the table Forecast, and Relative to naive in Rolling-origin validation."
+msgstr "Abra otra vez el análisis «Series temporales» sobre la tabla air con las mismas columnas. En «Pronóstico» elija «Suavizado exponencial (ETS)», ponga «Períodos de previsión» en 24, y pulse OK. En el informe lea la tabla «Pronóstico», y Relative to naive en «Validación de origen rodante»."
+
+msgid "Open the analysis Time Series on the table air, with co2 as Y and month as Time. In Forecast choose No forecast, then press OK. Look at the green line, the trend, and at the chart Season and remainder."
+msgstr "Abra el análisis «Series temporales» sobre la tabla air, con co2 como Y y month como «Tiempo o orden». En «Pronóstico» elija «Ninguna previsión», y pulse OK. Mire la línea verde, la tendencia, y el gráfico «Estación (12) y resto»."
+
+msgid "Open the analysis Time Series on the table tosses, with score as Y and toss as Time. In Forecast choose Exponential smoothing, set Forecast periods to 24, then press OK. Look at the chart, then find Relative to naive."
+msgstr "Abra el análisis «Series temporales» sobre la tabla tosses, con score como Y y toss como «Tiempo o orden». En «Pronóstico» elija «Suavizado exponencial (ETS)», ponga «Períodos de previsión» en 24, y pulse OK. Mire el gráfico, y busque Relative to naive."
+
+msgid "Over the whole race his average is 10.4 metres per second. When was he fastest? And do these points give his top speed?"
+msgstr "En toda la carrera su media es de 10.4 metros por segundo. ¿Cuándo fue más rápido? ¿Y dan estos puntos su velocidad máxima?"
+
+msgid "Partition can do this by itself. Automatic grows the tree a split at a time, and keeps the number of splits that predicts the validation rows best."
+msgstr "«Partición» puede hacerlo por sí mismo. «Automático» hace crecer el árbol una división cada vez, y conserva el número de divisiones que mejor predice las filas de validación."
+
+msgid "Prediction"
+msgstr "Predicción"
+
+msgid "Probably not. Even if all the diets did the same, 45 tests at 5 in 100 would give about two false alarms. They should compare the pairs with Tukey, and say how many comparisons were made."
+msgstr "Probablemente no. Aunque todas las dietas hicieran lo mismo, 45 pruebas a 5 de cada 100 darían unas dos falsas alarmas. Debería comparar los pares con Tukey, y decir cuántas comparaciones hizo."
+
+msgid "Probably not. The p-value is 0.027, but the plants are only 7 millimetres taller: 60.7 centimetres against 60. With enough rows even a tiny difference becomes significant. The p-value says whether chance explains the difference; whether the difference matters you decide by looking at its size."
+msgstr "Probablemente no. El valor p es 0.027, pero las plantas solo son 7 milímetros más altas: 60.7 centímetros frente a 60. Con suficientes filas hasta una diferencia minúscula resulta significativa. El valor p dice si el azar explica la diferencia; si la diferencia importa lo decide usted mirando su tamaño."
+
+msgid "Processes"
+msgstr "Procesos"
+
+msgid "Put 2 in place of x in the formula. What happens, and what does the chart draw there?"
+msgstr "Ponga 2 en lugar de x en la fórmula. ¿Qué ocurre, y qué dibuja ahí el gráfico?"
+
+msgid "Put the last two or three years of sales on a control chart. If the month is inside the limits and there is no run, there is nothing to explain: it is one of the ups and downs of every month. To sell more you must change something in the way you sell, not look for what went wrong last month."
+msgstr "Poner las ventas de los últimos dos o tres años en un gráfico de control. Si el mes está dentro de los límites y no hay racha, no hay nada que explicar: es una de las subidas y bajadas de cada mes. Para vender más hay que cambiar algo en la manera de vender, no buscar qué salió mal el mes pasado."
+
+msgid "RSquare is only 0.49. Is this line worse than the first one, on the women?"
+msgstr "RSquare es solo 0.49. ¿Es peor esta recta que la primera, la de las mujeres?"
+
+msgid "Read the chart: which x gives the largest box? And why does the curve stop at 0 and at 15?"
+msgstr "Lea el gráfico: ¿qué x da la caja más grande? ¿Y por qué la curva se detiene en 0 y en 15?"
+
+msgid "Reading a curve"
+msgstr "Leer una curva"
+
+msgid "Relationships"
+msgstr "Relaciones"
+
+msgid "Rows for the very end"
+msgstr "Filas para el final de todo"
+
+msgid "Rules such as this one: with less than 5.3 hours of sleep and two coffees or more, the score is 10 on average. All together they account for 40% of how much the scores differ. But the dice do not know how you slept: there is nothing to find out. With so many splits the tree has learned by heart the throws it was shown, luck included. This is overfitting."
+msgstr "Reglas como esta: con menos de 5.3 horas de sueño y dos cafés o más, la puntuación es 10 de media. Todas juntas explican el 40% de cuánto difieren las puntuaciones. Pero los dados no saben cómo durmió: no hay nada que descubrir. Con tantas divisiones el árbol se ha aprendido de memoria las tiradas que le enseñaron, suerte incluida. Esto es el sobreajuste."
+
+msgid "Sales grew in each of the last six months, and a program draws them growing for three more years. What do you ask?"
+msgstr "Las ventas crecieron en cada uno de los últimos seis meses, y un programa las dibuja creciendo tres años más. ¿Qué pregunta?"
+
+msgid "Same crop, same way of choosing. Why is the result so different?"
+msgstr "La misma cosecha, la misma manera de elegir. ¿Por qué el resultado es tan distinto?"
+
+msgid "Samples and confidence"
+msgstr "Muestras y confianza"
+
+msgid "Shorter and shorter"
+msgstr "Cada vez más corto"
+
+msgid "Signal or noise"
+msgstr "Señal o ruido"
+
+msgid "Significant is not large"
+msgstr "Significativo no quiere decir grande"
+
+msgid "Someone compares ten diets, two at a time: 45 t tests. Two have a p-value below 0.05. Did they find two diets that work?"
+msgstr "Alguien compara diez dietas, de dos en dos: 45 pruebas t. Dos tienen un valor p por debajo de 0.05. ¿Ha encontrado dos dietas que funcionan?"
+
+msgid "Someone else takes ten apples from the same crop, at random too: the column second."
+msgstr "Otra persona toma diez manzanas de la misma cosecha, también al azar: la columna second."
+
+msgid "Someone shows you a model that predicts the stock market with R² 0.98. What do you ask first?"
+msgstr "Alguien le enseña un modelo que predice la bolsa con R² 0.98. ¿Qué pregunta primero?"
+
+msgid "Someone tells you that two measures have r = 0.8. What do you ask for?"
+msgstr "Alguien le dice que dos medidas tienen r = 0.8. ¿Qué pide?"
+
+msgid "Someone weighs 400 apples, all from the tree nearest to the road, and gets a very narrow interval. Do you trust it for the whole orchard?"
+msgstr "Alguien pesa 400 manzanas, todas del árbol más cercano a la carretera, y obtiene un intervalo muy estrecho. ¿Se fía de él para todo el huerto?"
+
+msgid "Someone writes: carbon dioxide went down by 6 parts per million between May and September. Good news?"
+msgstr "Alguien escribe: el dióxido de carbono bajó 6 partes por millón entre mayo y septiembre. ¿Buenas noticias?"
+
+msgid "Something at 2"
+msgstr "Algo en 2"
+
+msgid "Something happened"
+msgstr "Pasó algo"
+
+msgid "Something to learn"
+msgstr "Algo que aprender"
+
+msgid "Statistics and calculus explained by doing them, a step at a time, in the Lessons panel."
+msgstr "Estadística y cálculo explicados haciéndolos, paso a paso, en el panel Lecciones."
+
+msgid "Suppose the feed does nothing. Then each plant would have grown to the same height with either feed, and the 2 centimetres depend only on which plants happened to get the new one. Ten plants can be split into five and five in 252 ways. The table shuffled holds the difference between the two means for every one of them."
+msgstr "Suponga que el abono no hace nada. Entonces cada planta habría alcanzado la misma altura con uno u otro, y los 2 centímetros dependen solo de qué plantas recibieron el nuevo. Diez plantas se pueden dividir en cinco y cinco de 252 maneras. La tabla shuffled tiene la diferencia entre las dos medias para cada una."
+
+msgid "Take a square sheet of cardboard, 30 centimetres wide. Cut a square of side x from each corner, fold up the four sides, and you have an open box, x high. Its base is 30 - 2x wide, so its volume is x(30 - 2x)². Small squares make a wide, low box; large ones a narrow, high one. The function volume holds the formula."
+msgstr "Tome una lámina cuadrada de cartón, de 30 centímetros de ancho. Corte un cuadrado de lado x en cada esquina, doble hacia arriba los cuatro lados, y tiene una caja abierta, de altura x. Su base mide 30 - 2x de ancho, así que su volumen es x(30 - 2x)². Cuadrados pequeños hacen una caja ancha y baja; grandes, una estrecha y alta. La función volume tiene la fórmula."
+
+msgid "Take the losses as the function. They are still growing, so the first derivative is above 0. They grow more slowly, so the second derivative is below 0. The firm still loses more every year: the news is about the second derivative, not about the first."
+msgstr "Tome las pérdidas como función. Siguen creciendo, así que la primera derivada está por encima de 0. Crecen más despacio, así que la segunda derivada está por debajo de 0. La empresa sigue perdiendo más cada año: la noticia trata de la segunda derivada, no de la primera."
+
+msgid "Taylor polynomials: a sine made only of sums and products, very good near a point and very bad far from it."
+msgstr "Los polinomios de Taylor: un seno hecho solo de sumas y productos, muy bueno cerca de un punto y muy malo lejos de él."
+
+msgid "Ten apples"
+msgstr "Diez manzanas"
+
+msgid "Ten points lie on a straight line of their own; the eleventh, at x = 13, pulls the fitted line away from them. The next two steps try it without."
+msgstr "Diez puntos están en una recta propia; el undécimo, en x = 13, aparta de ellos la recta ajustada. Los dos próximos pasos lo prueban sin él."
+
+msgid "That the days are much alike: most of them are within two minutes or so of 30, and half of them between 29 and 31."
+msgstr "Que los días se parecen mucho: la mayoría están a unos dos minutos de 30, y la mitad entre 29 y 31."
+
+msgid "The Taylor polynomial of the cosine: 24 is 4!, and 2 is 2!. It was free: the derivative of a good copy near 0 is a good copy of the derivative."
+msgstr "El polinomio de Taylor del coseno: 24 es 4!, y 2 es 2!. Salió gratis: la derivada de una buena copia cerca de 0 es una buena copia de la derivada."
+
+msgid "The air above a volcano"
+msgstr "El aire sobre un volcán"
+
+msgid "The area is 18.4. In which unit? And can the bill be a little different?"
+msgstr "El área es 18.4. ¿En qué unidad? ¿Y puede la factura ser un poco distinta?"
+
+msgid "The area is the litres that have come in, as long as nobody pulls the plug. The derivative of the water in the tub is the flow of the tap, the curve you started from."
+msgstr "El área son los litros que han entrado, mientras nadie quite el tapón. La derivada del agua en la bañera es el caudal del grifo, la curva de la que partió."
+
+msgid "The area so far"
+msgstr "El área hasta aquí"
+
+msgid "The baker cannot leave it alone. When a loaf is 6 grams too heavy, the dough for the next one is set 6 grams lighter; when it is too light, heavier. The column first_oven_corrected holds the same forty mornings, with these corrections."
+msgstr "En la panadería no pueden dejarlo estar. Cuando un pan pesa 6 gramos de más, la masa del siguiente se hace 6 gramos más ligera; cuando es demasiado ligero, más pesada. La columna first_oven_corrected tiene las mismas cuarenta mañanas, con estas correcciones."
+
+msgid "The band should hold 95 months out of 100. How many of the 24 does it hold?"
+msgstr "La banda debería contener 95 meses de cada 100. ¿Cuántos de los 24 contiene?"
+
+msgid "The bell"
+msgstr "La campana"
+
+msgid "The best box"
+msgstr "La mejor caja"
+
+msgid "The best is at the edge"
+msgstr "Lo mejor está en el borde"
+
+msgid "The bottom is 0, and nothing can be divided by 0: at 2 the function does not exist. The chart joins the points it has with a line, almost upright, that belongs to no value of the function. The first question of a study is this one: for which x does the function exist? It is its domain."
+msgstr "El denominador es 0, y nada se puede dividir entre 0: en 2 la función no existe. El gráfico une los puntos que tiene con una línea, casi vertical, que no corresponde a ningún valor de la función. La primera pregunta de un estudio es esta: ¿para qué x existe la función? Es su dominio."
+
+msgid "The break is still there, a small notch near 2, too narrow for this scale. The formula can be written x + 2 + 1/(x - 2): far from 2 the last piece is almost nothing, and x + 2 is left. At 100 the function is 102.01. An asymptote says what a curve becomes when one looks from far away."
+msgstr "El corte sigue ahí, una pequeña muesca cerca de 2, demasiado estrecha para esta escala. La fórmula se puede escribir x + 2 + 1/(x - 2): lejos de 2 la última pieza es casi nada, y queda x + 2. En 100 la función es 102.01. Una asíntota dice en qué se convierte una curva cuando se la mira desde muy lejos."
+
+msgid "The bus: it never took more than 33 minutes, while the train took more than 35 on three days out of eleven. Mean and median are 30 for both, but the Std Dev of the train is 7.5 against 1.73. When you compare the two histograms, read the numbers along the bottom: each chart has its own scale."
+msgstr "El autobús: nunca tardó más de 33 minutos, mientras que el tren tardó más de 35 en tres días de once. La media y la mediana son 30 en ambos, pero Std Dev del tren es 7.5 frente a 1.73. Cuando compare los dos histogramas, lea los números de abajo: cada gráfico tiene su propia escala."
+
+msgid "The centre"
+msgstr "El centro"
+
+msgid "The centre does not say how much one day differs from another. The standard deviation, Std Dev in the report, does: it is the typical distance of a value from the mean, in the same units. The quartiles do it another way: the middle half of the days lies between the one at 25% and the one at 75%."
+msgstr "El centro no dice cuánto se diferencia un día de otro. La desviación estándar, Std Dev en el informe, sí: es la distancia típica de un valor a la media, en las mismas unidades. Los cuartiles lo hacen de otra manera: la mitad central de los días está entre el del 25% y el del 75%."
+
+msgid "The chart. Then how many rows there are, and whether a few of them make the result."
+msgstr "El gráfico. Luego, cuántas filas hay, y si unas pocas de ellas hacen el resultado."
+
+msgid "The derivative at a point is the steepness of the curve there: the limit of the average change as the step gets shorter. Above 0 the function rises, below 0 it falls, and at the top of a hill or the bottom of a valley it is 0. From a formula it is exact; from measurements it is as fine as their step."
+msgstr "La derivada en un punto es lo empinada que es ahí la curva: el límite del cambio medio cuando el paso se acorta. Por encima de 0 la función sube, por debajo de 0 baja, y en lo alto de una colina o en el fondo de un valle es 0. A partir de una fórmula es exacta; a partir de medidas es tan fina como su paso."
+
+msgid "The derivative is 1 - x²/2 + x⁴/24. The derivative of the sine is the cosine. What have you found?"
+msgstr "La derivada es 1 - x²/2 + x⁴/24. La derivada del seno es el coseno. ¿Qué ha encontrado?"
+
+msgid "The derivative is 12(x - 15)(x - 5). It is 0 at two places. What is at each of them?"
+msgstr "La derivada es 12(x - 15)(x - 5). Es 0 en dos lugares. ¿Qué hay en cada uno?"
+
+msgid "The derivative is 15 - 10x. What is it at 1 second, and where is it 0?"
+msgstr "La derivada es 15 - 10x. ¿Cuánto vale a 1 segundo, y dónde es 0?"
+
+msgid "The derivative, the speed, is 0 at 2 seconds. Is the distance at a maximum there?"
+msgstr "La derivada, la velocidad, es 0 a los 2 segundos. ¿Está ahí la distancia en un máximo?"
+
+msgid "The derivative: from an average speed to the speed at one moment, on a ball thrown upwards and on a world record."
+msgstr "La derivada: de una velocidad media a la velocidad en un momento, con una pelota lanzada hacia arriba y un récord mundial."
+
+msgid "The electricity bill"
+msgstr "La factura de la luz"
+
+msgid "The first interval goes from 127 to 151 grams. Do 95% of the apples weigh between 127 and 151 grams?"
+msgstr "El primer intervalo va de 127 a 151 gramos. ¿Pesa el 95% de las manzanas entre 127 y 151 gramos?"
+
+msgid "The first term left out is x⁷/5040. At 1 it is 0.0002, at 2 it is 0.025, at 3 it is 0.43. Compare it with the chart."
+msgstr "El primer término que se deja fuera es x⁷/5040. En 1 es 0.0002, en 2 es 0.025, en 3 es 0.43. Compárelo con el gráfico."
+
+msgid "The forecast was made at the end of 1997. What happened then is known. The table what_came holds the 24 months as they were measured, the forecast of the step before and the two limits of its band."
+msgstr "La previsión se hizo a finales de 1997. Lo que pasó después se sabe. La tabla what_came tiene los 24 meses tal como se midieron, la previsión del paso anterior y los dos límites de su banda."
+
+msgid "The formula for a pendulum's swing puts the angle in place of its sine. For which swings is it good? The angle is in radians: 10 degrees are 0.1745, and their sine is 0.1736."
+msgstr "La fórmula de la oscilación de un péndulo pone el ángulo en lugar de su seno. ¿Para qué oscilaciones es buena? El ángulo está en radianes: 10 grados son 0.1745, y su seno es 0.1736."
+
+msgid "The formula. If no point falls near 5, the chart joins what is on the two sides and the break is not seen. A chart knows only its points: the study tells you where to put more."
+msgstr "A la fórmula. Si ningún punto cae cerca de 5, el gráfico une lo que hay a ambos lados y el corte no se ve. Un gráfico solo conoce sus puntos: el estudio le dice dónde poner más."
+
+msgid "The function bell is the shape of the normal distribution, the one that heights and errors of measurement often follow, with its peak brought to 1."
+msgstr "La función bell es la forma de la distribución normal, la que suelen seguir las estaturas y los errores de medida, con su pico llevado a 1."
+
+msgid "The function gap is the polynomial of degree 5 minus the sine, from 0 to 3."
+msgstr "La función gap es el polinomio de grado 5 menos el seno, de 0 a 3."
+
+msgid "The function study asks the questions in order: the domain, the symmetries, where the function is 0, its maxima and minima, its inflections, and the straight lines it comes close to, the asymptotes. It draws the points on the curve and writes the rest in the report."
+msgstr "El estudio de la función hace las preguntas en orden: el dominio, las simetrías, dónde la función es 0, sus máximos y mínimos, sus inflexiones, y las rectas a las que se acerca, las asíntotas. Dibuja los puntos en la curva y escribe el resto en el informe."
+
+msgid "The gap is 0.0002 at 1, 0.024 at 2 and 0.38 at 3: a little less than the first term left out, each time. So the error can be known without knowing the sine. And it grows with the seventh power: twice as far from 0 it is over a hundred times as large."
+msgstr "La diferencia es 0.0002 en 1, 0.024 en 2 y 0.38 en 3: cada vez un poco menos que el primer término que se deja fuera. Así que el error se puede conocer sin conocer el seno. Y crece con la séptima potencia: el doble de lejos de 0 es más de cien veces mayor."
+
+msgid "The integral adds up something that changes: it is the area under its curve, the limit of thinner and thinner strips, and what lies below 0 is taken away. The area so far has the curve as its derivative, so an antiderivative gives the area at once. From measurements the integral is as good as what happens between the points."
+msgstr "La integral suma algo que cambia: es el área bajo su curva, el límite de tiras cada vez más finas, y lo que está por debajo de 0 se resta. El área hasta cada punto tiene la curva como derivada, así que una primitiva da el área enseguida. A partir de medidas, la integral es tan buena como lo que ocurre entre los puntos."
+
+msgid "The integral: the distance from the speed, as an area under a curve, and why it undoes the derivative."
+msgstr "La integral: la distancia a partir de la velocidad, como un área bajo una curva, y por qué deshace la derivada."
+
+msgid "The intervals are narrower. Do more of them miss the line?"
+msgstr "Los intervalos son más estrechos. ¿Hay más que no toquen la línea?"
+
+msgid "The last one is y3, with the first x again. Look for a point that does not belong with the others."
+msgstr "La última es y3, otra vez con la primera x. Busque un punto que no vaya con los demás."
+
+msgid "The least metal"
+msgstr "El mínimo de metal"
+
+msgid "The limits come from the process, not from what you would like. What you would like is a specification: say that a loaf must weigh at least 490 grams. The first oven is in control, but is it good enough? Control Chart, the complete window, answers both questions."
+msgstr "Los límites salen del proceso, no de lo que uno querría. Lo que uno querría es una especificación: digamos que un pan debe pesar al menos 490 gramos. El primer horno está bajo control, pero ¿es lo bastante bueno? «Gráfico de control», la ventana completa, responde a ambas preguntas."
+
+msgid "The line it describes"
+msgstr "La recta que describe"
+
+msgid "The line without it"
+msgstr "La recta sin él"
+
+msgid "The loaf of morning 26 weighed 477 grams. What would you do?"
+msgstr "El pan de la mañana 26 pesó 477 gramos. ¿Qué haría?"
+
+msgid "The mean adds every value up: the 55 minutes more of that day, shared among eleven days, are 5 minutes each. The median only looks at the order: the longest day was the longest before, and it still is. Std Dev moves most, because it squares the distances from the mean, and a large one squared is very large."
+msgstr "La media suma todos los valores: los 55 minutos más de ese día, repartidos entre once días, son 5 minutos cada uno. La mediana solo mira el orden: el día más largo ya era el más largo, y lo sigue siendo. Std Dev es la que más se mueve, porque eleva al cuadrado las distancias a la media, y una distancia grande al cuadrado es muy grande."
+
+msgid "The mean and the standard deviation of all hundred years would give limits of 41 and 143, and no year at all would be outside: the change itself makes the standard deviation larger, and hides in it. So a control chart measures something else, how much one value differs from the next. And once you know that a process has changed, each part gets limits of its own. The table nile_from_1899 holds the years after the change."
+msgstr "La media y la desviación estándar de los cien años darían límites de 41 y 143, y ningún año estaría fuera: el propio cambio agranda la desviación estándar, y se esconde en ella. Por eso un gráfico de control mide otra cosa, cuánto se diferencia un valor del siguiente. Y una vez que se sabe que un proceso ha cambiado, cada parte recibe sus propios límites. La tabla nile_from_1899 tiene los años posteriores al cambio."
+
+msgid "The mean is 29.7 and Std Dev 1.49, close to those of the first bus. The median is 30, as it was all along."
+msgstr "La media es 29.7 y Std Dev 1.49, cerca de los del primer autobús. La mediana es 30, como siempre lo fue."
+
+msgid "The mean is now 35. On how many days did the bus take 35 minutes or more?"
+msgstr "La media es ahora 35. ¿Cuántos días tardó el autobús 35 minutos o más?"
+
+msgid "The mean of the ten apples is not 150. Is the sample wrong?"
+msgstr "La media de las diez manzanas no es 150. ¿Está mal la muestra?"
+
+msgid "The mean would be 107 minutes, more than any other day. The median would still be 30. Numbers that hardly move when a few values go far away are called robust: the median and the quartiles are, the mean and the standard deviation are not."
+msgstr "La media sería 107 minutos, más que cualquier otro día. La mediana seguiría siendo 30. Los números que apenas se mueven cuando unos pocos valores se alejan mucho se llaman robustos: la mediana y los cuartiles lo son, la media y la desviación estándar no."
+
+msgid "The means are 60 and 62 again, and the plants vary as much as before: Std Dev is about 5. Only the number of plants changed, and the p-value went from 0.54 to less than 0.0001. With 500 plants in each group good and bad luck even out, and chance alone would almost never give 2 centimetres."
+msgstr "Las medias son otra vez 60 y 62, y las plantas varían tanto como antes: Std Dev es alrededor de 5. Solo cambió el número de plantas, y el valor p pasó de 0.54 a menos de 0.0001. Con 500 plantas en cada grupo la buena y la mala suerte se compensan, y el azar por sí solo casi nunca daría 2 centímetros."
+
+msgid "The median. The few very high salaries pull the mean up, so most people earn less than the mean."
+msgstr "La mediana. Los pocos sueldos muy altos tiran de la media hacia arriba, así que la mayoría gana menos que la media."
+
+msgid "The minimum is at a radius of 3.74 centimetres: a can as wide as it is high. Many cans have a radius near 3.3 and are taller. How much metal does that waste?"
+msgstr "El mínimo está en un radio de 3.74 centímetros: una lata tan ancha como alta. Muchas latas tienen un radio cercano a 3.3 y son más altas. ¿Cuánto metal desperdicia eso?"
+
+msgid "The nearest straight line"
+msgstr "La recta más cercana"
+
+msgid "The numbers did not change. What did?"
+msgstr "Los números no cambiaron. ¿Qué cambió?"
+
+msgid "The p-value is below 0.05. Would you pay twice as much for this feed?"
+msgstr "El valor p está por debajo de 0.05. ¿Pagaría el doble por este abono?"
+
+msgid "The p-value says how often chance alone would give a difference at least as large as yours. A small one says that chance is a poor explanation; it does not say that the difference is large, or that it matters. A large one says that these data cannot tell, not that there is no difference. Always give the size of the difference and its interval with it."
+msgstr "El valor p dice con qué frecuencia el azar por sí solo daría una diferencia al menos tan grande como la suya. Uno pequeño dice que el azar es una mala explicación; no dice que la diferencia sea grande, ni que importe. Uno grande dice que estos datos no bastan para saberlo, no que no haya diferencia. Dé siempre con él el tamaño de la diferencia y su intervalo."
+
+msgid "The person with the seventh sample did nothing wrong, and has no way to know that theirs is the one that misses. The 95% is about the method, over many samples. Your own interval either holds the true mean or it does not."
+msgstr "La persona de la séptima muestra no hizo nada mal, y no tiene manera de saber que es la suya la que falla. El 95% trata del método, a lo largo de muchas muestras. Su propio intervalo contiene la verdadera media o no la contiene."
+
+msgid "The report finds a maximum at 1, where the function is 2, and a minimum at 3, where it is 6. How can the maximum be lower than the minimum?"
+msgstr "El informe encuentra un máximo en 1, donde la función es 2, y un mínimo en 3, donde es 6. ¿Cómo puede ser el máximo más bajo que el mínimo?"
+
+msgid "The report finds no zeros, a symmetry, one maximum and two inflections, at -1 and at 1. What does each of them say of the bell?"
+msgstr "El informe no encuentra ceros, sí una simetría, un máximo y dos inflexiones, en -1 y en 1. ¿Qué dice cada cosa de la campana?"
+
+msgid "The report lists two asymptotes. The upright one, x = 2, is the break. The other is slanted: y = x + 2. The function far_away is the same formula, with x from -100 to 100."
+msgstr "El informe da dos asíntotas. La vertical, x = 2, es el corte. La otra es oblicua: y = x + 2. La función far_away es la misma fórmula, con x de -100 a 100."
+
+msgid "The report writes the formula as x²(30 - x)/10, which is 3x² - x³/10. What does it give at 10 seconds? And what is its derivative?"
+msgstr "El informe escribe la fórmula como x²(30 - x)/10, que es 3x² - x³/10. ¿Cuánto da a los 10 segundos? ¿Y cuál es su derivada?"
+
+msgid "The same analysis as before, on the ten days left."
+msgstr "El mismo análisis de antes, con los diez días que quedan."
+
+msgid "The same analysis as before, on the ten rows left."
+msgstr "El mismo análisis de antes, con las diez filas que quedan."
+
+msgid "The same can be done at every x, not only at 1. The result is a new function, the derivative: at each x, how steep the first one is there. Nobody makes a table for each point: there are rules that turn one formula into the other."
+msgstr "Lo mismo se puede hacer en cada x, no solo en 1. El resultado es una nueva función, la derivada: en cada x, lo empinada que es ahí la primera. Nadie hace una tabla para cada punto: hay reglas que convierten una fórmula en la otra."
+
+msgid "The same centre, another journey"
+msgstr "El mismo centro, otro viaje"
+
+msgid "The same line, a curve"
+msgstr "La misma recta, una curva"
+
+msgid "The same twenty people again, with forty apples each: the table samples_of_40."
+msgstr "Las mismas veinte personas otra vez, con cuarenta manzanas cada una: la tabla samples_of_40."
+
+msgid "The second mean is 160.3, more than 21 grams above the first, only because the apples are not the same ones. This is sampling variation: every sample gives its own mean and its own interval. The second interval, from about 146 to 174, holds 150 as well."
+msgstr "La segunda media es 160.3, más de 21 gramos por encima de la primera, solo porque las manzanas no son las mismas. Es la variación del muestreo: cada muestra da su propia media y su propio intervalo. El segundo intervalo, de unos 146 a 174, también contiene 150."
+
+msgid "The shape. y2 rises, levels off and comes down again: a curve. The line misses it in a regular way - points below it at both ends, above it in the middle. R² = 0.67 does not say that a line is the right shape."
+msgstr "La forma. y2 sube, se aplana y vuelve a bajar: una curva. La recta falla de manera regular - puntos por debajo en ambos extremos, por encima en el centro. R² = 0.67 no dice que una recta sea la forma correcta."
+
+msgid "The speed is known, the distance is not"
+msgstr "Se conoce la velocidad, no la distancia"
+
+msgid "The spread"
+msgstr "La dispersión"
+
+msgid "The standard deviations go from 384 to 504, and Levene's p-value is 0.0064: they are not alike. For this case the report has two versions that do not ask for it: the row Welch ANOVA, and the table Games-Howell in place of Tukey. They say the same thing here, so the conclusion holds. If they had disagreed, these two would be the ones to believe."
+msgstr "Las desviaciones estándar van de 384 a 504, y el valor p de Levene es 0.0064: no son iguales. Para este caso el informe tiene dos versiones que no lo piden: la fila Welch ANOVA, y la tabla Games-Howell en lugar de Tukey. Aquí dicen lo mismo, así que la conclusión se mantiene. Si no hubieran coincidido, estas dos serían las que creer."
+
+msgid "The statistic is 344 and the p-value is less than 0.0001: the three means are not all the same. It does not say which ones differ. The box plot suggests it, but a picture is not a test."
+msgstr "El estadístico es 344 y el valor p es menor que 0.0001: las tres medias no son todas iguales. No dice cuáles se diferencian. El diagrama de caja lo sugiere, pero una imagen no es una prueba."
+
+msgid "The study of a function: where it exists, where it is heading, its peaks and its bends, on a curve in two pieces, a bell and a dose of medicine."
+msgstr "El estudio de una función: dónde existe, adónde va, sus picos y sus curvaturas, en una curva de dos piezas, una campana y una dosis de medicina."
+
+msgid "The table day has the power a home draws from the grid, in kilowatts, read every hour from midnight to midnight. Power is how fast energy is used; the bill asks for the energy, in kilowatt-hours. There is no formula, only 25 points: the area is worked out between each point and the next, as if a straight line joined them."
+msgstr "La tabla day tiene la potencia que una casa toma de la red, en kilovatios, leída cada hora de medianoche a medianoche. La potencia es lo rápido que se usa la energía; la factura pide la energía, en kilovatios hora. No hay fórmula, solo 25 puntos: el área se calcula entre cada punto y el siguiente, como si los uniera una recta."
+
+msgid "The table dealt holds the same penguins, each with the letter of its group in the column letter."
+msgstr "La tabla dealt tiene los mismos pingüinos, cada uno con la letra de su grupo en la columna letter."
+
+msgid "The table gentoo holds 123 Gentoo penguins: the length of a flipper in millimetres, and the weight in grams."
+msgstr "La tabla gentoo tiene 123 pingüinos Gentoo: la longitud de una aleta en milímetros, y el peso en gramos."
+
+msgid "The table holds eleven rows. y1, y2 and y3 are three measures taken at the same values of x. The correlation, r, says how closely two columns follow a straight line: 0 is no straight-line link, 1 or -1 a perfect one."
+msgstr "La tabla tiene once filas. y1, y2 e y3 son tres medidas tomadas en los mismos valores de x. La correlación, r, dice con qué fidelidad dos columnas siguen una recta: 0 es ningún vínculo en línea recta, 1 o -1 uno perfecto."
+
+msgid "The table holds the minutes to get to work on eleven days, by bus and by train. Two numbers say where the middle is. The mean is the sum divided by how many there are. The median is the value in the middle once they are in order: half the days are below it, half above."
+msgstr "La tabla tiene los minutos para llegar al trabajo en once días, en autobús y en tren. Dos números dicen dónde está el centro. La media es la suma dividida entre cuántos son. La mediana es el valor de en medio una vez ordenados: la mitad de los días está por debajo, la mitad por encima."
+
+msgid "The table penguins adds the third species, Gentoo. Now there are three pairs to compare. Before looking at the pairs, one test asks a single question about all the groups: do they all have the same mean? It is the analysis of variance, ANOVA. It compares how far the means are from each other with how much the penguins of one species differ among themselves. If all the species had the same mean, its statistic would be around 1."
+msgstr "La tabla penguins añade la tercera especie, Gentoo. Ahora hay tres pares que comparar. Antes de mirar los pares, una prueba hace una sola pregunta sobre todos los grupos: ¿tienen todos la misma media? Es el análisis de la varianza, ANOVA. Compara lo lejos que están las medias entre sí con lo que difieren entre sí los pingüinos de una misma especie. Si todas las especies tuvieran la misma media, su estadístico estaría en torno a 1."
+
+msgid "The table women holds the average weight, in kilograms, of American women of fifteen different heights, in centimetres. Taller women weigh more, and a line seems to say it all."
+msgstr "La tabla women tiene el peso medio, en kilogramos, de mujeres estadounidenses de quince estaturas distintas, en centímetros. Las mujeres más altas pesan más, y una recta parece decirlo todo."
+
+msgid "The twelfth gardener writes: \"Coloured water makes tomatoes grow, p = 0.029\". Nobody mentions the other nineteen. What is wrong?"
+msgstr "Después del duodécimo ensayo se escribe: «El agua coloreada hace crecer los tomates, p = 0.029». Nadie menciona los otros diecinueve. ¿Qué está mal?"
+
+msgid "The twelfth: 3.7 centimetres, with an interval from 0.4 to 7.0 that does not touch the line. Look at that row in Tables: its p-value is 0.029. Yet the feed is water. A line at 0.05 lets through about one false alarm in every twenty trials of something that does nothing. With another twenty gardeners it could be none, or two or three."
+msgstr "El duodécimo: 3.7 centímetros, con un intervalo de 0.4 a 7.0 que no toca la línea. Mire esa fila en «Cuadros»: su valor p es 0.029. Sin embargo el abono es agua. Un umbral de 0.05 deja pasar más o menos una falsa alarma cada veinte ensayos de algo que no hace nada. Con otros veinte ensayos podría no haber ninguna, o dos o tres."
+
+msgid "The usual line"
+msgstr "El umbral habitual"
+
+msgid "The whole crop"
+msgstr "Toda la cosecha"
+
+msgid "The whole study"
+msgstr "El estudio completo"
+
+msgid "There is: the one 4 centimetres high, with 4 · 22² = 1936 cubic centimetres. The curve is still rising when it stops. So look at the points where the derivative is 0, and at the two ends as well."
+msgstr "Sí la hay: la de 4 centímetros de alto, con 4 · 22² = 1936 centímetros cúbicos. La curva sigue subiendo cuando se detiene. Mire entonces los puntos donde la derivada es 0, y también los dos extremos."
+
+msgid "These penguins do not show it. The means are 3,701 and 3,733 grams: 32 grams apart, when single penguins of one species easily differ by 400. The p-value is 0.61: if the two species had the same mean, chance alone would often give a difference like this one."
+msgstr "Estos pingüinos no lo muestran. Las medias son 3701 y 3733 gramos: 32 gramos de diferencia, cuando dos pingüinos de una misma especie difieren fácilmente en 400. El valor p es 0.61: si las dos especies tuvieran la misma media, el azar por sí solo daría a menudo una diferencia como esta."
+
+msgid "They are local: 2 is the highest value near 1, and 6 the lowest near 3. The two are on different pieces, with the break at 2 between them. This function has no largest value at all, nor a smallest one: next to 2 it goes as high and as low as you like."
+msgstr "Son locales: 2 es el valor más alto cerca de 1, y 6 el más bajo cerca de 3. Los dos están en piezas distintas, con el corte en 2 entre ellas. Esta función no tiene ningún valor máximo de todos, ni mínimo: junto a 2 llega tan alto y tan bajo como se quiera."
+
+msgid "They are the same: 30 minutes. It happens when the values lie evenly on both sides of the middle, as these do. The histogram, the chart with the bars, shows it. The curve over it and the second chart compare the values with a normal distribution: leave them for another lesson."
+msgstr "Son iguales: 30 minutos. Ocurre cuando los valores se reparten por igual a ambos lados del centro, como estos. El histograma, el gráfico con las barras, lo muestra. La curva sobre él y el segundo gráfico comparan los valores con una distribución normal: déjelos para otra lección."
+
+msgid "They close in on the same number from the two sides: with strips a tenth of a second wide they are 198.5 and 201.5. The limit is 200 metres. It is called the integral of the speed from 0 to 10."
+msgstr "Se cierran sobre el mismo número desde los dos lados: con tiras de una décima de segundo son 198.5 y 201.5. El límite es 200 metros. Se llama la integral de la velocidad de 0 a 10."
+
+msgid "They open like a funnel. On the left they stay close to 0, on the right they go far from it: the typical error is 57 francs for the poorest quarter of the families and 191 for the richest. In the report Breusch-Pagan, which asks whether the errors are all of the same size, has a p-value less than 0.0001. The line still follows the average, but one figure for its error, 114 francs, is too much for the poor and too little for the rich. The report also makes the slope look more certain than it is: with Standard errors set to Robust, in Model, its standard error is more than three times larger. And look at the last point on the right: one very rich family, 726 francs below the line."
+msgstr "Se abren como un embudo. A la izquierda se quedan cerca de 0, a la derecha se alejan mucho: el error típico es de 57 francos en la cuarta parte más pobre de las familias y de 191 en la más rica. En el informe Breusch-Pagan, que pregunta si los errores son todos del mismo tamaño, tiene un valor p menor que 0.0001. La recta sigue la media, pero una sola cifra para su error, 114 francos, es demasiado para los pobres y demasiado poco para los ricos. El informe también hace parecer la pendiente más segura de lo que es: con «Errores estándar» en «Robusta (HC3)», en «Modelo», su error estándar es más de tres veces mayor. Y mire el último punto a la derecha: una familia muy rica, 726 francos por debajo de la recta."
+
+msgid "Thinner and thinner strips"
+msgstr "Tiras cada vez más finas"
+
+msgid "Thirteen. From June 1998 to April 1999 there was more carbon dioxide than the upper limit, and in all 24 months more than the forecast. The year before one of the strongest El Niño of the century had begun, with drought and great fires in the tropics, and in 1998 carbon dioxide grew more than in any of the ten years before. The band only knows the surprises that were in the data. A forecast says: if things go on as they did."
+msgstr "Trece. De junio de 1998 a abril de 1999 hubo más dióxido de carbono que el límite superior, y en los 24 meses más que la previsión. El año anterior había empezado uno de los El Niño más fuertes del siglo, con sequía y grandes incendios en los trópicos, y en 1998 el dióxido de carbono creció más que en cualquiera de los diez años anteriores. La banda solo conoce las sorpresas que había en los datos. Una previsión dice: si las cosas siguen como hasta ahora."
+
+msgid "Three correlations"
+msgstr "Tres correlaciones"
+
+msgid "Three parts"
+msgstr "Tres partes"
+
+msgid "Three species"
+msgstr "Tres especies"
+
+msgid "Three species of penguins on the scales. Do they weigh the same - and why not simply do a t test for every pair?"
+msgstr "Tres especies de pingüinos en la báscula. ¿Pesan lo mismo - y por qué no hacer simplemente una prueba t para cada par?"
+
+msgid "To find 3² you multiply; to find the sine of 0.5 there is nothing to multiply. Can it be had from sums and products alone? Start near 0, where the sine is 0 and its derivative is 1. The straight line with the same value and the same slope is y = x, the tangent. The table tangent holds the points of both, by the name in the column curve."
+msgstr "Para hallar 3² se multiplica; para hallar el seno de 0.5 no hay nada que multiplicar. ¿Se puede obtener solo con sumas y productos? Empiece cerca de 0, donde el seno es 0 y su derivada es 1. La recta con el mismo valor y la misma pendiente es y = x, la tangente. La tabla tangent tiene los puntos de ambos, por su nombre en la columna curve."
+
+msgid "To find the largest or the smallest value: write the quantity as a function of one variable, find where its derivative is 0, and see whether the sign changes there. From above 0 to below it is a maximum, from below to above a minimum, with no change neither. Then compare with the two ends of the interval."
+msgstr "Para encontrar el valor más grande o el más pequeño: escriba la cantidad como función de una variable, busque dónde su derivada es 0, y vea si ahí cambia el signo. De por encima de 0 a por debajo es un máximo, de por debajo a por encima un mínimo, sin cambio ninguno de los dos. Compare después con los dos extremos del intervalo."
+
+msgid "To let the line bend, add the square of the height to the model."
+msgstr "Para que la recta pueda curvarse, añada al modelo el cuadrado de la estatura."
+
+msgid "To study a function: where does it exist; what happens at the edges of the domain and far away; where is it 0; where does its derivative change sign, for the maxima and minima; where does it change its bend. Then draw it, or look at the chart again: each answer should be visible, and a chart that says otherwise has something to explain."
+msgstr "Para estudiar una función: dónde existe; qué ocurre en los bordes del dominio y muy lejos; dónde es 0; dónde cambia de signo su derivada, para los máximos y los mínimos; dónde cambia su curvatura. Después dibújela, o vuelva a mirar el gráfico: cada respuesta debería verse, y un gráfico que dice otra cosa tiene algo que explicar."
+
+msgid "Toss a coin 200 times: a step up for heads, a step down for tails. The table tosses holds the score after every toss."
+msgstr "Lance una moneda 200 veces: un paso arriba si sale cara, un paso abajo si sale cruz. La tabla tosses tiene la puntuación después de cada lanzamiento."
+
+msgid "Tukey on the same groups"
+msgstr "Tukey con los mismos grupos"
+
+msgid "Twenty samples"
+msgstr "Veinte muestras"
+
+msgid "Twenty samples of forty"
+msgstr "Veinte muestras de cuarenta"
+
+msgid "Twenty trials of nothing"
+msgstr "Veinte ensayos de nada"
+
+msgid "Two centimetres"
+msgstr "Dos centímetros"
+
+msgid "Two groups differ by two centimetres. Is it the feed, or luck? The same difference with ten plants and with a thousand."
+msgstr "Dos grupos difieren en dos centímetros. ¿Es el abono, o la suerte? La misma diferencia con diez plantas y con mil."
+
+msgid "Two species"
+msgstr "Dos especies"
+
+msgid "Two ways to work take 30 minutes on average. Is it the same journey - and what does one bad day change?"
+msgstr "Dos formas de ir al trabajo tardan 30 minutos de media. ¿Es el mismo viaje - y qué cambia un mal día?"
+
+msgid "Two. It climbs, from about 351 to about 364 in ten years, and while it climbs it goes up and down, once a year. The first is called the trend, the second the season. In a chart like this they are easy to tell apart. The next step does it with numbers."
+msgstr "Dos. Sube, de unos 351 a unos 364 en diez años, y mientras sube va arriba y abajo, una vez al año. El primero se llama tendencia, el segundo estacionalidad. En un gráfico como este son fáciles de distinguir. El próximo paso lo hace con números."
+
+msgid "Up to where would you use x in place of the sine of x?"
+msgstr "¿Hasta dónde usaría x en lugar del seno de x?"
+
+msgid "We tried many trees and kept the one that did best on the validation rows. So its 0.53 is a little flattering: those rows helped to choose it. To know how good a model really is, a third group of rows is kept aside from the start, the test rows, and used at the very end."
+msgstr "Probamos muchos árboles y nos quedamos con el que mejor lo hizo en las filas de validación. Así que su 0.53 es un poco halagador: esas filas ayudaron a elegirlo. Para saber lo bueno que es de verdad un modelo, se aparta desde el principio un tercer grupo de filas, las filas de prueba, y se usa al final de todo."
+
+msgid "Weighing 500 apples is a long job, so you take ten at random: a sample. Its mean is an estimate of the mean of the crop. The report gives an interval too, from Lower 95% Mean to Upper 95% Mean: the values of the true mean that agree with these ten apples."
+msgstr "Pesar 500 manzanas es un trabajo largo, así que toma diez al azar: una muestra. Su media es una estimación de la media de la cosecha. El informe da también un intervalo, de Lower 95% Mean a Upper 95% Mean: los valores de la verdadera media que concuerdan con estas diez manzanas."
+
+msgid "What 95% does not say"
+msgstr "Lo que no dice el 95%"
+
+msgid "What a line leaves out"
+msgstr "Lo que una recta deja fuera"
+
+msgid "What a p-value says"
+msgstr "Lo que dice un valor p"
+
+msgid "What became of the U?"
+msgstr "¿Qué fue de la U?"
+
+msgid "What came"
+msgstr "Lo que vino"
+
+msgid "What changed, and what did not?"
+msgstr "¿Qué cambió, y qué no?"
+
+msgid "What comes next"
+msgstr "Lo que viene después"
+
+msgid "What do more terms do between -1 and 1? And outside?"
+msgstr "¿Qué hacen más términos entre -1 y 1? ¿Y fuera?"
+
+msgid "What does each new degree change? And what do all of them do in the end?"
+msgstr "¿Qué cambia cada nuevo grado? ¿Y qué hacen todos al final?"
+
+msgid "What does each of the two numbers say?"
+msgstr "¿Qué dice cada uno de los dos números?"
+
+msgid "What does this result say, and what does it not say?"
+msgstr "¿Qué dice este resultado, y qué no dice?"
+
+msgid "What happened to the difference between C and D?"
+msgstr "¿Qué pasó con la diferencia entre C y D?"
+
+msgid "What has the tree found out about the dice?"
+msgstr "¿Qué ha descubierto el árbol sobre los dados?"
+
+msgid "What is the true mean weight of an apple of this crop?"
+msgstr "¿Cuál es el verdadero peso medio de una manzana de esta cosecha?"
+
+msgid "What is wrong with these residuals?"
+msgstr "¿Qué está mal en estos residuos?"
+
+msgid "What luck alone can do"
+msgstr "Lo que puede hacer la suerte sola"
+
+msgid "What the line leaves out"
+msgstr "Lo que la recta deja fuera"
+
+msgid "What the sign says"
+msgstr "Lo que dice el signo"
+
+msgid "What to remember"
+msgstr "Qué recordar"
+
+msgid "What would the line be without the highest point?"
+msgstr "¿Cómo sería la recta sin el punto más alto?"
+
+msgid "When did the river change?"
+msgstr "¿Cuándo cambió el río?"
+
+msgid "When is it right to leave a point out?"
+msgstr "¿Cuándo es correcto dejar fuera un punto?"
+
+msgid "When is the level highest? When does it fall fastest? And when is there nothing left?"
+msgstr "¿Cuándo es más alto el nivel? ¿Cuándo baja más deprisa? ¿Y cuándo no queda nada?"
+
+msgid "When more is worse"
+msgstr "Cuando más es peor"
+
+msgid "When the p-value is below 0.05 people call the result significant. The line is a habit, not a law of nature: 0.049 and 0.051 say almost the same thing. And the p-value itself is easy to misread."
+msgstr "Cuando el valor p está por debajo de 0.05 se dice que el resultado es significativo. El umbral es una costumbre, no una ley de la naturaleza: 0.049 y 0.051 dicen casi lo mismo. Y el propio valor p es fácil de malinterpretar."
+
+msgid "When there is no formula"
+msgstr "Cuando no hay fórmula"
+
+msgid "When you know why it is wrong: a typing mistake, a broken instrument. Never only because it spoils the fit - and always say that you did it."
+msgstr "Cuando sabe por qué está mal: un error al teclear, un instrumento roto. Nunca solo porque estropea el ajuste - y diga siempre que lo hizo."
+
+msgid "Where did the break go? And why does the curve look like a straight line?"
+msgstr "¿Adónde fue el corte? ¿Y por qué la curva parece una recta?"
+
+msgid "Where the curve is steepest: at the very start and just before it lands, at 3 seconds. Near the top the curve is almost flat, and the ball almost still. Speed is the steepness of this curve."
+msgstr "Donde la curva es más empinada: justo al principio y justo antes de caer, a los 3 segundos. Cerca de la cima la curva es casi plana, y la pelota está casi quieta. La velocidad es lo empinada que es esta curva."
+
+msgid "Where the limits come from"
+msgstr "De dónde salen los límites"
+
+msgid "Where the numbers come from"
+msgstr "De dónde salen los números"
+
+msgid "Where the slope is 0"
+msgstr "Donde la pendiente es 0"
+
+msgid "Where would you stop splitting?"
+msgstr "¿Dónde dejaría de dividir?"
+
+msgid "Whether six months are a trend or a season: spring to autumn, perhaps, as in every other year. Then how wide the band is after three years, and how the same program would have done on past months it had not seen. Six values can hardly tell three years."
+msgstr "Si seis meses son una tendencia o una estación: de primavera a otoño, quizá, como en cualquier otro año. Después, lo ancha que es la banda al cabo de tres años, y cómo lo habría hecho el mismo programa con meses pasados que no había visto. Seis valores apenas pueden decir tres años."
+
+msgid "Which gardener finds a significant difference?"
+msgstr "¿Qué ensayo encuentra una diferencia significativa?"
+
+msgid "Which groups differ"
+msgstr "Qué grupos se diferencian"
+
+msgid "Which numbers came back?"
+msgstr "¿Qué números volvieron?"
+
+msgid "Which ones"
+msgstr "Cuáles"
+
+msgid "Which pair looks different?"
+msgstr "¿Qué par parece distinto?"
+
+msgid "Which points give the line its slope?"
+msgstr "¿Qué puntos dan a la recta su pendiente?"
+
+msgid "Which species have a different weight?"
+msgstr "¿Qué especies tienen un peso distinto?"
+
+msgid "Why 6 and 120? At 0 the sine is 0, and its derivatives are 1, 0, -1, 0, 1 and so on. The third derivative of x³ is 3 · 2 · 1 = 6: divided by 6, the term gives exactly the -1 it must give. For x⁵ the product is 5 · 4 · 3 · 2 · 1 = 120. These products are the factorials, written 3! and 5!."
+msgstr "¿Por qué 6 y 120? En 0 el seno es 0, y sus derivadas son 1, 0, -1, 0, 1 y así sucesivamente. La tercera derivada de x³ es 3 · 2 · 1 = 6: dividido entre 6, el término da exactamente el -1 que debe dar. Para x⁵ el producto es 5 · 4 · 3 · 2 · 1 = 120. Estos productos son los factoriales, escritos 3! y 5!."
+
+msgid "Why not look at the test rows a few times, while you improve the model?"
+msgstr "¿Por qué no mirar unas cuantas veces las filas de prueba, mientras mejora el modelo?"
+
+msgid "Why not simply do a t test for each pair? Let us try it where there is nothing to find. We took the Adelie penguins only, and dealt them at random, like cards, into six groups, from A to F. Six groups make fifteen pairs. The table pairs has the t test of each one: the difference, the two ends of its 95% interval, and the p-value."
+msgstr "¿Por qué no hacer simplemente una prueba t para cada par? Probémoslo donde no hay nada que encontrar. Tomamos solo los pingüinos Adelie y los repartimos al azar, como cartas, en seis grupos, de la A a la F. Seis grupos hacen quince pares. La tabla pairs tiene la prueba t de cada uno: la diferencia, los dos extremos de su intervalo del 95% y el valor p."
+
+msgid "Why the median stays"
+msgstr "Por qué la mediana no se mueve"
+
+msgid "With New chart make a Forest Plot of the table pairs: pair as label, difference as estimate, low as lower, high as upper. The dashed line is at 0: no difference."
+msgstr "Con «Nuevo gráfico» haga un «Diagrama de bosque» de la tabla pairs: pair como label, difference como estimate, low como lower, high como upper. La línea discontinua está en 0: ninguna diferencia."
+
+msgid "With New chart make a Forest Plot of the table samples_of_10: sample as label, mean as estimate, low as lower, high as upper. Then, in Chart properties, open Renderer options and set null_value to 150: the dashed line is now the true mean."
+msgstr "Con «Nuevo gráfico» haga un «Diagrama de bosque» de la tabla samples_of_10: sample como label, mean como estimate, low como lower, high como upper. Después, en «Propiedades del gráfico», abra «Opciones del renderizador» y ponga null_value en 150: la línea discontinua es ahora la verdadera media."
+
+msgid "With New chart make a Forest Plot of the table twenty_trials: trial as label, difference as estimate, low as lower, high as upper. The dashed line is at 0: no difference."
+msgstr "Con «Nuevo gráfico» haga un «Diagrama de bosque» de la tabla twenty_trials: trial como label, difference como estimate, low como lower, high como upper. La línea discontinua está en 0: ninguna diferencia."
+
+msgid "With one strip, 10 seconds wide, the two totals are 0 and 300: they say nothing. What happens to them as the strips get thinner?"
+msgstr "Con una sola tira, de 10 segundos de ancho, los dos totales son 0 y 300: no dicen nada. ¿Qué les ocurre cuando las tiras se hacen más finas?"
+
+msgid "With step 0 there is no time and no distance: 0 divided by 0 says nothing. But from both sides the points close in on 5. That number is called the limit, and it is the speed at 1 second: 5 metres per second."
+msgstr "Con step 0 no hay tiempo ni distancia: 0 dividido entre 0 no dice nada. Pero desde ambos lados los puntos se cierran sobre 5. Ese número se llama límite, y es la velocidad a 1 segundo: 5 metros por segundo."
+
+msgid "With ten plants the p-value was 0.54. Does it mean that there is a 54% probability that the feed does nothing?"
+msgstr "Con diez plantas el valor p era 0.54. ¿Quiere decir que hay una probabilidad del 54% de que el abono no haga nada?"
+
+msgid "With the sine, more terms always reach further. It is not a rule. The function 1/(1 + x²) is smooth everywhere, a gentle hill. Around 0 its Taylor polynomials are 1 - x² + x⁴ - x⁶ and so on. The table limited holds the function and those of degree 4, 8 and 16."
+msgstr "Con el seno, más términos llegan siempre más lejos. No es una regla. La función 1/(1 + x²) es suave en todas partes, una colina apacible. Alrededor de 0 sus polinomios de Taylor son 1 - x² + x⁴ - x⁶ y así sucesivamente. La tabla limited tiene la función y los de grado 4, 8 y 16."
+
+msgid "With twenty attempts one such result is what you expect from chance alone. A p-value can be judged only if you know how many attempts were made. The honest thing to do is to report all twenty, or to repeat the trial that worked: a real effect comes back, luck seldom does."
+msgstr "Con veinte intentos, un resultado así es lo que se espera del azar por sí solo. Un valor p solo se puede juzgar si se sabe cuántos intentos se hicieron. Lo honrado es informar de los veinte, o repetir el ensayo que funcionó: un efecto real vuelve, la suerte rara vez."
+
+msgid "Without the bad day"
+msgstr "Sin el mal día"
+
+msgid "Yes. The points scatter above and below the line with no pattern. R² = 0.67, and y1 rises by about 0.5 for each unit of x: here the numbers tell the truth."
+msgstr "Sí. Los puntos se dispersan por encima y por debajo de la recta sin ningún patrón. R² = 0.67, e y1 sube unos 0.5 por cada unidad de x: aquí los números dicen la verdad."
+
+msgid "You grow ten tomato plants: five with the feed you always use, old, and five with a new one, chosen at random. After a month you measure them, in centimetres. The plants with the new feed are taller on average. Is it the feed, or luck? Plants differ from each other anyway."
+msgstr "Cultiva diez tomateras: cinco con el abono que usa siempre, old, y cinco con uno nuevo, new, elegidas al azar. Al cabo de un mes las mide, en centímetros. Las plantas con el abono nuevo son más altas de media. ¿Es el abono, o la suerte? Las plantas se diferencian unas de otras de todos modos."
+
+msgid "You must be there in 35 minutes. Bus or train?"
+msgstr "Tiene que llegar en 35 minutos. ¿Autobús o tren?"
+
+msgid "You weigh ten apples out of five hundred. How much do they tell you about all the others?"
+msgstr "Pesa diez manzanas de quinientas. ¿Cuánto le dicen de todas las demás?"
+
+msgid "bus_late is the bus again, with one day changed: the fifth took 88 minutes in place of 33. Before you open it, guess which will move: the mean, the median, Std Dev, the quartiles."
+msgstr "bus_late es otra vez el autobús, con un día cambiado: el quinto tardó 88 minutos en lugar de 33. Antes de abrirlo, adivine qué se moverá: la media, la mediana, Std Dev, los cuartiles."
+
+msgid "x has the same correlation with y1, y2 and y3. Before you look at the charts: how do you picture the three clouds of points?"
+msgstr "x tiene la misma correlación con y1, y2 e y3. Antes de mirar los gráficos: ¿cómo se imagina las tres nubes de puntos?"
+
+msgid "x is time, not distance: the ball goes straight up and down. Where on the curve is the ball fastest?"
+msgstr "x es el tiempo, no la distancia: la pelota sube y baja en línea recta. ¿En qué parte de la curva va más rápida la pelota?"
+
+msgid "y4 was measured at other values, in x4: ten rows at 8 and one at 19."
+msgstr "y4 se midió en otros valores, en x4: diez filas en 8 y una en 19."

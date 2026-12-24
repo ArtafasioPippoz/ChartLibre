@@ -30,6 +30,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.utils import glossary
+
 # JMP's threshold, and its notation: no leading zero, four decimals.
 P_VALUE_FLOOR: float = 1e-4
 
@@ -204,8 +206,11 @@ _DIV_TAG = re.compile(r"<div\b[^>]*>|</div>", re.IGNORECASE)
 
 
 def reading_guide(title: str, lines: Iterable[str]) -> str:
-    """The "How to read this" box: a soft panel, its title, a paragraph per number explained; "" for none."""
-    paragraphs = "".join(f"<p style='margin:4px 0;'>{html.escape(line)}</p>" for line in lines if line)
+    """The "How to read this" box: a soft panel, its title, a paragraph per number explained; "" for none.
+
+    The statistics' words in it are links to what they mean (app.utils.glossary)."""
+    seen: set[str] = set()
+    paragraphs = "".join(f"<p style='margin:4px 0;'>{glossary.linked(line, seen)}</p>" for line in lines if line)
     if not paragraphs:
         return ""
     return (

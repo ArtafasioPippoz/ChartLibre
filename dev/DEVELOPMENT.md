@@ -681,7 +681,7 @@ an Importer Builder is `dev/plans/importer_plugins_plan.txt`.
 ### 7.6 Writing a pack
 
 An extension pack is a zip renamed `.clpack` that adds plugins - chart types,
-data operations, importers, assistant providers - which the user switches on
+data operations, importers, assistant providers, lessons - which the user switches on
 or off in Settings > Packages. It is the plugins of §7.1, §7.2 and §7.5 in one
 file: nothing in them is particular to a pack except where their helper
 modules live. The loader is `app/utils/packs.py`, the builder
@@ -705,6 +705,7 @@ my_pack/
   ai_providers/*.py
   functions/*.py            old-style base_function classes; new fit functions are SymPy ones
   lib/lab/*.py              the pack's own modules, in one folder named as its id
+  lessons/*.json            lessons for the Lessons panel (Writing a lesson, below)
   locales/<lang>/pack.po    its translations
   demo/*.dhub               projects listed in Load demo while the pack is on
   docs/pack.md              its manual page, opened from Settings > Packages
@@ -765,7 +766,8 @@ class LabLogImporter(FileImporter):
   pack's own modules as `from <id> import ...`. A relative import
   (`from .helper import x`) does not work: a plugin file is loaded by itself.
 - A pack may need only the application, never another pack, and nothing
-  built into the application may need a pack.
+  built into the application may need a pack. A lesson may: a step whose
+  analysis or chart is in a pack that is off says which one.
 - The class attributes (`Name`, `Suffixes`, `Category`...) are literals: they
   are read from the source without importing it, also while the pack is off,
   to say which pack a missing chart type or file suffix is in.
@@ -780,10 +782,61 @@ class LabLogImporter(FileImporter):
 - A pack that cannot be read or installed is listed or logged with the reason
   and left out. The log is where an import error of its plugins shows too.
 
+#### Writing a lesson
+
+A lesson is a JSON file in the pack's `lessons/`; a pack may hold nothing
+else. ChartLibre's own are the pack `dev/packs/lessons`, a good place to copy
+from. `app/utils/lessons.py` reads them, and its docstring lists every kind of
+action; `make_pack.py` refuses a pack with a file the application could not
+read. There is no code in a lesson, so nothing to import or scan.
+
+```json
+{
+  "id": "two_rulers",
+  "title": "Two rulers",
+  "topic": "Measuring",
+  "order": 1,
+  "level": "Beginner",
+  "minutes": 5,
+  "summary": "Two rulers measure the same table, and do not agree.",
+  "source": "Measured in class",
+  "tables": {"rulers": {"wood": [120.1, 120.3, 119.9], "steel": [120.6, 120.8, 120.4]}},
+  "steps": [
+    {
+      "title": "Look first",
+      "text": "Each row of the table rulers is one measurement, made with both.",
+      "do": "Make a chart: New chart, type Scatter Plot, on the table rulers, with wood as x and steel as y.",
+      "action": {"chart": "Scatter Plot", "table": "rulers", "roles": {"x": "wood", "y": "steel"}},
+      "question": "Which ruler is right?",
+      "answer": "The chart cannot say: it only shows that steel always reads 0.5 more."
+    }
+  ]
+}
+```
+
+- `id` is the lesson's own among all the packs: progress is kept under it. Of
+  two with one id the first read is shown, the other logged. The list is by
+  `topic`, then `order`, then title.
+- It starts from its `tables`, from stored `functions` of x (`expression`,
+  `from`, `to`, `points`, `description`), from a copy of a `demo` project -
+  the pack's `demo/` first, then the application's - or from several of these.
+- `do` says in words what `action` checks, and the two go together, as
+  `question` and `answer` do. Name in `do` every choice the action asks for:
+  the reader may do it by hand, and *Show me* does exactly the action.
+- An `analysis` action names its `roles` and, in `kinds`, the type of each
+  column; `parameters` are those of the analysis' window, by the names in its
+  code, and are checked, so ask only for what the step needs.
+- Texts are in English and plain (no Markdown or HTML); words of the glossary
+  (`app/utils/glossary.py`) become links by themselves. They are translated
+  by the pack's own catalogue, as below.
+- Do the lesson once from its first step to the last, with *Show me* and by
+  hand. For ChartLibre's own, `dev/tests/test_lessons.py` does it, and each
+  has there a check that the numbers in its texts are those of the reports.
+
 #### Translations
 
-A string the pack's plugins pass to `_()` or `tr()`, and the manifest's `name`
-and `description`, are translated by `locales/<lang>/pack.po`, an ordinary
+A string the pack's plugins pass to `_()` or `tr()`, the texts of its lessons,
+and the manifest's `name` and `description`, are translated by `locales/<lang>/pack.po`, an ordinary
 `.po` file. For a pack in `dev/packs/`, Developer > Edit Localization lists it
 among its catalogues and writes that file.
 

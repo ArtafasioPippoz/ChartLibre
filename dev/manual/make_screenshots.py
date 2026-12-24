@@ -252,6 +252,9 @@ def main() -> int:
 
     # 6. The Layout section of the Figure tab, on a figure whose axes do not all take one cell.
     _figure_layout_picture(app, Path(scratch.name))
+
+    # 7. A step of a lesson, done.
+    _lesson_picture(app, Path(scratch.name))
     applogger.set_status_bar(None)
     scratch.cleanup()
 
@@ -291,6 +294,48 @@ def _figure_layout_picture(app: QApplication, scratch: Path) -> None:
     finally:
         window.close()
         repo.close()
+
+
+#: The lesson and the step (from 0) the manual shows.
+LESSON, LESSON_STEP = "control_charts", 4
+
+
+def _lesson_picture(app: QApplication, scratch: Path) -> None:
+    """The Lessons page at LESSON_STEP, each step before it done with Show me, its answer shown."""
+    from app.plugin_api.data_operations.dialog_base import DataOperationDialogBase
+    from app.utils import lessons
+
+    def press_ok(dialog) -> int:
+        dialog.apply_button.click()
+        while dialog.job_running:
+            app.processEvents()
+        return 1
+
+    path = scratch / "mine.dhub"
+    window = main_window_module.MainWindow(repo=SqliteRepo(db_path=path), db_path=path)
+    window.resize(*WINDOW_SIZE)
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen, True)
+    window.show()
+    projects, shown = main_window_module.PROJECTS_DIR, DataOperationDialogBase.exec
+    main_window_module.PROJECTS_DIR, DataOperationDialogBase.exec = scratch, press_ok
+    try:
+        panel = window._lessons_panel
+        panel._on_chosen(next(lesson for lesson in lessons.lessons() if lesson.id == LESSON))
+        for number in range(LESSON_STEP + 1):
+            panel.show_button.click()
+            if number < LESSON_STEP:
+                panel.next_button.click()
+        panel.answer_button.click()
+        window._current_chart_panel()._set_notes_open(False)  # a web view, blank in a picture taken off screen
+        _settle(app)
+        _fit_chart(window)
+        _hide_in_window_menu_bar(window)
+        _quieten_status_bar(window)
+        _grab(app, window, "screenshot_lessons.png")
+    finally:
+        main_window_module.PROJECTS_DIR, DataOperationDialogBase.exec = projects, shown
+        window.close()
+        window._repo.close()
 
 
 def _show_page(window, key: str) -> None:

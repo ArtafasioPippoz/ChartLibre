@@ -76,6 +76,23 @@ def test_a_band_still_reads_a_table(setting) -> None:
 
 
 
+def test_the_bands_are_at_the_level_asked_for(setting, monkeypatch) -> None:
+    from app.analysis import fit
+
+    dialog, asked, band = setting[2], [], fit.confidence_band
+    monkeypatch.setattr(fit, "confidence_band", lambda *a, **k: asked.append(k["level"]) or band(*a, **k))
+    assert dialog.select_model("Exponential decay")
+    dialog.on_estimate_initial_values()
+    for level in (95.0, 68.0):
+        dialog.chart_form.set_values({"confidence_band": True, "prediction_band": False, "band_level": level})
+        dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+        result = dialog.compute_results()[0]
+        assert set(asked) == {level / 100.0}  # the data are exact, so the bands have no width to compare
+        asked.clear()
+        names = [spec.name for spec in dialog.result_series_specs(setting[1], "t", result)]
+        assert any(name.startswith(f"{level:g}% confidence band") for name in names)
+
+
 def test_a_translated_model_name_is_still_its_function(setting, monkeypatch) -> None:
     """In Italian the list shows "Decadimento esponenziale": the job's name is that label, the function the
     library's own - it was a table (issue #44)."""

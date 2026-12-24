@@ -4,7 +4,7 @@ Every other regression-shaped operation in this app returns one curve. This
 one is worth a dialog of its own because a GP is the one smoother here that
 quantifies its own uncertainty: fitting it returns not just a mean curve but
 a posterior standard deviation at every point, so the natural result is
-three series - the mean, and a +/-2 sigma band flanking it - rather than one.
+three series - the mean, and a band flanking it - rather than one.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from app.plugin_api.data_operations.dialog_base import (
     OperationModel,
     ResultSeriesSpec,
 )
-from app.plugin_api.data_operations.parameter_spec import FloatParam
+from app.plugin_api.data_operations.parameter_spec import BoolParam, FloatParam
 from app.plugin_api.data_operations.results import TableResult
 from app.utils import report_html
 
@@ -81,7 +81,7 @@ class GPRegressionResult(TableResult):
 
 
 class SeriesGPRegressionDialog(DataOperationDialogBase):
-    """Fit a Gaussian process to a series and draw its mean +/-2 sigma band."""
+    """Fit a Gaussian process to a series and draw its mean and its band."""
 
     #: Where the result goes: the Charts tab's "Draw on".
     DESTINATIONS = (DataOperationDialogBase.DEST_SAME_AXIS, DataOperationDialogBase.DEST_NEW_AXIS, DataOperationDialogBase.DEST_NEW_FIGURE)
@@ -102,13 +102,22 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
     RUN_IN_BACKGROUND = True
 
     PARAMS = (
+        BoolParam(
+            "optimize",
+            "Adjust to the data",
+            tooltip=(
+                "Find the length scale and the noise that explain the data best, starting "
+                "from the two below. Off, the fit uses exactly those: a longer scale or "
+                "more noise gives a smoother curve."
+            ),
+            default_value=True,
+        ),
         FloatParam(
             "length_scale",
             "Length scale",
             tooltip=(
-                "Starting guess for how quickly the fit can vary with x. "
-                "Re-optimized automatically while fitting - a starting point, "
-                "not a fixed choice."
+                "How quickly the fit can vary with x, in the units of x. A starting "
+                "guess while Adjust to the data is on, else the value used."
             ),
             default_value=1.0,
             minimum=1.0e-3,
@@ -118,12 +127,22 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
             "noise_level",
             "Noise level",
             tooltip=(
-                "Starting guess for the observation noise variance, added to "
-                "the kernel. Also re-optimized while fitting."
+                "The variance of the noise, as a share of the variance of y. A starting "
+                "guess while Adjust to the data is on, else the value used."
             ),
             default_value=1.0,
             minimum=1.0e-6,
             maximum=100.0,
+        ),
+        FloatParam(
+            "band_sigmas",
+            "Band (± sigma)",
+            tooltip="How many standard deviations the band goes either side of the mean: 1 is about 68%, 2 about 95%, 3 about 99.7%.",
+            default_value=gp.BAND_SIGMAS,
+            minimum=0.1,
+            maximum=10.0,
+            decimals=2,
+            step=0.5,
         ),
     )
 
@@ -165,12 +184,15 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
         kernel_name: str,
         params: Mapping[str, Any],
     ) -> GPRegressionResult:
+        sigmas = float(params.get("band_sigmas", gp.BAND_SIGMAS))
         fitted = gp.fit_gaussian_process(
             _KERNEL_KEY[kernel_name],
             x_values,
             y_values,
             length_scale=float(params.get("length_scale", 1.0)),
             noise_level=float(params.get("noise_level", 1.0)),
+            optimize=bool(params.get("optimize", True)),
+            band_sigmas=sigmas,
         )
         return GPRegressionResult(
             source_name=name,
@@ -183,6 +205,7 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
             metadata={
                 "kernel": fitted.kernel,
                 "log_marginal_likelihood": fitted.log_marginal_likelihood,
+                "band_sigmas": sigmas,
             },
         )
 
@@ -214,14 +237,15 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
         table_name: str,
         result: GPRegressionResult,
     ) -> Sequence[ResultSeriesSpec]:
-        """The posterior mean, and the band two standard deviations either side of it."""
+        """The posterior mean, and the band either side of it."""
         del axis_id
+        sigmas = f"{float(result.metadata.get('band_sigmas', gp.BAND_SIGMAS)):g}"
         band = {"linestyle": "--", "linewidth": 1.0, "marker": "", "alpha": 0.6}
         return [
             self.curve_spec(table_name, result, y="mean", name=f"{result.source_name} - GP mean",
                             linestyle="-", linewidth=1.8, marker=""),
-            self.curve_spec(table_name, result, y="upper", name=f"{result.source_name} - GP +2σ", **band),
-            self.curve_spec(table_name, result, y="lower", name=f"{result.source_name} - GP -2σ", **band),
+            self.curve_spec(table_name, result, y="upper", name=f"{result.source_name} - GP +{sigmas}σ", **band),
+            self.curve_spec(table_name, result, y="lower", name=f"{result.source_name} - GP -{sigmas}σ", **band),
         ]
 
     RESULT_TABLE_PREFIX = 'GP'
@@ -247,5 +271,7 @@ class SeriesGPRegressionDialog(DataOperationDialogBase):
         if not np.isfinite(width).any():
             return []
         widest = int(np.nanargmax(width))
-        return [line for line in [reading_guide.gp_band(width[widest], widest_x=np.asarray(result.x)[widest])]
+        return [line for line in [reading_guide.gp_band(
+            width[widest], widest_x=np.asarray(result.x)[widest],
+            sigmas=float(getattr(result, "metadata", {}).get("band_sigmas", gp.BAND_SIGMAS)))]
                 if line]

@@ -784,6 +784,15 @@ class TablePreviewPanel(QWidget):
             position = self._repo.row_position(self._table, ids[0])
             self.view.scrollTo(model.index(position, 0), QTableView.ScrollHint.PositionAtCenter)
 
+    def select_row(self, row_id: int) -> None:
+        """Select the row *row_id* of the table shown, and scroll to it."""
+        model = self._model()
+        if model is None or self._repo is None or not self._table:
+            return
+        position = self._repo.row_position(self._table, row_id)
+        self.view.scrollTo(model.index(position, 0), QTableView.ScrollHint.PositionAtCenter)
+        self.view.selectRow(position)
+
     def _set_selected_rows_hidden(self, hidden: bool) -> None:
         """Hide, or show again, the rows that hold a selected cell; the charts redraw without (or with) them."""
         model = self._model()

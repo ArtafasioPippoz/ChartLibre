@@ -13,6 +13,9 @@ msgstr "1 laisse y tel quel ; 2 le double par rapport au centre ci-dessous."
 msgid "1 leaves z alone; 2 doubles it about the centre below."
 msgstr "1 laisse z tel quel ; 2 le double par rapport au centre ci-dessous."
 
+msgid "3D and volumetric data"
+msgstr "Données 3D et volumétriques"
+
 msgid "A field in space needs both Z and W; a flat one neither."
 msgstr "Un champ dans l'espace a besoin à la fois de Z et de W ; un champ plat n'a besoin ni de l'un ni de l'autre."
 
@@ -42,6 +45,12 @@ msgstr "Ajoute cette valeur de x pour chaque unité de y au-dessus du centre."
 
 msgid "Adds this much y for each unit of x right of the centre."
 msgstr "Ajoute cette valeur de y pour chaque unité de x à droite du centre."
+
+msgid "An arrow at each point in space showing a 3D vector field's direction and size (u, v, w)."
+msgstr "Une flèche à chaque point de l’espace indiquant la direction et la taille d’un champ vectoriel 3D (u, v, w)."
+
+msgid "An arrow at each sample showing a vector field's direction and magnitude, read from u and v components. Draws wherever the samples are; use Stream Plot for the flow through an even grid."
+msgstr "Une flèche à chaque échantillon indiquant la direction et l’amplitude d’un champ vectoriel, lues à partir des composantes u et v. Dessine partout où se trouvent les échantillons ; utilisez le tracé de flux pour le flux à travers une grille régulière."
 
 msgid "Angle"
 msgstr "Angle"
@@ -105,6 +114,12 @@ msgstr "Chaque rôle a besoin de sa propre colonne."
 
 msgid "Field"
 msgstr "Champ"
+
+msgid "Geometry"
+msgstr "Géométrie"
+
+msgid "Gridded data"
+msgstr "Données maillées"
 
 msgid "How much of x goes into the new x."
 msgstr "Quelle proportion de x entre dans le nouveau x."
@@ -187,6 +202,12 @@ msgstr "Quantité"
 msgid "Query"
 msgstr "Requête"
 
+msgid "Quiver"
+msgstr "Carquois"
+
+msgid "Quiver 3D"
+msgstr "Carquois 3D"
+
 msgid "Rotate, move, scale or mirror a series' coordinates"
 msgstr "Faire pivoter, déplacer, mettre à l’échelle ou mettre en miroir les coordonnées d’une série"
 
@@ -223,6 +244,12 @@ msgstr "Cisaillement y par x"
 msgid "Show grid"
 msgstr "Afficher la grille"
 
+msgid "Stream Plot"
+msgstr "Diagramme des flux"
+
+msgid "Streamlines traced through a vector field, for seeing where a flow goes rather than what it does at each sample. Needs an evenly spaced grid; use Quiver for scattered samples."
+msgstr "Lignes de courant tracées à travers un champ vectoriel, pour voir où va un flux plutôt que ce qu’il fait à chaque échantillon. Nécessite une grille régulièrement espacée ; utilisez Quiver pour les échantillons dispersés."
+
 msgid "The field's x component."
 msgstr "La composante x du champ."
 
@@ -249,6 +276,9 @@ msgstr "L’ordonnée des nœuds."
 
 msgid "The other half of the fixed point."
 msgstr "L’autre moitié du point fixe."
+
+msgid "Transform"
+msgstr "Transformer"
 
 msgid "U"
 msgstr "U"

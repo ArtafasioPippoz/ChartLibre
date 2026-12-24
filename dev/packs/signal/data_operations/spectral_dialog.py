@@ -179,6 +179,8 @@ def _methods(keep: Any) -> dict[str, tuple[str, ...]]:
 
 
 _WELCH = _methods(lambda _name, method: method.welch)
+#: One FFT of the whole signal, rather than of its segments.
+_WHOLE_FFT = {"model": (METHOD_MAGNITUDE, METHOD_PHASE, METHOD_ANGLE)}
 _CORRELATION = _methods(lambda _name, method: not method.frequency)
 
 #: The settings, each shown for the methods that use it.
@@ -194,6 +196,13 @@ SPECTRAL_PARAMS = (
                visible_for=_WELCH, tooltip="Fraction of each segment shared with the next."),
     ChoiceParam("window", "Window", choices=WINDOWS, visible_for=_WELCH,
                 tooltip="Taper applied to each segment before the FFT."),
+    ChoiceParam("fft_window", "Window", choices=WINDOWS, default_value="boxcar", visible_for=_WHOLE_FFT,
+                tooltip="Taper applied to the whole signal before the FFT. boxcar is none: the sharpest peaks, but a "
+                        "tone that does not end where it began spreads over the others."),
+    FloatParam("phase_floor", "Amplitude threshold", default_value=0.0, minimum=0.0, maximum=99.0, decimals=1,
+               step=1.0, suffix=" %", special_text="None", visible_for={"model": (METHOD_PHASE, METHOD_ANGLE)},
+               tooltip="Frequencies weaker than this share of the strongest are left empty: their phase is only "
+                       "noise."),
     FloatParam("sigma", "Damping (sigma)", default_value=0.0, minimum=0.0, maximum=1e6, decimals=6, step=0.1,
                visible_for={"model": (METHOD_LAPLACE,)},
                tooltip="Damping sigma of the Laplace variable s = sigma + i*omega. Zero reduces the transform to "
@@ -208,8 +217,9 @@ SPECTRAL_PARAMS = (
              visible_for={"model": (METHOD_WAVELET,)},
              tooltip="How many scales to evaluate between the longest period the record supports and the Nyquist "
                      "frequency, spaced logarithmically."),
-    ChoiceParam("detrend", "Detrend", choices=DETREND_MODES, visible_for=_WELCH,
-                tooltip="Remove a constant or linear trend from each segment first. A trend leaks into the lowest "
+    ChoiceParam("detrend", "Detrend", choices=DETREND_MODES,
+                visible_for={"model": (*_WELCH["model"], *_WHOLE_FFT["model"], *_CORRELATION["model"])},
+                tooltip="Remove a constant or linear trend first, from each segment where there are segments. A trend leaks into the lowest "
                         "frequency bins and hides everything near it."),
     ChoiceParam("scaling", "Scaling", choices=("density", "spectrum"), visible_for={"model": (METHOD_PSD, METHOD_CSD)},
                 tooltip="density: power per unit frequency. spectrum: power per segment."),
@@ -219,7 +229,7 @@ SPECTRAL_PARAMS = (
               tooltip="Fold the negative frequencies onto the positive ones. Correct for real-valued signals."),
     BoolParam("decibels", "Convert to decibels",
               visible_for={"model": (METHOD_PSD, METHOD_CSD, METHOD_MAGNITUDE, METHOD_LAPLACE, METHOD_WAVELET)},
-              tooltip="Express the result as 10*log10 of the value."),
+              tooltip="10*log10 of a power, 20*log10 of an amplitude (Magnitude and Laplace)."),
     IntParam("max_lags", "Max lags", default_value=0, minimum=0, maximum=1_000_000, special_text="all lags",
              visible_for=_CORRELATION, tooltip="Largest lag to keep. 0 keeps every lag."),
     ChoiceParam("correlation_norm", "Normalisation", choices=CORRELATION_NORMALISATIONS, visible_for=_CORRELATION,
@@ -311,7 +321,7 @@ class SeriesSpectralDialog(DataOperationDialogBase):
         p = self.parameter_values()
         return SpectralParams(
             fs=fs, window=p["window"], nperseg=p["nperseg"], overlap=p["overlap"], detrend=p["detrend"],
-            nfft=p["nfft"],
+            nfft=p["nfft"], fft_window=p["fft_window"], phase_floor=p["phase_floor"] / 100.0,
             one_sided=p["one_sided"], scaling=p["scaling"], decibels=p["decibels"], sigma=p["sigma"],
             wavelet_w0=p["wavelet_w0"], wavelet_scales=p["wavelet_scales"],
             correlation_norm=p["correlation_norm"], max_lags=p["max_lags"],

@@ -1259,7 +1259,7 @@ class NewPlotTabDialog(ColumnsDialog):
         else:
             axis_ids = self._create_axes_for_groups(figure_id, chart_type, groups, titles=titles)
 
-        created = chart_draft.write_series(self._repo, axis_ids, groups)
+        created = chart_draft.write_series(self._repo, axis_ids, groups, chart_type)
 
         self._result = NewPlotTabResult(
             figure_id=int(figure_id),

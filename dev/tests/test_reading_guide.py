@@ -3,6 +3,7 @@ about this result, under the main result; Settings > Reports switches it off."""
 from __future__ import annotations
 
 import math
+import re
 import time
 
 import numpy as np
@@ -13,6 +14,11 @@ from _operations import operation_module
 from app.data.sqlite_repo import SqliteRepo
 from app.plugin_api import reading_guide as guide
 from app.utils import report_html
+
+
+def _without_links(report: str) -> str:
+    """The report as it reads: its terms are links to the glossary (app.utils.glossary)."""
+    return re.sub(r"</?a\b[^>]*>", "", report)
 
 
 def test_a_p_value_is_said_about_this_result_on_both_sides_of_the_usual_line() -> None:
@@ -30,6 +36,9 @@ def test_a_p_value_is_said_about_this_result_on_both_sides_of_the_usual_line() -
 def test_the_other_explainers_name_their_numbers() -> None:
     assert "81% of how much mass varies" in guide.r_squared(0.81, y="mass") and "other 19%" in guide.r_squared(
         0.81, y="mass")
+    assert "99.9% of how much" in guide.r_squared(0.99943, y="mass") and "other 0.1%" in guide.r_squared(
+        0.99943, y="mass")
+    assert "100% of how much" in guide.r_squared(0.999999, y="mass")
     assert "leaves out 0" in guide.slope(2.1, 1.8, 2.4, y="y", x="x")
     assert "includes 0" in guide.slope(0.2, -0.1, 0.5, y="y", x="x")
     assert "large effect" in guide.effect_size(1.9, name="Cohen's d")
@@ -121,7 +130,7 @@ def test_a_report_explains_its_own_numbers_unless_switched_off(qapp, repo: Sqlit
     repo.import_dataframe(_seasonal_walk(), table_name="shop", normalize_columns=False)
     dialog = getattr(operation_module(module), name)(repo=repo, table=table)
     try:
-        report = _report(qapp, dialog, casting)
+        report = _without_links(_report(qapp, dialog, casting))
         assert "How to read this" in report and expected in report
         if module == "differences_dialog":  # under the answer, above what it rests on
             assert report.index("How to read this") < report.index("What next?")
@@ -167,7 +176,7 @@ def test_a_data_operation_explains_its_report(qapp, repo: SqliteRepo, series_fig
             assert dialog.select_model("Linear")
             dialog.on_estimate_initial_values()
             dialog.evaluate(dialog._after_fit, background=False, optimise=True)
-        report = dialog.results_report(dialog.compute_results())
+        report = _without_links(dialog.results_report(dialog.compute_results()))
         assert "How to read this" in report and expected in report
     finally:
         dialog.close()

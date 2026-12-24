@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "0 finds it from the dates (12 for months, 7 for days, 4 for quarters); 1 means none."
 msgstr "0 ermittelt es anhand der Daten (12 für Monate, 7 für Tage, 4 für Quartale); 1 bedeutet keines."
@@ -13,11 +13,11 @@ msgstr "1 für eine Reihe, die schwankt oder einen Trend aufweist; 0 für eine R
 msgid "1 takes away last season's value: for a season that repeats steadily."
 msgstr "1 entfernt den Wert der letzten Saison: für eine Saison, die sich stetig wiederholt."
 
-msgid "95% prediction interval"
-msgstr "95 % Vorhersageintervall"
-
 msgid "A measure in time order: its autocorrelation (ACF, PACF, Ljung-Box), its trend and season (STL), and an ARIMA or exponential-smoothing forecast with its prediction interval."
 msgstr "Ein Maß in zeitlicher Reihenfolge: seine Autokorrelation (ACF, PACF, Ljung-Box), sein Trend und seine Saisonalität (STL) sowie eine ARIMA- oder exponentielle Glättungsprognose mit ihrem Vorhersageintervall."
+
+msgid "A neural network predicting a continuous or nominal response from many factors: hidden layers and activation of your choice, validation by holdout or k folds, early stopping, the profile of each factor."
+msgstr "Ein neuronales Netz, das eine stetige oder nominale Zielgröße aus vielen Faktoren vorhersagt: verborgene Schichten und Aktivierung nach Wahl, Validierung mit zurückgehaltenen Zeilen oder k Teilen, frühes Stoppen, das Profil jedes Faktors."
 
 msgid "A step lasts from then on; a pulse affects that one time only."
 msgstr "Ein Schritt dauert von da an; ein Impuls wirkt sich nur einmal aus."
@@ -43,11 +43,20 @@ msgstr "ARIMA mit einer Saison: Von wie vielen vergangenen Saisons der nächste 
 msgid "ARIMA: the next value from the last ones (p), the changes (d) and the last errors (q), with a season (P, D, Q) of its own. ARIMA, order chosen by AIC: the differences from the stationarity tests, then the p, q, P, Q with the lowest AIC. Exponential smoothing: a level, a trend and a season that each follow the newest values most. State space: a level and a slope that wander a little each step (a local linear trend), with a season - estimated by the Kalman filter."
 msgstr "ARIMA: der nächste Wert aus den letzten Werten (p), die Änderungen (d) und die letzten Fehler (q), mit einer eigenen Saison (P, D, Q). ARIMA, von AIC gewählte Ordnung: die Abweichungen von den Stationaritätstests, dann die p-, q-, P- und Q-Werte mit dem niedrigsten AIC. Exponentielle Glättung: ein Niveau, ein Trend und eine Saison, die jeweils am ehesten den neuesten Werten folgen. Zustandsraum: ein Niveau und eine Steigung, die bei jedem Schritt ein wenig schwanken (ein lokaler linearer Trend), mit einer Saison – geschätzt durch den Kalman-Filter."
 
+msgid "Activation"
+msgstr "Aktivierung"
+
 msgid "Actual"
 msgstr "Tatsächlich"
 
 msgid "Actual by predicted"
 msgstr "Tatsächlich nach Prognose"
+
+msgid "Actual by predicted: {name}"
+msgstr "Beobachtet gegen vorhergesagt: {name}"
+
+msgid "Adjust to the data"
+msgstr "An die Daten anpassen"
 
 msgid "All rows"
 msgstr "Alle Zeilen"
@@ -60,6 +69,9 @@ msgstr "Autokorrelation, erste 12 Lags"
 
 msgid "Automatic"
 msgstr "Automatisch"
+
+msgid "Band (± sigma)"
+msgstr "Band (± Sigma)"
 
 msgid "Boosted Tree: how much each tree corrects the ones before. Smaller needs more trees."
 msgstr "Boosted Tree: Wie stark jeder Baum die vorherigen korrigiert. Je kleiner, desto mehr Bäume werden benötigt."
@@ -76,6 +88,9 @@ msgstr "Spaltenbeiträge"
 msgid "Confusion matrix (training rows)"
 msgstr "Konfusionsmatrix (Trainingszeilen)"
 
+msgid "Confusion matrix (validation rows)"
+msgstr "Konfusionsmatrix (Validierungszeilen)"
+
 msgid "Cross-correlation with {input}, prewhitened"
 msgstr "Kreuzkorrelation mit {input}, voraufgehellt"
 
@@ -88,11 +103,20 @@ msgstr "Entscheidungsbaum einer kontinuierlichen oder nominalen Reaktion auf vie
 msgid "Each of the last values forecast one step ahead from only the values before it, the model refitted each time; its errors beside those of the naive forecast (the last value). Below 1 relative to naive: the model forecasts better than it."
 msgstr "Jeder der letzten Werte prognostiziert einen Schritt voraus, und zwar nur anhand der Werte, die ihm vorausgehen. Das Modell wird jedes Mal neu angepasst; seine Fehler werden neben denen der naiven Prognose (dem letzten Wert) dargestellt. Unter 1 im Vergleich zur naiven Prognose: Das Modell liefert bessere Prognosen als die naive Prognose."
 
+msgid "Early stopping"
+msgstr "Frühes Stoppen"
+
 msgid "False positive rate"
 msgstr "Falsch-Positiv-Rate"
 
+msgid "Find the length scale and the noise that explain the data best, starting from the two below. Off, the fit uses exactly those: a longer scale or more noise gives a smoother curve."
+msgstr "Findet die Längenskala und das Rauschen, die die Daten am besten erklären, ausgehend von den beiden Werten unten. Aus: Die Anpassung verwendet genau diese; eine längere Skala oder mehr Rauschen ergibt eine glattere Kurve."
+
 msgid "Fit by number of trees"
 msgstr "Anpassung nach Anzahl der Bäume"
+
+msgid "Folds"
+msgstr "Teile"
 
 msgid "Forecast"
 msgstr "Prognose"
@@ -100,11 +124,14 @@ msgstr "Prognose"
 msgid "Forecast periods"
 msgstr "Prognosezeiträume"
 
+msgid "Gaussian Process"
+msgstr "Gaußscher Prozess"
+
 msgid "Gaussian process regression with an uncertainty band"
 msgstr "Gaußsche Prozessregression mit einem Unsicherheitsband"
 
-msgid "Gaussian process regression, partition trees and time series models."
-msgstr "Gaußsche Prozessregression, Partitionierungsbäume und Zeitreihenmodelle."
+msgid "Gaussian process regression, partition trees, neural networks and time series models."
+msgstr "Gauß-Prozess-Regression, Entscheidungsbäume, neuronale Netze und Zeitreihenmodelle."
 
 msgid "Granger causality (VAR)"
 msgstr "Granger-Kausalität (VAR)"
@@ -114,6 +141,18 @@ msgstr "Den Baum wachsen lassen"
 
 msgid "Here it follows {measure} one step behind: the model predicts little beyond the last value. A model that fits better (ARIMA chosen by AIC, a season) brings it onto the data."
 msgstr "Hier folgt es {measure} einen Schritt hinterher: Das Modell prognostiziert nur wenig über den letzten Wert hinaus. Ein besser passendes Modell (ARIMA, ausgewählt nach AIC, eine Saison) bringt es auf die Daten."
+
+msgid "Hidden layers"
+msgstr "Verborgene Schichten"
+
+msgid "Holdout share"
+msgstr "Zurückgehaltener Anteil"
+
+msgid "Holdout share: the rows kept out, at random."
+msgstr "Zurückgehaltener Anteil: die zufällig ausgelassenen Zeilen."
+
+msgid "How a node turns what it receives into what it passes on."
+msgstr "Wie ein Knoten das, was er empfängt, in das umwandelt, was er weitergibt."
 
 msgid "How far back the autocorrelations look."
 msgstr "Wie weit zurück die Autokorrelationen reichen."
@@ -127,6 +166,9 @@ msgstr "Von wie vielen Fehlern vergangener Saisons der nächste Wert abhängt."
 msgid "How many past values the next depends on: the lags where the PACF stands out."
 msgstr "Von wie vielen vergangenen Werten der nächste Wert abhängt: die Verzögerungen, bei denen die PACF hervorsticht."
 
+msgid "How many standard deviations the band goes either side of the mean: 1 is about 68%, 2 about 95%, 3 about 99.7%."
+msgstr "Wie viele Standardabweichungen das Band zu jeder Seite des Mittelwerts reicht: 1 sind etwa 68%, 2 etwa 95%, 3 etwa 99.7%."
+
 msgid "How many times ahead to forecast."
 msgstr "Wie viele Zeitpunkte im Voraus prognostiziert werden sollen."
 
@@ -139,6 +181,15 @@ msgstr "Wie viele Bäume ein Bootstrap-Wald oder ein geboosteter Baum wachsen l�
 msgid "How much the {measure} drops when a column is shuffled, on the {rows} rows - for any model, the forest and the boosted tree included."
 msgstr "Wie stark der {measure} abnimmt, wenn eine Spalte auf den {rows} Zeilen gemischt wird – für jedes Modell, einschließlich des Random Forests und des Boosted Trees."
 
+msgid "How much the {measure} drops when a column is shuffled, on the {rows} rows."
+msgstr "Wie stark {measure} sinkt, wenn eine Spalte gemischt wird, auf den Zeilen: {rows}."
+
+msgid "How often the next values should fall between the two bounds drawn around the forecast. Higher is wider."
+msgstr "Wie oft die nächsten Werte zwischen die beiden Grenzen um die Prognose fallen sollten. Höher ist breiter."
+
+msgid "How quickly the fit can vary with x, in the units of x. A starting guess while Adjust to the data is on, else the value used."
+msgstr "Wie schnell sich die Anpassung mit x ändern kann, in den Einheiten von x. Ein Startwert, solange An die Daten anpassen an ist, sonst der verwendete Wert."
+
 msgid "Importance"
 msgstr "Bedeutung"
 
@@ -148,8 +199,23 @@ msgstr "Intervention"
 msgid "Intervention at"
 msgstr "Intervention bei"
 
+msgid "Iteration"
+msgstr "Iteration"
+
+msgid "Iteration limit"
+msgstr "Iterationsgrenze"
+
 msgid "JMP documentation"
 msgstr "JMP-Dokumentation"
+
+msgid "K-fold"
+msgstr "K Teile"
+
+msgid "K-fold: in how many parts the rows are cut."
+msgstr "K Teile: in wie viele Teile die Zeilen geteilt werden."
+
+msgid "Keeps the weights small (L2): larger gives a smoother fit."
+msgstr "Hält die Gewichte klein (L2): Größer ergibt eine glattere Anpassung."
 
 msgid "Kernel"
 msgstr "Kernel"
@@ -187,8 +253,17 @@ msgstr "Mindestblattgröße"
 msgid "Models tried, best AIC first"
 msgstr "Getestete Modelle, bestes AIC zuerst"
 
+msgid "Network"
+msgstr "Netz"
+
+msgid "Neural"
+msgstr "Neuronales Netz"
+
 msgid "Noise level"
 msgstr "Rauschpegel"
+
+msgid "None"
+msgstr "Keine"
 
 msgid "One more split: the one that best separates the response."
 msgstr "Eine weitere Aufteilung: diejenige, die die Antwort am besten trennt."
@@ -220,14 +295,23 @@ msgstr "Partition"
 msgid "Partition for {response}"
 msgstr "Partition für {response}"
 
+msgid "Penalty"
+msgstr "Strafterm"
+
 msgid "Permutation importance"
 msgstr "Permutationswichtigkeit"
+
+msgid "Permutation importance: {name}"
+msgstr "Permutationswichtigkeit: {name}"
 
 msgid "Predicted"
 msgstr "Prognostiziert"
 
 msgid "Predicted is each value forecast one step ahead from the ones before it, as JMP's Predicted; the Residual is the value minus it."
 msgstr "Prognostiziert ist jeder Wert, der einen Schritt vor den Werten davor prognostiziert wird, wie bei JMPs Prognostiziert; der Residuum ist der Wert abzüglich dessen."
+
+msgid "Prediction interval"
+msgstr "Vorhersageintervall"
 
 msgid "Predictive and Specialized Modeling"
 msgstr "Prädiktive und spezialisierte Modellierung"
@@ -238,6 +322,9 @@ msgstr "Vorhersagemodellierung"
 msgid "Prewhitened CCF"
 msgstr "Vorgebleichtes CCF"
 
+msgid "Profile of {factor}"
+msgstr "Profil von {factor}"
+
 msgid "Prune"
 msgstr "Beschneiden"
 
@@ -246,6 +333,9 @@ msgstr "Impuls (einmalig)"
 
 msgid "ROC curve"
 msgstr "ROC-Kurve"
+
+msgid "ROC curve: {name}"
+msgstr "ROC-Kurve: {name}"
 
 msgid "Random seed"
 msgstr "Zufallsgenerator"
@@ -310,17 +400,14 @@ msgstr "Aufteilen, während die Validierungszeilen angeben, dass der Baum besser
 msgid "Splits"
 msgstr "Aufteilungen"
 
-msgid "Starting guess for how quickly the fit can vary with x. Re-optimized automatically while fitting - a starting point, not a fixed choice."
-msgstr "Anfängliche Schätzung, wie schnell die Anpassung mit x variieren kann. Während der Anpassung automatisch neu optimiert – ein Ausgangspunkt, keine feste Wahl."
-
-msgid "Starting guess for the observation noise variance, added to the kernel. Also re-optimized while fitting."
-msgstr "Anfängliche Schätzung der Varianz des Beobachtungsrauschens, die dem Kernel hinzugefügt wird. Wird während des Fittings ebenfalls erneut optimiert."
-
 msgid "Stationarity tests"
 msgstr "Stationaritätstests"
 
 msgid "Step (lasting)"
 msgstr "Schritt (dauerhaft)"
+
+msgid "Stop training when the validation rows stop getting better, and keep the best pass."
+msgstr "Beendet das Training, wenn die Validierungszeilen nicht mehr besser werden, und behält den besten Durchlauf."
 
 msgid "Summary"
 msgstr "Zusammenfassung"
@@ -334,14 +421,32 @@ msgstr "Testet, ob die Anzahl der lokalen Hoch- und Tiefpunkte in den Residuen m
 msgid "The column to predict: continuous gives a regression tree, nominal a classification tree."
 msgstr "Die zu prognostizierende Spalte: „Kontinuierlich“ ergibt einen Regressionsbaum, „Nominal“ einen Klassifikationsbaum."
 
+msgid "The columns the network reads."
+msgstr "Die Spalten, die das Netz liest."
+
 msgid "The columns the tree may split on."
 msgstr "Die Spalten, nach denen der Baum aufgeteilt werden kann."
+
+msgid "The columns to predict, each with a network of its own."
+msgstr "Die vorherzusagenden Spalten, jede mit einem eigenen Netz."
 
 msgid "The fewest rows a leaf may hold."
 msgstr "Die geringste Anzahl von Zeilen, die ein Blatt enthalten kann."
 
 msgid "The measure, one value per time."
 msgstr "Das Maß, ein Wert pro Zeitpunkt."
+
+msgid "The most passes of the training."
+msgstr "Die größte Zahl von Durchläufen beim Training."
+
+msgid "The nodes of each hidden layer: 3 for one layer of three, 8, 4 for two layers."
+msgstr "Die Knoten jeder verborgenen Schicht: 3 für eine Schicht mit drei, 8, 4 für zwei Schichten."
+
+msgid "The starting weights and the rows drawn for validation."
+msgstr "Die Startgewichte und die für die Validierung gezogenen Zeilen."
+
+msgid "The variance of the noise, as a share of the variance of y. A starting guess while Adjust to the data is on, else the value used."
+msgstr "Die Varianz des Rauschens, als Anteil der Varianz von y. Ein Startwert, solange An die Daten anpassen an ist, sonst der verwendete Wert."
 
 msgid "Time Series"
 msgstr "Zeitreihen"
@@ -351,6 +456,9 @@ msgstr "Zeit oder Reihenfolge"
 
 msgid "Training"
 msgstr "Training"
+
+msgid "Training history: {name}"
+msgstr "Trainingsverlauf: {name}"
 
 msgid "Tree"
 msgstr "Baum"
@@ -370,11 +478,17 @@ msgstr "Letzte Aufteilung rückgängig machen."
 msgid "Validation"
 msgstr "Validierung"
 
+msgid "Validation method"
+msgstr "Validierungsmethode"
+
 msgid "Validation share"
 msgstr "Validierungsanteil"
 
 msgid "Wald-Wolfowitz test of whether positive and negative residuals occur in a random order around zero. Ties at zero are omitted."
 msgstr "Wald-Wolfowitz-Test, ob positive und negative Residuen in zufälliger Reihenfolge um den Wert 0 herum auftreten. Gleichstände bei Null werden ausgelassen."
+
+msgid "What judges the network, when no validation column is cast: a share of the rows kept out, the mean over k folds, or nothing."
+msgstr "Was das Netz beurteilt, wenn keine Validierungsspalte zugewiesen ist: ein zurückgehaltener Anteil der Zeilen, der Mittelwert über k Teile oder nichts."
 
 msgid "Which rows the validation share draws."
 msgstr "Welche Zeilen der Validierungsanteil zieht."
@@ -403,6 +517,9 @@ msgstr "Die Vergangenheit von {input} hat nichts zur Prognose von {measure} beig
 msgid "{input}'s past helps forecast {measure} (Granger)"
 msgstr "Die Vergangenheit von {input} hilft bei der Prognose von {measure} (Granger)"
 
+msgid "{level} prediction interval"
+msgstr "{level}-Vorhersageintervall"
+
 msgid "{measure} and its forecast"
 msgstr "{measure} und seine Prognose"
 
@@ -420,3 +537,15 @@ msgstr "{measure} schwankte ohne Niveau, zu dem es zurückkehren konnte"
 
 msgid "{response} by leaf"
 msgstr "{response} nach Blatt"
+
+msgid "95% prediction interval"
+msgstr "95 % Vorhersageintervall"
+
+msgid "Gaussian process regression, partition trees and time series models."
+msgstr "Gaußsche Prozessregression, Partitionierungsbäume und Zeitreihenmodelle."
+
+msgid "Starting guess for how quickly the fit can vary with x. Re-optimized automatically while fitting - a starting point, not a fixed choice."
+msgstr "Anfängliche Schätzung, wie schnell die Anpassung mit x variieren kann. Während der Anpassung automatisch neu optimiert – ein Ausgangspunkt, keine feste Wahl."
+
+msgid "Starting guess for the observation noise variance, added to the kernel. Also re-optimized while fitting."
+msgstr "Anfängliche Schätzung der Varianz des Beobachtungsrauschens, die dem Kernel hinzugefügt wird. Wird während des Fittings ebenfalls erneut optimiert."

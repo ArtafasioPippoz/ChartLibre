@@ -153,6 +153,7 @@ class SeriesFunctionDialog(DataOperationDialogBase):
     INPUT_MINIMUM_POINTS = 0
     SHOWS_SERIES_SELECTOR = False
     SHOW_DATA = False
+    MODEL_WITH_PARAMETERS = False  # the library fills a page, and Parameters is hidden for a stored function
 
     # Kept as declared parameters so the existing ParameterForm logic, value
     # validation and build_range() path remain untouched. The widget is moved

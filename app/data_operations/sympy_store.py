@@ -13,7 +13,7 @@ import numpy as np
 import sympy as sp
 
 from app.data.repo.function_sql import GridRange, function_sql
-from app.utils.config import get_value, set_value
+from app.utils import trust as _trust
 
 
 def _scientific_import(name: str, globals: Any = None, locals: Any = None, fromlist: tuple[str, ...] = (), level: int = 0) -> Any:
@@ -59,21 +59,13 @@ def fingerprint(data: Mapping[str, Any]) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _trusted() -> set[str]:
-    value = get_value(TRUST_KEY, [])
-    return {str(item) for item in value} if isinstance(value, list) else set()
-
-
 def is_trusted(data: Mapping[str, Any]) -> bool:
-    return fingerprint(data) in _trusted()
+    return fingerprint(data) in _trust.trusted(TRUST_KEY)
 
 
 def trust(functions: Iterable[Mapping[str, Any]]) -> None:
     """Remember on this computer that these functions may run."""
-    known = _trusted()
-    new = {fingerprint(data) for data in functions} - known
-    if new:
-        set_value(TRUST_KEY, sorted(known | new))
+    _trust.trust(TRUST_KEY, (fingerprint(data) for data in functions))
 
 
 def untrusted(repo: Any) -> list[dict[str, str]]:
@@ -125,7 +117,7 @@ def callers(repo: Any, name: str) -> list[str]:
     """The stored functions whose expression calls *name*."""
     return sorted(str(row["function_name"]) for row in rows(repo)
                   if str(row["function_name"]) != name and str(row.get("source_type", "")).lower() == "expression"
-                  and name in _expression_names(str(row.get("code_string", ""))))
+                  and name in safe_formula.expression_names(str(row.get("code_string", ""))))
 
 
 def rename(repo: Any, old: str, new: str) -> int:
@@ -225,15 +217,6 @@ def _code_info(code: str, wanted: str) -> tuple[ast.AST, list[str], int]:
     return node, params, ndim
 
 
-def _expression_names(code: str) -> set[str]:
-    """The names an expression uses, read without running it (sympify evaluates its text)."""
-    try:
-        tree = ast.parse(code.replace("^", "**"), mode="eval")
-    except SyntaxError:
-        return set()
-    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-
-
 def payload(data: Mapping[str, str]) -> dict[str, Any]:
     name = str(data["function_name"])
     kind = str(data["source_type"]).lower()
@@ -241,7 +224,7 @@ def payload(data: Mapping[str, str]) -> dict[str, Any]:
     params = parameter_names(str(data.get("symbols", "")))
     ndim = 1
     if kind == "expression":
-        ndim = 2 if "y" in _expression_names(code) else 1
+        ndim = 2 if "y" in safe_formula.expression_names(code) else 1
     elif kind == "code":
         _node, signature_params, ndim = _code_info(code, name)
         if not params:

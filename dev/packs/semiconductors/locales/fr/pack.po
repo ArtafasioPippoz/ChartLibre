@@ -2,7 +2,7 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: fr\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Une puce mesurée au-dessus est classée dans la catégorie « Élevé » ; vide : pas de limite supérieure."
@@ -12,6 +12,9 @@ msgstr "Une puce mesurée en dessous est classée dans la catégorie Bas ; vide
 
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Une encoche sur les plaquettes de 200 mm et plus, un méplat sur les plus petites."
+
+msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
+msgstr "Une plaquette à l’échelle : son encoche ou son méplat, son exclusion de bord et sa grille de puces ; avec des points, un contour ou des puces colorées par une valeur : cartes d’épaisseur, catégories de puces, cartes de défauts."
 
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Mesures d’une plaquette ou défauts sur la plaquette et par puce : carte de contour, catégories de puces et rendement, densité de défauts - encoche ou méplat, tout diamètre, rotation."
@@ -74,6 +77,9 @@ msgid "Points across the wafer the measurements are interpolated on."
 msgstr "Points sur la plaquette sur lesquels les mesures sont interpolées."
 
 msgid "Quality and Process"
+msgstr "Qualité et processus"
+
+msgid "Quality and process"
 msgstr "Qualité et processus"
 
 msgid "Rotation"

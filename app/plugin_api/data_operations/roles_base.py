@@ -404,6 +404,14 @@ class RolesOperationDialogBase(DataOperationDialogBase):
         combo.blockSignals(False)
         self._on_table_changed()
 
+    def read_table(self, table: str) -> None:
+        """Read *table*, whatever source was remembered: who opens the analysis names the columns it is about."""
+        if self.reads_chart() and self.source_table_radio is not None:
+            self.source_table_radio.setChecked(True)
+        index = self._table_combo.findText(table)
+        if index >= 0:
+            self._table_combo.setCurrentIndex(index)
+
     @property
     def table(self) -> str:
         """The table read - or, reading a chart, the table its axis is written as (_write_chart_source)."""
@@ -620,7 +628,8 @@ class RolesOperationDialogBase(DataOperationDialogBase):
         casting = self.roles_widget.casting()
         self.record_in_history(
             operation=self.Name,
-            parameters={**self.parameter_values(), "model": self.current_model()},
+            # The parameters last: Time Series' own is called "model", its forecast's.
+            parameters={"model": self.current_model(), **self.parameter_values()},
             entries=dialog_entries(self, inputs_only=True),
             sources=[{"table": self.table, "roles": casting.roles, "kinds": casting.kinds}],
             results=written,

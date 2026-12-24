@@ -1,0 +1,157 @@
+{
+  "id": "samples_and_confidence",
+  "title": "Samples and confidence",
+  "topic": "Describing data",
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "You weigh ten apples out of five hundred. How much do they tell you about all the others?",
+  "source": "Invented data; the samples were drawn at random from the crop",
+  "tables": {
+    "crop": {
+      "weight": [153.0, 153.0, 142.0, 122.0, 150.0, 146.0, 119.0, 138.0, 173.0, 149.0, 140.0, 175.0, 184.0, 148.0, 139.0, 121.0, 160.0, 151.0, 121.0, 141.0, 160.0, 159.0, 135.0, 163.0, 133.0, 154.0, 149.0, 141.0, 175.0, 176.0, 164.0, 113.0, 145.0, 171.0, 161.0, 202.0, 169.0, 157.0, 129.0, 134.0, 193.0, 167.0, 154.0, 143.0, 139.0, 109.0, 142.0, 140.0, 113.0, 136.0, 108.0, 136.0, 197.0, 154.0, 179.0, 128.0, 170.0, 138.0, 164.0, 138.0, 148.0, 148.0, 166.0, 156.0, 151.0, 105.0, 151.0, 138.0, 143.0, 95.0, 161.0, 171.0, 165.0, 132.0, 179.0, 147.0, 134.0, 104.0, 147.0, 149.0, 140.0, 156.0, 170.0, 138.0, 152.0, 153.0, 157.0, 149.0, 143.0, 149.0, 155.0, 142.0, 123.0, 167.0, 186.0, 125.0, 117.0, 129.0, 168.0, 149.0, 150.0, 176.0, 158.0, 162.0, 142.0, 129.0, 166.0, 131.0, 189.0, 157.0, 159.0, 131.0, 163.0, 160.0, 108.0, 143.0, 168.0, 178.0, 138.0, 157.0, 152.0, 153.0, 149.0, 143.0, 144.0, 140.0, 139.0, 171.0, 138.0, 148.0, 185.0, 170.0, 131.0, 130.0, 136.0, 136.0, 148.0, 188.0, 144.0, 160.0, 145.0, 179.0, 133.0, 184.0, 119.0, 116.0, 147.0, 169.0, 114.0, 153.0, 166.0, 139.0, 156.0, 123.0, 151.0, 159.0, 136.0, 138.0, 135.0, 147.0, 120.0, 212.0, 144.0, 168.0, 163.0, 181.0, 173.0, 128.0, 167.0, 141.0, 137.0, 139.0, 133.0, 141.0, 177.0, 144.0, 152.0, 162.0, 205.0, 167.0, 149.0, 155.0, 126.0, 135.0, 195.0, 144.0, 111.0, 139.0, 137.0, 148.0, 165.0, 153.0, 148.0, 162.0, 169.0, 116.0, 171.0, 137.0, 141.0, 153.0, 114.0, 145.0, 135.0, 150.0, 116.0, 131.0, 162.0, 125.0, 160.0, 176.0, 131.0, 122.0, 173.0, 152.0, 166.0, 146.0, 150.0, 154.0, 146.0, 144.0, 141.0, 164.0, 166.0, 134.0, 145.0, 146.0, 155.0, 150.0, 155.0, 155.0, 161.0, 165.0, 123.0, 153.0, 168.0, 151.0, 165.0, 128.0, 134.0, 107.0, 103.0, 146.0, 151.0, 130.0, 174.0, 164.0, 128.0, 143.0, 147.0, 162.0, 130.0, 173.0, 199.0, 144.0, 166.0, 127.0, 184.0, 167.0, 132.0, 148.0, 172.0, 112.0, 150.0, 172.0, 154.0, 127.0, 118.0, 152.0, 134.0, 125.0, 162.0, 139.0, 158.0, 151.0, 163.0, 132.0, 143.0, 153.0, 148.0, 175.0, 140.0, 162.0, 88.0, 157.0, 148.0, 157.0, 181.0, 182.0, 156.0, 156.0, 137.0, 159.0, 168.0, 124.0, 174.0, 115.0, 159.0, 154.0, 164.0, 158.0, 115.0, 152.0, 126.0, 145.0, 146.0, 175.0, 158.0, 165.0, 163.0, 142.0, 173.0, 164.0, 124.0, 143.0, 131.0, 169.0, 155.0, 164.0, 159.0, 128.0, 192.0, 174.0, 136.0, 126.0, 140.0, 163.0, 150.0, 133.0, 142.0, 157.0, 153.0, 192.0, 139.0, 134.0, 187.0, 130.0, 159.0, 169.0, 152.0, 121.0, 118.0, 179.0, 150.0, 137.0, 137.0, 156.0, 136.0, 150.0, 144.0, 145.0, 121.0, 141.0, 171.0, 178.0, 180.0, 167.0, 128.0, 120.0, 141.0, 147.0, 132.0, 119.0, 147.0, 145.0, 161.0, 154.0, 129.0, 168.0, 163.0, 161.0, 132.0, 162.0, 183.0, 147.0, 158.0, 161.0, 135.0, 131.0, 186.0, 146.0, 140.0, 182.0, 144.0, 152.0, 156.0, 118.0, 165.0, 157.0, 170.0, 149.0, 139.0, 154.0, 181.0, 151.0, 158.0, 166.0, 124.0, 157.0, 126.0, 160.0, 133.0, 146.0, 155.0, 147.0, 140.0, 196.0, 165.0, 161.0, 172.0, 172.0, 172.0, 180.0, 127.0, 135.0, 177.0, 170.0, 127.0, 176.0, 160.0, 161.0, 152.0, 155.0, 176.0, 155.0, 159.0, 164.0, 156.0, 174.0, 132.0, 101.0, 159.0, 172.0, 127.0, 145.0, 143.0, 189.0, 146.0, 133.0, 169.0, 177.0, 158.0, 134.0, 147.0, 120.0, 155.0, 122.0, 187.0, 163.0, 117.0, 166.0, 174.0, 183.0, 161.0, 135.0, 151.0, 178.0, 177.0, 136.0, 130.0, 182.0, 124.0, 149.0, 167.0, 137.0, 160.0, 170.0, 160.0, 137.0, 110.0, 111.0, 185.0, 190.0, 191.0, 142.0, 152.0, 126.0, 158.0, 140.0, 141.0, 124.0, 125.0, 156.0, 133.0, 98.0, 123.0, 130.0, 145.0, 156.0, 154.0, 158.0, 129.0, 169.0, 142.0, 142.0, 180.0, 150.0, 145.0, 144.0, 134.0, 151.0]
+    },
+    "ten_apples": {
+      "first": [153.0, 145.0, 141.0, 133.0, 131.0, 161.0, 101.0, 134.0, 151.0, 139.0],
+      "second": [192.0, 181.0, 136.0, 174.0, 140.0, 154.0, 135.0, 167.0, 169.0, 155.0]
+    },
+    "forty_apples": {
+      "weight": [139.0, 162.0, 117.0, 179.0, 188.0, 174.0, 151.0, 116.0, 176.0, 155.0, 141.0, 129.0, 154.0, 158.0, 132.0, 121.0, 147.0, 147.0, 146.0, 147.0, 130.0, 159.0, 166.0, 191.0, 144.0, 160.0, 156.0, 157.0, 127.0, 165.0, 143.0, 170.0, 162.0, 163.0, 205.0, 137.0, 160.0, 143.0, 174.0, 118.0]
+    },
+    "samples_of_10": {
+      "sample": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"],
+      "mean": [138.9, 160.3, 139.9, 146.0, 147.7, 150.1, 136.7, 143.5, 150.6, 150.3, 148.6, 152.7, 143.1, 145.4, 152.4, 146.3, 146.8, 156.4, 143.6, 156.6],
+      "low": [127.1, 146.3, 125.0, 128.8, 136.2, 135.1, 123.8, 133.6, 132.9, 135.6, 133.3, 140.6, 128.1, 134.1, 142.7, 132.0, 133.4, 142.0, 132.1, 141.2],
+      "high": [150.7, 174.3, 154.8, 163.2, 159.2, 165.1, 149.6, 153.4, 168.3, 165.0, 163.9, 164.8, 158.1, 156.7, 162.1, 160.6, 160.2, 170.8, 155.1, 172.0]
+    },
+    "samples_of_40": {
+      "sample": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"],
+      "mean": [152.7, 141.4, 147.3, 145.2, 149.4, 147.8, 148.3, 149.8, 151.5, 148.5, 149.9, 150.3, 150.6, 150.6, 148.5, 152.8, 144.3, 147.9, 149.0, 149.6],
+      "low": [146.1, 133.6, 140.4, 138.2, 142.3, 141.9, 142.3, 143.7, 143.7, 141.2, 143.6, 143.4, 144.6, 145.6, 142.0, 146.2, 137.2, 141.5, 143.4, 142.5],
+      "high": [159.3, 149.1, 154.2, 152.2, 156.6, 153.8, 154.4, 156.0, 159.2, 155.9, 156.2, 157.2, 156.6, 155.5, 155.0, 159.4, 151.4, 154.3, 154.6, 156.8]
+    }
+  },
+  "steps": [
+    {
+      "title": "The whole crop",
+      "text": "An orchard gave 500 apples, and the table crop holds the weight of every one, in grams. All of them together are the population: what we want to know about. Here we can look at it. In real life we almost never can.",
+      "do": "Open Distribution on the table crop with weight as Y, then press OK. In the report under the chart find Mean, in Moments.",
+      "action": {
+        "analysis": "Distribution",
+        "table": "crop",
+        "roles": {
+          "response": ["weight"]
+        },
+        "kinds": {
+          "weight": "continuous"
+        }
+      },
+      "question": "What is the true mean weight of an apple of this crop?",
+      "answer": "150 grams. Keep this number in mind: in the next steps we act as if we did not know it, and see how near we get."
+    },
+    {
+      "title": "Ten apples",
+      "text": "Weighing 500 apples is a long job, so you take ten at random: a sample. Its mean is an estimate of the mean of the crop. The report gives an interval too, from Lower 95% Mean to Upper 95% Mean: the values of the true mean that agree with these ten apples.",
+      "do": "Open Distribution on the table ten_apples with first as Y, then press OK. Find Mean, Lower 95% Mean and Upper 95% Mean.",
+      "action": {
+        "analysis": "Distribution",
+        "table": "ten_apples",
+        "roles": {
+          "response": ["first"]
+        },
+        "kinds": {
+          "first": "continuous"
+        }
+      },
+      "question": "The mean of the ten apples is not 150. Is the sample wrong?",
+      "answer": "No. Its mean is 138.9 because chance picked more light apples than heavy ones. The interval, from about 127 to 151, says how far off such a mean can easily be - and 150 is inside it, near the end."
+    },
+    {
+      "title": "Another ten",
+      "text": "Someone else takes ten apples from the same crop, at random too: the column second.",
+      "do": "Open Distribution on the table ten_apples with second as Y, then press OK.",
+      "action": {
+        "analysis": "Distribution",
+        "table": "ten_apples",
+        "roles": {
+          "response": ["second"]
+        },
+        "kinds": {
+          "second": "continuous"
+        }
+      },
+      "question": "Same crop, same way of choosing. Why is the result so different?",
+      "answer": "The second mean is 160.3, more than 21 grams above the first, only because the apples are not the same ones. This is sampling variation: every sample gives its own mean and its own interval. The second interval, from about 146 to 174, holds 150 as well."
+    },
+    {
+      "title": "Twenty samples",
+      "text": "Now suppose that twenty people do it, ten apples each. The table samples_of_10 has one row for each person: the mean and the two ends of the interval. A Forest Plot draws each row as a line, from one end to the other, with a square at the mean.",
+      "do": "With New chart make a Forest Plot of the table samples_of_10: sample as label, mean as estimate, low as lower, high as upper. Then, in Chart properties, open Renderer options and set null_value to 150: the dashed line is now the true mean.",
+      "action": {
+        "chart": "Forest Plot",
+        "table": "samples_of_10",
+        "roles": {
+          "label": "sample",
+          "estimate": "mean",
+          "lower": "low",
+          "upper": "high"
+        },
+        "options": {
+          "null_value": 150.0,
+          "value_format": ".1f"
+        }
+      },
+      "question": "How many of the twenty intervals miss the dashed line?",
+      "answer": "One, the seventh. That is what 95% means: if many people take a sample and work out the interval in this way, about 95 intervals in 100 hold the true mean, and about 5 miss it. With twenty other samples it could be none, or two or three."
+    },
+    {
+      "title": "What 95% does not say",
+      "text": "The person with the seventh sample did nothing wrong, and has no way to know that theirs is the one that misses. The 95% is about the method, over many samples. Your own interval either holds the true mean or it does not.",
+      "question": "The first interval goes from 127 to 151 grams. Do 95% of the apples weigh between 127 and 151 grams?",
+      "answer": "No. The interval is about the mean, not about single apples: in the crop they go from 88 to 212 grams. For where the single values lie, look at Std Dev and at the quantiles."
+    },
+    {
+      "title": "Forty apples",
+      "text": "How do you get a narrower interval? With more apples. The table forty_apples holds one sample of forty.",
+      "do": "Open Distribution on the table forty_apples with weight as Y, then press OK. Compare Std Dev, Std Err Mean and the interval with those of the ten apples.",
+      "action": {
+        "analysis": "Distribution",
+        "table": "forty_apples",
+        "roles": {
+          "response": ["weight"]
+        },
+        "kinds": {
+          "weight": "continuous"
+        }
+      },
+      "question": "Four times the apples: how much narrower is the interval?",
+      "answer": "About half: from 146 to 159, some 13 grams wide against 24 and 28. Std Err Mean, the typical error of the mean, is Std Dev divided by the square root of the number of rows, and the square root of 4 is 2. Std Dev itself did not shrink: the apples differ from each other as much as before."
+    },
+    {
+      "title": "Twenty samples of forty",
+      "text": "The same twenty people again, with forty apples each: the table samples_of_40.",
+      "do": "Make a Forest Plot of the table samples_of_40, with the same roles and null_value 150. Compare it with the first one, and read the numbers along the bottom.",
+      "action": {
+        "chart": "Forest Plot",
+        "table": "samples_of_40",
+        "roles": {
+          "label": "sample",
+          "estimate": "mean",
+          "lower": "low",
+          "upper": "high"
+        },
+        "options": {
+          "null_value": 150.0,
+          "value_format": ".1f"
+        }
+      },
+      "question": "The intervals are narrower. Do more of them miss the line?",
+      "answer": "No: one in twenty, as before, and not the same person. A larger sample does not make the interval right more often - that is always about 95% - it makes it say more, because it is narrower."
+    },
+    {
+      "title": "What to remember",
+      "text": "A sample gives an estimate, never the exact value: always give the interval with it. About 95 intervals in 100, made in this way, hold the true value. To halve the width you need four times the rows. All this holds only if the sample was taken at random.",
+      "question": "Someone weighs 400 apples, all from the tree nearest to the road, and gets a very narrow interval. Do you trust it for the whole orchard?",
+      "answer": "No. It is a precise answer about that tree. No number of rows makes up for a sample that was not taken from the whole crop."
+    }
+  ]
+}

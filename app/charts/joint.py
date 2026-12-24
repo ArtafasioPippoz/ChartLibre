@@ -15,8 +15,8 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import numpy as np
-from scipy.stats import gaussian_kde
 
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
     BaseAxisRenderer,
@@ -41,7 +41,7 @@ class JointAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/gallery/lines_bars_and_markers/scatter_hist.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
-    OptionalRoles: ClassVar[list[str]] = ["group"]
+    OptionalRoles: ClassVar[list[str]] = ["group", "label"]
     MaxSeries: int | None = 1
 
     Kwargs: ClassVar[dict[str, Any]] = {
@@ -53,6 +53,7 @@ class JointAxisRenderer(BaseAxisRenderer):
 
     Options: ClassVar[dict[str, Any]] = merge(
         LEGEND_OPTIONS,
+        point_labels.LABEL_OPTIONS,
         {
             "margin_kind": {"default": "histogram", "type": ["histogram", "density"], "group": "Margins",
                             "description": "Draw each margin as a histogram or as a smooth density curve."},
@@ -135,6 +136,8 @@ class JointAxisRenderer(BaseAxisRenderer):
             ax.scatter(x[mask], y[mask], color=colour, edgecolors="white", linewidths=0.4,
                        label=name if not single else sd.name, zorder=3, **kwargs)
             if kind == "density" and mask.sum() > 2 and np.ptp(x[mask]) > 0 and np.ptp(y[mask]) > 0:
+                from scipy.stats import gaussian_kde  # here: the other kinds draw without SciPy
+
                 x_density = gaussian_kde(x[mask])(x_grid)  # each density once: filled, then outlined
                 y_density = gaussian_kde(y[mask])(y_grid)
                 top.fill_between(x_grid, x_density, color=colour, alpha=fill_alpha * 0.4, linewidth=0)
@@ -147,6 +150,8 @@ class JointAxisRenderer(BaseAxisRenderer):
                          histtype="stepfilled", linewidth=0)
                 right.hist(y[mask], bins=y_edges, color=colour, alpha=alpha, density=as_density,
                            histtype="stepfilled", orientation="horizontal", linewidth=0)
+        point_labels.draw(ax, (x, y), point_labels.texts(sd.df, keep),
+                          lambda key: self.opt(key, style), name=sd.name)
         top.set_ylim(bottom=0)
         right.set_xlim(left=0)
         if not single and bool(self.opt("show_legend", style)):

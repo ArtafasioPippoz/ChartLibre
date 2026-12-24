@@ -384,6 +384,13 @@ class FitModelDialog(RolesOperationDialogBase):
         """The guided analysis's X are the model's main effects."""
         self._apply_macro("main", edited=True, columns=list(columns))
 
+    def apply_settings(self, settings: Mapping[str, Any]) -> None:
+        """The model's ``effects`` too, each as its columns: a square is its column twice."""
+        super().apply_settings(settings)
+        if "effects" in settings:
+            self._terms = []
+            self._add_terms([tuple(term) for term in settings["effects"]])
+
     def _apply_macro(self, key: str, *, edited: bool, columns: list[str] | None = None) -> None:
         """Replace the effects with a macro over *columns*: the selected ones, else the model's factors."""
         if columns is None:

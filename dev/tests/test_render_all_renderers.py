@@ -69,7 +69,7 @@ def _renderer_draws_and_saves(
     # area and are counted with it.
     insets = {id(child) for axes in fig.axes for child in getattr(axes, "child_axes", [])}
     positions = {tuple(round(value, 6) for value in axes.get_position().bounds)
-                 for axes in fig.axes if id(axes) not in insets}
+                 for axes in fig.axes if id(axes) not in insets and not hasattr(axes, "_colorbar")}  # a colour bar is no plot
     assert len(positions) == 1, (
         f"{chart_type}: expected one plot area, got {len(positions)} "
         f"across {len(fig.axes)} axes"

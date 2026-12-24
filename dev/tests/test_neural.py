@@ -8,6 +8,7 @@ import pytest
 from app.analysis import models
 from app.analysis.neural import CONTINUOUS, KFOLD, NO_VALIDATION, NOMINAL, NeuralModel, NeuralSpec, neural, parse_layers
 from app.data.sqlite_repo import SqliteRepo
+from app.utils import trust
 from dev.demo.build_demos import TABLE_SOURCES
 
 
@@ -68,8 +69,8 @@ def test_a_validation_column_and_missing_values() -> None:
 
 def test_a_saved_network_scores_new_rows_as_its_report_did(tmp_path, monkeypatch) -> None:
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     frame = _frame(120)
     result = neural(frame, _spec(layers=(4,)))
     repo = SqliteRepo(db_path=tmp_path / "n.dhub")

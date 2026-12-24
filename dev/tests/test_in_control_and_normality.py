@@ -54,6 +54,9 @@ def test_in_control_draws_its_chart_and_writes_no_table(qapp, repo: SqliteRepo) 
         figure = repo.load_figure_descriptor(dialog.created_figure_ids[0])
         assert [axis.name for axis in figure.axes] == ["Time Series"]
         assert [series.name for series in figure.axes[0].series] == ["UCL", "LCL", "CL", "Line", "Signals"]
+        assert figure.axes[0].x_label == "giorno"
+        colors = {series.name: series.options["color"] for series in figure.axes[0].series}
+        assert colors["Line"] not in (colors["Signals"], colors["UCL"])  # the signals stand out
         from matplotlib.figure import Figure
 
         from app.plugin_api.charts.render_figure import render_figure_from_descriptor

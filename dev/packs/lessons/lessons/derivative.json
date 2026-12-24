@@ -1,0 +1,71 @@
+{
+  "id": "derivative",
+  "title": "How fast, right now",
+  "topic": "Calculus",
+  "order": 1,
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "The derivative: from an average speed to the speed at one moment, on a ball thrown upwards and on a world record.",
+  "source": "Ball: a formula, with gravity rounded to 10 m/s²; race: Usain Bolt's times every 20 metres in the 100 metres final of the 2009 World Championships in Berlin, from the biomechanics report of the German Athletics Federation for the IAAF",
+  "functions": {
+    "height": {"expression": "15*x - 5*x**2", "from": 0, "to": 3, "points": 301, "description": "The height in metres of a ball thrown upwards, x seconds after the throw"}
+  },
+  "tables": {
+    "averages": {
+      "step": [-1, -0.5, -0.2, -0.1, -0.01, 0.01, 0.1, 0.2, 0.5, 1],
+      "speed": [10, 7.5, 6, 5.5, 5.05, 4.95, 4.5, 4, 2.5, 0]
+    },
+    "race": {
+      "seconds": [0, 2.88, 4.64, 6.31, 7.92, 9.58],
+      "metres": [0, 20, 40, 60, 80, 100]
+    }
+  },
+  "steps": [
+    {
+      "title": "A ball in the air",
+      "text": "A ball is thrown straight up at 15 metres per second. After x seconds its height in metres is 15x - 5x². The project holds this formula as a function, height, listed in Tables with the tables.",
+      "do": "Draw it: New chart, type Scatter Plot, on the function height, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "height"},
+      "question": "x is time, not distance: the ball goes straight up and down. Where on the curve is the ball fastest?",
+      "answer": "Where the curve is steepest: at the very start and just before it lands, at 3 seconds. Near the top the curve is almost flat, and the ball almost still. Speed is the steepness of this curve."
+    },
+    {
+      "title": "Shorter and shorter",
+      "text": "How fast is the ball exactly 1 second after the throw? An average speed needs two moments: the metres gained divided by the seconds between them. At 1 second the ball is at 10 metres, and at 2 seconds at 10 metres again: average 0, though it was never still for long. So take a shorter time. Each row of the table averages starts from 1 second, moves by step seconds, later or earlier, and gives the average speed in between.",
+      "do": "Make a chart: New chart, type Scatter Plot, on the table averages, with step as x and speed as y.",
+      "action": {"chart": "Scatter Plot", "table": "averages", "roles": {"x": "step", "y": "speed"}},
+      "question": "No row has step 0. Why not? And what would you write there?",
+      "answer": "With step 0 there is no time and no distance: 0 divided by 0 says nothing. But from both sides the points close in on 5. That number is called the limit, and it is the speed at 1 second: 5 metres per second."
+    },
+    {
+      "title": "All the moments at once",
+      "text": "The same can be done at every x, not only at 1. The result is a new function, the derivative: at each x, how steep the first one is there. Nobody makes a table for each point: there are rules that turn one formula into the other.",
+      "do": "Open Calculus and function study on the chart of height, with the model Analytic derivative (SymPy), then press OK. The derivative is drawn below the function; the report gives its formula.",
+      "action": {"analysis": "Calculus and function study", "function": "height", "parameters": {"model": "Analytic derivative (SymPy)", "order": 1, "full_study": false}},
+      "question": "The derivative is 15 - 10x. What is it at 1 second, and where is it 0?",
+      "answer": "At 1 second it is 15 - 10 = 5, as the table said. It is 0 at 1.5 seconds: there the ball has stopped rising and has not begun to fall. It is the top."
+    },
+    {
+      "title": "What the sign says",
+      "text": "Function study draws a function and its derivatives in one figure, and marks the points that matter. The second derivative is the derivative of the derivative: how fast the speed itself changes.",
+      "do": "Open Calculus and function study on the chart of height again, with only height ticked and the model Analytic derivative (SymPy). Tick Function study, untick Antiderivative, and in Charts choose to draw on a new figure. Then press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "height", "draw_on": "new_figure", "parameters": {"model": "Analytic derivative (SymPy)", "full_study": true, "axis_first": true, "axis_second": true, "axis_integral": false}},
+      "question": "Compare the function with its first derivative: what does the function do where the derivative is above 0, and where it is below? And what is the second derivative?",
+      "answer": "Above 0 the ball rises, below 0 it falls, and where the derivative crosses 0 the function has its maximum: 11.25 metres at 1.5 seconds. The second derivative is -10 everywhere: each second the ball loses 10 metres per second. That is gravity."
+    },
+    {
+      "title": "When there is no formula",
+      "text": "Most of the time there are only measurements. The table race holds the times of Usain Bolt every 20 metres, when he ran 100 metres in 9.58 seconds in Berlin in 2009. Without a formula the derivative is worked out from the points near each one, as the averages were.",
+      "do": "Open Calculus and function study on the table race, with seconds as X and metres as Y, and the model Derivative (finite difference). Then press OK.",
+      "action": {"analysis": "Calculus and function study", "table": "race", "roles": {"time": ["seconds"], "response": ["metres"]}, "kinds": {"seconds": "continuous", "metres": "continuous"}, "parameters": {"model": "Derivative (finite difference)", "order": 1}},
+      "question": "Over the whole race his average is 10.4 metres per second. When was he fastest? And do these points give his top speed?",
+      "answer": "In the second half, once he had stopped gaining speed: the derivative is about 12.2 metres per second at 60 and at 80 metres, 44 kilometres per hour, and a little less at the end. His top speed may have been higher: with a point every 20 metres each value is still an average, and the step cannot be made shorter."
+    },
+    {
+      "title": "What to remember",
+      "text": "The derivative at a point is the steepness of the curve there: the limit of the average change as the step gets shorter. Above 0 the function rises, below 0 it falls, and at the top of a hill or the bottom of a valley it is 0. From a formula it is exact; from measurements it is as fine as their step.",
+      "question": "A firm writes that its losses are growing more slowly. What are the function and its derivatives doing?",
+      "answer": "Take the losses as the function. They are still growing, so the first derivative is above 0. They grow more slowly, so the second derivative is below 0. The firm still loses more every year: the news is about the second derivative, not about the first."
+    }
+  ]
+}

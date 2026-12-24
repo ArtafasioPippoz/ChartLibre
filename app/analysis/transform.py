@@ -39,6 +39,8 @@ class TransformSettings:
     #: Robust scaler.
     with_centering: bool = True
     with_scaling: bool = True
+    #: The middle share of the values the scale is the width of, in percent: 50 is the interquartile range.
+    middle_share: float = 50.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,7 +79,9 @@ def transform_values(kind: str, y: np.ndarray, settings: TransformSettings | Non
         details["n_quantiles"] = n_quantiles
 
     elif kind == KIND_ROBUST:
+        tail = (100.0 - float(settings.middle_share)) / 2.0
         transformer = RobustScaler(
+            quantile_range=(tail, 100.0 - tail),
             with_centering=bool(settings.with_centering),
             with_scaling=bool(settings.with_scaling),
         )

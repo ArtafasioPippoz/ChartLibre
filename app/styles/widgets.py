@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import re
 import sys
 from typing import cast
 
@@ -318,6 +319,59 @@ def polish_dialog(root: QWidget) -> None:
     """What every dialog and panel gets once built: platform labels, red Delete buttons."""
     normalize_form_labels(root)
     mark_delete_buttons(root)
+    name_controls(root)
+
+
+def name_controls(root: QWidget) -> None:
+    """Give a screen reader (VoiceOver, Narrator) a name for each control under *root* that has none.
+
+    Qt reads a button's text, or the label a field is the buddy of; a button with only an icon, or a field whose
+    label is no buddy, is announced as "button" or "text field". The name is what is on screen already: the label
+    beside it, else the first sentence of its tooltip, its placeholder, the title of the card a list or a text fills.
+    """
+    kinds = (QtWidgets.QAbstractButton, QtWidgets.QComboBox, QtWidgets.QAbstractSpinBox, QtWidgets.QLineEdit,
+             QtWidgets.QAbstractSlider, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit, QtWidgets.QAbstractItemView)
+    for control in root.findChildren(QWidget):
+        if not isinstance(control, kinds) or control.accessibleName():
+            continue
+        interface = QtGui.QAccessible.queryAccessibleInterface(control)
+        if interface is None or interface.text(QtGui.QAccessible.Text.Name).strip():
+            continue
+        name = _label_beside(control)
+        if not name:
+            name = re.split(r"(?<=\w)[.:;]\s|\n", re.sub(r"<[^>]+>", "", control.toolTip()).strip())[0].rstrip(".")
+        if not name and isinstance(control, (QtWidgets.QLineEdit, QtWidgets.QTextEdit, QtWidgets.QPlainTextEdit)):
+            name = control.placeholderText().strip()
+        if not name and isinstance(control, QtWidgets.QAbstractScrollArea):
+            card = control.parentWidget()
+            while card is not None and not isinstance(card, TitledCard):
+                card = card.parentWidget()
+            name = card.title_label.text().strip() if card is not None else ""
+        if name:
+            control.setAccessibleName(name)
+
+
+def _label_beside(control: QWidget) -> str:
+    """The text of the label of *control*'s row: a form's, or the one just before it in a row or a grid."""
+    parent = control.parentWidget()
+    layouts = [parent.layout()] if parent is not None and parent.layout() is not None else []
+    for layout in layouts:  # grows: the layouts inside it
+        label = None
+        index = layout.indexOf(control)
+        if index < 0:
+            layouts.extend(item.layout() for at in range(layout.count())
+                           if (item := layout.itemAt(at)) is not None and item.layout() is not None)
+            continue
+        if isinstance(layout, QtWidgets.QFormLayout):
+            label = layout.labelForField(control)
+        elif isinstance(layout, QtWidgets.QGridLayout):
+            row, column, _rows, _columns = cast(tuple[int, int, int, int], layout.getItemPosition(index))
+            item = layout.itemAtPosition(row, column - 1) if column else None
+            label = item.widget() if item is not None else None
+        elif isinstance(layout, QtWidgets.QHBoxLayout) and index:
+            label = layout.itemAt(index - 1).widget()
+        return label.text().strip().rstrip(":") if isinstance(label, QtWidgets.QLabel) else ""
+    return ""
 
 
 def mark_destructive_button(button: QtWidgets.QAbstractButton) -> QtWidgets.QAbstractButton:

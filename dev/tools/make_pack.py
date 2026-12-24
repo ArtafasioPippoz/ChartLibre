@@ -6,6 +6,7 @@
 
 The folder is checked first, and nothing is written when something is wrong: the manifest, the folders'
 names, every plugin file (it must parse and declare a class with a Name, as the application's scan asks),
+every lesson (the application must be able to read it),
 and that no plugin takes the name of one built into ChartLibre - the built-in one would win and the pack's
 never show. See dev/plans/extension_packs_plan.txt.
 """
@@ -23,9 +24,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.utils import packs  # noqa: E402
+from app.utils.lessons import load as load_lesson  # noqa: E402
 
 #: What a pack's folder may hold beside pack.json and the plugin families.
-OTHER_FOLDERS = ("lib", "locales", "demo", "docs")
+OTHER_FOLDERS = ("lib", packs.LESSONS, "locales", "demo", "docs")
 #: Never packed: what Python and the Finder leave behind.
 LEFT_OUT = ("__pycache__", ".DS_Store", "Thumbs.db")
 
@@ -96,8 +98,23 @@ def check(folder: Path) -> list[str]:
             plugins += len(names)
             for name in sorted(set(names) & builtin):
                 wrong.append(f'{where}: "{name}" is already the name of a plugin built into ChartLibre.')
-    if not plugins and not wrong:
-        wrong.append(f"The pack adds nothing: no plugin in {', '.join(packs.FAMILIES)}.")
+    lessons = _files(folder / packs.LESSONS)
+    ids: set[str] = set()
+    for path in lessons:
+        try:
+            if path.suffix != ".json" or path.parent.name != packs.LESSONS:
+                raise ValueError(f"{path.name}: {packs.LESSONS}/ holds only .json files, and no folders")
+            if packs._SYNC_COPY.match(path.name):  # taken out of an installed pack as such
+                raise ValueError(f"{path.name}: a name that ends in a number is that of a synced copy; rename it")
+            lesson = load_lesson(path)
+            if lesson.id in ids:
+                raise ValueError(f"{path.name}: another lesson of the pack is already called {lesson.id!r}")
+            ids.add(lesson.id)
+        except ValueError as exc:
+            wrong.append(f"{packs.LESSONS}/{exc}.")
+    if not plugins and not lessons and not wrong:
+        wrong.append(f"The pack adds nothing: no plugin in {', '.join(packs.FAMILIES)}, "
+                     f"and no lesson in {packs.LESSONS}.")
     return wrong
 
 

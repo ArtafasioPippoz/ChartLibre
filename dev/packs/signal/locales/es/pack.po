@@ -2,7 +2,13 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: es\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "10*log10 of a power, 20*log10 of an amplitude (Magnitude and Laplace)."
+msgstr "10*log10 de una potencia, 20*log10 de una amplitud (Módulo y Laplace)."
+
+msgid "Amplitude threshold"
+msgstr "Umbral de amplitud"
 
 msgid "Analyse frequencies"
 msgstr "Frecuencias de análisis"
@@ -15,6 +21,9 @@ msgstr "Asymmetry. Más pequeño empuja la línea de referencia más abajo de lo
 
 msgid "Baseline"
 msgstr "Base de referencia"
+
+msgid "Baseline Correction"
+msgstr "Corrección de la línea de base"
 
 msgid "Between samples"
 msgstr "Entre muestras"
@@ -49,6 +58,9 @@ msgstr "Espontáneo cúbico"
 msgid "Curve"
 msgstr "Curva"
 
+msgid "Curves"
+msgstr "Curvas"
+
 msgid "Damping (sigma)"
 msgstr "Daños (sigma)"
 
@@ -57,6 +69,9 @@ msgstr "Sigma dañado de la variable Laplace s = sigma + i*omega. Cero reduce la
 
 msgid "Decompose or embed several series together (PCA, ICA, NMF, t-SNE, ...)"
 msgstr "Descomponer o incrustar varias series juntas (PCA, ICA, NMF, t-SNE, ...)"
+
+msgid "Decomposition"
+msgstr "Descomposición"
 
 msgid "Detrend"
 msgstr "Detrend"
@@ -67,6 +82,9 @@ msgstr "Dirección"
 msgid "Draw the estimated baseline itself."
 msgstr "Dibuja la base de referencia estimada en sí misma."
 
+msgid "Each segment is filled with zeros up to this many samples before its FFT, which draws the spectrum at closer frequencies. 0 adds none."
+msgstr "Cada segmento se rellena con ceros hasta este número de muestras antes de su FFT, lo que dibuja el espectro en frecuencias más próximas. 0 no añade ninguno."
+
 msgid "Estimates"
 msgstr "Estimaciones"
 
@@ -75,9 +93,6 @@ msgstr "Cada serie seleccionada se muestra linealmente sobre estos muchos puntos
 
 msgid "Explained variance"
 msgstr "Variación explicada"
-
-msgid "Express the result as 10*log10 of the value."
-msgstr "Exprese el resultado como 10*log10 del valor."
 
 msgid "Filter by"
 msgstr "Filtro por"
@@ -100,8 +115,17 @@ msgstr "Encontrado en la propia red x/y exacta de la superficie."
 msgid "Fraction of each segment shared with the next."
 msgstr "Fracción de cada segmento compartido con el siguiente."
 
+msgid "Frequencies weaker than this share of the strongest are left empty: their phase is only noise."
+msgstr "Las frecuencias más débiles que esta parte de la más fuerte se dejan vacías: su fase es solo ruido."
+
+msgid "Frequency content of a signal over time, as colour - when a frequency appears, not only whether it does."
+msgstr "Contenido de frecuencia de una señal a lo largo del tiempo, en forma de color: cuándo aparece una frecuencia, no solo si aparece."
+
 msgid "Grid points"
 msgstr "Puntos de presión"
+
+msgid "Gridded data"
+msgstr "Datos en cuadrícula"
 
 msgid "Half-prominence bounds"
 msgstr "Límites de semi-prominencia"
@@ -178,6 +202,9 @@ msgstr "Frecuencia central morlet w0. Valores más altos resuelven la frecuencia
 msgid "Morlet w0"
 msgstr "Morlet w0"
 
+msgid "Multivariate Methods"
+msgstr "Métodos multivariantes"
+
 msgid "Neighbors"
 msgstr "Vecinos"
 
@@ -193,8 +220,14 @@ msgstr "Normalización"
 msgid "One-sided spectrum"
 msgstr "Un espectro unilateral"
 
+msgid "Padded length"
+msgstr "Longitud rellenada"
+
 msgid "Peak ({x} &rarr; {y})"
 msgstr "Peak ({x} &rarr; {y})"
+
+msgid "Peaks"
+msgstr "Picos"
 
 msgid "Peaks, baseline correction, spectral analysis, decomposition and roots, with the spectrogram chart."
 msgstr "Peaks, corrección de base, análisis espectral, descomposición y raíces, con el diagrama."
@@ -226,14 +259,17 @@ msgstr "La prominencia mide un pico contra su propio entorno y sobrevive una bas
 msgid "Re-weighting passes."
 msgstr "Pases de re ponderación."
 
-msgid "Remove a constant or linear trend from each segment first. A trend leaks into the lowest frequency bins and hides everything near it."
-msgstr "Eliminar una tendencia constante o lineal de cada segmento primero. Una tendencia se filtra en los contenedores de frecuencia más bajos y esconde todo cerca de él."
+msgid "Remove a constant or linear trend first, from each segment where there are segments. A trend leaks into the lowest frequency bins and hides everything near it."
+msgstr "Quita primero una constante o una tendencia lineal, de cada segmento si hay segmentos. Una tendencia se filtra en las frecuencias más bajas y oculta todo lo que hay cerca."
 
 msgid "Report at most"
 msgstr "Informe en la mayoría"
 
 msgid "Residual"
 msgstr "Residual"
+
+msgid "Roots"
+msgstr "Raíces"
 
 msgid "Roughly, how many neighbours each point is assumed to have. Lowered automatically if it does not fit the sample count."
 msgstr "Aproximadamente, cuántos vecinos se supone que tienen cada punto. Se redujo automáticamente si no encaja en el recuento de la muestra."
@@ -259,6 +295,9 @@ msgstr "Seleccione una o más series de fuentes."
 msgid "Series"
 msgstr "Serie"
 
+msgid "Signal Processing"
+msgstr "Procesamiento de señales"
+
 msgid "Signal analysis"
 msgstr "Análisis de señales"
 
@@ -271,6 +310,12 @@ msgstr "Solver"
 msgid "Source"
 msgstr "Fuente"
 
+msgid "Spectral Analysis"
+msgstr "Análisis espectral"
+
+msgid "Spectrogram"
+msgstr "Espectrograma"
+
 msgid "Straight line"
 msgstr "Línea recta"
 
@@ -279,6 +324,9 @@ msgstr "Retraer el fondo de un espectro (AsLS o banda de goma)"
 
 msgid "Taper applied to each segment before the FFT."
 msgstr "Taper aplicado a cada segmento antes de la FFT."
+
+msgid "Taper applied to the whole signal before the FFT. boxcar is none: the sharpest peaks, but a tone that does not end where it began spreads over the others."
+msgstr "Ventana aplicada a toda la señal antes de la FFT. boxcar es ninguna: los picos más nítidos, pero un tono que no acaba donde empezó se extiende sobre los demás."
 
 msgid "The series never crosses this level. Check the level against the data's range - a crossing no two samples straddle cannot be found from these samples."
 msgstr "La serie nunca cruza este nivel. Revise el nivel contra el rango de los datos - un cruce de dos muestras no se puede encontrar a través de estas muestras."
@@ -345,3 +393,9 @@ msgstr "divides imparciales por el solapamiento en cada vuelta; divides parciale
 
 msgid "{count} point(s) embedded from {series} series into 2 dimensions."
 msgstr "{count} punto(s) incrustado de {series} serie en 2 dimensiones."
+
+msgid "Express the result as 10*log10 of the value."
+msgstr "Exprese el resultado como 10*log10 del valor."
+
+msgid "Remove a constant or linear trend from each segment first. A trend leaks into the lowest frequency bins and hides everything near it."
+msgstr "Eliminar una tendencia constante o lineal de cada segmento primero. Una tendencia se filtra en los contenedores de frecuencia más bajos y esconde todo cerca de él."

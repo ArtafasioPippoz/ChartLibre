@@ -1,0 +1,13 @@
+Ease of use and teaching: what the window can still do for a newcomer (asked 2026-12-23)
+========================================================================================
+
+There already: "How to read this" and "What next?" in the reports, the guided analysis, Search (Cmd/Ctrl+K), and the
+analyses' rare settings in a closed "Advanced" card - so no separate Basic/Complete level is needed.
+
+1. Glossary (done 2026-12-23, app/utils/glossary.py). The statistics' words in "How to read this" - p, R2, Cpk and
+   12 more - are links: a click shows what the number is and how it misleads; under the pointer in an exported HTML.
+2. Names for screen readers (done 2026-12-23, name_controls in app/styles/widgets.py). Buttons with only an icon and
+   fields without a buddy label take the name already on screen. Main window on a demo: from about 155 to 20 without.
+3. "Try a change": under "How to read this", the same analysis without its most extreme row, or with fewer rows, the
+   two results side by side. Never writes to the table.
+4. Lessons: dev/plans/lessons_plan.txt. The panel and the first lesson done 2026-12-23.

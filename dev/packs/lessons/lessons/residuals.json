@@ -1,0 +1,135 @@
+{
+  "id": "residuals",
+  "title": "What a line leaves out",
+  "topic": "Relationships",
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "A line with RSquare 0.99 that is wrong, and one with 0.49 that is right. The residuals tell which is which.",
+  "source": "Women: The World Almanac and Book of Facts (1975), in kilograms and centimetres; penguins: K. B. Gorman, T. D. Williams, W. R. Fraser, PLoS ONE 9(3), e90081 (2014); households: E. Engel (1857), from R. Koenker, G. Bassett, Econometrica 50 (1982)",
+  "tables": {
+    "women": {
+      "height": [147.3, 149.9, 152.4, 154.9, 157.5, 160.0, 162.6, 165.1, 167.6, 170.2, 172.7, 175.3, 177.8, 180.3, 182.9],
+      "weight": [52.2, 53.1, 54.4, 55.8, 57.2, 58.5, 59.9, 61.2, 63.0, 64.4, 66.2, 68.0, 69.9, 72.1, 74.4]
+    },
+    "gentoo": {
+      "flipper_length_mm": [211.0, 230.0, 210.0, 218.0, 215.0, 210.0, 211.0, 219.0, 209.0, 215.0, 214.0, 216.0, 214.0, 213.0, 210.0, 217.0, 210.0, 221.0, 209.0, 222.0, 218.0, 215.0, 213.0, 215.0, 215.0, 215.0, 216.0, 215.0, 210.0, 220.0, 222.0, 209.0, 207.0, 230.0, 220.0, 220.0, 213.0, 219.0, 208.0, 208.0, 208.0, 225.0, 210.0, 216.0, 222.0, 217.0, 210.0, 225.0, 213.0, 215.0, 210.0, 220.0, 210.0, 225.0, 217.0, 220.0, 208.0, 220.0, 208.0, 224.0, 208.0, 221.0, 214.0, 231.0, 219.0, 230.0, 214.0, 229.0, 220.0, 223.0, 216.0, 221.0, 221.0, 217.0, 216.0, 230.0, 209.0, 220.0, 215.0, 223.0, 212.0, 221.0, 212.0, 224.0, 212.0, 228.0, 218.0, 218.0, 212.0, 230.0, 218.0, 228.0, 212.0, 224.0, 214.0, 226.0, 216.0, 222.0, 203.0, 225.0, 219.0, 228.0, 215.0, 228.0, 216.0, 215.0, 210.0, 219.0, 208.0, 209.0, 216.0, 229.0, 213.0, 230.0, 217.0, 230.0, 217.0, 222.0, 214.0, 215.0, 222.0, 212.0, 213.0],
+      "body_mass_g": [4500.0, 5700.0, 4450.0, 5700.0, 5400.0, 4550.0, 4800.0, 5200.0, 4400.0, 5150.0, 4650.0, 5550.0, 4650.0, 5850.0, 4200.0, 5850.0, 4150.0, 6300.0, 4800.0, 5350.0, 5700.0, 5000.0, 4400.0, 5050.0, 5000.0, 5100.0, 4100.0, 5650.0, 4600.0, 5550.0, 5250.0, 4700.0, 5050.0, 6050.0, 5150.0, 5400.0, 4950.0, 5250.0, 4350.0, 5350.0, 3950.0, 5700.0, 4300.0, 4750.0, 5550.0, 4900.0, 4200.0, 5400.0, 5100.0, 5300.0, 4850.0, 5300.0, 4400.0, 5000.0, 4900.0, 5050.0, 4300.0, 5000.0, 4450.0, 5550.0, 4200.0, 5300.0, 4400.0, 5650.0, 4700.0, 5700.0, 4650.0, 5800.0, 4700.0, 5550.0, 4750.0, 5000.0, 5100.0, 5200.0, 4700.0, 5800.0, 4600.0, 6000.0, 4750.0, 5950.0, 4625.0, 5450.0, 4725.0, 5350.0, 4750.0, 5600.0, 4600.0, 5300.0, 4875.0, 5550.0, 4950.0, 5400.0, 4750.0, 5650.0, 4850.0, 5200.0, 4925.0, 4875.0, 4625.0, 5250.0, 4850.0, 5600.0, 4975.0, 5500.0, 4725.0, 5500.0, 4700.0, 5500.0, 4575.0, 5500.0, 5000.0, 5950.0, 4650.0, 5500.0, 4375.0, 5850.0, 4875.0, 6000.0, 4925.0, 4850.0, 5750.0, 5200.0, 5400.0]
+    },
+    "households": {
+      "income": [420.2, 541.4, 901.2, 639.1, 750.9, 945.8, 829.4, 979.2, 1309.9, 1492.4, 502.8, 616.7, 790.9, 555.9, 713.4, 838.8, 535.1, 596.4, 924.6, 487.8, 692.6, 997.9, 507.0, 654.2, 933.9, 433.7, 587.6, 896.5, 454.5, 585.0, 800.8, 502.4, 713.5, 906.0, 880.6, 796.8, 854.9, 1167.4, 523.8, 670.8, 377.1, 851.5, 1121.1, 625.5, 805.5, 558.6, 884.4, 1257.5, 2051.2, 1466.3, 730.1, 800.8, 1245.7, 1201.0, 634.4, 956.2, 1148.6, 1768.8, 2822.5, 922.4, 2293.2, 627.5, 890.0, 1162.2, 1197.1, 530.8, 1142.2, 1088.0, 484.7, 1536.0, 678.9, 671.9, 690.5, 860.7, 873.3, 894.5, 1148.6, 926.9, 839.0, 829.5, 1264.0, 1938.0, 698.8, 920.4, 1897.6, 891.7, 889.7, 1221.5, 544.6, 1031.4, 1462.9, 830.4, 975.0, 1338.0, 867.6, 725.7, 989.0, 1525.0, 672.2, 923.4, 472.3, 590.8, 940.9, 643.4, 2551.7, 1795.3, 1165.8, 815.6, 1264.2, 1095.4, 447.4, 1179.0, 975.8, 1017.9, 423.9, 558.8, 943.2, 1348.3, 2340.6, 587.2, 1541.0, 1115.8, 1044.7, 1389.8, 2497.8, 1585.4, 1862.0, 2008.9, 697.3, 571.3, 598.3, 461.1, 977.1, 884.0, 718.4, 543.9, 1587.3, 4957.8, 969.7, 420.0, 562.0, 689.6, 1398.5, 820.8, 875.2, 1392.4, 1256.3, 1362.9, 1999.3, 1209.5, 1125.0, 1827.4, 1014.2, 880.4, 2432.4, 1177.9, 1222.6, 1519.6, 687.7, 953.1, 953.1, 953.1, 939.0, 1283.4, 1511.6, 1342.6, 511.8, 689.8, 1532.3, 1056.1, 387.3, 387.3, 411.0, 832.8, 615.0, 887.5, 1024.8, 1006.4, 726.0, 494.4, 748.6, 987.6, 788.1, 831.8, 1139.5, 507.5, 576.2, 696.6, 650.8, 949.6, 497.1, 570.2, 724.7, 408.3, 638.7, 1225.8, 715.4, 800.5, 975.6, 1613.8, 608.5, 958.7, 835.9, 873.7, 951.4, 473.0, 601.0, 714.0, 829.3, 959.8, 1213.0, 958.9, 1129.4, 1943.0, 539.6, 463.6, 562.6, 736.8, 1415.4, 2208.8, 636.0, 759.4, 1078.8, 499.8, 1020.0, 1595.2, 776.6, 1230.9, 1808.0, 415.4, 440.5, 541.2, 581.4, 743.1, 1057.7],
+      "food": [255.8, 311.0, 485.7, 403.0, 495.6, 633.8, 630.8, 700.4, 831.0, 815.4, 338.0, 412.4, 520.0, 452.4, 512.7, 658.8, 392.6, 443.6, 640.1, 333.8, 467.0, 543.4, 317.7, 424.3, 519.0, 338.0, 419.6, 476.3, 386.4, 423.3, 503.4, 354.6, 497.3, 588.5, 654.6, 550.7, 528.4, 640.5, 401.3, 436.0, 276.6, 588.3, 664.2, 444.9, 462.9, 377.8, 553.2, 810.9, 1068.0, 1049.9, 522.7, 572.1, 907.4, 811.6, 427.8, 650.0, 860.6, 1143.4, 2032.7, 590.6, 1570.4, 483.5, 600.5, 696.2, 774.8, 390.6, 612.6, 708.8, 296.9, 1071.5, 496.6, 503.4, 357.6, 430.3, 624.7, 582.5, 580.2, 543.9, 588.6, 628.0, 712.1, 968.4, 482.6, 593.2, 1033.6, 693.7, 693.7, 761.3, 361.4, 628.5, 771.4, 757.1, 821.6, 1022.3, 679.4, 538.7, 680.0, 977.0, 561.2, 728.4, 372.3, 361.5, 517.9, 459.8, 863.9, 831.4, 534.8, 392.1, 935.0, 813.3, 263.7, 769.1, 630.6, 646.0, 319.6, 348.5, 614.5, 662.0, 1504.4, 406.2, 692.2, 588.1, 511.3, 700.6, 1301.1, 879.1, 912.9, 1509.8, 484.1, 399.7, 444.1, 248.8, 527.8, 500.6, 436.8, 374.8, 726.4, 1827.2, 523.5, 335.0, 473.2, 581.2, 929.8, 591.2, 637.5, 675.0, 776.8, 959.5, 1251.0, 737.8, 810.7, 983.0, 708.9, 633.1, 1424.8, 831.0, 925.6, 1162.0, 383.5, 621.1, 621.1, 621.1, 548.6, 745.2, 837.8, 795.3, 418.6, 508.8, 883.3, 742.5, 242.3, 242.3, 266.0, 614.8, 385.3, 515.6, 708.5, 734.2, 433.0, 327.4, 429.0, 619.6, 400.8, 620.8, 820.0, 360.9, 395.8, 442.0, 404.0, 670.8, 297.6, 353.5, 383.9, 284.8, 431.1, 801.4, 448.5, 577.9, 570.5, 865.3, 444.6, 680.4, 576.3, 631.8, 608.6, 301.0, 378.0, 397.0, 588.5, 681.8, 807.4, 696.8, 811.2, 1305.7, 442.0, 353.6, 468.0, 526.8, 890.2, 1318.8, 331.0, 416.4, 596.8, 408.5, 775.0, 1138.2, 485.5, 772.8, 994.0, 305.4, 306.5, 299.2, 468.0, 522.6, 750.3]
+    }
+  },
+  "steps": [
+    {
+      "title": "A very good line",
+      "text": "The table women holds the average weight, in kilograms, of American women of fifteen different heights, in centimetres. Taller women weigh more, and a line seems to say it all.",
+      "do": "Open Fit Y by X on the table women with weight as Y and height as X, then press OK. Look at the chart, and find RSquare in the report under it.",
+      "action": {
+        "analysis": "Fit Y by X",
+        "table": "women",
+        "roles": {
+          "response": ["weight"],
+          "factor": ["height"]
+        },
+        "kinds": {
+          "weight": "continuous",
+          "height": "continuous"
+        }
+      },
+      "question": "Is it a good line?",
+      "answer": "It looks like one. RSquare is 0.99: the line accounts for 99% of how much the weights differ, and the points are almost on it. Many people would stop here. The next step looks at the little that is left."
+    },
+    {
+      "title": "What the line leaves out",
+      "text": "A residual is what the line gets wrong for a point: the weight you measured minus the weight the line predicts. Drawn on their own, the residuals can be seen much larger. If the line has the right shape they are scattered around 0 with no pattern: what is left is only chance.",
+      "do": "Open Fit Model on the table women with weight as Y. Select height in the list of the columns and press Add, in Effects; then press OK. Look at the chart Residual by predicted.",
+      "action": {
+        "analysis": "Fit Model",
+        "table": "women",
+        "roles": {
+          "response": ["weight"]
+        },
+        "kinds": {
+          "weight": "continuous",
+          "height": "continuous"
+        },
+        "effects": [
+          ["height"]
+        ]
+      },
+      "question": "Do these residuals look like chance?",
+      "answer": "No: they make a U. The line is too low for the shortest and the tallest women, by more than a kilogram, and too high for those in the middle. The weights follow a curve, and the line cuts across it. In the report, in Residual diagnostics, the row Ramsey RESET asks the same question - is a curve missing? - and its p-value is less than 0.0001."
+    },
+    {
+      "title": "A curve instead",
+      "text": "To let the line bend, add the square of the height to the model.",
+      "do": "Open Fit Model on the table women again with weight as Y. Add height to the Effects as before, then, with only height selected, press Cross: it adds height*height. Press OK, then look at Residual by predicted, and at Root Mean Square Error in the report.",
+      "action": {
+        "analysis": "Fit Model",
+        "table": "women",
+        "roles": {
+          "response": ["weight"]
+        },
+        "kinds": {
+          "weight": "continuous",
+          "height": "continuous"
+        },
+        "effects": [
+          ["height"],
+          ["height", "height"]
+        ]
+      },
+      "question": "What became of the U?",
+      "answer": "It is gone. The residuals are all within 0.3 kilograms, and Root Mean Square Error, the typical size of a residual, went from 0.71 to 0.18. RSquare could hardly tell you: it only went from 0.991 to 0.999. Ramsey RESET is still below 0.05, at 0.0038: these are averages, so regular that even a tiny wave shows. Whether 0.3 kilograms matter is for you to say."
+    },
+    {
+      "title": "A line with a lower RSquare",
+      "text": "The table gentoo holds 123 Gentoo penguins: the length of a flipper in millimetres, and the weight in grams.",
+      "do": "Open Fit Model on the table gentoo with body_mass_g as Y. Add flipper_length_mm to the Effects, then press OK. Look at Residual by predicted, at RSquare and at Ramsey RESET.",
+      "action": {
+        "analysis": "Fit Model",
+        "table": "gentoo",
+        "roles": {
+          "response": ["body_mass_g"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "flipper_length_mm": "continuous"
+        },
+        "effects": [
+          ["flipper_length_mm"]
+        ]
+      },
+      "question": "RSquare is only 0.49. Is this line worse than the first one, on the women?",
+      "answer": "It predicts less well: penguins with the same flippers can differ by several hundred grams. But its shape is right. The residuals are a cloud around 0 with no pattern, and Ramsey RESET finds no missing curve: 0.39. RSquare says how close the points are to the line, the residuals say whether a line is the right thing to draw. They are two different questions."
+    },
+    {
+      "title": "Errors that grow",
+      "text": "In 1857 Ernst Engel studied how much Belgian working families spent on food. The table households holds 235 of them: the income of a year and the money spent on food, in francs.",
+      "do": "Open Fit Model on the table households with food as Y. Add income to the Effects, then press OK. Look at Residual by predicted, from left to right.",
+      "action": {
+        "analysis": "Fit Model",
+        "table": "households",
+        "roles": {
+          "response": ["food"]
+        },
+        "kinds": {
+          "food": "continuous",
+          "income": "continuous"
+        },
+        "effects": [
+          ["income"]
+        ]
+      },
+      "question": "What is wrong with these residuals?",
+      "answer": "They open like a funnel. On the left they stay close to 0, on the right they go far from it: the typical error is 57 francs for the poorest quarter of the families and 191 for the richest. In the report Breusch-Pagan, which asks whether the errors are all of the same size, has a p-value less than 0.0001. The line still follows the average, but one figure for its error, 114 francs, is too much for the poor and too little for the rich. The report also makes the slope look more certain than it is: with Standard errors set to Robust, in Model, its standard error is more than three times larger. And look at the last point on the right: one very rich family, 726 francs below the line."
+    },
+    {
+      "title": "What to remember",
+      "text": "A line can always be drawn, and RSquare can be high even when it is the wrong shape. So look at the residuals, every time. A cloud around 0 is what you want. A curve says that the shape is wrong: add a square, or try another model. A funnel says that the errors are not all of the same size. A point far from all the others deserves a look of its own.",
+      "question": "A line has RSquare 0.95, and you want to use it to predict. What do you do first?",
+      "answer": "Draw the residuals. If they make a U, the line is wrong in a way you can foresee, and it gets worse at the two ends - just where you would go to predict beyond the data."
+    }
+  ]
+}

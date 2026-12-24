@@ -9,6 +9,7 @@ from __future__ import annotations
 import time
 from collections.abc import Iterator
 
+import numpy as np
 import pytest
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from PySide6.QtCore import QCoreApplication, QEvent, QPointF, Qt
@@ -58,7 +59,8 @@ def panel(qapp, showcase) -> Iterator[ChartPanel]:
     widget.show()
     _settle()
     yield widget
-    widget.close()
+    widget.hide()  # not close(): that deletes the figure, and the next test would have an empty panel
+    widget.deleteLater()
 
 
 def test_hovering_never_redraws_the_figure(panel: ChartPanel, draws: list[int]) -> None:
@@ -70,6 +72,33 @@ def test_hovering_never_redraws_the_figure(panel: ChartPanel, draws: list[int]) 
         QApplication.sendEvent(canvas, event)
         _settle(0.02)
     assert draws == []
+
+
+def _hover(panel: ChartPanel, x: float, y: float) -> None:
+    canvas = panel._canvas
+    point = QPointF(canvas.width() * x, canvas.height() * y)
+    QApplication.sendEvent(canvas, QMouseEvent(QEvent.Type.MouseMove, point, point, Qt.MouseButton.NoButton,
+                                               Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+    _settle(0.06)
+
+
+def test_the_crosshair_follows_the_pointer_without_a_draw_and_leaves_no_trace(panel: ChartPanel,
+                                                                             draws: list[int]) -> None:
+    clean = np.asarray(panel._canvas.buffer_rgba()).copy()
+    lines = [len(axes.lines) for axes in panel._figure.axes]
+    assert lines
+    panel._on_toggle_crosshair(True)
+    for step in range(10):
+        _hover(panel, 0.3 + 0.04 * step, 0.4)
+    assert draws == [] and panel._crosshair_lines
+    assert not np.array_equal(np.asarray(panel._canvas.buffer_rgba()), clean)
+    assert [len(axes.lines) for axes in panel._figure.axes] == lines  # none of them is the chart's
+
+    panel._canvas.draw()  # a draw in between puts the crosshair back, over clean pixels
+    assert not np.array_equal(np.asarray(panel._canvas.buffer_rgba()), clean)
+    panel._on_toggle_crosshair(False)
+    panel._hide_hover_annotation()
+    assert np.array_equal(np.asarray(panel._canvas.buffer_rgba()), clean)
 
 
 def test_a_layout_request_checks_but_does_not_redraw(panel: ChartPanel, draws: list[int]) -> None:

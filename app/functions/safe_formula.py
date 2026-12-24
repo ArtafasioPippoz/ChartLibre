@@ -16,6 +16,7 @@ workpad's filter.
 """
 from __future__ import annotations
 
+import ast
 import builtins
 import io
 import keyword
@@ -46,6 +47,15 @@ def _is_maths(name: str) -> bool:
     if name in _FUNCTIONS:
         return True
     return isinstance(value, sympy.Basic) or (isinstance(value, type) and issubclass(value, sympy.Basic))
+
+
+def expression_names(text: str) -> set[str]:
+    """The names a formula uses, read without running it (sympify evaluates its text); none if it cannot be read."""
+    try:
+        tree = ast.parse(text.replace("^", "**"), mode="eval")
+    except SyntaxError:
+        return set()
+    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
 
 
 def check(text: str, allowed: Mapping[str, Any] | None = None) -> None:

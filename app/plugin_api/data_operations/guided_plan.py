@@ -39,6 +39,8 @@ class ChartIdea:
     group_by: str | None = None
     #: An aggregate of a column, as ("AVG", "mass"), read for a role.
     aggregates: dict[str, tuple[str, str]] = field(default_factory=dict)
+    #: The chart's own options, where they are not its defaults.
+    options: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,8 +205,11 @@ def plan(profile: TableProfile, columns: list[str], result: str | None = None) -
                 charts=charts[:MAX_IDEAS], questions=questions[:MAX_IDEAS])
 
 
-def chart_sql(table: str, idea: ChartIdea) -> tuple[str, dict[str, str]]:
-    """The series query of *idea* on *table*: each role's column as the role; (sql, roles)."""
+def chart_sql(table: str, idea: ChartIdea, source: str = "") -> tuple[str, dict[str, str]]:
+    """The series query of *idea* on *table*: each role's column as the role; (sql, roles).
+
+    *source*: what stands after FROM when it is not a table (a stored function's query).
+    """
     def q(name: str) -> str:
         return '"' + str(name).replace('"', '""') + '"'
 
@@ -217,7 +222,7 @@ def chart_sql(table: str, idea: ChartIdea) -> tuple[str, dict[str, str]]:
             items.append(f"{function}({q(of)}) AS {q(role)}")
         else:
             items.append(f"{q(column)} AS {q(role)}")
-    sql = f"SELECT {', '.join(items)} FROM {q(table)}"
+    sql = f"SELECT {', '.join(items)} FROM {source or q(table)}"
     if idea.group_by:
         sql += f" WHERE {q(idea.group_by)} IS NOT NULL GROUP BY {q(idea.group_by)}"
         if idea.chart_type == "Pareto Chart":
@@ -226,12 +231,17 @@ def chart_sql(table: str, idea: ChartIdea) -> tuple[str, dict[str, str]]:
 
 
 def make_chart(repo: Any, table: str, idea: ChartIdea) -> int:
-    """Make *idea* on *table* as a new figure of one axis, undoably; its id.
+    """Make *idea* on *table* - or on the stored function of that name, a line - as a new figure of one axis,
+    undoably; its id.
 
     What Create chart does in the wizard - and the demos, which ask as a
     person would.
     """
-    sql, roles = chart_sql(table, idea)
+    from app.data.chart_draft import default_series_style
+
+    data = repo.get_data_source(table)
+    function = data is not None and data.is_function
+    sql, roles = chart_sql(table, idea, data.from_clause() if function else "")
     title = _(idea.title).format(**idea.values)
     x_label = next((idea.roles[r] for r in ("x", "X", "group") if r in idea.roles), "")
     y_label = next((idea.roles[r] for r in ("y", "value") if r in idea.roles), "")
@@ -244,8 +254,10 @@ def make_chart(repo: Any, table: str, idea: ChartIdea) -> int:
     figure_id = int(repo.create_figure_descriptor(name=title))
     axis_id = int(repo.create_axis_descriptor(
         figure_id=figure_id, axis_index=0, chart_type=idea.chart_type, title=title,
-        x_label=str(x_label), y_label=str(y_label), options={},
+        x_label=str(x_label), y_label=str(y_label), options=dict(idea.options),
     ))
-    repo.create_series_descriptor(axis_id=axis_id, series_index=0, name=", ".join(names) or table,
-                                  sql_query=sql, roles=roles, style={})
+    repo.create_series_descriptor(axis_id=axis_id, series_index=0, name=table if function else ", ".join(names) or table,
+                                  sql_query=sql, roles=roles,
+                                  style={"linestyle": "-", "marker": ""} if function
+                                  else default_series_style(idea.chart_type))
     return figure_id

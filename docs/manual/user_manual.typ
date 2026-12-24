@@ -30,7 +30,7 @@
 #set par(justify: true, leading: 0.65em)
 #set heading(numbering: "1.1")
 
-#let version = "0.5.0"
+#let version = "0.6.0"
 
 #show heading.where(level: 1): it => {
   pagebreak(weak: true)
@@ -111,6 +111,7 @@
 #include "sections/operations.typ"
 #include "sections/analysis.typ"
 #include "sections/statistics.typ"
+#include "sections/lessons.typ"
 #include "sections/output.typ"
 #include "sections/settings.typ"
 #include "sections/scripting.typ"

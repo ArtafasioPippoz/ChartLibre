@@ -1,0 +1,72 @@
+{
+  "id": "integral",
+  "title": "Adding it all up",
+  "topic": "Calculus",
+  "order": 3,
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "The integral: the distance from the speed, as an area under a curve, and why it undoes the derivative.",
+  "source": "Formulas, with gravity rounded to 10 m/s²; the day's electricity was made up for the lesson",
+  "functions": {
+    "speed": {"expression": "6*x - 0.3*x**2", "from": 0, "to": 10, "points": 301, "description": "The speed in metres per second of a car, x seconds after it starts"},
+    "ball_speed": {"expression": "15 - 10*x", "from": 0, "to": 3, "points": 301, "description": "The speed in metres per second of a ball thrown upwards, x seconds after the throw; below 0 it is falling"}
+  },
+  "tables": {
+    "strips": {
+      "width": [10, 5, 2, 1, 0.5, 0.1, 10, 5, 2, 1, 0.5, 0.1],
+      "metres": [0.0, 112.5, 168.0, 184.5, 192.375, 198.495, 300.0, 262.5, 228.0, 214.5, 207.375, 201.495]
+    },
+    "day": {
+      "hour": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+      "kilowatts": [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.6, 1.8, 1.2, 0.4, 0.3, 0.4, 1.4, 1.0, 0.4, 0.3, 0.4, 0.8, 1.6, 2.4, 1.8, 1.2, 0.8, 0.4, 0.2]
+    }
+  },
+  "steps": [
+    {
+      "title": "The speed is known, the distance is not",
+      "text": "A car sets off, and in 10 seconds it reaches 30 metres per second, 108 kilometres per hour. The function speed gives its speed after x seconds. How far has it gone? At a steady speed it would be easy: speed times time. Here the speed changes all the time.",
+      "do": "Draw it: New chart, type Scatter Plot, on the function speed, with x as x and y as y.",
+      "action": {"chart": "Scatter Plot", "function": "speed"},
+      "question": "At a steady 30 metres per second it would cover 300 metres in 10 seconds: on the chart, a rectangle 10 wide and 30 high. Has the car covered more or less than half of that?",
+      "answer": "More than half. A straight line from 0 to 30 would leave half the rectangle under it, 150 metres, and this curve stays above that line. The distance is the area under the curve, whatever its shape."
+    },
+    {
+      "title": "Thinner and thinner strips",
+      "text": "Cut the 10 seconds into strips, and in each one pretend that the speed does not change: the strip is then a rectangle, and rectangles are easy to add. With the speed at the start of each strip the total is too small, because the car keeps gaining speed; with the speed at the end it is too large. Each row of the table strips has the width of the strips, in seconds, and one of the two totals.",
+      "do": "Make a chart: New chart, type Scatter Plot, on the table strips, with width as x and metres as y.",
+      "action": {"chart": "Scatter Plot", "table": "strips", "roles": {"x": "width", "y": "metres"}},
+      "question": "With one strip, 10 seconds wide, the two totals are 0 and 300: they say nothing. What happens to them as the strips get thinner?",
+      "answer": "They close in on the same number from the two sides: with strips a tenth of a second wide they are 198.5 and 201.5. The limit is 200 metres. It is called the integral of the speed from 0 to 10."
+    },
+    {
+      "title": "The area so far",
+      "text": "Nobody adds a hundred strips when there is a formula. Let the area grow from 0 to x: it is a new function, the distance covered after x seconds. How fast does it grow? By the speed at that moment. So the speed is its derivative, and to find it one reads the rules of the derivative backwards: the result is an antiderivative.",
+      "do": "Open Calculus and function study on the chart of speed, with the model Analytic integral, antiderivative (SymPy). Tick Zero at the start of the interval, then press OK. The area so far is drawn below the speed; the report gives its formula.",
+      "action": {"analysis": "Calculus and function study", "function": "speed", "parameters": {"model": "Analytic integral, antiderivative (SymPy)", "integral_order": 1, "from_start": true, "full_study": false}},
+      "question": "The report writes the formula as x²(30 - x)/10, which is 3x² - x³/10. What does it give at 10 seconds? And what is its derivative?",
+      "answer": "3 · 100 - 1000/10 = 200 metres, as the strips said. Its derivative is 6x - 3x²/10, the speed again. The integral and the derivative undo each other: this is why areas, which look so hard, are often easy."
+    },
+    {
+      "title": "An area below zero",
+      "text": "Now a ball thrown straight up at 15 metres per second. Its speed falls by 10 every second: the function ball_speed is 15 - 10x. After 1.5 seconds it goes below 0, because the ball is coming down.",
+      "do": "Draw the function ball_speed with New chart. Then open Calculus and function study on its chart, with the model Analytic integral, antiderivative (SymPy) and Zero at the start of the interval ticked, and press OK.",
+      "action": {"analysis": "Calculus and function study", "function": "ball_speed", "parameters": {"model": "Analytic integral, antiderivative (SymPy)", "integral_order": 1, "from_start": true, "full_study": false}},
+      "question": "At 3 seconds the integral is 0. Has the ball not moved?",
+      "answer": "It has: 11.25 metres up and 11.25 down, 22.5 in all. An area below the axis counts as negative, so the integral is not the way travelled but the change of place: at 3 seconds the ball is back in the hand. The formula, 5x(3 - x), is the ball's height, 15x - 5x²."
+    },
+    {
+      "title": "The electricity bill",
+      "text": "The table day has the power a home draws from the grid, in kilowatts, read every hour from midnight to midnight. Power is how fast energy is used; the bill asks for the energy, in kilowatt-hours. There is no formula, only 25 points: the area is worked out between each point and the next, as if a straight line joined them.",
+      "do": "Open Calculus and function study on the table day, with hour as X and kilowatts as Y, and the model Integral (total area). Then press OK.",
+      "action": {"analysis": "Calculus and function study", "table": "day", "roles": {"time": ["hour"], "response": ["kilowatts"]}, "kinds": {"hour": "continuous", "kilowatts": "continuous"}, "parameters": {"model": "Integral (total area)"}},
+      "question": "The area is 18.4. In which unit? And can the bill be a little different?",
+      "answer": "Kilowatts times hours: 18.4 kilowatt-hours. The unit of an area is always the two units multiplied. The bill can differ: a kettle switched on and off between two readings is not in the table. The meter does not miss it, because it adds up all the time."
+    },
+    {
+      "title": "What to remember",
+      "text": "The integral adds up something that changes: it is the area under its curve, the limit of thinner and thinner strips, and what lies below 0 is taken away. The area so far has the curve as its derivative, so an antiderivative gives the area at once. From measurements the integral is as good as what happens between the points.",
+      "question": "A tap fills a tub, and you know at every moment how many litres per minute come out. What is the area under that curve? And what is the derivative of the water in the tub?",
+      "answer": "The area is the litres that have come in, as long as nobody pulls the plug. The derivative of the water in the tub is the flow of the tap, the curve you started from."
+    }
+  ]
+}

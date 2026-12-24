@@ -27,8 +27,9 @@ import sys
 
 from app.utils.logger import applogger
 
-#: The modules the data operations import, slowest first.
+#: The modules imported ahead: the one the charts need first, then the data operations', slowest first.
 MODULES: tuple[str, ...] = (
+    "scipy.stats",
     "sklearn.ensemble",
     "sklearn.cluster",
     "sklearn.decomposition",
@@ -45,7 +46,6 @@ MODULES: tuple[str, ...] = (
     "scipy.signal",
     "scipy.optimize",
     "scipy.interpolate",
-    "scipy.stats",
     "scipy.cluster.hierarchy",
     "pywt",
 )

@@ -81,7 +81,8 @@ class ChangeSeriesResult(OperationResult):
         options: dict[str, Any] = {"show_rolling": False}
         if self.answer.temporal:
             options.update(tsa.gap_options(frame["Order"]))
-        panel = ("Time Series", _("{measure} over time").format(measure=name), self.x_column, name, series, options)
+        panel = ("Time Series", _("{measure} over time").format(measure=name),
+                 source_column(self.query, "x") or self.x_column, name, series, options)
         del dialog
         return [panel]
 

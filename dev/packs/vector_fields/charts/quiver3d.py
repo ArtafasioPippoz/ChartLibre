@@ -14,6 +14,7 @@ from typing import Any, ClassVar
 import numpy as np
 from matplotlib import colormaps
 
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesData
 from app.utils.coercion import column_of, to_numbers
 
@@ -33,7 +34,7 @@ class Quiver3DAxisRenderer(BaseAxisRenderer):
     Projection: str = "3d"
 
     RequiredRoles: ClassVar[list[str]] = list(_ROLES)
-    OptionalRoles: ClassVar[list[str]] = ["color"]
+    OptionalRoles: ClassVar[list[str]] = ["color", "label"]
 
     Kwargs: ClassVar[dict[str, Any]] = {
         "length": {
@@ -62,6 +63,8 @@ class Quiver3DAxisRenderer(BaseAxisRenderer):
         },
     }
 
+    Options: ClassVar[dict[str, Any]] = point_labels.LABEL_OPTIONS_FREE
+
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         options = options or {}
         if not hasattr(ax, "get_zlim"):
@@ -89,4 +92,6 @@ class Quiver3DAxisRenderer(BaseAxisRenderer):
             elif not draw.get("color"):
                 draw.pop("color", None)
             ax.quiver(*values.T, label=sd.name, **draw)
+            point_labels.draw(ax, values.T[:3], point_labels.texts(sd.df, keep),
+                              lambda key: self.opt(key, options), name=sd.name)
         self.apply_annotations(ax, options)

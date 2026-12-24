@@ -7,7 +7,7 @@ import pytest
 
 from app.analysis.partition import NOMINAL, PartitionSpec, partition
 from app.data.sqlite_repo import SqliteRepo
-from dev.packs.modelling.data_operations.partition_dialog import CHARTS, PartitionDialog
+from dev.packs.modelling.data_operations.partition_dialog import CHARTS, PartitionDialog, _graph_layout
 from dev.tests._helpers import wait_for_job
 
 KINDS = {"temp": "continuous", "press": "continuous", "supplier": NOMINAL, "y": "continuous", "ok": NOMINAL}
@@ -102,6 +102,14 @@ def test_split_prune_and_ok_write_the_leaves_and_the_figure(qapp, repo: SqliteRe
     drawn = Figure()
     render_figure_from_descriptor(figure=drawn, descriptor=figure, repo=repo)
     assert all(axes.collections or axes.lines or axes.patches for axes in drawn.axes)
+
+
+def test_the_partition_graph_writes_the_rules_of_a_few_leaves_and_the_numbers_of_many() -> None:
+    few, many = (partition(_data(), PartitionSpec("y", ["temp", "press", "supplier"], KINDS, splits=splits))
+                 for splits in (3, 9))
+    labels = list(_graph_layout(few).leaves["label"])
+    assert len(labels) == 4 and labels[0].startswith("1. temp <") and "supplier" in labels[0]
+    assert list(_graph_layout(many).leaves["label"]) == [str(number) for number in range(1, 11)]
 
 
 def test_box_plots_by_leaf(qapp, repo: SqliteRepo, dialog: PartitionDialog) -> None:

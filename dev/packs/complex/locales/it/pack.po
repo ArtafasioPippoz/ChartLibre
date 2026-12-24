@@ -2,10 +2,37 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: it\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "3D and volumetric data"
+msgstr "Dati 3D e volumetrici"
+
+msgid "A complex function drawn over the complex plane: the colour is the argument of f(z), the lightness its modulus. Zeros and poles are where all the colours meet."
+msgstr "Una funzione complessa disegnata sul piano complesso: il colore è l'argomento di f(z), la luminosità il suo modulo. Gli zeri e i poli sono i punti in cui tutti i colori si incontrano."
+
+msgid "A path in the complex plane coloured by its parameter, with arrows for its direction. With a function f, the image f(z(t)) is drawn instead."
+msgstr "Un percorso nel piano complesso colorato in base al suo parametro, con frecce che ne indicano la direzione. Con una funzione f, viene invece disegnata l'immagine f(z(t))."
+
+msgid "All the values of z^(p/q) or log z drawn as one surface over the complex plane: one part of w as height, the other as colour. Going around 0 climbs from sheet to sheet."
+msgstr "Tutti i valori di z^(p/q) o log z rappresentati come un'unica superficie sul piano complesso: una parte di w come altezza, l'altra come colore. Girando intorno a 0 si sale da un foglio all'altro."
+
+msgid "Complex Path"
+msgstr "Percorso complesso"
 
 msgid "Complex functions over the complex plane: Domain Colouring shows f(z) as colour, the argument as hue and the modulus as lightness, so zeros, poles and branch cuts can be seen; Complex Path follows a path z(t), or its image f(z(t)), coloured by t; Riemann Surface draws all the values of z^(p/q) or log z as one surface."
 msgstr "Funzioni complesse sul piano complesso: la colorazione del dominio mostra f(z) come colore, l'argomento come tonalità e il modulo come luminosità, in modo da poter visualizzare zeri, poli e tagli di ramificazione; il percorso complesso segue un percorso z(t), o la sua immagine f(z(t)), colorato da t; la superficie di Riemann disegna tutti i valori di z^(p/q) o log z come un'unica superficie."
 
 msgid "Complex numbers"
 msgstr "Numeri complessi"
+
+msgid "Domain Colouring"
+msgstr "Colorazione del dominio"
+
+msgid "Gridded data"
+msgstr "Dati su griglia"
+
+msgid "Pairwise data"
+msgstr "Dati a coppie"
+
+msgid "Riemann Surface"
+msgstr "Superficie di Riemann"

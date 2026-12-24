@@ -40,7 +40,7 @@ import threading
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from app.analysis_api import closest as _closest, describe_analysis, make_chart, run_analysis
+from app.analysis_api import closest as _closest, describe_analysis, list_of_columns, make_chart, run_analysis
 from app.data.repo._common import is_read_only_select
 from app.plugin_api.ai import ACCURATE, FAST, AIProvider, ToolResult, ToolSpec, Turn
 from app.plugin_api.data_operations.column_roles import declared_kind, guess_kind
@@ -185,13 +185,6 @@ def _assignments(text: str) -> dict[str, str]:
     """"a=1; b=x,y" as {"a": "1", "b": "x,y"}: what any model can write, whatever its schema can say."""
     pairs = (part.split("=", 1) for part in str(text or "").split(";") if "=" in part)
     return {key.strip(): value.strip() for key, value in pairs}
-
-
-def _column_list(value: Any) -> list[str]:
-    """Columns as a list, also when a model wrote the list as text: "['a', 'b']" or "a, b"."""
-    if isinstance(value, str):
-        return [part.strip(" '\"") for part in value.strip("[] ").split(",") if part.strip(" '\"")]
-    return [str(item) for item in value]
 
 
 def _quote(name: str) -> str:
@@ -407,7 +400,7 @@ class AssistantTools:
         result = self._columns(table, [result])[0]
         return self._tool_run_analysis("What has the most impact?", table,
                                        {"response": [result],
-                                        "factor": [name for name in self._columns(table, _column_list(factors))
+                                        "factor": [name for name in self._columns(table, list_of_columns(factors))
                                                    if name != result]})
 
     def _tool_run_analysis(self, analysis: str, table: str, roles: Mapping[str, list[str]] | None = None,
@@ -449,7 +442,7 @@ class AssistantTools:
 
     def _tool_create_chart(self, table: str, chart_type: str, y: list[str], x: str = "", title: str = "",
                            roles_text: str = "") -> str:
-        result = make_chart(self._repo, table, chart_type, _column_list(y), x, title, _assignments(roles_text),
+        result = make_chart(self._repo, table, chart_type, list_of_columns(y), x, title, _assignments(roles_text),
                             undo_label=f"Assistant: chart of '{self._table(table)}'")
         self._changed([result.figure_id])
         return (f"Figure {result.figure_id} drawn: {result.chart_type} of {', '.join(result.y)}"

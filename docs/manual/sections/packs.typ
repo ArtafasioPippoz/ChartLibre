@@ -2,7 +2,7 @@
 
 = Extension packs <packs>
 
-An *extension pack* adds a set of plugins to ChartLibre - analyses, chart types, file readers, assistant providers - for a field or a kind of file. A pack is one file, `.clpack`. What it adds appears among the application's own, in the same lists and under the same categories: there is no separate menu.
+An *extension pack* adds a set of plugins to ChartLibre - analyses, chart types, file readers, assistant providers, lessons - for a field or a kind of file. A pack is one file, `.clpack`. What it adds appears among the application's own, in the same lists and under the same categories: there is no separate menu.
 
 == The packs that come with ChartLibre
 
@@ -12,6 +12,7 @@ All of them are on until you switch them off.
   [*Complex numbers*], [Domain Colouring, Complex Path and Riemann Surface.],
   [*Data formats*], [Readers for Parquet, Feather/Arrow, NetCDF, MATLAB, WAV audio, GPS tracks (GPX) and GraphPad Prism.],
   [*Instrument files*], [Readers for Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW `.lvm` and JCAMP-DX spectra.],
+  [*Lessons*], [The lessons of the *Lessons* panel, on statistics and on calculus (see @lessons).],
   [*Medicine*], [The left ventricle's 17-segment bullseye and multi-channel traces such as an EEG.],
   [*Meteorology*], [The Skew-T log-P diagram of an atmospheric sounding.],
   [*More assistant providers*], [The assistant through GitHub Copilot's models or Apple's on-device Foundation Models.],
@@ -56,6 +57,7 @@ my_pack/
   importers/                file readers
   ai_providers/             assistant providers
   lib/<id>/                 the pack's own Python modules
+  lessons/*.json            (optional: lessons for the Lessons panel)
   demo/*.dhub               (optional: demo projects)
   docs/pack.md              (optional: its manual page)
   locales/<lang>/pack.po    its translations
@@ -74,6 +76,8 @@ my_pack/
 ```]
 
 `id` is made of small letters, digits and underscores and starts with a letter; `name`, `version` and `description` are required; `needs_app` is the oldest ChartLibre it runs on; `packages` lists the libraries to install, by the names `pip` knows them by.
+
+A lesson is a text file with the lesson's texts, its data and what each step asks for; `dev/DEVELOPMENT.md` explains it with an example, and nothing in it is Python.
 
 Chart types and analyses are written as in @advanced-renderer and @advanced-operation. A file reader is a class deriving from `FileImporter`. This one, saved as `importers/lab_log.py`, reads lines of `time;value`:
 

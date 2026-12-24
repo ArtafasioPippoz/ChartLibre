@@ -686,7 +686,7 @@ class ChartBuilderWindow(PanelDialog):
                         chart_draft.place_new_axis(self._repo, self._figure_id, axis_id, beside,
                                                    str(self._side.currentData()))
                         beside = axis_id
-                    chart_draft.write_series(self._repo, axis_ids, groups)
+                    chart_draft.write_series(self._repo, axis_ids, groups, chart_type)
                     written = True
                 except Exception as exc:  # the database refused: said in the window, the edit taken back
                     applogger.warning("Chart builder could not write the axis: %s", exc)

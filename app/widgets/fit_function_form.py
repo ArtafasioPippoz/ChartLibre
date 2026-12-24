@@ -146,20 +146,13 @@ def uses_y(kind: str, text: str) -> bool:
                 return bool(info and info[1] == 2)
         except ValueError:
             return False
+    if kind == FORMULA:
+        return "y" in safe_formula.expression_names(text)
     try:
-        tree = ast.parse(text.replace("^", "**") if kind == FORMULA else text, mode="eval" if kind == FORMULA
-                         else "exec")
+        tree = ast.parse(text)
     except SyntaxError:
         return False
     return any(isinstance(node, ast.Name) and node.id == "y" for node in ast.walk(tree))
-
-
-def _names_in(formula: str) -> set[str]:
-    try:
-        tree = ast.parse(formula.replace("^", "**"), mode="eval")
-    except SyntaxError:
-        return set()
-    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
 
 
 def _first_position(tree: ast.AST, name: str) -> tuple[int, int]:
@@ -692,10 +685,10 @@ class FitFunctionForm(QWidget):
             names = self.parameter_names()
         except ValueError as error:
             return str(error)
-        if self.kind_of() == FORMULA and "z" in _names_in(self.source()):
+        if self.kind_of() == FORMULA and "z" in safe_formula.expression_names(self.source()):
             return _("A function of x and y gives z: z cannot be in it. Three variables are not supported.")
         if self.is_complex():
-            real_only = sorted(_names_in(self.source()) & complex_field.REAL_ONLY)
+            real_only = sorted(safe_formula.expression_names(self.source()) & complex_field.REAL_ONLY)
             if real_only:
                 return _("{names}: not a function of a complex number.").format(names=", ".join(real_only))
         elif not names:

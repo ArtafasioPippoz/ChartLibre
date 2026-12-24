@@ -1,0 +1,144 @@
+{
+  "id": "overfitting",
+  "title": "Learning by heart",
+  "topic": "Prediction",
+  "level": "Beginner",
+  "minutes": 12,
+  "summary": "A decision tree finds rules in the throws of two dice. How do you tell what a model has learned from what it knows by heart?",
+  "source": "Dice: invented data, drawn at random; penguins: K. B. Gorman, T. D. Williams, W. R. Fraser, PLoS ONE 9(3), e90081 (2014), from the palmerpenguins data (CC0)",
+  "tables": {
+    "dice": {
+      "temperature": [17.1, 19.9, 17.0, 7.2, 20.4, 17.7, 11.8, 18.5, 17.2, 16.8, 15.2, 18.3, 10.6, 14.0, 12.1, 18.6, 15.2, 13.2, 10.3, 13.5, 15.0, 13.3, 22.8, 21.0, -1.3, 3.7, 14.0, 12.5, 16.3, 16.3, 27.7, 8.3, 12.7, 27.3, 18.9, 19.0, 11.9, 5.1, 16.0, 15.7, 7.6, 10.9, 14.6, 9.3, 14.4, 15.6, 15.2, 12.0, 18.6, 20.3, 16.9, 10.1, 19.4, 12.0, 20.3, 8.6, 20.5, 14.9, 7.5, 13.1, 15.3, 16.6, 9.1, 8.4, 16.2, 12.2, 16.4, 19.6, 5.1, 16.5, 22.3, 13.2, 10.1, 19.5, 16.5, 20.4, 12.9, 6.1, 14.3, 12.3, 19.7, 16.2, 5.2, 7.8, 20.3, 19.1, 11.2, 15.0, 17.7, 17.8, 20.3, 16.5, 14.4, 13.4, 21.3, 1.5, 14.2, 15.2, 6.4, 17.0, 11.1, 20.2, 14.2, 19.0, 22.3, 17.3, 9.7, 5.9, 25.5, 14.3, 10.9, 15.9, 13.9, 20.1, 15.2, 15.1, 10.7, 17.8, 8.8, 19.0, 24.1, 5.9, 0.2, 18.7, 30.3, 9.0, 7.5, 18.5, 10.0, 12.0, 12.9, 18.2, 12.6, 16.7, 13.9, 9.9, 13.1, 9.3, 15.0, 8.3, 8.4, 23.7, 14.7, 14.7, 18.1, 12.5, 13.6, 17.6, 16.7, 8.0],
+      "sleep_hours": [7.8, 6.4, 5.9, 6.1, 6.6, 8.6, 5.8, 7.2, 4.9, 7.0, 7.9, 6.8, 6.4, 7.2, 7.7, 7.7, 9.0, 7.2, 6.4, 6.9, 6.9, 7.1, 7.0, 7.2, 5.3, 7.8, 6.4, 5.8, 7.6, 8.3, 7.5, 7.2, 6.1, 9.9, 7.9, 5.9, 6.2, 7.1, 5.4, 7.2, 6.5, 8.2, 8.0, 4.3, 7.0, 5.4, 8.1, 7.2, 7.5, 5.9, 8.8, 9.0, 5.9, 7.4, 6.3, 7.0, 5.7, 8.9, 6.0, 6.7, 7.5, 6.4, 6.8, 6.4, 6.9, 5.8, 6.6, 6.8, 6.7, 7.1, 6.7, 7.8, 6.7, 6.9, 6.3, 6.5, 5.7, 7.5, 5.9, 6.3, 7.4, 7.4, 6.6, 5.0, 7.4, 7.3, 5.6, 7.8, 6.3, 5.9, 7.1, 6.8, 7.2, 5.4, 8.8, 6.4, 5.5, 7.6, 6.6, 7.3, 6.7, 6.9, 7.2, 6.3, 7.7, 6.5, 6.1, 7.1, 7.4, 6.8, 6.1, 7.6, 5.2, 6.0, 7.0, 5.6, 7.0, 6.9, 7.9, 6.1, 6.4, 7.3, 4.5, 10.1, 6.3, 6.3, 7.9, 7.0, 5.2, 7.6, 7.9, 6.6, 6.7, 7.5, 6.1, 7.4, 7.2, 6.3, 5.6, 6.8, 6.1, 8.0, 7.1, 7.8, 7.1, 7.3, 6.2, 7.7, 8.8, 6.7],
+      "coffees": [3.0, 2.0, 2.0, 4.0, 1.0, 2.0, 4.0, 4.0, 2.0, 0.0, 2.0, 1.0, 4.0, 2.0, 2.0, 3.0, 2.0, 1.0, 2.0, 1.0, 4.0, 4.0, 2.0, 3.0, 0.0, 2.0, 0.0, 0.0, 1.0, 0.0, 4.0, 1.0, 4.0, 0.0, 3.0, 4.0, 0.0, 0.0, 1.0, 1.0, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0, 1.0, 4.0, 2.0, 1.0, 4.0, 0.0, 1.0, 0.0, 1.0, 2.0, 4.0, 1.0, 3.0, 4.0, 0.0, 3.0, 4.0, 1.0, 4.0, 4.0, 0.0, 0.0, 3.0, 2.0, 0.0, 4.0, 1.0, 0.0, 2.0, 1.0, 2.0, 1.0, 2.0, 2.0, 2.0, 4.0, 1.0, 2.0, 3.0, 4.0, 1.0, 4.0, 4.0, 1.0, 2.0, 3.0, 1.0, 1.0, 0.0, 2.0, 2.0, 3.0, 1.0, 2.0, 3.0, 3.0, 2.0, 0.0, 0.0, 2.0, 4.0, 2.0, 0.0, 0.0, 4.0, 1.0, 4.0, 0.0, 4.0, 0.0, 3.0, 2.0, 0.0, 1.0, 2.0, 1.0, 2.0, 0.0, 3.0, 4.0, 1.0, 2.0, 3.0, 4.0, 1.0, 0.0, 1.0, 4.0, 2.0, 0.0, 2.0, 4.0, 0.0, 1.0, 4.0, 0.0, 3.0, 2.0, 4.0],
+      "walk_minutes": [54.0, 21.0, 18.0, 56.0, 36.0, 48.0, 1.0, 58.0, 25.0, 11.0, 38.0, 28.0, 44.0, 23.0, 17.0, 36.0, 55.0, 15.0, 38.0, 6.0, 9.0, 28.0, 3.0, 38.0, 34.0, 23.0, 45.0, 59.0, 55.0, 24.0, 36.0, 17.0, 5.0, 48.0, 24.0, 28.0, 24.0, 16.0, 42.0, 17.0, 1.0, 56.0, 42.0, 57.0, 49.0, 38.0, 59.0, 16.0, 9.0, 42.0, 41.0, 13.0, 59.0, 19.0, 58.0, 32.0, 10.0, 24.0, 7.0, 21.0, 33.0, 58.0, 58.0, 10.0, 40.0, 36.0, 22.0, 2.0, 33.0, 5.0, 48.0, 12.0, 46.0, 59.0, 29.0, 43.0, 24.0, 52.0, 41.0, 2.0, 22.0, 40.0, 29.0, 26.0, 26.0, 24.0, 31.0, 42.0, 17.0, 18.0, 29.0, 30.0, 29.0, 15.0, 42.0, 23.0, 36.0, 31.0, 47.0, 9.0, 9.0, 16.0, 58.0, 25.0, 1.0, 28.0, 16.0, 48.0, 1.0, 38.0, 2.0, 33.0, 47.0, 52.0, 7.0, 11.0, 9.0, 6.0, 1.0, 23.0, 27.0, 8.0, 50.0, 33.0, 47.0, 34.0, 32.0, 7.0, 23.0, 42.0, 14.0, 33.0, 38.0, 25.0, 59.0, 55.0, 37.0, 51.0, 47.0, 13.0, 14.0, 9.0, 6.0, 54.0, 24.0, 9.0, 17.0, 45.0, 21.0, 18.0],
+      "score": [5.0, 5.0, 7.0, 8.0, 4.0, 11.0, 6.0, 2.0, 10.0, 3.0, 9.0, 11.0, 4.0, 9.0, 10.0, 8.0, 6.0, 7.0, 6.0, 7.0, 11.0, 11.0, 11.0, 12.0, 2.0, 10.0, 6.0, 10.0, 9.0, 10.0, 11.0, 9.0, 6.0, 7.0, 5.0, 8.0, 9.0, 7.0, 10.0, 7.0, 10.0, 12.0, 7.0, 11.0, 9.0, 3.0, 5.0, 8.0, 7.0, 5.0, 8.0, 10.0, 9.0, 6.0, 7.0, 4.0, 5.0, 3.0, 6.0, 3.0, 6.0, 6.0, 6.0, 2.0, 5.0, 2.0, 5.0, 8.0, 11.0, 8.0, 8.0, 4.0, 7.0, 10.0, 8.0, 6.0, 5.0, 7.0, 6.0, 7.0, 2.0, 9.0, 9.0, 12.0, 9.0, 4.0, 7.0, 9.0, 9.0, 11.0, 10.0, 5.0, 11.0, 6.0, 2.0, 5.0, 6.0, 10.0, 5.0, 4.0, 10.0, 6.0, 10.0, 5.0, 7.0, 11.0, 10.0, 9.0, 5.0, 5.0, 5.0, 9.0, 10.0, 7.0, 6.0, 10.0, 5.0, 8.0, 9.0, 7.0, 5.0, 10.0, 7.0, 9.0, 11.0, 8.0, 6.0, 5.0, 8.0, 8.0, 8.0, 6.0, 3.0, 11.0, 8.0, 3.0, 4.0, 6.0, 3.0, 7.0, 5.0, 5.0, 7.0, 5.0, 9.0, 8.0, 5.0, 9.0, 12.0, 7.0],
+      "rows": ["Validation", "Validation", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Validation", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Validation", "Validation", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Validation", "Training", "Validation", "Training", "Validation", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Validation", "Validation", "Validation", "Training", "Validation", "Training", "Training", "Training", "Training", "Validation", "Training", "Validation", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Validation", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Validation", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training"]
+    },
+    "gentoo": {
+      "flipper_length_mm": [211.0, 230.0, 210.0, 218.0, 215.0, 210.0, 211.0, 219.0, 209.0, 215.0, 214.0, 216.0, 214.0, 213.0, 210.0, 217.0, 210.0, 221.0, 209.0, 222.0, 218.0, 215.0, 213.0, 215.0, 215.0, 215.0, 216.0, 215.0, 210.0, 220.0, 222.0, 209.0, 207.0, 230.0, 220.0, 220.0, 213.0, 219.0, 208.0, 208.0, 208.0, 225.0, 210.0, 216.0, 222.0, 217.0, 210.0, 225.0, 213.0, 215.0, 210.0, 220.0, 210.0, 225.0, 217.0, 220.0, 208.0, 220.0, 208.0, 224.0, 208.0, 221.0, 214.0, 231.0, 219.0, 230.0, 214.0, 229.0, 220.0, 223.0, 216.0, 221.0, 221.0, 217.0, 216.0, 230.0, 209.0, 220.0, 215.0, 223.0, 212.0, 221.0, 212.0, 224.0, 212.0, 228.0, 218.0, 218.0, 212.0, 230.0, 218.0, 228.0, 212.0, 224.0, 214.0, 226.0, 216.0, 222.0, 203.0, 225.0, 219.0, 228.0, 215.0, 228.0, 216.0, 215.0, 210.0, 219.0, 208.0, 209.0, 216.0, 229.0, 213.0, 230.0, 217.0, 230.0, 217.0, 222.0, 214.0, 215.0, 222.0, 212.0, 213.0],
+      "bill_length_mm": [46.1, 50.0, 48.7, 50.0, 47.6, 46.5, 45.4, 46.7, 43.3, 46.8, 40.9, 49.0, 45.5, 48.4, 45.8, 49.3, 42.0, 49.2, 46.2, 48.7, 50.2, 45.1, 46.5, 46.3, 42.9, 46.1, 44.5, 47.8, 48.2, 50.0, 47.3, 42.8, 45.1, 59.6, 49.1, 48.4, 42.6, 44.4, 44.0, 48.7, 42.7, 49.6, 45.3, 49.6, 50.5, 43.6, 45.5, 50.5, 44.9, 45.2, 46.6, 48.5, 45.1, 50.1, 46.5, 45.0, 43.8, 45.5, 43.2, 50.4, 45.3, 46.2, 45.7, 54.3, 45.8, 49.8, 46.2, 49.5, 43.5, 50.7, 47.7, 46.4, 48.2, 46.5, 46.4, 48.6, 47.5, 51.1, 45.2, 45.2, 49.1, 52.5, 47.4, 50.0, 44.9, 50.8, 43.4, 51.3, 47.5, 52.1, 47.5, 52.2, 45.5, 49.5, 44.5, 50.8, 49.4, 46.9, 48.4, 51.1, 48.5, 55.9, 47.2, 49.1, 47.3, 46.8, 41.7, 53.4, 43.3, 48.1, 50.5, 49.8, 43.5, 51.5, 46.2, 55.1, 44.5, 48.8, 47.2, 46.8, 50.4, 45.2, 49.9],
+      "bill_depth_mm": [13.2, 16.3, 14.1, 15.2, 14.5, 13.5, 14.6, 15.3, 13.4, 15.4, 13.7, 16.1, 13.7, 14.6, 14.6, 15.7, 13.5, 15.2, 14.5, 15.1, 14.3, 14.5, 14.5, 15.8, 13.1, 15.1, 14.3, 15.0, 14.3, 15.3, 15.3, 14.2, 14.5, 17.0, 14.8, 16.3, 13.7, 17.3, 13.6, 15.7, 13.7, 16.0, 13.7, 15.0, 15.9, 13.9, 13.9, 15.9, 13.3, 15.8, 14.2, 14.1, 14.4, 15.0, 14.4, 15.4, 13.9, 15.0, 14.5, 15.3, 13.8, 14.9, 13.9, 15.7, 14.2, 16.8, 14.4, 16.2, 14.2, 15.0, 15.0, 15.6, 15.6, 14.8, 15.0, 16.0, 14.2, 16.3, 13.8, 16.4, 14.5, 15.6, 14.6, 15.9, 13.8, 17.3, 14.4, 14.2, 14.0, 17.0, 15.0, 17.1, 14.5, 16.1, 14.7, 15.7, 15.8, 14.6, 14.4, 16.5, 15.0, 17.0, 15.5, 15.0, 13.8, 16.1, 14.7, 15.8, 14.0, 15.1, 15.2, 15.9, 15.2, 16.3, 14.1, 16.0, 15.7, 16.2, 13.7, 14.3, 15.7, 14.8, 16.1],
+      "body_mass_g": [4500.0, 5700.0, 4450.0, 5700.0, 5400.0, 4550.0, 4800.0, 5200.0, 4400.0, 5150.0, 4650.0, 5550.0, 4650.0, 5850.0, 4200.0, 5850.0, 4150.0, 6300.0, 4800.0, 5350.0, 5700.0, 5000.0, 4400.0, 5050.0, 5000.0, 5100.0, 4100.0, 5650.0, 4600.0, 5550.0, 5250.0, 4700.0, 5050.0, 6050.0, 5150.0, 5400.0, 4950.0, 5250.0, 4350.0, 5350.0, 3950.0, 5700.0, 4300.0, 4750.0, 5550.0, 4900.0, 4200.0, 5400.0, 5100.0, 5300.0, 4850.0, 5300.0, 4400.0, 5000.0, 4900.0, 5050.0, 4300.0, 5000.0, 4450.0, 5550.0, 4200.0, 5300.0, 4400.0, 5650.0, 4700.0, 5700.0, 4650.0, 5800.0, 4700.0, 5550.0, 4750.0, 5000.0, 5100.0, 5200.0, 4700.0, 5800.0, 4600.0, 6000.0, 4750.0, 5950.0, 4625.0, 5450.0, 4725.0, 5350.0, 4750.0, 5600.0, 4600.0, 5300.0, 4875.0, 5550.0, 4950.0, 5400.0, 4750.0, 5650.0, 4850.0, 5200.0, 4925.0, 4875.0, 4625.0, 5250.0, 4850.0, 5600.0, 4975.0, 5500.0, 4725.0, 5500.0, 4700.0, 5500.0, 4575.0, 5500.0, 5000.0, 5950.0, 4650.0, 5500.0, 4375.0, 5850.0, 4875.0, 6000.0, 4925.0, 4850.0, 5750.0, 5200.0, 5400.0],
+      "rows": ["Training", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Training", "Validation", "Validation", "Validation", "Training", "Training", "Validation", "Validation", "Training", "Training", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Training", "Validation", "Training", "Validation", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Training", "Training", "Training", "Training", "Training", "Training", "Training", "Validation", "Training", "Validation", "Validation", "Validation", "Training", "Training", "Validation", "Validation", "Training", "Training", "Validation", "Validation", "Validation", "Training", "Validation", "Training", "Training", "Validation", "Training", "Validation", "Training"]
+    }
+  },
+  "steps": [
+    {
+      "title": "A tree for the dice",
+      "text": "For 150 days you throw two dice in the morning and write down the score, together with the temperature, the hours you slept, the coffees you drank and the minutes you walked. A decision tree looks for rules in all this: it splits the days in two where the scores differ most, then splits each part again, and so on.",
+      "do": "Open Partition on the table dice with score as Y, and temperature, sleep_hours, coffees and walk_minutes as X. In Tree set Splits to 15, then press OK. In the report find R² (training), and read some of the rules in Leaf report.",
+      "action": {
+        "analysis": "Partition",
+        "table": "dice",
+        "roles": {
+          "response": ["score"],
+          "factor": ["temperature", "sleep_hours", "coffees", "walk_minutes"]
+        },
+        "kinds": {
+          "score": "continuous",
+          "temperature": "continuous",
+          "sleep_hours": "continuous",
+          "coffees": "continuous",
+          "walk_minutes": "continuous"
+        },
+        "parameters": {
+          "splits": 15
+        }
+      },
+      "question": "What has the tree found out about the dice?",
+      "answer": "Rules such as this one: with less than 5.3 hours of sleep and two coffees or more, the score is 10 on average. All together they account for 40% of how much the scores differ. But the dice do not know how you slept: there is nothing to find out. With so many splits the tree has learned by heart the throws it was shown, luck included. This is overfitting."
+    },
+    {
+      "title": "Days it has never seen",
+      "text": "How could you tell, if you did not know that they are dice? Keep some rows aside. In the column rows 50 days out of 150, picked at random, are marked Validation. The tree grows on the others, the training rows, and is then tried on these.",
+      "do": "Open Partition on the table dice again with the same Y and X, and put rows in Validation. Set Splits to 15 and press OK. Compare R² (training) with R² (validation), and look at the chart R² by number of splits.",
+      "action": {
+        "analysis": "Partition",
+        "table": "dice",
+        "roles": {
+          "response": ["score"],
+          "factor": ["temperature", "sleep_hours", "coffees", "walk_minutes"],
+          "validation": ["rows"]
+        },
+        "kinds": {
+          "score": "continuous",
+          "temperature": "continuous",
+          "sleep_hours": "continuous",
+          "coffees": "continuous",
+          "walk_minutes": "continuous",
+          "rows": "nominal"
+        },
+        "parameters": {
+          "splits": 15
+        }
+      },
+      "question": "What does each of the two numbers say?",
+      "answer": "On the training rows R² is 0.49, on the validation rows it is -0.32. Below 0 is worse than answering the average score every day. In the chart the training line goes up at every split, whatever the tree learns, so on its own it proves nothing. The validation line goes down: the more rules, the worse the predictions."
+    },
+    {
+      "title": "Something to learn",
+      "text": "Now a case where there is something to learn. The table gentoo holds 123 Gentoo penguins: the length of a flipper, the length and the depth of the bill, and the weight. A third of them, picked at random, are marked Validation.",
+      "do": "Open Partition on the table gentoo with body_mass_g as Y, flipper_length_mm, bill_length_mm and bill_depth_mm as X, and rows in Validation. Set Splits to 12 and press OK. Look at the chart R² by number of splits.",
+      "action": {
+        "analysis": "Partition",
+        "table": "gentoo",
+        "roles": {
+          "response": ["body_mass_g"],
+          "factor": ["flipper_length_mm", "bill_length_mm", "bill_depth_mm"],
+          "validation": ["rows"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "flipper_length_mm": "continuous",
+          "bill_length_mm": "continuous",
+          "bill_depth_mm": "continuous",
+          "rows": "nominal"
+        },
+        "parameters": {
+          "splits": 12
+        }
+      },
+      "question": "Where would you stop splitting?",
+      "answer": "At 6. Up to there both lines go up: the tree is learning something that holds for the other penguins too, and on the validation rows R² reaches 0.53. After that only the training line goes on, to 0.83, while the validation line comes down to 0.43. The tree has begun to learn its 82 penguins by heart."
+    },
+    {
+      "title": "Let the validation rows choose",
+      "text": "Partition can do this by itself. Automatic grows the tree a split at a time, and keeps the number of splits that predicts the validation rows best.",
+      "do": "Open Partition on the table gentoo again with the same columns. In Tree press Automatic, then OK. In the report look at Splits and at the two R².",
+      "action": {
+        "analysis": "Partition",
+        "table": "gentoo",
+        "roles": {
+          "response": ["body_mass_g"],
+          "factor": ["flipper_length_mm", "bill_length_mm", "bill_depth_mm"],
+          "validation": ["rows"]
+        },
+        "kinds": {
+          "body_mass_g": "continuous",
+          "flipper_length_mm": "continuous",
+          "bill_length_mm": "continuous",
+          "bill_depth_mm": "continuous",
+          "rows": "nominal"
+        },
+        "parameters": {
+          "auto": true
+        }
+      },
+      "question": "On the training rows R² went down, from 0.83 to 0.78. Is this tree worse?",
+      "answer": "No, it is better. It has 6 splits instead of 12, so fewer rules to read, and it predicts penguins it has never seen better: 0.53 against 0.43. But 6 is not a law of nature: with other validation rows the best number would be another one, most often between 4 and 11."
+    },
+    {
+      "title": "Rows for the very end",
+      "text": "We tried many trees and kept the one that did best on the validation rows. So its 0.53 is a little flattering: those rows helped to choose it. To know how good a model really is, a third group of rows is kept aside from the start, the test rows, and used at the very end.",
+      "question": "Why not look at the test rows a few times, while you improve the model?",
+      "answer": "Because every time you look at them and then change the model, you are choosing the one that suits them. After a while the model has learned them too, only more slowly, and there are no new rows left to judge it."
+    },
+    {
+      "title": "What to remember",
+      "text": "A model with enough freedom can fit any rows it is shown, even throws of dice. So a good fit on the training rows proves nothing: judge a model on rows it has never seen. When the training line goes on rising and the validation line turns down, you have gone too far. And of two models that predict equally well, take the simpler one.",
+      "question": "Someone shows you a model that predicts the stock market with R² 0.98. What do you ask first?",
+      "answer": "On which days. If they are the days it was built on, the number says nothing: a tree does well on dice too. Ask how it did on days it had never seen - and for the market these must be later days, because that is how it would be used."
+    }
+  ]
+}

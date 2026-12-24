@@ -32,6 +32,8 @@ from app.plugin_api.data_operations.quick_answer import (
 from app.plugin_api.data_operations.results import OperationResult
 from app.utils.i18n import _
 
+#: The values' colour, their own: the cycle's fourth, after the three lines, is the red of the limits and signals.
+VALUES_COLOR = "#1f77b4"
 #: The order column the chart reads: a column of the series' own, never a name a measure can take.
 _TIME = "_time"
 
@@ -72,7 +74,7 @@ class ControlSeriesResult(OperationResult):
             series.append((label, points_query([(ends[0], level), (ends[1], level)]), {"x": "x", "y": "y"},
                            {**style, "marker": "", "linewidth": 1.1, "show_in_legend": False}))
         series.append((name, measured_query(self.query, self.x_column, self.y_column), {"x": "x", "y": "y"},
-                       {"linestyle": "-", "marker": "o", "markersize": 4.0}))
+                       {"linestyle": "-", "marker": "o", "markersize": 4.0, "color": VALUES_COLOR}))
         signals = frame[frame["Signal"].notna()]
         if not signals.empty:
             series.append((_("Signals"), points_query(list(zip(signals["Order"], signals["Signal"], strict=True))),
@@ -81,7 +83,8 @@ class ControlSeriesResult(OperationResult):
         options: dict[str, Any] = {"show_rolling": False}
         if answer.temporal:
             options.update(tsa.gap_options(frame["Order"]))
-        panel = ("Time Series", _("{measure}: control chart").format(measure=name), self.x_column, name, series,
+        panel = ("Time Series", _("{measure}: control chart").format(measure=name),
+                 source_column(self.query, "x") or self.x_column, name, series,
                  options)
         del dialog
         return [panel]

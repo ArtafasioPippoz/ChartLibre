@@ -79,8 +79,8 @@ def test_a_table_operation_hides_its_switched_off_tabs(qapp, repo: SqliteRepo) -
 
 
 def test_an_operation_without_models_has_no_empty_model_tab(qapp, repo: SqliteRepo) -> None:
-    """Distribution, Normality, Change, In control: nothing to pick, so no Model tab - Outlier keeps its; and
-    no Parameters tab where there is nothing to set."""
+    """Distribution, Normality, Change, In control: nothing to pick, so no model on any page - Outlier has its
+    on Parameters; and no Parameters tab where there is nothing to set."""
     from app.data_operations.change_dialog import ChangeDialog
     from app.data_operations.distribution_dialog import DistributionDialog
     from app.data_operations.in_control_dialog import InControlDialog
@@ -91,7 +91,10 @@ def test_an_operation_without_models_has_no_empty_model_tab(qapp, repo: SqliteRe
         dialog = cls(repo=repo, figure_id=figure_id, parent=None)
         try:
             titles = _tab_titles(dialog.left_tabs)
-            assert (_("Model") in titles) == (cls is SeriesOutlierDialog), cls.__name__
+            assert _("Model") not in titles, cls.__name__
+            shown = any(dialog.left_tabs.widget(i).isAncestorOf(dialog.model_combo)
+                        for i in range(dialog.left_tabs.count()))
+            assert shown == (cls is SeriesOutlierDialog), cls.__name__
             if cls in (NormalityDialog, ChangeDialog):  # no parameters either: no empty Parameters tab
                 assert _("Parameters") not in titles, cls.__name__
         finally:
@@ -180,6 +183,47 @@ def test_the_roles_data_page_is_on_the_tab_ground_not_a_darker_box(qapp, repo: S
         assert not dialog._inputs_panel.autoFillBackground()
     finally:
         dialog.close()
+
+
+def test_the_model_is_above_its_parameters_except_where_both_are_tall(qapp, repo: SqliteRepo) -> None:
+    from app.data_operations.filter_dialog import SeriesFilterDialog
+    from app.data_operations.fit_dialog import SeriesFitDialog
+    from app.data_operations.function_dialog import SeriesFunctionDialog
+
+    figure_id = _chart_and_table(repo)
+    for cls, own_tab in ((SeriesFilterDialog, False), (SeriesFitDialog, True), (SeriesFunctionDialog, True)):
+        dialog = cls(repo=repo, figure_id=figure_id, parent=None)
+        try:
+            titles = _tab_titles(dialog.left_tabs)
+            assert (_("Model") in titles) is own_tab and _("Parameters") in titles, cls.__name__
+        finally:
+            dialog.close()
+
+
+def test_the_model_and_its_parameters_share_one_column_of_fields(qapp, repo: SqliteRepo) -> None:
+    """Also with a model page that is a card of its own (Smoothing), and after the parameters change."""
+    from PySide6.QtCore import QPoint
+
+    from app.data_operations.filter_dialog import SeriesFilterDialog
+    from app.data_operations.smoothing_dialog import SeriesSmoothingDialog
+
+    figure_id = _chart_and_table(repo)
+    for cls, combo in ((SeriesFilterDialog, "model_combo"), (SeriesSmoothingDialog, "method_combo")):
+        dialog = cls(repo=repo, figure_id=figure_id, parent=None)
+        try:
+            tabs = dialog.left_tabs
+            tabs.setCurrentIndex(next(i for i in range(tabs.count()) if tabs.tabText(i) == _("Parameters")))
+            dialog.show()
+            chooser = getattr(dialog, combo)
+            for index in range(min(3, chooser.count())):
+                chooser.setCurrentIndex(index)
+                qapp.processEvents()
+                spec = dialog._parameter_form_spec
+                fields = [w for w in spec._widgets.values() if w.isVisible() and spec.layout.indexOf(w) >= 0]
+                lefts = {w.mapTo(dialog, QPoint(0, 0)).x() for w in (chooser, *fields)}
+                assert fields and max(lefts) - min(lefts) <= 2, (cls.__name__, index, lefts)
+        finally:
+            dialog.close()
 
 
 def test_the_result_name_is_on_the_charts_tab_and_starts_with_an_underscore(qapp, repo: SqliteRepo) -> None:

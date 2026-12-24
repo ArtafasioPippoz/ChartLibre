@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from app.data.sqlite_repo import SqliteRepo
-from app.data_operations.filter_dialog import FILTER_IIR, SeriesFilterDialog
+from app.data_operations.filter_dialog import FILTER_ANALYTIC, FILTER_DETREND, FILTER_IIR, SeriesFilterDialog
 
 FS = 200.0
 T = np.arange(0.0, 10.0, 1.0 / FS)
@@ -129,3 +129,68 @@ def test_a_band_is_automatic_too_and_a_typed_cutoff_is_respected(
         assert dialog.compute_results()[0].metadata["cutoff"] == 10.0
     finally:
         dialog.close()
+
+
+# ----------------------------------------------------------------------
+# Threshold, strength and the analytic signal's settings
+# ----------------------------------------------------------------------
+def _shown(dialog: SeriesFilterDialog) -> set[str]:
+    values = {**dialog.parameter_values(), "model": dialog.current_model()}
+    return {param.name for param in dialog.PARAMS if param.is_visible(values)}
+
+
+def test_every_operation_has_a_setting_for_how_much_it_does(
+    qapp, repo: SqliteRepo, figure_with_mixed_signal
+) -> None:
+    dialog = SeriesFilterDialog(repo=repo, figure_id=figure_with_mixed_signal[0])
+    try:
+        dialog.model_combo.setCurrentText(FILTER_IIR)
+        assert {"threshold", "strength"} <= _shown(dialog)
+        dialog._parameter_form_spec.set_values({"response": "bandstop"})
+        assert "threshold" not in _shown(dialog)
+        dialog.model_combo.setCurrentText(FILTER_DETREND)
+        assert _shown(dialog) == {"detrend", "strength"}
+        dialog.model_combo.setCurrentText(FILTER_ANALYTIC)
+        assert "faint" not in _shown(dialog) and "strength" not in _shown(dialog)
+        dialog._parameter_form_spec.set_values({"analytic": "frequency"})
+        assert {"center", "carrier_low", "carrier_high", "average", "faint"} <= _shown(dialog)
+    finally:
+        dialog.close()
+
+
+def test_half_the_strength_leaves_half_of_what_the_filter_takes_out(
+    qapp, repo: SqliteRepo, figure_with_mixed_signal
+) -> None:
+    dialog = SeriesFilterDialog(repo=repo, figure_id=figure_with_mixed_signal[0])
+    try:
+        dialog.model_combo.setCurrentText(FILTER_IIR)
+        dialog._parameter_form_spec.set_values({"cutoff1": 10.0, "strength": 50.0})
+        result = dialog.compute_results()[0]
+        assert result.y[EDGE] == pytest.approx((LOW_TONE + 0.5 * HIGH_TONE)[EDGE], abs=0.05)
+        assert result.metadata["strength"] == "50 %"
+    finally:
+        dialog.close()
+
+
+def test_the_frequency_of_one_tone_goes_on_an_axis_of_its_own(
+    qapp, repo: SqliteRepo, figure_with_mixed_signal
+) -> None:
+    figure_id, axis_id = figure_with_mixed_signal
+    dialog = SeriesFilterDialog(repo=repo, figure_id=figure_id)
+    try:
+        dialog.model_combo.setCurrentText(FILTER_ANALYTIC)
+        assert dialog.destination_chosen() == dialog.DEST_SAME_AXIS  # an envelope is in the signal's units
+        dialog._parameter_form_spec.set_values({"analytic": "frequency", "carrier_low": 30.0, "carrier_high": 50.0})
+        dialog.parameters_changed()
+        assert dialog.destination_chosen() == dialog.DEST_NEW_AXIS
+
+        result = dialog.compute_results()[0]
+        assert result.y[EDGE] == pytest.approx(40.0, abs=0.2)
+        assert result.metadata["carrier"] == "30 - 50"
+        assert "40 cycles per unit of x" in dialog.how_to_read([result])[0]
+        assert dialog.apply() is True
+    finally:
+        dialog.close()
+
+    assert [row["name"] for row in repo.get_series(axis_id)] == ["mix"]
+    assert len(repo.load_figure_descriptor(figure_id).axes) == 2

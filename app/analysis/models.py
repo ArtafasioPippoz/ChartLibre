@@ -28,7 +28,7 @@ from typing import Any, ClassVar, TypeVar
 import numpy as np
 import pandas as pd
 
-from app.utils.config import get_value, set_value
+from app.utils import trust as _trust
 from app.utils.logger import applogger
 
 CONTINUOUS, NOMINAL = "continuous", "nominal"
@@ -163,21 +163,13 @@ def fingerprint(kind: str, form: str, payload: bytes) -> str:
     return hashlib.sha256(b"\0".join((kind.encode(), form.encode(), payload))).hexdigest()
 
 
-def _trusted() -> set[str]:
-    value = get_value(TRUST_KEY, [])
-    return {str(item) for item in value} if isinstance(value, list) else set()
-
-
 def trust(fingerprints: list[str]) -> None:
     """Remember on this computer that these pickled models may run."""
-    known = _trusted()
-    new = set(fingerprints) - known
-    if new:
-        set_value(TRUST_KEY, sorted(known | new))
+    _trust.trust(TRUST_KEY, fingerprints)
 
 
 def is_trusted(fingerprint_: str) -> bool:
-    return fingerprint_ in _trusted()
+    return fingerprint_ in _trust.trusted(TRUST_KEY)
 
 
 # ----------------------------------------------------------------------

@@ -538,7 +538,8 @@ def trails_by_one_step(values: ArrayLike, predicted: ArrayLike) -> bool:
 def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: str = ARIMA,
             order: tuple[int, int, int] = (1, 0, 0), seasonal_order: tuple[int, int, int] = (0, 0, 0),
             season: int = -1, horizon: int = 12, lags: int = 25, input: str = "", input_in_model: bool = False,
-            intervention: str = "", intervention_kind: str = "step", validate: bool = False) -> TimeSeriesResult:
+            intervention: str = "", intervention_kind: str = "step", validate: bool = False,
+            confidence: float = CONFIDENCE) -> TimeSeriesResult:
     """*measure* in the order of *time*: autocorrelations, its decomposition and a forecast.
 
     *season* -1 finds it from the dates (none for numbers), 0 means none. *seasonal_order* (P, D, Q)
@@ -546,8 +547,10 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
     *input_in_model*, enters an ARIMA at the lag its prewhitened cross-correlation peaks (a transfer
     function). *intervention*, a time, adds a step (or pulse) from then on to an ARIMA. With an input, a VAR
     of the two tests Granger causality each way. *validate* forecasts the last values one step ahead from the
-    ones before them (rolling origin) and compares the model with the naive forecasts.
+    ones before them (rolling origin) and compares the model with the naive forecasts. *confidence* is the
+    level of the forecast's interval, and names its two columns.
     """
+    lower, upper = f"Lower {100 * confidence:g}%", f"Upper {100 * confidence:g}%"
     notes: list[str] = []
     data, times, temporal, season = _prepared(frame, measure, time, input, season, notes)
     y = data[measure].to_numpy(float)
@@ -594,11 +597,11 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
                      f"ADF and KPSS tests" + (f" and D = {seasonal_d} from the season's strength."
                                               if season >= 2 else "."))
         candidates = candidates.drop(columns=["order", "seasonal"])
-    forecast = pd.DataFrame(columns=["Time", "Forecast", f"Lower {CONFIDENCE:.0%}", f"Upper {CONFIDENCE:.0%}"])
+    forecast = pd.DataFrame(columns=["Time", "Forecast", lower, upper])
     parameters = pd.DataFrame(columns=["Term", "Estimate", "Std Error", "Prob>|z|"])
     residual_diagnostics = pd.DataFrame(columns=["Test", "n", "Statistic", "Prob", "Note"])
     if model != NONE:
-        alpha = 1 - CONFIDENCE
+        alpha = 1 - confidence
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # convergence chatter: the AIC and residuals say how it went
             fitted = _fit(model, y_fit if model != ETS else y, order=order, seasonal=seasonal, season=season,
@@ -630,8 +633,8 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
         future = _future(times, temporal, horizon)
         forecast = pd.DataFrame({
             "Time": future.dt.strftime("%Y-%m-%d %H:%M:%S").str.replace(" 00:00:00", "") if temporal else future,
-            "Forecast": np.asarray(mean, float), f"Lower {CONFIDENCE:.0%}": np.asarray(low, float),
-            f"Upper {CONFIDENCE:.0%}": np.asarray(high, float),
+            "Forecast": np.asarray(mean, float), lower: np.asarray(low, float),
+            upper: np.asarray(high, float),
         })
         parameters = pd.DataFrame({"Term": names, "Estimate": np.asarray(fitted.params, float),
                                    "Std Error": np.asarray(standard_errors, float),

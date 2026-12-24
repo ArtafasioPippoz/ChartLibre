@@ -1,0 +1,76 @@
+{
+  "id": "centre_and_spread",
+  "title": "Centre and spread",
+  "topic": "Describing data",
+  "level": "Beginner",
+  "minutes": 10,
+  "summary": "Two ways to work take 30 minutes on average. Is it the same journey - and what does one bad day change?",
+  "source": "Invented data",
+  "tables": {
+    "commute": {
+      "bus": [30.0, 28.0, 31.0, 29.0, 33.0, 30.0, 27.0, 32.0, 29.0, 31.0, 30.0],
+      "train": [26.0, 34.0, 18.0, 30.0, 39.0, 21.0, 32.0, 42.0, 28.0, 24.0, 36.0],
+      "bus_late": [30.0, 28.0, 31.0, 29.0, 88.0, 30.0, 27.0, 32.0, 29.0, 31.0, 30.0]
+    }
+  },
+  "steps": [
+    {
+      "title": "The centre",
+      "text": "The table holds the minutes to get to work on eleven days, by bus and by train. Two numbers say where the middle is. The mean is the sum divided by how many there are. The median is the value in the middle once they are in order: half the days are below it, half above.",
+      "do": "Open Distribution with bus as Y, then press OK. In the report under the chart find Mean, in Moments, and the median, in Quantiles.",
+      "action": {"analysis": "Distribution", "table": "commute", "roles": {"response": ["bus"]}, "kinds": {"bus": "continuous"}},
+      "question": "How far apart are the mean and the median?",
+      "answer": "They are the same: 30 minutes. It happens when the values lie evenly on both sides of the middle, as these do. The histogram, the chart with the bars, shows it. The curve over it and the second chart compare the values with a normal distribution: leave them for another lesson."
+    },
+    {
+      "title": "The spread",
+      "text": "The centre does not say how much one day differs from another. The standard deviation, Std Dev in the report, does: it is the typical distance of a value from the mean, in the same units. The quartiles do it another way: the middle half of the days lies between the one at 25% and the one at 75%.",
+      "question": "In the report of the bus, Std Dev is 1.73 and the quartiles are 29 and 31. What do they tell someone who takes it?",
+      "answer": "That the days are much alike: most of them are within two minutes or so of 30, and half of them between 29 and 31."
+    },
+    {
+      "title": "The same centre, another journey",
+      "text": "Now the train. Look at Mean and median first, then at Std Dev and the quartiles.",
+      "do": "Open Distribution with train as Y, then press OK.",
+      "action": {"analysis": "Distribution", "table": "commute", "roles": {"response": ["train"]}, "kinds": {"train": "continuous"}},
+      "question": "You must be there in 35 minutes. Bus or train?",
+      "answer": "The bus: it never took more than 33 minutes, while the train took more than 35 on three days out of eleven. Mean and median are 30 for both, but the Std Dev of the train is 7.5 against 1.73. When you compare the two histograms, read the numbers along the bottom: each chart has its own scale."
+    },
+    {
+      "title": "One bad day",
+      "text": "bus_late is the bus again, with one day changed: the fifth took 88 minutes in place of 33. Before you open it, guess which will move: the mean, the median, Std Dev, the quartiles.",
+      "do": "Open Distribution with bus_late as Y, then press OK.",
+      "action": {"analysis": "Distribution", "table": "commute", "roles": {"response": ["bus_late"]}, "kinds": {"bus_late": "continuous"}},
+      "question": "The mean is now 35. On how many days did the bus take 35 minutes or more?",
+      "answer": "One. The mean went from 30 to 35 and Std Dev from 1.73 to 17.6, because of a single day. The median is still 30, the quartiles still 29 and 31."
+    },
+    {
+      "title": "Why the median stays",
+      "text": "The mean adds every value up: the 55 minutes more of that day, shared among eleven days, are 5 minutes each. The median only looks at the order: the longest day was the longest before, and it still is. Std Dev moves most, because it squares the distances from the mean, and a large one squared is very large.",
+      "question": "And if that day had taken 880 minutes, not 88?",
+      "answer": "The mean would be 107 minutes, more than any other day. The median would still be 30. Numbers that hardly move when a few values go far away are called robust: the median and the quartiles are, the mean and the standard deviation are not."
+    },
+    {
+      "title": "Leave the day out",
+      "text": "A hidden row stays in the table, greyed, but no chart and no analysis reads it. You can show it again at any time.",
+      "do": "In Tables, right-click the fifth row, the one with 88, and choose \"Hide selected rows\". Then come back to Lessons.",
+      "action": {"hide": "commute", "rows": [5]},
+      "question": "Is it right to leave this day out?",
+      "answer": "It depends on the question. For \"how long does the bus usually take?\", yes, if you say that you did it. For \"how often will I be late?\", no: that day is part of the answer."
+    },
+    {
+      "title": "Without the bad day",
+      "text": "The same analysis as before, on the ten days left.",
+      "do": "Open Distribution with bus_late as Y once more, then press OK.",
+      "action": {"analysis": "Distribution", "table": "commute", "roles": {"response": ["bus_late"]}, "kinds": {"bus_late": "continuous"}},
+      "question": "Which numbers came back?",
+      "answer": "The mean is 29.7 and Std Dev 1.49, close to those of the first bus. The median is 30, as it was all along."
+    },
+    {
+      "title": "What to remember",
+      "text": "A centre without a spread is half a description: say both. Mean and standard deviation go together, and suit values that lie evenly around the middle. Median and quartiles go together, and suit values with a long tail or a few far away. When mean and median are far apart, look at the histogram to see why.",
+      "question": "In a company a few people earn far more than all the others. Which number says what a typical person there earns?",
+      "answer": "The median. The few very high salaries pull the mean up, so most people earn less than the mean."
+    }
+  ]
+}

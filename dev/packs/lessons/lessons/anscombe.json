@@ -1,0 +1,83 @@
+{
+  "id": "anscombe",
+  "title": "Correlation is not a line",
+  "topic": "Relationships",
+  "level": "Beginner",
+  "minutes": 10,
+  "summary": "Four sets of numbers with the same correlation and the same line. Are they the same story?",
+  "source": "F. J. Anscombe, Graphs in Statistical Analysis, The American Statistician 27 (1973)",
+  "tables": {
+    "anscombe": {
+      "x": [10.0, 8.0, 13.0, 9.0, 11.0, 14.0, 6.0, 4.0, 12.0, 7.0, 5.0],
+      "y1": [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68],
+      "y2": [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74],
+      "y3": [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73],
+      "x4": [8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 19.0, 8.0, 8.0, 8.0],
+      "y4": [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]
+    }
+  },
+  "steps": [
+    {
+      "title": "Three correlations",
+      "text": "The table holds eleven rows. y1, y2 and y3 are three measures taken at the same values of x. The correlation, r, says how closely two columns follow a straight line: 0 is no straight-line link, 1 or -1 a perfect one.",
+      "do": "Open Multivariate with x, y1, y2 and y3 as Y, then press OK. In the report under the chart read the row of x in the Correlations table.",
+      "action": {"analysis": "Multivariate", "table": "anscombe", "roles": {"response": ["x", "y1", "y2", "y3"]}, "kinds": {"x": "continuous", "y1": "continuous", "y2": "continuous", "y3": "continuous"}},
+      "question": "x has the same correlation with y1, y2 and y3. Before you look at the charts: how do you picture the three clouds of points?",
+      "answer": "All three are r = 0.816. Most people picture three similar clouds, rising from left to right. The next steps show whether they are."
+    },
+    {
+      "title": "The line it describes",
+      "text": "Fit Y by X draws the straight line that passes closest to the points. R² says how much of the ups and downs of y the line accounts for: it is r multiplied by itself.",
+      "do": "Open Fit Y by X with y1 as Y and x as X, then press OK. Look at the chart, and read R² and the slope in the report under it.",
+      "action": {"analysis": "Fit Y by X", "table": "anscombe", "roles": {"response": ["y1"], "factor": ["x"]}, "kinds": {"y1": "continuous", "x": "continuous"}},
+      "question": "Does the line describe these points well?",
+      "answer": "Yes. The points scatter above and below the line with no pattern. R² = 0.67, and y1 rises by about 0.5 for each unit of x: here the numbers tell the truth."
+    },
+    {
+      "title": "The same line, a curve",
+      "text": "Now y2, with the same x. Write down R² and the slope before you look at the chart.",
+      "do": "Open Fit Y by X with y2 as Y and x as X, then press OK.",
+      "action": {"analysis": "Fit Y by X", "table": "anscombe", "roles": {"response": ["y2"], "factor": ["x"]}, "kinds": {"y2": "continuous", "x": "continuous"}},
+      "question": "The numbers did not change. What did?",
+      "answer": "The shape. y2 rises, levels off and comes down again: a curve. The line misses it in a regular way - points below it at both ends, above it in the middle. R² = 0.67 does not say that a line is the right shape."
+    },
+    {
+      "title": "One point decides",
+      "text": "y4 was measured at other values, in x4: ten rows at 8 and one at 19.",
+      "do": "Open Fit Y by X with y4 as Y and x4 as X, then press OK.",
+      "action": {"analysis": "Fit Y by X", "table": "anscombe", "roles": {"response": ["y4"], "factor": ["x4"]}, "kinds": {"y4": "continuous", "x4": "continuous"}},
+      "question": "Which points give the line its slope?",
+      "answer": "One: the point at 19. The other ten share the same x4, so on their own they say nothing about how y4 changes with it. Take that point away and there is no line to draw."
+    },
+    {
+      "title": "One point pulls",
+      "text": "The last one is y3, with the first x again. Look for a point that does not belong with the others.",
+      "do": "Open Fit Y by X with y3 as Y and x as X, then press OK.",
+      "action": {"analysis": "Fit Y by X", "table": "anscombe", "roles": {"response": ["y3"], "factor": ["x"]}, "kinds": {"y3": "continuous", "x": "continuous"}},
+      "question": "What would the line be without the highest point?",
+      "answer": "Ten points lie on a straight line of their own; the eleventh, at x = 13, pulls the fitted line away from them. The next two steps try it without."
+    },
+    {
+      "title": "Leave the point out",
+      "text": "A hidden row stays in the table, greyed, but no chart and no analysis reads it. You can show it again at any time.",
+      "do": "In Tables, right-click the row with x = 13 (the third) and choose \"Hide selected rows\". Then come back to Lessons.",
+      "action": {"hide": "anscombe", "rows": [3]},
+      "question": "When is it right to leave a point out?",
+      "answer": "When you know why it is wrong: a typing mistake, a broken instrument. Never only because it spoils the fit - and always say that you did it."
+    },
+    {
+      "title": "The line without it",
+      "text": "The same analysis as before, on the ten rows left.",
+      "do": "Open Fit Y by X with y3 as Y and x as X once more, then press OK.",
+      "action": {"analysis": "Fit Y by X", "table": "anscombe", "roles": {"response": ["y3"], "factor": ["x"]}, "kinds": {"y3": "continuous", "x": "continuous"}},
+      "question": "How much did one point out of eleven change?",
+      "answer": "Almost everything: R² = 0.67 became 1, and the slope went from 0.5 to about 0.35."
+    },
+    {
+      "title": "What to remember",
+      "text": "Four data sets, one correlation, one line - and four stories: a line with scatter, a curve, one point that decides, one point that pulls. A correlation sums up a straight line; it cannot tell you that there is one. Draw the chart first, then read the number.",
+      "question": "Someone tells you that two measures have r = 0.8. What do you ask for?",
+      "answer": "The chart. Then how many rows there are, and whether a few of them make the result."
+    }
+  ]
+}

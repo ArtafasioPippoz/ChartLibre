@@ -8,6 +8,7 @@ import pytest
 from app.analysis import models
 from app.analysis.partition import CONTINUOUS, NOMINAL, PartitionModel, PartitionSpec, partition
 from app.data.sqlite_repo import SqliteRepo
+from app.utils import trust
 
 
 def _frame() -> pd.DataFrame:
@@ -49,8 +50,8 @@ def test_a_category_model_gives_the_same_classes_and_probabilities(method) -> No
 
 def test_the_model_survives_the_project_and_meets_new_rows(tmp_path, monkeypatch) -> None:
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     frame = _frame()
     result = partition(frame, PartitionSpec(response="mass", factors=["x", "group"],
                                             kinds={"mass": CONTINUOUS, "x": CONTINUOUS, "group": NOMINAL}, splits=6))
@@ -71,8 +72,8 @@ def test_a_partition_model_is_fitted_kept_and_applied_through_the_api(qapp, tmp_
     from app import analysis_api
 
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     repo = SqliteRepo(db_path=tmp_path / "api.dhub")
     try:
         repo.import_dataframe(_frame(), table_name="Birds", normalize_columns=False)
@@ -95,8 +96,8 @@ def test_the_predict_dialog_writes_a_new_table_and_counts_what_it_could_not_read
     from app.dialogs.predict_dialog import PredictDialog
 
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     frame = _frame()
     result = partition(frame, PartitionSpec(response="mass", factors=["x", "group"],
                                             kinds={"mass": CONTINUOUS, "x": CONTINUOUS, "group": NOMINAL}, splits=6))
@@ -125,8 +126,8 @@ def test_the_predict_dialog_says_what_the_table_lacks(qapp, tmp_path, monkeypatc
     from app.dialogs.predict_dialog import PredictDialog
 
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     frame = _frame()
     result = partition(frame, PartitionSpec(response="mass", factors=["x", "group"],
                                             kinds={"mass": CONTINUOUS, "x": CONTINUOUS, "group": NOMINAL}, splits=4))
@@ -147,8 +148,8 @@ def test_save_as_model_keeps_what_the_window_fitted(qapp, tmp_path, monkeypatch)
     from app import analysis_api
 
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     repo = SqliteRepo(db_path=tmp_path / "s.dhub")
     try:
         repo.import_dataframe(_frame(), table_name="Birds", normalize_columns=False)
@@ -186,8 +187,8 @@ def test_a_least_squares_model_reproduces_the_fit_and_gives_an_interval(tmp_path
     assert table["Prediction"].notna().tolist() == [True, False]
 
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     repo = SqliteRepo(db_path=tmp_path / "l.dhub")
     try:
         models.save_model(repo, "lin", fit.model)

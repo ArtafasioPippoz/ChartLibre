@@ -139,6 +139,7 @@ from app.widgets.chart_properties.overlay_properties import OverlayPropertiesWid
 from app.widgets.chart_properties.series_properties import SeriesPropertiesWidget
 from app.widgets.project_info_panel import ProjectInfoPanel
 from app.widgets.guided_panel import GuidedAnalysisPanel
+from app.widgets.lessons_panel import LessonsPanel
 from app.widgets.inspector import InspectorPages, filter_page, page_shows_anything
 from app.widgets.nav_bar import NavBarItem, NavButton, NavigationBar, NavPanel
 from app.widgets.recent_projects import ProjectsTabs
@@ -1024,6 +1025,7 @@ class MainWindow(QMainWindow):
         "nav_analysis": ("#178A58", "#4DD293"),
         "nav_guided": ("#B7791F", "#F0C04A"),
         "nav_assistant": ("#C2417A", "#F27BB0"),
+        "nav_lessons": ("#0F7C8C", "#4FC6D6"),
         "database_info": ("#3E5A8A", "#8FA9D6"),
         "nav_sql_workpad": ("#0F7C8C", "#4FC6D6"),
         "nav_help": ("#5B6474", "#A9B1BD"),
@@ -1073,6 +1075,10 @@ class MainWindow(QMainWindow):
         guided_panel.set_loader(self._guided_table)
         guided_panel.set_table(self._table_panel.current)
         self._guided_panel = guided_panel
+        lessons_panel = LessonsPanel(self, repo=lambda: self._repo, project=lambda: self._db_path)
+        lessons_panel.lesson_requested.connect(self._open_lesson)
+        lessons_panel.show_me.connect(self._on_lesson_show_me)
+        self._lessons_panel = lessons_panel
         developer_panel = self._create_developer_page()
         # The assistant: a conversation with an AI about the project (app.utils.assistant), its provider a plugin.
         assistant_panel = self._assistant_panel = AssistantPanel(
@@ -1128,6 +1134,10 @@ class MainWindow(QMainWindow):
                 "guided": NavBarItem(
                     _("Guided analysis"), self._rail_icon("nav_guided"),
                     guided_panel, _("Find the function for what you want to find out"),
+                ),
+                "lessons": NavBarItem(
+                    _("Lessons"), self._rail_icon("nav_lessons"),
+                    lessons_panel, _("Learn statistics by doing it, a step at a time"),
                 ),
             },
             "Tools": {
@@ -1756,14 +1766,85 @@ class MainWindow(QMainWindow):
             applogger.exception("Failed to refresh the data panes.")
         self._update_properties_for_current_chart()
         self._refresh_undo_item()
+        lessons_panel = getattr(self, "_lessons_panel", None)
+        if lessons_panel is not None:
+            lessons_panel.refresh()
+
+    # ------------------------------------------------------------------
+    # Lessons (app.utils.lessons)
+    # ------------------------------------------------------------------
+
+    def _open_lesson(self, lesson: Any, restart: bool) -> None:
+        """Open *lesson*'s own project - new with *restart*, or when it is gone - and show its step."""
+        from app.utils import lessons
+
+        target = SqliteRepo.ensure_dhub_extension(PROJECTS_DIR / lesson.project_name)
+        restart = restart or not target.is_file()
+        if restart or target != self._db_path:
+            try:
+                self._switch_database(
+                    target, prepare=(lambda: lessons.write_project(lesson, target)) if restart else None)
+            except Exception as exc:
+                applogger.exception("The lesson %r could not be opened: %s", lesson.id, exc)
+                show_message(self, "demo.build_failed", error=exc)
+                return
+            if self._db_path != target:  # Cancel, at "Save the untitled project?"
+                return
+        self._lessons_panel.begin(lesson, restart=restart)
+        self._select_navigation("lessons")
+
+    def _on_lesson_show_me(self, action: dict) -> None:
+        """Do a step for the user: its analysis opened, the columns cast -, its chart made, or its row found in Tables."""
+        from app.utils import lessons
+
+        if "analysis" in action:
+            from app.plugin_api.data_operations.next_steps import NextStep
+
+            figure = None
+            if "function" in action:  # on the chart that draws it, made again if it was deleted
+                figure = lessons.figure_of(action["function"], self._repo)
+                figure = self._chart_of_function(action) if figure is None else figure
+                if figure is None:
+                    return
+                self._reload_tabs(select_figure_id=figure)
+            self._open_next_step(
+                NextStep("", action["analysis"], action.get("table", ""), dict(action.get("roles") or {}),
+                         dict(action.get("kinds") or {}), figure=figure),
+                settings={key: action[key] for key in ("parameters", "effects", "draw_on") if key in action})
+            self._lessons_panel.refresh()
+        elif "hide" in action:
+            self._select_navigation("tables")
+            self._table_panel.select_table(action["hide"])
+            self._preview.select_row(int(action["rows"][0]))
+        elif "function" in action:
+            self._chart_of_function(action)
+            self._lessons_panel.refresh()
+        elif "chart" in action:
+            from app.plugin_api.data_operations.guided_plan import ChartIdea
+
+            self._create_guided_chart(action["table"], ChartIdea(
+                action["chart"], action["title"], {}, dict(action["roles"]), options=dict(action.get("options") or {})))
+            self._lessons_panel.refresh()
+        panel = self._current_chart_panel()
+        if "hide" not in action and panel is not None:
+            panel.zoom_to_fit()  # the step speaks of the whole chart
+
+    def _chart_of_function(self, action: Mapping[str, Any]) -> int | None:
+        """The stored function a lesson's *action* names, drawn in a new figure; its id."""
+        from app.plugin_api.data_operations.guided_plan import ChartIdea
+
+        return self._create_guided_chart(action["function"], ChartIdea(
+            action.get("chart", "Scatter Plot"), action["title"], {}, {"x": "x", "y": "y"}))
 
     def _on_table_operation_requested(
-        self, operation: dict, *, roles: dict | None = None, kinds: dict | None = None
+        self, operation: dict, *, roles: dict | None = None, kinds: dict | None = None, settings: dict | None = None
     ) -> None:
         """Open a table operation (Fit Model...) on the table selected in the Tables panel.
 
         *roles* and *kinds* cast its columns beforehand: a question of the
         guided analysis opens its answer with the columns it asked about.
+        *settings*, a lesson's (apply_settings): on the window's own choices, not those it was last left with,
+        so that it shows what the lesson says.
         """
         dialog_class = import_class_from_file(operation)
         if dialog_class is None:
@@ -1776,9 +1857,15 @@ class MainWindow(QMainWindow):
         if roles:
             roles = dict(roles)
             chosen_x = roles.pop("_x", None)
+            if settings is not None:
+                dialog.revert_entries()
+            if current:
+                dialog.read_table(str(current))
             dialog.roles_widget.set_casting(roles, kinds)
             if chosen_x:
                 dialog.cast_explanatory(list(chosen_x))
+            if settings:
+                dialog.apply_settings(settings)
         dialog.applied.connect(self.refresh)
         # Preview draws while the dialog is open: its figure shown at once, dropped when it is rolled back.
         dialog.preview_drawn.connect(self._on_analysis_preview)
@@ -1806,10 +1893,11 @@ class MainWindow(QMainWindow):
         if step is not None:
             self._open_next_step(step)
 
-    def _open_next_step(self, step) -> None:
+    def _open_next_step(self, step, *, settings: dict | None = None) -> None:
         """Open the analysis a "What next?" link asks for, on its table, the columns cast.
 
-        A data operation's step (it names a figure) opens on that figure instead.
+        A data operation's step (it names a figure) opens on that figure instead. *settings*: see
+        _on_table_operation_requested.
         """
         from app.scanners.data_operation_scanner import (
             data_operations,
@@ -1822,7 +1910,7 @@ class MainWindow(QMainWindow):
             if dialog_class is None:
                 applogger.warning("The next step's analysis %r is not installed.", step.operation)
                 return
-            self._open_data_operation(dialog_class, plugin_icon(data), figure_id=step.figure)
+            self._open_data_operation(dialog_class, plugin_icon(data), figure_id=step.figure, settings=settings)
             return
         from app.scanners.data_operation_scanner import reads_roles
 
@@ -1835,9 +1923,9 @@ class MainWindow(QMainWindow):
             return
         self._table_panel.select_table(step.table)
         if reads_roles(operation):
-            self._on_table_operation_requested(operation, roles=step.roles, kinds=step.kinds)
+            self._on_table_operation_requested(operation, roles=step.roles, kinds=step.kinds, settings=settings)
         else:
-            self._open_data_operation_on_table(operation, step.table, step.roles)
+            self._open_data_operation_on_table(operation, step.table, step.roles, settings)
 
     def _on_statistics_of_column(self, table: str, column: str) -> None:
         """A column's statistics: Analysis > Statistics on the table, the column as its response."""
@@ -1849,15 +1937,19 @@ class MainWindow(QMainWindow):
             return
         self._open_data_operation_on_table(operation, table, {"response": [column]})
 
-    def _open_data_operation_on_table(self, operation: dict, table: str, roles: Mapping[str, list[str]]) -> None:
-        """Open a data operation on a table's columns: its response and its time, cast as its Data page reads them."""
+    def _open_data_operation_on_table(self, operation: dict, table: str, roles: Mapping[str, list[str]],
+                                      settings: dict | None = None) -> None:
+        """Open a data operation on a table's columns: its response and its time, cast as its Data page reads them.
+
+        *settings*: see _on_table_operation_requested.
+        """
         from app.scanners.data_operation_scanner import import_class_from_file
 
         dialog_class = import_class_from_file(operation)
         if dialog_class is None:
             applogger.error("Could not load data operation class: %r", operation.get("name"))
             return
-        self._open_data_operation(dialog_class, plugin_icon(operation), table_roles=(table, roles))
+        self._open_data_operation(dialog_class, plugin_icon(operation), table_roles=(table, roles), settings=settings)
 
     def _scratch_figure(self) -> int | None:
         """An empty chart to open a data operation on when the project has none.
@@ -1896,10 +1988,12 @@ class MainWindow(QMainWindow):
         figure_id: int | None = None,
         table_roles: tuple[str, Mapping[str, list[str]]] | None = None,
         prepare: Callable[[Any], None] | None = None,
+        settings: dict | None = None,
     ) -> None:
         """Open one runtime data-operation dialog on the current chart, or on a scratch one.
 
         *prepare*, given the dialog before it is shown: what it opens on (Functions on a stored function).
+        *settings*: see _on_table_operation_requested.
 
         With no chart in the project the operation opens on an empty chart that
         is kept only if the operation drew something (or reported) on it. *figure_id*
@@ -1919,6 +2013,8 @@ class MainWindow(QMainWindow):
         if selected is not None and selected.figure_id == figure_id:
             selected.zoom_to_fit()  # the whole chart in sight while the analysis is open
 
+        # Before the dialog: it draws a table's columns as a figure of their own as soon as they are chosen.
+        figures_before = {figure_id for figure_id, _name in self._repo.load_figures_from_db()}
         dialog = dialog_class(
             repo=self._repo,
             figure_id=figure_id,
@@ -1928,8 +2024,12 @@ class MainWindow(QMainWindow):
         if icon is not None and not icon.isNull():
             dialog.setWindowIcon(icon)
 
+        if settings is not None:
+            dialog.revert_entries()
         if table_roles is not None:
             self._cast_table_source(dialog, *table_roles)
+        if settings:
+            dialog.apply_settings(settings)
         if prepare is not None:
             prepare(dialog)
         dialog.applied.connect(self.refresh)
@@ -1938,17 +2038,18 @@ class MainWindow(QMainWindow):
         if hasattr(dialog, "preview_drawn"):  # a dialog of a plugin's own may not have it
             dialog.preview_drawn.connect(lambda figure, rebuilt=tabs_rebuilt: (
                 rebuilt.append(True), self._on_analysis_preview(figure)))
-        # Bind results to the panel active when the dialog was opened - or, on a
-        # scratch chart, to the figure once its tab exists.
-        published: list[str] = []
-        if panel is not None:
-            # Found again by its figure: a Preview on a new figure rebuilds the tabs, and the panel with them.
-            dialog.results_published.connect(
-                lambda markup, figure=figure_id: self._notes_to_figure(figure, markup)
-            )
-        else:
-            dialog.results_published.connect(published.append)
-        figures_before = {figure_id for figure_id, _name in self._repo.load_figures_from_db()}
+        # Each report, and the figure its run drew (None: the chart it was opened on). A run on that chart's own
+        # series says it there at once; one on a table's columns has nothing to do with that chart.
+        reports: list[tuple[str, int | None]] = []
+
+        def keep_report(markup: str) -> None:
+            drawn = dialog.report_figure_id() if hasattr(dialog, "report_figure_id") else None
+            reports.append((markup, drawn))
+            if panel is not None and (drawn is None or not dialog.reads_table()):
+                # Found again by its figure: a Preview on a new figure rebuilds the tabs, and the panel with them.
+                self._notes_to_figure(figure_id, markup)
+
+        dialog.results_published.connect(keep_report)
         dialog.exec()
         if tabs_rebuilt:
             # The tabs were rebuilt under the dialog: the panel it opened on is a new one now.
@@ -1956,13 +2057,13 @@ class MainWindow(QMainWindow):
             panel = self._current_chart_panel()
         if panel is not None:
             panel.reload()
-        elif scratch is None or published or not self._drop_scratch_figure(figure_id):
-            # Kept: it is a chart of the operation's now.
-            self._reload_tabs(select_figure_id=figure_id)
-            target = self._current_chart_panel()
-            for markup in published:
-                if target is not None:
-                    target.set_notes_html(markup, append=True)
+        else:
+            own = [markup for markup, figure in reports if figure is None]
+            if scratch is None or own or not self._drop_scratch_figure(figure_id):
+                # Kept: it is a chart of the operation's now.
+                self._reload_tabs(select_figure_id=figure_id)
+                for markup in own:
+                    self._notes_to_figure(figure_id, markup)
         self._table_panel.reload()
 
         # An operation may have created a figure of its own, which is a new
@@ -1980,6 +2081,12 @@ class MainWindow(QMainWindow):
             self._reload_tabs(select_figure_id=max(created))
         elif scratch is not None and scratch not in existing:
             self._reload_tabs()
+        for markup, figure in reports:
+            if figure is not None:
+                self._notes_to_figure(figure, markup)
+        shown = self._current_chart_panel()
+        if created and reports and shown is not None:
+            shown.zoom_to_fit()  # the report opened under the new chart: the chart whole above it
         self._update_properties_for_current_chart()
         step = getattr(dialog, "next_request", None)
         if step is not None:
@@ -2109,11 +2216,12 @@ class MainWindow(QMainWindow):
                 panel.reload()
 
     def _notes_to_figure(self, figure_id: int, markup: str) -> None:
-        """Append *markup* to the notes of the chart tab of *figure_id*, if it is open."""
+        """Append *markup* to the notes of the chart tab of *figure_id*, if it is open and does not say it yet."""
         for index in range(self._tabs.count()):
             widget = self._tabs.widget(index)
             if isinstance(widget, ChartPanel) and widget.figure_id == figure_id:
-                widget.set_notes_html(markup, append=True)
+                if markup not in widget.notes_html():
+                    widget.set_notes_html(markup, append=True)
                 return
 
     def _current_chart_panel(self) -> ChartPanel | None:

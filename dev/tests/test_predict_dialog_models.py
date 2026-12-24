@@ -8,14 +8,15 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog
 from app.analysis import models
 from app.data.sqlite_repo import SqliteRepo
 from app.dialogs import predict_dialog
+from app.utils import trust
 from dev.tests.test_saved_models import _line, _Pickled
 
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     trusted: list[str] = []
-    monkeypatch.setattr(models, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
-    monkeypatch.setattr(models, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
     project = SqliteRepo(db_path=tmp_path / "m.dhub")
     project.import_dataframe(pd.DataFrame({"x": [1.0, 2.0], "g": ["a", "b"]}), table_name="t", normalize_columns=False)
     project.trusted = trusted  # type: ignore[attr-defined]

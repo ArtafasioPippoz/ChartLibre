@@ -77,6 +77,25 @@ def test_decibels_are_ten_log_ten_of_the_power() -> None:
     assert in_db.y_label == "dB"
 
 
+@pytest.mark.parametrize("method", [sp.METHOD_MAGNITUDE, sp.METHOD_LAPLACE])
+def test_decibels_are_twenty_log_ten_of_an_amplitude(method: str) -> None:
+    """A tone ten times smaller is 20 dB lower, as it is in a power spectrum."""
+    _x, y = _tone()
+    params = sp.SpectralParams(fs=FS, decibels=True)
+    drop = sp.estimate(method, y, params).y.max() - sp.estimate(method, y / 10.0, params).y.max()
+    power_drop = (sp.estimate(sp.METHOD_PSD, y, params).y.max()
+                  - sp.estimate(sp.METHOD_PSD, y / 10.0, params).y.max())
+    assert drop == pytest.approx(20.0)
+    assert power_drop == pytest.approx(20.0)
+
+
+def test_a_cross_spectrum_is_a_power_in_decibels() -> None:
+    _x, y = _tone(noise=0.1)
+    plain = sp.estimate_pair(sp.METHOD_CSD, y, y, PARAMS)
+    in_db = sp.estimate_pair(sp.METHOD_CSD, y, y, sp.SpectralParams(fs=FS, decibels=True))
+    np.testing.assert_allclose(in_db.y, 10.0 * np.log10(np.maximum(plain.y, plain.y[plain.y > 0].min())))
+
+
 def test_a_zero_bin_is_floored_not_dropped() -> None:
     out = sp.to_decibels(np.array([0.0, 1.0, 10.0]))
     assert out.shape == (3,)
@@ -187,3 +206,35 @@ def test_the_dominant_frequency_follows_a_chirp() -> None:
     expected = 10.0 + (60.0 - 10.0) * spectrum.x / DURATION
     assert np.all(np.diff(spectrum.y) >= -FS / 128)  # climbing, within a bin
     assert np.max(np.abs(spectrum.y - expected)) <= 2 * FS / 128
+
+
+def test_a_window_takes_the_leakage_away_and_keeps_a_tone_s_height() -> None:
+    t = np.arange(1000) / 100.0
+    whole = np.sin(2 * np.pi * 10.0 * t)  # ends where it began
+    cut = np.sin(2 * np.pi * 10.05 * t)  # half a cycle over: its line spreads
+    plain, hann = sp.SpectralParams(fs=100.0), sp.SpectralParams(fs=100.0, fft_window="hann")
+    assert sp.estimate(sp.METHOD_MAGNITUDE, whole, hann).y.max() == pytest.approx(
+        sp.estimate(sp.METHOD_MAGNITUDE, whole, plain).y.max(), rel=0.01)
+    far = slice(300, 400)  # 30 to 40 Hz
+    assert sp.estimate(sp.METHOD_MAGNITUDE, cut, hann).y[far].max() < 0.01 * sp.estimate(
+        sp.METHOD_MAGNITUDE, cut, plain).y[far].max()
+
+
+def test_the_phase_of_weak_frequencies_is_left_empty() -> None:
+    t = np.arange(1000) / 100.0
+    y = np.cos(2 * np.pi * 10.0 * t + 0.5) + 0.01 * np.random.default_rng(0).normal(size=t.size)
+    for method in (sp.METHOD_PHASE, sp.METHOD_ANGLE):
+        phase = sp.estimate(method, y, sp.SpectralParams(fs=100.0, phase_floor=0.5)).y
+        assert np.flatnonzero(np.isfinite(phase)).tolist() == [100]
+        assert phase[100] == pytest.approx(0.5, abs=0.01)
+        assert np.isfinite(sp.estimate(method, y, sp.SpectralParams(fs=100.0)).y).all()
+
+
+def test_a_trend_can_be_taken_out_of_a_correlation_and_a_spectrum() -> None:
+    t = np.arange(400) / 100.0
+    y = 5.0 * t + 0.1 * np.sin(2 * np.pi * 10.0 * t)
+    raw, straight = (sp.estimate(sp.METHOD_MAGNITUDE, y, sp.SpectralParams(fs=100.0, detrend=d))
+                     for d in ("constant", "linear"))
+    assert raw.x[np.argmax(raw.y)] < 1.0 and straight.x[np.argmax(straight.y)] == pytest.approx(10.0)
+    lagged = sp.estimate(sp.METHOD_ACORR, y, sp.SpectralParams(detrend="linear", max_lags=10))
+    assert lagged.y[lagged.x == 10.0][0] == pytest.approx(0.005, rel=0.1)  # one period of the tone, no trend

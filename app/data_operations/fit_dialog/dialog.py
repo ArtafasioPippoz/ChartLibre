@@ -54,7 +54,6 @@ from app.data_operations.fit_dialog.common import (
     _SurfaceInitialGuessAdapter,
 )
 from app.data_operations.fit_dialog.setup import FitSetup
-from app.data_operations.sympy_store import catalog as stored_sympy_catalog
 from app.data_operations.sympy_store import functions_by_name
 from app.data_operations.sympy_store import make_model as make_stored_sympy_model
 from app.utils.logger import applogger
@@ -211,12 +210,17 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                    step=10.0, suffix=" %", tab="charts", section="Fitted curve",
                    tooltip="Draw the curve past the data, on each side, by this share of "
                            "the data's x range: 10 % extrapolates a tenth either way."),
-        BoolParam("confidence_band", "95% confidence band", tab="charts", section="Bands on the fit",
-                  tooltip="Shade where the true curve lies with 95% confidence, given the parameters' "
+        BoolParam("confidence_band", "Confidence band", tab="charts", section="Bands on the fit",
+                  tooltip="Shade where the true curve lies, at the level below, given the parameters' "
                           "uncertainty. Narrow where the data pin the curve down, wide where they do not."),
-        BoolParam("prediction_band", "95% prediction band", tab="charts", section="Bands on the fit",
-                  tooltip="Shade where a new measurement would fall with 95% probability: the confidence "
+        BoolParam("prediction_band", "Prediction band", tab="charts", section="Bands on the fit",
+                  tooltip="Shade where a new measurement would fall, at the level below: the confidence "
                           "band plus the scatter of the points around the curve."),
+        FloatParam("band_level", "Level", default_value=95.0, minimum=50.0, maximum=99.9, decimals=1, step=1.0,
+                   suffix=" %", tab="charts", section="Bands on the fit",
+                   visible_if=lambda values: bool(values.get("confidence_band") or values.get("prediction_band")),
+                   tooltip="How sure the bands are: at 95% they hold the curve, or a new measurement, 95 times in "
+                           "100. Higher is wider."),
         BoolParam("residual_chart", "Residuals vs. x", tab="charts", section="Extra charts",
                   tooltip="Add a chart of the fit residuals (measured minus fit) on a new axis in this figure. "
                           "The classic way to see a fit that looks good but has structure in what it left behind."),
@@ -237,6 +241,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     saved = Signal(str)
 
     WINDOW_SIZE = (900, 560)
+    MODEL_WITH_PARAMETERS = False  # the function list and the parameter table are both tall
 
     def how_to_read(self, results: Sequence[Any]) -> list[str]:
         result = results[0]
@@ -838,8 +843,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         if result.fit_mode == "2D" or "ci_low" not in result.frame:
             return specs
         for chart, kind, label, alpha in (
-            ("prediction_band", "pi", "95% prediction band", 0.12),
-            ("confidence_band", "ci", "95% confidence band", 0.25),
+            ("prediction_band", "pi", f"{result.band_level:g}% prediction band", 0.12),
+            ("confidence_band", "ci", f"{result.band_level:g}% confidence band", 0.25),
         ):
             if not self.chart_enabled(chart):
                 continue
@@ -1032,6 +1037,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         frame = self._build_output_frame(job, outcome.fit_values, outcome.residual)
         stored, source = self._function_source(job, frame, outcome.params)
         bands = any(self.chart_enabled(c) for c in ("prediction_band", "confidence_band"))
+        band_level = float(self.parameter_values().get("band_level", 95.0))
         if not job.is_2d and len(frame) and (not source or bands):  # the bands still read the table, smooth
             frame = self._with_curve_rows(job, frame, outcome.params)
         if not job.is_2d and outcome.dof > 0 and len(frame):
@@ -1047,6 +1053,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                     outcome.cov,
                     dof=outcome.dof,
                     residual_variance=outcome.metrics.get("reduced_chi2", 0.0),
+                    level=band_level / 100.0,
                     prediction=prediction,
                 )
                 frame[f"{kind}_low"] = low
@@ -1084,6 +1091,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
             stored=stored,
             source_sql=source,
             dof=outcome.dof,
+            band_level=band_level,
         )
 
     def _function_source(self, job: _FitJob, frame: pd.DataFrame,

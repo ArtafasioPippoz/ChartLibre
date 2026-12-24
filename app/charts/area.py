@@ -29,6 +29,7 @@ import numpy as np
 from app.charts.scatter import ScatterAxisRenderer
 from app.data.series_frame import SeriesFrame
 from app.utils.logger import applogger
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import BaseAxisRenderer, SeriesArtistTags, SeriesData
 from app.utils.coercion import to_numbers
 
@@ -262,7 +263,7 @@ class StemAxisRenderer(BaseAxisRenderer):
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
     #: A column giving where each stem starts, in place of the one baseline.
-    OptionalRoles: ClassVar[list[str]] = ["base"]
+    OptionalRoles: ClassVar[list[str]] = ["base", "label"]
 
     #: Only ``label`` of the shared appearance set: ``ax.stem`` takes a fixed
     #: signature and raises on any other keyword - it is a helper that builds
@@ -310,6 +311,8 @@ class StemAxisRenderer(BaseAxisRenderer):
         },
     }
 
+    Options: ClassVar[dict[str, Any]] = point_labels.LABEL_OPTIONS
+
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         axis_options = options or {}
 
@@ -334,6 +337,10 @@ class StemAxisRenderer(BaseAxisRenderer):
                 if not (isinstance(value, str) and value == "")
             }
             kwargs.setdefault("label", style.get("label") or sd.name)
+
+            ends = (y[mask], x[mask]) if kwargs.get("orientation") == "horizontal" else (x[mask], y[mask])
+            point_labels.draw(ax, ends, point_labels.texts(sd.df, mask),
+                              lambda key: self.opt(key, axis_options), name=sd.name)
 
             if "base" in sd.df.columns:
                 self._draw_from_base(ax, sd, x, y, mask, kwargs)
@@ -547,7 +554,7 @@ class BarbsAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/plot_types/arrays/barbs.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y", "u", "v"]
-    OptionalRoles: ClassVar[list[str]] = []
+    OptionalRoles: ClassVar[list[str]] = ["label"]
 
     Kwargs: ClassVar[dict[str, Any]] = {
         **_SHARED_KWARGS,
@@ -577,6 +584,8 @@ class BarbsAxisRenderer(BaseAxisRenderer):
         },
     }
 
+    Options: ClassVar[dict[str, Any]] = point_labels.LABEL_OPTIONS
+
     def render_axis(self, ax: Any, series: list[SeriesData], options: dict) -> None:
         base_kwargs = self.get_kwargs(options)
 
@@ -591,6 +600,8 @@ class BarbsAxisRenderer(BaseAxisRenderer):
                 applogger.info("Series '%s' skipped: no finite barbs.", sd.name)
                 continue
 
+            point_labels.draw(ax, (columns[0][mask], columns[1][mask]), point_labels.texts(sd.df, mask),
+                              lambda key: self.opt(key, options), name=sd.name)
             try:
                 ax.barbs(*(column[mask] for column in columns), **base_kwargs)
             except Exception:

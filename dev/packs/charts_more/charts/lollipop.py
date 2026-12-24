@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from app.plugin_api.charts import point_labels
 from app.plugin_api.charts.base import (
     LEGEND_OPTIONS,
     BaseAxisRenderer,
@@ -40,6 +41,9 @@ class LollipopAxisRenderer(BaseAxisRenderer):
     Link: str = "https://matplotlib.org/stable/gallery/lines_bars_and_markers/stem_plot.html"
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
+
+    #: Written beside each dot, in the place of its value.
+    OptionalRoles: ClassVar[list[str]] = ["label"]
 
     Kwargs: ClassVar[dict[str, Any]] = {
         "markersize": {"default": 7.0, "type": float, "min": 1.0, "max": 30.0, "group": "Appearance",
@@ -70,11 +74,14 @@ class LollipopAxisRenderer(BaseAxisRenderer):
         horizontal = bool(self.opt("horizontal", options))
         baseline = float(self.opt("baseline", options) or 0.0)
         tables = []
+        written: list[dict[str, str] | None] = []  # each series' label by category
         for sd in valid:
             names = np.asarray(sd.df["x"]).astype(str)
             values = to_numbers(column_of(sd.df, "y")).to_numpy(dtype=float)
             keep = np.isfinite(values)
             tables.append(dict(zip(names[keep], values[keep])))
+            labels = point_labels.texts(sd.df, keep)
+            written.append(None if labels is None else dict(zip(names[keep], labels)))
         categories = list(dict.fromkeys(name for table in tables for name in table))
         if not categories:
             return
@@ -96,6 +103,8 @@ class LollipopAxisRenderer(BaseAxisRenderer):
             values = np.array([table.get(name, np.nan) for name in categories])
             keep = np.isfinite(values)
             at, values = at[keep], values[keep]
+            own = written[index]
+            labels = None if own is None else [own[name] for name, kept in zip(categories, keep) if kept]
             width = float(kwargs.get("linewidth", 1.6) or 1.6)
             size = float(kwargs.get("markersize", 7.0) or 7.0)
             if horizontal:
@@ -106,9 +115,9 @@ class LollipopAxisRenderer(BaseAxisRenderer):
                 ax.vlines(at, baseline, values, colors=colour, linewidth=width, zorder=2)
                 ax.plot(at, values, linestyle="none", marker="o", markersize=size, color=colour, label=sd.name,
                         zorder=3)
-            if bool(self.opt("value_labels", style)):
-                for where, value in zip(at, values):
-                    text = f"{value:,.4g}"
+            if labels is not None or bool(self.opt("value_labels", style)):
+                for place, (where, value) in enumerate(zip(at, values)):
+                    text = f"{value:,.4g}" if labels is None else labels[place]
                     if horizontal:
                         ax.annotate(text, (value, where), xytext=(6 if value >= baseline else -6, 0),
                                     textcoords="offset points", va="center",

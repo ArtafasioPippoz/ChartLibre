@@ -2,10 +2,19 @@
 # Message ids are the English source strings.
 
 msgid ""
-msgstr "Project-Id-Version: ChartLibre\nLanguage: de\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n"
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
 msgid "Meteorology"
 msgstr "Meteorologie"
+
+msgid "Skew-T Log-P"
+msgstr "Skew-T-Log-P-Diagramm"
+
+msgid "Specialized charts"
+msgstr "Spezialdiagramme"
+
+msgid "Temperature and dew point of a sounding against pressure, on a skewed temperature axis, over the isotherms, dry adiabats and mixing-ratio lines."
+msgstr "Temperatur und Taupunkt einer Sondierung in Abhängigkeit vom Druck, auf einer schrägen Temperaturachse, über den Isothermen, den trockenen Adiabaten und den Mischungsverhältnislinien."
 
 msgid "The Skew-T log-P diagram of an atmospheric sounding: temperature and dew point against pressure."
 msgstr "Das Skew-T-log-P-Diagramm einer atmosphärischen Sondierung: Temperatur und Taupunkt im Verhältnis zum Druck."

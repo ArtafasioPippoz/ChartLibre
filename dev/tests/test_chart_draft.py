@@ -47,6 +47,22 @@ def test_a_draft_written_live_is_reverted_as_it_was(repo) -> None:
     assert not repo.load_figure_descriptor(figure_id).axes
 
 
+def test_a_new_time_series_is_a_line_and_a_new_scatter_plot_is_points(repo) -> None:
+    from app.plugin_api.data_operations import guided_plan
+
+    _table(repo)
+    figure_id = int(repo.create_figure_descriptor(name="f", nrows=1, ncols=2))
+    for chart_type, style in (("Time Series", {"linestyle": "-"}), ("Scatter Plot", {})):
+        series = SeriesDraft("b", chart_draft.series_sql(repo.get_data_source("t"), {"x": "a", "y": "b"}),
+                             {"x": "a", "y": "b"})
+        axis_ids = chart_draft.write_axes(repo, figure_id, chart_type, [[series]])
+        chart_draft.write_series(repo, axis_ids, [[series]], chart_type)
+        written = next(axis for axis in repo.load_figure_descriptor(figure_id).axes if axis.id == axis_ids[0])
+        assert written.series[0].options == {"label": "b", **style}
+        guided = guided_plan.make_chart(repo, "t", guided_plan.ChartIdea(chart_type, "b", {}, {"x": "a", "y": "b"}))
+        assert (repo.load_figure_descriptor(guided).axes[0].series[0].options or {}) == style
+
+
 def test_a_kept_edit_is_one_undo_step(repo) -> None:
     _table(repo)
     figure_id = int(repo.create_figure_descriptor(name="f", nrows=1, ncols=1))
