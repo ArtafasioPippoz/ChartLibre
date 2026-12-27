@@ -2,7 +2,7 @@
   "id": "semiconductors",
   "name": "Semiconductor analysis",
   "version": "1.0.0",
-  "description": "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield.",
+  "description": "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield; STDF tester and KLARF inspection files.",
   "author": "ChartLibre",
   "needs_app": "0.2.0",
   "packages": [],

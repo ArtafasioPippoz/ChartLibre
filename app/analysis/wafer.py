@@ -209,3 +209,129 @@ def die_summary(dies: pd.DataFrame, die: np.ndarray, value: np.ndarray | None, w
                         else math.nan,
                         "Poisson yield exp(-D A) (%)": 100 * math.exp(-density * area_cm2)})
     return DieSummary(table, summary)
+
+
+# -- the tester's dies and bins -------------------------------------------
+
+def index_to_mm(column: np.ndarray, row: np.ndarray, width: float, height: float, *,
+                centre: tuple[float | None, float | None] = (None, None), x_right: bool = True,
+                y_up: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """The tester's die indices as the dies' centres in mm.
+
+    *centre* is the index at the wafer's centre (it may fall between dies); a None takes the middle of the
+    tested dies. *x_right*, *y_up*: the way the indices grow (STDF's POS_X, POS_Y).
+    """
+    if width <= 0 or height <= 0:
+        raise ValueError("A die needs a width and a height above 0 mm.")
+    out = []
+    for index, size, middle, forward in ((column, width, centre[0], x_right), (row, height, centre[1], y_up)):
+        index = np.asarray(index, float)
+        if middle is None:
+            middle = (float(index.min()) + float(index.max())) / 2 if index.size else 0.0
+        out.append((index - middle) * size * (1.0 if forward else -1.0))
+    return out[0], out[1]
+
+
+def pass_bins_of(text: object) -> set[int]:
+    """The passing bins written as "1" or "1, 2"."""
+    return {int(part) for part in str(text or "").replace(";", ",").split(",") if part.strip().isdigit()}
+
+
+def bin_dies(dies: pd.DataFrame, die: np.ndarray, bins: np.ndarray, pass_bins: set[int]) -> DieSummary:
+    """Per tested die: how many times it was tested and its last bin (a retest replaces the first result)."""
+    die, bins = np.asarray(die, int), np.asarray(bins, float)
+    on = (die >= 0) & np.isfinite(bins)
+    table = dies.copy()
+    table["Count"] = np.bincount(die[on], minlength=len(table))
+    last = np.zeros(len(table), int)
+    last[die[on]] = bins[on].astype(int)  # rows in order: the last assignment stays
+    table["Bin"] = last
+    table = table[table["Count"] > 0].reset_index(drop=True)
+    table["Bin name"] = [f"Bin {b}" for b in table["Bin"]]
+    table["Pass"] = table["Bin"].isin(pass_bins).astype(int)
+    tested, good = len(table), int(table["Pass"].sum())
+    summary = {"Dies tested": tested, "Dies passing": good, "Dies retested": int((table["Count"] > 1).sum()),
+               "Yield (%)": 100 * good / tested if tested else math.nan}
+    return DieSummary(table, summary)
+
+
+def bin_counts(tables: list[pd.DataFrame]) -> pd.DataFrame:
+    """Over the dies of one wafer or a lot: each bin's dies and share, the most frequent first."""
+    if not tables:
+        return pd.DataFrame(columns=["Bin", "Bin name", "Pass", "Dies", "Share (%)"])
+    dies = pd.concat(tables, ignore_index=True)
+    counts = dies.groupby(["Bin", "Bin name", "Pass"]).size().reset_index(name="Dies")
+    counts["Share (%)"] = 100 * counts["Dies"] / len(dies)
+    return counts.sort_values(["Dies", "Bin"], ascending=[False, True], ignore_index=True)
+
+
+# -- the wafers of a lot, stacked ------------------------------------------
+
+_PLACE = ["Column", "Row"]
+
+
+def stack_dies(tables: list[pd.DataFrame]) -> pd.DataFrame:
+    """Every wafer's dies, one row per wafer and die, each die place at one X, Y.
+
+    Dies given by index without a centre are placed about each wafer's own middle: every wafer is shifted onto
+    the one with the most dies, by the places they share.
+    """
+    ordered = sorted(tables, key=len, reverse=True)
+    reference = ordered[0].set_index(_PLACE)[["X", "Y"]]
+    for table in ordered[1:]:
+        own = table.set_index(_PLACE)[["X", "Y"]]
+        shared = own.index.intersection(reference.index)
+        shift = (reference.loc[shared] - own.loc[shared]).median() if len(shared) else 0.0
+        reference = pd.concat([reference, own.loc[own.index.difference(reference.index)] + shift])
+    stacked = pd.concat(tables, ignore_index=True).drop(columns=["X", "Y"])
+    return stacked.join(reference, on=_PLACE)
+
+
+def stacked_fails(tables: list[pd.DataFrame], chosen_bin: int | None = None, alpha: float = 0.05) -> pd.DataFrame:
+    """Per die place: the wafers testing it, those failing there (or having *chosen_bin*), their share, and
+    whether that is more than chance.
+
+    Chance is the lot's own rate at every place: a one-sided binomial test per place, Holm's correction for the
+    number of places.
+    """
+    from scipy.stats import binom
+    from statsmodels.stats.multitest import multipletests
+
+    dies = stack_dies(tables)
+    dies["Hit"] = (dies["Pass"] == 0) if chosen_bin is None else (dies["Bin"] == chosen_bin)
+    places = dies.groupby(_PLACE, as_index=False).agg(X=("X", "first"), Y=("Y", "first"), Wafers=("Hit", "size"),
+                                                      Fails=("Hit", "sum"))
+    places["Fails"] = places["Fails"].astype(int)
+    places["Share (%)"] = 100 * places["Fails"] / places["Wafers"]
+    rate = float(dies["Hit"].mean())
+    p = binom.sf(places["Fails"] - 1, places["Wafers"], rate)
+    places["p (corrected)"] = multipletests(p, alpha=alpha, method="holm")[1]
+    places["Systematic"] = (places["p (corrected)"] < alpha).astype(int)
+    return places
+
+
+def stacked_values(tables: list[pd.DataFrame]) -> pd.DataFrame:
+    """Per die place, over the wafers that measured it: the mean of the dies' means and their spread."""
+    dies = stack_dies(tables).dropna(subset=["Mean"])
+    return dies.groupby(_PLACE, as_index=False).agg(
+        X=("X", "first"), Y=("Y", "first"), Wafers=("Mean", "size"), Mean=("Mean", "mean"), **{"Std Dev": ("Mean", "std")})
+
+
+def zone_rates(places: pd.DataFrame, radius: float, reticle: tuple[int, int] = (0, 0)) -> pd.DataFrame:
+    """The share of failing die tests by zone: three rings, four quadrants and - with a reticle's size in dies
+    - each place in the reticle field (counted from die 0, 0)."""
+    r = np.hypot(places["X"], places["Y"])
+    x, y = places["X"], places["Y"]
+    zones = [("Centre", r < radius / 3), ("Ring", (r >= radius / 3) & (r < 2 * radius / 3)),
+             ("Edge", r >= 2 * radius / 3),
+             ("Top right", (x >= 0) & (y >= 0)), ("Top left", (x < 0) & (y >= 0)),
+             ("Bottom left", (x < 0) & (y < 0)), ("Bottom right", (x >= 0) & (y < 0))]
+    wide, high = reticle
+    if wide > 0 and high > 0:
+        zones += [(f"Reticle {i + 1}, {j + 1}", (places["Column"] % wide == i) & (places["Row"] % high == j))
+                  for j in range(high) for i in range(wide)]
+    rows = []
+    for name, keep in zones:
+        tests, fails = int(places.loc[keep, "Wafers"].sum()), int(places.loc[keep, "Fails"].sum())
+        rows.append((name, tests, fails, 100 * fails / tests if tests else math.nan))
+    return pd.DataFrame(rows, columns=["Zone", "Dies tested", "Failing", "Share (%)"])

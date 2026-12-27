@@ -60,6 +60,12 @@ class WaferResult(OperationResult):
     die_size: tuple[float, float, float, float]
     has_value: bool
     has_limits: bool
+    #: The value is the tester's bin number; these are the passing ones.
+    tester_bins: bool = False
+    pass_bins: str = "1"
+    #: Stacked wafers: the bin counted (None: every failing one) and the reticle's size in dies.
+    stack_bin: int | None = None
+    reticle: tuple[int, int] = (0, 0)
     #: The tables the figure reads, named once (OK's undo step names them first).
     tables: dict[str, str] = field(default_factory=dict)
 
@@ -99,6 +105,21 @@ class WaferMapDialog(DataOperationDialogBase):
 
     PARAMETERS_TAB = "Wafer"
     PARAMS = (
+        ChoiceParam("value_is", "Value is", choices=(("A measurement", "measurement"), ("A bin number", "bin")),
+                    tooltip="The series' z: a measured value, or the bin the tester gave the die."),
+        ChoiceParam("positions", "x and y are", choices=(("mm from the centre", "mm"), ("Die indices", "index")),
+                    tooltip="Die indices are the tester's column and row of each die; they need the die's "
+                            "size. Used with bin numbers."),
+        TextParam("pass_bins", "Passing bins", default_value="1",
+                  tooltip="With bin numbers: the good ones, such as 1 or 1, 2."),
+        TextParam("centre_x", "Centre column", placeholder="middle of the dies", advanced=True,
+                  tooltip="The die index at the wafer's centre, such as 12 or 12.5."),
+        TextParam("centre_y", "Centre row", placeholder="middle of the dies", advanced=True,
+                  tooltip="The die index at the wafer's centre."),
+        ChoiceParam("x_direction", "Columns grow", choices=(("To the right", "right"), ("To the left", "left")),
+                    advanced=True, tooltip="STDF's POS_X."),
+        ChoiceParam("y_direction", "Rows grow", choices=(("Upwards", "up"), ("Downwards", "down")),
+                    advanced=True, tooltip="STDF's POS_Y."),
         ChoiceParam("diameter", "Diameter", choices=tuple((f"{d} mm", str(d)) for d in wf.DIAMETERS),
                     default_value="300", tooltip="The wafer's diameter."),
         ChoiceParam("mark", "Orientation mark", choices=(("Notch", wf.NOTCH), ("Flat", wf.FLAT),
@@ -127,9 +148,17 @@ class WaferMapDialog(DataOperationDialogBase):
                   tooltip="A measured die above it is binned High; empty: no upper limit."),
         IntParam("grid_points", "Contour grid", default_value=81, minimum=11, maximum=401, advanced=True,
                  tooltip="Points across the wafer the measurements are interpolated on."),
+        TextParam("stack_bin", "Stack bin", placeholder="every failing bin",
+                  tooltip="With several wafers and bin numbers: the bin counted die by die."),
+        IntParam("reticle_x", "Reticle columns", default_value=0, minimum=0, maximum=50, advanced=True,
+                 tooltip="The reticle field's width in dies, for the zones of the stacked wafers; 0: none."),
+        IntParam("reticle_y", "Reticle rows", default_value=0, minimum=0, maximum=50, advanced=True,
+                 tooltip="The reticle field's height in dies."),
         BoolParam("chart_map", "Map (contour, or the defects)", default_value=True, tab="charts"),
         BoolParam("chart_dies", "Dies (means, or defects per die)", default_value=True, tab="charts"),
-        BoolParam("chart_bins", "Die bins (with limits)", default_value=True, tab="charts"),
+        BoolParam("chart_bins", "Die bins (with limits, or bin numbers)", default_value=True, tab="charts"),
+        BoolParam("chart_pareto", "Pareto of the failing bins (all wafers)", default_value=True, tab="charts"),
+        BoolParam("chart_stacked", "Stacked wafers (two or more)", default_value=True, tab="charts"),
     )
 
     def read_series(self, row: Any, name: str) -> Any:
@@ -146,6 +175,10 @@ class WaferMapDialog(DataOperationDialogBase):
         wafer = wf.Wafer(diameter=float(params.get("diameter") or 300), mark=str(params.get("mark") or wf.NOTCH),
                          mark_angle=float(params.get("mark_angle") or 270),
                          edge_exclusion=float(params.get("edge_exclusion", 3.0)))
+        if str(params.get("value_is") or "measurement") == "bin":
+            return self._compute_bins(name, x, y, value, wafer, params)
+        if str(params.get("positions") or "mm") == "index":
+            raise ValueError("Die indices are read with bin numbers: set Value is to A bin number.")
         x, y = wf.rotate(x, y, float(params.get("rotation", 0.0) or 0.0))
         keep = np.isfinite(x) & np.isfinite(y) & (np.isfinite(value) if value is not None else True)
         x, y = x[keep], y[keep]
@@ -176,6 +209,78 @@ class WaferMapDialog(DataOperationDialogBase):
                            summary=summary, die_size=(width, height, offset_x, offset_y),
                            has_value=value is not None, has_limits=lower is not None or upper is not None)
 
+    def _compute_bins(self, name: str, x: np.ndarray, y: np.ndarray, value: np.ndarray | None, wafer: wf.Wafer,
+                      params: Mapping[str, Any]) -> WaferResult:
+        """The tester's bins on its dies: each die's last result, the yield, no interpolation."""
+        if value is None:
+            raise ValueError("Bin numbers need a value: give the series the bin column as its z.")
+        passing = wf.pass_bins_of(params.get("pass_bins"))
+        if not passing:
+            raise ValueError("Give the passing bins, such as 1 or 1, 2.")
+        width, height = float(params.get("die_width", 10.0)), float(params.get("die_height", 10.0))
+        rotation = float(params.get("rotation", 0.0) or 0.0)
+        keep = np.isfinite(x) & np.isfinite(y) & np.isfinite(value)
+        x, y, value = x[keep], y[keep], np.asarray(value, float)[keep]
+        if not x.size:
+            raise ValueError("No die has a position and a bin number.")
+        if str(params.get("positions") or "mm") == "index":
+            if rotation % 90:
+                raise ValueError("Dies given by index turn only by multiples of 90°.")
+            places, die = np.unique(np.column_stack([x, y]), axis=0, return_inverse=True)
+            px, py = wf.index_to_mm(places[:, 0], places[:, 1], width, height,
+                                    centre=(_limit(params.get("centre_x")), _limit(params.get("centre_y"))),
+                                    x_right=params.get("x_direction") != "left",
+                                    y_up=params.get("y_direction") != "down")
+            px, py = wf.rotate(px, py, rotation)
+            if round(rotation / 90) % 2:
+                width, height = height, width
+            dies = pd.DataFrame({"Column": places[:, 0].astype(int), "Row": places[:, 1].astype(int),
+                                 "X": px, "Y": py})
+            die = die.reshape(-1)
+            x, y = px[die], py[die]
+            # The grid through the tested dies.
+            offset_x = float(px[0] - round(px[0] / width) * width)
+            offset_y = float(py[0] - round(py[0] / height) * height)
+        else:
+            x, y = wf.rotate(x, y, rotation)
+            offset_x, offset_y = float(params.get("die_offset_x", 0.0)), float(params.get("die_offset_y", 0.0))
+            dies = wf.die_grid(wafer, width, height, offset_x, offset_y)
+            die = wf.assign_dies(x, y, dies, width, height, offset_x, offset_y)
+            die[~wafer.inside(x, y)] = -1
+        per_die = wf.bin_dies(dies, die, value, passing)
+        points = pd.DataFrame({"x": x, "y": y, "value": value, "Die": die})
+        summary: dict[str, Any] = {"Diameter (mm)": wafer.diameter, "Die (mm)": f"{width:g} × {height:g}",
+                                   "Passing bins": ", ".join(str(b) for b in sorted(passing)),
+                                   "Results": int(len(points)), **per_die.summary}
+        outside = int((np.hypot(per_die.dies["X"], per_die.dies["Y"]) > wafer.radius).sum())
+        if outside:
+            summary["Dies off the wafer (check die size and centre)"] = outside
+        return WaferResult(source_name=name, wafer=wafer, points=points, dies=per_die.dies, grid=pd.DataFrame(),
+                           zones=pd.DataFrame(), summary=summary, die_size=(width, height, offset_x, offset_y),
+                           has_value=True, has_limits=False, tester_bins=True,
+                           pass_bins=",".join(str(b) for b in sorted(passing)),
+                           stack_bin=int(chosen) if (chosen := _limit(params.get("stack_bin"))) is not None else None,
+                           reticle=(int(params.get("reticle_x") or 0), int(params.get("reticle_y") or 0)))
+
+    #: The results being drawn: the Pareto is of all their wafers.
+    _drawn: Sequence[Any] = ()
+
+    def draw_report_panels(self, results: Sequence[Any]) -> None:
+        """The wafers' panels, then one Pareto for all of them."""
+        self._drawn = list(results)
+        super().draw_report_panels(results)
+
+    def _pareto_panels(self) -> list[tuple]:
+        lot = [result for result in self._drawn if result.tester_bins]
+        counts = wf.bin_counts([result.dies for result in lot])
+        failing = counts[counts["Pass"] == 0]
+        if failing.empty or not self.chart_enabled("chart_pareto"):
+            return []
+        table = self._name_tables(lot[0])["pareto"]
+        self._repo.import_dataframe(failing, table_name=table, normalize_columns=False)
+        sql = f'SELECT "Bin name" AS "X", "Dies" AS "Y" FROM {quote_identifier(table)}'
+        return [("Pareto Chart", _("Failing bins"), "", _("Dies"), [(_("Dies"), sql, {"X": "x", "Y": "y"}, {})], {})]
+
     def resolve_target_axis_id(self, selected_axis_id: int, results: Sequence[Any]) -> int:
         """The maps are a figure of their own: nothing is added to the series' axis."""
         del results
@@ -190,6 +295,7 @@ class WaferMapDialog(DataOperationDialogBase):
             source = "".join(c if c.isalnum() else "_" for c in result.source_name)[:40]
             stem = self.output_stem() or f"Wafer_{source}"  # the Charts tab's Result name, when one is typed
             keys = ["points", "dies"] + (["grid"] if not result.grid.empty else [])
+            keys += ["stack"] + (["pareto"] if result.tester_bins else [])  # the first wafer's are the lot's
             result.tables = {key: self._repo.free_table_name(f"{stem}_{key}") for key in keys}
         return result.tables
 
@@ -204,14 +310,64 @@ class WaferMapDialog(DataOperationDialogBase):
                 "die_offset_x": offset_x, "die_offset_y": offset_y, **more}
 
     def panels_of(self, result: WaferResult) -> list[tuple]:
+        """The wafer's panels; after the last wafer's, those of all of them together."""
+        panels = self._wafer_panels(result)
+        if result is self._drawn[-1]:
+            panels += self._stack_panels() + self._pareto_panels()
+        return panels
+
+    def _stacked(self, results: Sequence[Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """The die places of two wafers or more stacked, and - with bins - the zones; empty frames for one."""
+        if len(results) < 2:
+            return pd.DataFrame(), pd.DataFrame()
+        tables = [result.dies for result in results]
+        first = results[0]
+        if not first.tester_bins:
+            return (wf.stacked_values(tables) if first.has_value else pd.DataFrame()), pd.DataFrame()
+        places = wf.stacked_fails(tables, first.stack_bin)
+        return places, wf.zone_rates(places, first.wafer.usable_radius, first.reticle)
+
+    def _stack_panels(self) -> list[tuple]:
+        places, _zones = self._stacked(self._drawn)
+        if places.empty or not self.chart_enabled("chart_stacked"):
+            return []
+        first = self._drawn[0]
+        table = self._name_tables(first)["stack"]
+        self._repo.import_dataframe(places, table_name=table, normalize_columns=False)
+        q = quote_identifier(table)
+
+        def panel(column: str, title: str, label: str, cmap: str, flag: str = "") -> tuple:
+            roles = {"x": "x", "y": "y", "value": "value", **({"flag": "flag"} if flag else {})}
+            extra = f', "{flag}" AS flag' if flag else ""
+            sql = f'SELECT "X" AS x, "Y" AS y, "{column}" AS value{extra} FROM {q}'
+            return ("Wafer Map", title, "x (mm)", "y (mm)", [(title, sql, roles, {})],
+                    self._wafer_options(first, "dies", colorbar_label=label, cmap=cmap))
+
+        if first.tester_bins:
+            return [panel("Share (%)", _("Stacked: failing share (outlined: more than chance)"), _("Share (%)"),
+                          "Reds", "Systematic")]
+        return [panel("Mean", _("Stacked: mean"), _("Mean"), "viridis"),
+                panel("Std Dev", _("Stacked: std dev"), _("Std Dev"), "magma")]
+
+    def _wafer_panels(self, result: WaferResult) -> list[tuple]:
         """The tables written, then the panels of the maps ticked in the Charts tab."""
         tables = self._name_tables(result)
         frames = {"points": result.points, "dies": result.dies, "grid": result.grid}
         for key, name in tables.items():
+            if key not in frames:
+                continue
             self._repo.import_dataframe(frames[key], table_name=name, normalize_columns=False)
         q = quote_identifier
         panels: list[tuple] = []
         label = result.source_name
+        if result.tester_bins:
+            if self.chart_enabled("chart_bins"):
+                sql = f'SELECT "X" AS x, "Y" AS y, "Bin" AS value FROM {q(tables["dies"])}'
+                panels.append(("Wafer Map", _("{name}: die bins").format(name=label), "x (mm)", "y (mm)",
+                               [(label, sql, {"x": "x", "y": "y", "value": "value"}, {})],
+                               self._wafer_options(result, "dies", bins=True, tester_bins=True,
+                                                   pass_bins=result.pass_bins)))
+            return panels
         if self.chart_enabled("chart_map"):
             if result.has_value and "grid" in tables:
                 sql = f"SELECT x, y, value FROM {q(tables['grid'])}"
@@ -245,8 +401,12 @@ class WaferMapDialog(DataOperationDialogBase):
         summary = report_html.summary_table(
             (_(key), str(value) if isinstance(value, str) else report_html.format_number(value))
             for key, value in result.summary.items())
-        zones = report_html.frame_table(result.zones, _, digits=5)
-        parts = [report_html.section(_("Summary"), summary), report_html.section(_("Centre to edge"), zones)]
+        parts = [report_html.section(_("Summary"), summary)]
+        if result.tester_bins:
+            counts = wf.bin_counts([result.dies]).drop(columns=["Bin", "Pass"])
+            parts.append(report_html.section(_("Die bins"), report_html.frame_table(counts, _, digits=4)))
+            return report_html.section(result.source_name, "".join(parts))
+        parts.append(report_html.section(_("Centre to edge"), report_html.frame_table(result.zones, _, digits=5)))
         if result.has_value and result.has_limits:
             counts = result.dies[result.dies["Bin"] != wf.BIN_EMPTY]["Bin name"].value_counts()
             parts.append(report_html.section(_("Die bins"), report_html.summary_table(
@@ -257,13 +417,34 @@ class WaferMapDialog(DataOperationDialogBase):
         if not results:
             return ""
         subtitle = ", ".join(result.source_name for result in results)
-        return self.results_document(subtitle, *(self.report_for(result) for result in results))
+        sections = [self.report_for(result) for result in results]
+        lot = [result for result in results if result.tester_bins]
+        if len(lot) > 1:
+            rows = [(r.source_name, r.summary["Dies tested"], r.summary["Dies passing"], r.summary["Yield (%)"])
+                    for r in lot]
+            tested, good = sum(row[1] for row in rows), sum(row[2] for row in rows)
+            rows.append((_("All wafers"), tested, good, 100 * good / tested if tested else float("nan")))
+            yields = pd.DataFrame(rows, columns=["Wafer", "Dies tested", "Dies passing", "Yield (%)"])
+            sections.insert(0, report_html.section(_("Yield by wafer"), report_html.frame_table(yields, _, digits=4)))
+        places, zones = self._stacked(results)
+        if lot and not places.empty:
+            worst = places[places["Systematic"] == 1].sort_values("p (corrected)").head(20)
+            body = report_html.frame_table(zones, _, digits=4)
+            if worst.empty:
+                body += f"<p>{_('No die place fails more often than chance explains.')}</p>"
+            else:
+                body += report_html.frame_table(worst[["Column", "Row", "Wafers", "Fails", "p (corrected)"]], _,
+                                                digits=4)
+            sections.insert(min(1, len(sections)), report_html.section(_("Stacked wafers"), body))
+        return self.results_document(subtitle, *sections)
 
     def how_to_read(self, results: Sequence[Any]) -> list[str]:
         """The yield inside the limits, or the yield the defect density predicts."""
         if not results:
             return []
         summary = results[0].summary
+        if results[0].tester_bins and len(results) > 1:
+            return []  # the table by wafer says it; one wafer's yield would read as the lot's
         if "Yield (%)" in summary:
             line = reading_guide.wafer_yield(summary["Yield (%)"], dies=summary.get("Dies measured"), kind="yield")
         else:

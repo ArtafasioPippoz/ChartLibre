@@ -593,6 +593,29 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         category="Quality and Process",
     ),
     DemoProject(
+        "Wafer test - part average testing of a tester's lot",
+        "An invented STDF lot of three wafers, imported with the STDF reader and screened with Part Average "
+        "Testing: passing dies far from their wafer's population, though inside the specification, are rejected, "
+        "as is a passing die surrounded by failing ones; the yield before and after, the limits and a map of "
+        "each wafer.",
+        (),
+        builder="dev.demo.demo_wafer:build_pat_demo",
+        preview="Part Average Testing",
+        category="Quality and Process",
+    ),
+    DemoProject(
+        "Wafer test - bin maps and yield of a lot",
+        "An invented lot's test results by die column and row, run through Wafer Map with the tester's bins. Six "
+        "wafers - a failing edge ring, a scratch, a cluster and three with only loose fails - each with its map, "
+        "the yield wafer by wafer, one Pareto of the failing bins and the wafers stacked, where four dies failing "
+        "on every one stand out; then a wafer tested twice where it failed, "
+        "with two good grades, the last result of each die counting.",
+        (),
+        builder="dev.demo.demo_wafer:build_wafer_test_demo",
+        preview="Wafer W01",
+        category="Quality and Process",
+    ),
+    DemoProject(
         "Designed experiment - a Box-Behnken design analysed with Fit Model",
         "A reaction studied with a Box-Behnken design - temperature, time and "
         "catalyst - kept with its table, so Analysis > Fit Model opens on it "

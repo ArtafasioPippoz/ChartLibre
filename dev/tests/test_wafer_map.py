@@ -163,3 +163,90 @@ def test_two_wafers_share_one_figure(qapp, repo: SqliteRepo) -> None:
         dialog.close()
     titles = [axis.title for axis in repo.load_figure_descriptor(made).axes]
     assert any(title.startswith("Wafer a") for title in titles) and any(title.startswith("Wafer b") for title in titles)
+
+
+def test_die_indices_become_millimetres_about_the_middle_of_the_tested_dies() -> None:
+    x, y = wf.index_to_mm(np.array([0, 4]), np.array([0, 2]), 10, 5)
+    assert x.tolist() == [-20.0, 20.0] and y.tolist() == [-5.0, 5.0]
+    x, y = wf.index_to_mm(np.array([3]), np.array([3]), 10, 5, centre=(1.0, 1.0), x_right=False, y_up=False)
+    assert (x[0], y[0]) == (-20.0, -10.0)
+
+
+def test_a_retested_die_keeps_its_last_bin() -> None:
+    dies = pd.DataFrame({"Column": [0, 1, 2], "Row": [0, 0, 0], "X": [0.0, 10.0, 20.0], "Y": [0.0, 0.0, 0.0]})
+    result = wf.bin_dies(dies, np.array([0, 1, 0]), np.array([5.0, 5.0, 1.0]), wf.pass_bins_of("1, 2"))
+    assert result.dies["Bin"].tolist() == [1, 5]  # the untested die is left out
+    assert result.summary == {"Dies tested": 2, "Dies passing": 1, "Dies retested": 1, "Yield (%)": 50.0}
+    counts = wf.bin_counts([result.dies, result.dies])
+    assert counts["Dies"].tolist() == [2, 2] and counts["Share (%)"].tolist() == [50.0, 50.0]
+
+
+def test_the_operation_draws_each_wafer_bins_and_one_pareto(qapp, repo: SqliteRepo) -> None:
+    from matplotlib.figure import Figure
+
+    from dev.packs.semiconductors.data_operations.wafer_map_dialog import WaferMapDialog
+    from app.plugin_api.charts.render_figure import render_figure_from_descriptor
+
+    column, row = (a.ravel() for a in np.meshgrid(np.arange(10), np.arange(10)))
+    repo.import_dataframe(pd.DataFrame({"x": column, "y": row, "a": np.where(column == 0, 5, 1),
+                                        "b": np.where(row < 2, 3, 1)}), table_name="test", normalize_columns=False)
+    figure_id = int(repo.create_figure_descriptor(name="Test"))
+    axis_id = int(repo.create_axis_descriptor(figure_id=figure_id, axis_index=0, chart_type="Scatter Plot",
+                                              title="Test", x_label="x", y_label="y", options={}))
+    for index, name in enumerate("ab"):
+        repo.create_series_descriptor(axis_id=axis_id, series_index=index, name=f"Wafer {name}", style={},
+                                      sql_query=f'SELECT x, y, "{name}" AS z FROM "test"',
+                                      roles={"x": "x", "y": "y", "z": "z"})
+    dialog = WaferMapDialog(repo=repo, figure_id=figure_id, parent=None)
+    try:
+        dialog.source_chart_radio.setChecked(True)
+        dialog.series_selector.select_all_series()
+        dialog._parameter_form_spec.set_values({"value_is": "bin", "positions": "index"})
+        report = dialog.format_results(dialog.compute_results())
+        dialog.ok()
+        qapp.processEvents()
+        (made,) = dialog.created_figure_ids
+    finally:
+        dialog.close()
+    assert "85" in report  # 170 of 200 dies over both wafers
+    descriptor = repo.load_figure_descriptor(made)
+    assert [axis.title for axis in descriptor.axes] == [
+        "Wafer a: die bins", "Wafer b: die bins", "Stacked: failing share (outlined: more than chance)", "Failing bins"]
+    drawn = Figure(figsize=(10, 8))
+    render_figure_from_descriptor(figure=drawn, descriptor=descriptor, repo=repo)
+    assert [text.get_text() for text in drawn.axes[0].get_legend().get_texts()] == ["Bin 1: 90 (90.0%)",
+                                                                                   "Bin 5: 10 (10.0%)"]
+    assert sorted(bar.get_height() for bar in drawn.axes[3].patches) == [10, 20]
+
+
+def _lot(failing: list[set[int]]) -> list[pd.DataFrame]:
+    """Wafers of 10 dies in a row; each set is the failing columns of one wafer."""
+    dies = pd.DataFrame({"Column": range(10), "Row": 0, "X": np.arange(10) * 10.0 - 45, "Y": 0.0})
+    return [wf.bin_dies(dies, np.arange(10), np.where(np.isin(np.arange(10), list(bad)), 5, 1), {1}).dies
+            for bad in failing]
+
+
+def test_a_place_failing_on_every_wafer_is_more_than_chance() -> None:
+    places = wf.stacked_fails(_lot([{2}, {2, 7}, {2}, {2}, {2, 4}]))
+    assert places.loc[places["Systematic"] == 1, "Column"].tolist() == [2]
+    third = places.set_index("Column").loc[2]
+    assert (third["Wafers"], third["Fails"], third["Share (%)"]) == (5, 5, 100.0)
+    assert third["p (corrected)"] == pytest.approx(10 * (7 / 50) ** 5)  # Holm: the smallest of 10, times 10
+    assert wf.stacked_fails(_lot([{2}, {7}]), chosen_bin=3)["Fails"].sum() == 0
+    zones = wf.zone_rates(places, 50.0, reticle=(2, 1)).set_index("Zone")
+    assert zones.loc["Reticle 1, 1", "Failing"] == 6 and zones.loc["Reticle 2, 1", "Failing"] == 1
+    assert zones.loc[["Centre", "Ring", "Edge"], "Dies tested"].sum() == 50
+
+
+def test_wafers_placed_about_their_own_middle_are_stacked_on_the_same_places() -> None:
+    first, second = _lot([set(), set()])
+    shifted = second.iloc[2:].assign(X=lambda t: t["X"] - 10)
+    stacked = wf.stack_dies([shifted, first])
+    assert stacked.groupby("Column")["X"].nunique().eq(1).all()
+
+
+def test_stacked_means_and_spread_over_the_wafers() -> None:
+    dies = pd.DataFrame({"Column": [0], "Row": [0], "X": [0.0], "Y": [0.0]})
+    stacked = wf.stacked_values([dies.assign(Mean=2.0), dies.assign(Mean=4.0)])
+    assert stacked.loc[0, ["Wafers", "Mean"]].tolist() == [2, 3.0]
+    assert stacked.loc[0, "Std Dev"] == pytest.approx(np.sqrt(2))

@@ -21,7 +21,7 @@ All of them but *Materials science* are on until you switch them off.
   [*Multivariate methods*], [Principal components, factor analysis, clustering, discriminant, partial least squares and correlations, with dendrogram and parallel plot.],
   [*Predictive modelling*], [Gaussian process regression, partition trees and time series models.],
   [*Quality and process*], [Control charts, Gage R&R and method comparison, with the multi-vari and bullet charts.],
-  [*Semiconductor analysis*], [Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield.],
+  [*Semiconductor analysis*], [Wafer maps and bin maps, Part Average Testing, and readers for STDF tester and KLARF inspection files (see @packs-wafer).],
   [*Signal analysis*], [Peaks, baseline correction, spectral analysis, decomposition and roots, with the spectrogram.],
   [*Statistics software files*], [Readers for SPSS, Stata, SAS and R files, and what to do with JMP, Minitab and Origin ones.],
   [*Vector fields and geometry*], [Vector fields, the Quiver and Quiver 3D charts, and Geometry: rotate, move and scale a series.],
@@ -43,6 +43,14 @@ Its analyses are under the category _Materials science_:
 )
 
 It reads `.xrdml`, `.xy` and `.xye` files, and adds these fit models: Vogel-Fulcher-Tammann, Williams-Landel-Ferry, Avrami, Hall-Petch, Hollomon, Paris law, Debye and Einstein heat capacity, Bloch-Grüneisen, Cauchy, Sellmeier, Urbach tail, BET, Cole-Cole and Havriliak-Negami.
+
+=== Semiconductor analysis <packs-wafer>
+
+*Files.* _Import from file_ reads STDF V4 (`.stdf`, `.std`) as three tables, chosen as datasets: _Dies_ (one row per tested die with lot, wafer, die column and row, bins, pass, retest count and a column per test), _Tests_ (units and limits) and _Bins_. It reads KLARF 1.2 (`.klarf`, `.klf`, `.001`) as one row per defect, its position in mm from the wafer's centre. KLARF 1.8 and multiple-result (MPR) records are not read.
+
+*Wafer Map* takes x, y and a value in mm: a measurement (contour, die means, bins against limits, yield) or, without a value, defects (density and Poisson yield). With _Value is: A bin number_ the value is the tester's bin, and x and y may be die indices: give the die size and the die index at the centre. Each wafer gets its map, a retested die counts by its last result, and several wafers add the yield by wafer, a Pareto of the failing bins and the _stacked_ map: the share of wafers failing at each place, outlined where it is more than chance (binomial test, Holm's correction). With few wafers that test finds only the strongest patterns.
+
+*Part Average Testing* screens passing dies, following AEC-Q001: limits are the median ± k robust sigmas (interquartile range / 1.35), per wafer, never wider than the specification table if one is named. _Bad neighbours_ also rejects a good die among failing ones (GDBN). The result is a copy of the table with a _PAT_ column, the yield before and after and a map of each wafer. With each wafer's own limits, OK also saves the median limits in the table _PAT limits_, which _Limits: saved (static)_ applies to later lots. A test whose dies mostly share one value has no robust sigma and is not screened.
 
 == Switching packs on and off <packs-switch>
 

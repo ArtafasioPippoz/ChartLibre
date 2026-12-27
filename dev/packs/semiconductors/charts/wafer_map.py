@@ -23,12 +23,25 @@ POINTS, CONTOUR, DIES = "points", "contour", "dies"
 BIN_COLOURS = {wf.BIN_EMPTY: "#e5e7eb", wf.BIN_PASS: "#16a34a", wf.BIN_LOW: "#2563eb", wf.BIN_HIGH: "#dc2626"}
 
 
+#: The tester's bins: the passing ones in greens, the failing ones by their number - the same colour for a
+#: bin on every wafer of the project.
+PASS_COLOURS = ("#16a34a", "#86efac", "#15803d", "#bbf7d0")
+FAIL_COLOURS = ("#dc2626", "#2563eb", "#f59e0b", "#7c3aed", "#0891b2", "#db2777", "#78350f", "#64748b",
+                "#f97316", "#1e3a8a", "#a3a300", "#111827")
+
+
+def tester_colour(number: int, passing: set[int]) -> str:
+    colours = PASS_COLOURS if number in passing else FAIL_COLOURS
+    return colours[number % len(colours) if number not in passing else sorted(passing).index(number) % len(colours)]
+
+
 class WaferMapAxisRenderer(BaseAxisRenderer):
     """Renderer for a wafer map.
 
     Role columns:
         x, y      millimetres from the wafer's centre: a point, a grid node or a die's centre.
         value     optional: the colour - a measurement, a count, or (Bins) a die bin 0-3.
+        flag      optional, with dies: 1 outlines the die in black.
     """
 
     Name: str = "Wafer Map"
@@ -42,7 +55,7 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
     Goals: ClassVar[list[str]] = ["describe"]
 
     RequiredRoles: ClassVar[list[str]] = ["x", "y"]
-    OptionalRoles: ClassVar[list[str]] = ["value"]
+    OptionalRoles: ClassVar[list[str]] = ["value", "flag"]
     MaxSeries: int | None = 1
 
     Kwargs: ClassVar[dict[str, Any]] = {
@@ -66,6 +79,12 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
                          "description": "The die grid's shift from the centre in y, mm."},
         "bins": {"default": False, "type": bool, "group": "Dies",
                  "description": "The value is a die bin (0 no data, 1 pass, 2 low, 3 high): grey, green, blue, red."},
+        "tester_bins": {"default": False, "type": bool, "group": "Dies",
+                        "description": "With bins: the value is the tester's bin number, one colour per bin."},
+        "pass_bins": {"default": "1", "type": str, "group": "Dies",
+                      "description": "The tester's passing bins, such as 1 or 1, 2: drawn in green."},
+        "bin_names": {"default": "", "type": str, "group": "Dies",
+                      "description": "With the tester's bins: names for the legend, such as 1=Good; 2=Reject."},
         "cmap": {"default": "viridis", "type": str, "group": "Appearance",
                  "description": "Colormap of the value."},
         "markersize": {"default": 4.0, "type": float, "min": 0.1, "max": 50.0, "group": "Appearance",
@@ -99,6 +118,8 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
                 self._contour(ax, x, y, value, style)
             elif display == DIES and width > 0:
                 self._dies(ax, x, y, value, width, height, style)
+                if "flag" in sd.df.columns:
+                    self._outline(ax, x, y, to_numbers(column_of(sd.df, "flag")).to_numpy(dtype=float), width, height)
             else:
                 self._points(ax, x, y, value, style)
         elif sd is not None:
@@ -139,14 +160,27 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
 
         rectangles = [Rectangle((cx - width / 2, cy - height / 2), width, height) for cx, cy in zip(x, y, strict=True)]
         if bool(self.opt("bins", style)) and value is not None:
-            colours = [BIN_COLOURS.get(int(v) if np.isfinite(v) else wf.BIN_EMPTY, "#e5e7eb") for v in value]
+            numbers = [int(v) if np.isfinite(v) else wf.BIN_EMPTY for v in value]
+            if bool(self.opt("tester_bins", style)):
+                passing = wf.pass_bins_of(self.opt("pass_bins", style))
+                palette = {b: tester_colour(b, passing) for b in set(numbers)}
+                given = dict(part.split("=", 1) for part in str(self.opt("bin_names", style) or "").split(";")
+                             if "=" in part)
+                given = {key.strip(): text.strip() for key, text in given.items()}
+                names = {b: given.get(str(b), f"Bin {b}") for b in palette}
+            else:
+                palette, names = BIN_COLOURS, wf.BIN_NAMES
+            colours = [palette.get(b, "#e5e7eb") for b in numbers]
             ax.add_collection(PatchCollection(rectangles, facecolors=colours, edgecolors="white", linewidths=0.4,
                                               zorder=1.1))
             from matplotlib.patches import Patch
 
-            present = sorted({int(v) for v in value if np.isfinite(v)})
-            ax.legend(handles=[Patch(color=BIN_COLOURS[b], label=wf.BIN_NAMES[b]) for b in present if b in BIN_COLOURS],
-                      loc="upper right", fontsize="small", frameon=False)
+            present = sorted({b for b in numbers if b in names})
+            handles = [Patch(color=palette[b], label=f"{names[b]}: {numbers.count(b)} "
+                                                     f"({100 * numbers.count(b) / len(numbers):.1f}%)")
+                       for b in present]
+            # Beside the disc: the count and share would cover its dies.
+            ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.0, 1.0), fontsize="small", frameon=False)
             return
         collection = PatchCollection(rectangles, cmap=str(self.opt("cmap", style) or "viridis"), edgecolors="white",
                                      linewidths=0.4, zorder=1.1)
@@ -155,6 +189,18 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
         ax.add_collection(collection)
         if value is not None and bool(self.opt("colorbar", style)):
             self._colorbar(ax, collection, style)
+
+    @staticmethod
+    def _outline(ax: Any, x: np.ndarray, y: np.ndarray, flag: np.ndarray, width: float, height: float) -> None:
+        """A black edge round each flagged die."""
+        from matplotlib.collections import PatchCollection
+        from matplotlib.patches import Rectangle
+
+        marked = [Rectangle((cx - width / 2, cy - height / 2), width, height)
+                  for cx, cy, on in zip(x, y, flag, strict=True) if on == 1]
+        if marked:
+            ax.add_collection(PatchCollection(marked, facecolors="none", edgecolors="black", linewidths=1.4,
+                                              zorder=3))
 
     def _colorbar(self, ax: Any, mappable: Any, style: dict) -> None:
         """Beside the disc, in an inset of its axes: it follows the axes wherever the figure's layout puts them
