@@ -8,6 +8,7 @@ logged.
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,6 +25,7 @@ from sklearn.svm import SVR
 
 from app.analysis import NUMERICAL_FAILURES
 from app.analysis.models import CONTINUOUS, PICKLED, Feature, SavedModel
+from app.analysis.tuning import choose_neighbors, choose_svm
 from app.utils.config import get_constant
 
 KIND_RANSAC = "ransac"
@@ -34,6 +36,8 @@ KIND_GRADIENT_BOOSTING = "gradient_boosting"
 KIND_THEIL_SEN = "theil_sen"
 KIND_SVR = "svr"
 KIND_KNN = "knn"
+KIND_RLM = "rlm"
+KIND_QUANTILE = "quantile"
 
 #: Points in the dense evaluation grid every model predicts over.
 GRID_POINTS = get_constant("regression_curve_points", 200)
@@ -68,6 +72,26 @@ class RegressionSettings:
     #: Nearest neighbours: how many, and "uniform" or "distance" weights.
     neighbors: int = 5
     weights: str = "uniform"
+    #: Support vector and nearest neighbours: choose C and gamma, or how many neighbours, by cross-validation.
+    tune: bool = False
+    #: M-estimator: "bisquare" (Tukey) or "huber" weights.
+    norm: str = "bisquare"
+    #: Quantile regression: the quantile of y the line follows, 0.5 the median.
+    quantile: float = 0.5
+
+
+class LineEstimator:
+    """A fitted straight line, with scikit-learn's predict and score."""
+
+    def __init__(self, intercept: float, slope: float) -> None:
+        self.intercept_, self.coef_ = float(intercept), np.array([float(slope)])
+
+    def predict(self, features: np.ndarray) -> np.ndarray:
+        return self.intercept_ + np.asarray(features, dtype=float).reshape(-1) * self.coef_[0]
+
+    def score(self, features: np.ndarray, y: np.ndarray) -> float:
+        spread = float(((y - np.mean(y)) ** 2).sum())
+        return 1.0 - float(((y - self.predict(features)) ** 2).sum()) / spread if spread else float("nan")
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,10 +168,15 @@ def fit_regression(
 
     elif kind == KIND_SVR:
         # Both standardised, so C, epsilon and gamma mean the same whatever the units.
+        c, gamma = float(settings.c), float(settings.gamma)
+        if settings.tune:
+            chosen = choose_svm(features, y, classes=False, tube=float(settings.tube))
+            c, gamma = chosen["c"], chosen["gamma"]
+            details["chosen C"], details["chosen gamma"] = c, gamma
         estimator = TransformedTargetRegressor(
             regressor=make_pipeline(
                 StandardScaler(),
-                SVR(C=float(settings.c), epsilon=float(settings.tube), gamma=float(settings.gamma) or "scale"),
+                SVR(C=c, epsilon=float(settings.tube), gamma=gamma or "scale"),
             ),
             transformer=StandardScaler(),
         )
@@ -156,9 +185,35 @@ def fit_regression(
 
     elif kind == KIND_KNN:
         neighbors = max(1, min(int(settings.neighbors), y.size))
+        if settings.tune:
+            neighbors = choose_neighbors(features, y, classes=False, weights=settings.weights)
         estimator = KNeighborsRegressor(n_neighbors=neighbors, weights=settings.weights)
         estimator.fit(features, y)
-        details["neighbors"] = neighbors
+        details["chosen neighbors" if settings.tune else "neighbors"] = neighbors
+
+    elif kind in (KIND_RLM, KIND_QUANTILE):
+        import statsmodels.api as sm
+
+        if y.size < 3 or np.ptp(x) == 0:
+            raise ValueError("A line needs at least three points at two different x.")
+        # On standardised values: with dates or very small numbers the quantile fit's own tolerances stop it early.
+        x_mid, x_unit = float(np.mean(x)), float(np.std(x))
+        y_mid, y_unit = float(np.mean(y)), float(np.std(y)) or 1.0
+        design = sm.add_constant((np.asarray(x, dtype=float) - x_mid) / x_unit, has_constant="add")
+        target = (y - y_mid) / y_unit
+        if kind == KIND_RLM:
+            norm = sm.robust.norms.HuberT() if settings.norm == "huber" else sm.robust.norms.TukeyBiweight()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # a scale of zero: most points lie exactly on the line
+                result = sm.RLM(target, design, M=norm).fit()
+            details["downweighted"] = int(np.count_nonzero(result.weights < 0.5))
+        else:
+            result = sm.QuantReg(target, design).fit(q=float(settings.quantile))
+            details["quantile"] = float(settings.quantile)
+        slope = float(result.params[1]) * y_unit / x_unit
+        estimator = LineEstimator(y_mid + float(result.params[0]) * y_unit - slope * x_mid, slope)
+        details["slope"] = slope
+        details["intercept"] = estimator.intercept_
 
     else:
         raise ValueError(f"Unsupported regression: {kind}")

@@ -83,7 +83,13 @@ CHARTS: tuple[tuple[str, str, bool, str], ...] = (
     ("interaction", "Interaction", False, "continuous"),
     ("forest", "Hazard ratios (forest plot)", True, "survival"),
     ("survival", "Survival curves", True, "survival"),
+    ("random", "Random effects Q-Q", True, "mixed"),
 )
+
+
+def _offered(needs: str) -> tuple[str, ...]:
+    """The kinds of Y a chart is offered for: a mixed model's residuals chart as a continuous one's do."""
+    return (needs, "mixed") if needs == "continuous" else (needs,)
 
 
 #: JMP's emphases for least squares: key, name, the charts the report opens with.
@@ -101,6 +107,8 @@ DOCS: dict[str, tuple[tuple[str, str], ...]] = {
     "stepwise": (("Stepwise", _JMP_HELP + "overview-of-stepwise-regression.shtml"),),
     "generalized": (("Generalized Regression", _JMP_HELP + "overview-of-the-generalized-regression-personality.shtml"),),
     "glm": (("Generalized Linear Model", _JMP_HELP + "generalized-linear-models.shtml"),),
+    "mixed": (("Mixed Models", _JMP_HELP + "mixed-models.shtml"),),
+    "repeated": (("Repeated measures", _JMP_HELP + "fit-model-platform.shtml"),),
     "cox": (("Proportional Hazards", _JMP_HELP + "fit-proportional-hazards.shtml"),),
     "nominal": (("Logistic", _JMP_HELP + "overview-of-the-nominal-and-ordinal-logistic-personalities.shtml"),),
     "ordinal": (("Logistic", _JMP_HELP + "overview-of-the-nominal-and-ordinal-logistic-personalities.shtml"),),
@@ -128,7 +136,7 @@ class FitModelDialog(RolesOperationDialogBase):
         "superficie di risposta effects effetti screening stepwise glm logistic logistica ordinal "
         "ordinale nominal nominale poisson interaction interazione factors fattori lasso ridge "
         "elastic net generalized regression regressione generalizzata penalized penalizzata "
-        "regularization regolarizzazione cox proportional hazards rischi proporzionali hazard ratio survival "
+        "regularization regolarizzazione repeated measures misure ripetute manova gee generalized estimating equations mixed model modello misto random effects effetti casuali icc reml cox proportional hazards rischi proporzionali hazard ratio survival "
         "sopravvivenza"
     )
     Goals: ClassVar[list[str]] = ["explain", "predict", "classify", "compare", "experiment"]
@@ -151,7 +159,7 @@ class FitModelDialog(RolesOperationDialogBase):
         ),
         # The Charts tab: only the charts the personality's Y allows are offered (chart_context).
         *(BoolParam(f"chart_{key}", label, default_value=ticked, tab="charts",
-                    visible_for={"y": (y,)} if y else {})
+                    visible_for={"y": _offered(y)} if y else {})
           for key, label, ticked, y in CHARTS),
     )
 
@@ -189,6 +197,10 @@ class FitModelDialog(RolesOperationDialogBase):
         """The Y is the personality's: a logistic one models a categorical response."""
         categorical = hasattr(self, "_personality") and self.personality() in lm.CATEGORICAL_RESPONSE
         survival = hasattr(self, "_personality") and self.personality() == "cox"
+        if hasattr(self, "_personality") and self.personality() in ("mixed", "gee"):
+            return {**super().chart_context(), "y": "mixed"}
+        if hasattr(self, "_personality") and self.personality() in ("repeated", "manova"):
+            return {**super().chart_context(), "y": "table"}
         y = "survival" if survival else "categorical" if categorical else "continuous"
         return {**super().chart_context(), "y": y}
 
@@ -248,7 +260,15 @@ class FitModelDialog(RolesOperationDialogBase):
         self._strata.setToolTip(_("Each value of this column has its own baseline hazard."))
         self._strata.currentIndexChanged.connect(lambda _i: self.inputs_changed())
         form.addRow(field_label(_("Strata")), self._strata)
-        for combo in (self._personality, self._emphasis, self._family, self._penalty, self._direction,
+        self._group = QComboBox()
+        self._group.setToolTip(_("Each value of this column has its own random intercept: subjects, batches, sites."))
+        self._group.currentIndexChanged.connect(lambda _i: self.inputs_changed())
+        form.addRow(field_label(_("Subject or group")), self._group)
+        self._slope = QComboBox()
+        self._slope.setToolTip(_("A continuous factor of the model whose slope also varies from group to group."))
+        self._slope.currentIndexChanged.connect(lambda _i: self.inputs_changed())
+        form.addRow(field_label(_("Random slope")), self._slope)
+        for combo in (self._group, self._slope, self._personality, self._emphasis, self._family, self._penalty, self._direction,
                       self._std_errors, self._cluster, self._event, self._strata):
             # Long names elide instead of widening the window.
             combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -365,7 +385,7 @@ class FitModelDialog(RolesOperationDialogBase):
     def _fill_cluster_columns(self) -> None:
         """The columns of the table, for the choices of clusters, event and strata; the one chosen in each stays
         when it is still there."""
-        for combo in (self._cluster, self._event, self._strata):
+        for combo in (self._cluster, self._event, self._strata, self._group, self._slope):
             keep = str(combo.currentData() or "")
             combo.blockSignals(True)
             combo.clear()
@@ -385,7 +405,7 @@ class FitModelDialog(RolesOperationDialogBase):
         # Only when the Y change: a personality chosen by hand afterwards stays.
         if combo is None or not responses or kinds == getattr(self, "_personality_picked_for", None):
             return
-        if self.personality() == "cox":  # chosen by hand: a time looks like any continuous Y
+        if self.personality() in ("cox", "mixed", "repeated", "manova", "gee"):  # chosen by hand: their Y looks like any continuous one
             return
         self._personality_picked_for = kinds
         levels = [casting.kinds.get(name) in CATEGORICAL for name in responses]
@@ -473,6 +493,20 @@ class FitModelDialog(RolesOperationDialogBase):
             if nominal:
                 return [_("{personality} needs a continuous Y; {columns} is nominal - choose Nominal or Ordinal Logistic.").format(
                     personality=self._personality.currentText(), columns=", ".join(nominal))]
+        if self.personality() == "mixed":
+            group = str(self._group.currentData() or "")
+            if not group:
+                return [_("Choose the column of the random effect.")]
+            if group in casting.columns("response") or group in {f.name for f in self._factors()}:
+                return [_("{column} is the random effect: it cannot be a response or a factor too.").format(column=group)]
+            slope = str(self._slope.currentData() or "")
+            if slope and ((slope,) not in self._terms or casting.kinds.get(slope) in CATEGORICAL):
+                return [_("A random slope needs a continuous main effect of the model; {column} is not one.").format(
+                    column=slope)]
+        if self.personality() in ("repeated", "gee") and not str(self._group.currentData() or ""):
+            return [_("Choose the column that names the subjects or groups.")]
+        if self.personality() == "manova" and len(casting.columns("response")) < 2:
+            return [_("MANOVA needs at least two Y columns.")]
         both = sorted(set(casting.columns("response")) & {f.name for f in self._factors()})
         if both:
             return [_("A column cannot be both a response and a factor: {columns}.").format(columns=", ".join(both))]
@@ -486,7 +520,7 @@ class FitModelDialog(RolesOperationDialogBase):
         personality = self.personality()
         for widget, shown in (
             (self._emphasis, personality in ("standard", "stepwise")),
-            (self._family, personality == "glm"),
+            (self._family, personality in ("glm", "gee")),
             (self._penalty, personality == "generalized"),
             (self._direction, personality == "stepwise"),
             (self._std_errors, personality in ("standard", "stepwise")),
@@ -494,6 +528,8 @@ class FitModelDialog(RolesOperationDialogBase):
              and str(self._std_errors.currentData()) == "cluster"),
             (self._event, personality == "cox"),
             (self._strata, personality == "cox"),
+            (self._group, personality in ("mixed", "repeated", "gee")),
+            (self._slope, personality == "mixed"),
         ):
             widget.setVisible(shown)
             label = self._form.labelForField(widget)
@@ -502,7 +538,7 @@ class FitModelDialog(RolesOperationDialogBase):
         y = self.chart_context()["y"]
         if self.chart_form is not None and y != getattr(self, "_charts_y", y):
             # The charts the new Y makes possible start from their defaults, not from what the other left.
-            self.chart_form.set_values({f"chart_{key}": ticked for key, _label, ticked, needs in CHARTS if needs == y})
+            self.chart_form.set_values({f"chart_{key}": ticked for key, _label, ticked, needs in CHARTS if y in _offered(needs)})
         self._charts_y = y
         links = [(_(label), url) for label, url in DOCS.get(personality, ())]
         if personality in ("standard", "stepwise"):
@@ -539,6 +575,8 @@ class FitModelDialog(RolesOperationDialogBase):
         values["cluster"] = str(self._cluster.currentData() or "")
         values["event"] = str(self._event.currentData() or "")
         values["strata"] = str(self._strata.currentData() or "")
+        values["group"] = str(self._group.currentData() or "")
+        values["slope"] = str(self._slope.currentData() or "")
         return values
 
     # ------------------------------------------------------------------
@@ -560,6 +598,8 @@ class FitModelDialog(RolesOperationDialogBase):
             cluster=str(params.get("cluster", "")),
             event=str(params.get("event", "")),
             strata=str(params.get("strata", "")),
+            group=str(params.get("group", "")),
+            slope=str(params.get("slope", "")),
         )
         return lm.fit_models(frame, spec, should_stop=self.stop_requested)
 
@@ -590,9 +630,13 @@ class FitModelDialog(RolesOperationDialogBase):
             _("Summary of fit"),
             report_html.summary_table((_(key), report_html.format_number(value)) for key, value in fit.summary.items()),
         ))
+        if not fit.components.empty:
+            blocks.append(report_html.section(
+                _("Variance components"), self.report_table(fit.components, digits=4),
+            ))
         blocks.append(report_html.section(
             _(fit.whole_title),
-            self.report_table(fit.anova, p_columns=("Prob > F", "Prob > ChiSq")),
+            self.report_table(fit.anova, p_columns=("Prob > F", "Prob > F (G-G)", "Prob > ChiSq")),
         ))
         if fit.lack_of_fit is not None:
             blocks.append(report_html.section(
@@ -600,7 +644,9 @@ class FitModelDialog(RolesOperationDialogBase):
                 self.report_table(fit.lack_of_fit, p_columns=("Prob > F",)),
             ))
         blocks.append(report_html.section(
-            _("Parameter estimates") if fit.personality == "cox" else _("Parameter estimates (coded units)"),
+            _("Parameter estimates") if fit.personality == "cox" else
+            _("Means") if fit.personality in ("repeated", "manova") else
+            _("Fixed effects (coded units)") if fit.personality == "mixed" else _("Parameter estimates (coded units)"),
             self.report_table(fit.estimates, p_columns=("Prob > |t|", "Prob > |z|")),
             *([report_html.note(_(fit.std_errors_note))] if fit.std_errors_note else []),
         ))
@@ -639,6 +685,13 @@ class FitModelDialog(RolesOperationDialogBase):
         if fit.personality == "cox":
             lines.append(_("A hazard ratio above 1 means the event comes sooner, below 1 later; concordance is the "
                            "share of pairs the model orders rightly (0.5 is chance)."))
+        elif fit.personality in ("repeated", "manova", "gee"):
+            lines.append(_("A small p-value says the effect moves the response beyond what the variation between "
+                           "and within subjects would give by chance."))
+        elif fit.personality == "mixed":
+            lines.append(_("ICC is the share of the variance that lies between groups rather than within them: "
+                           "near 0 the grouping hardly matters, near 1 the rows of a group are almost alike."))
+            lines.append(reading_guide.rmse(fit.summary.get("Root Mean Square Error"), y=fit.response))
         elif fit.auc:
             level, area = next(iter(fit.auc.items()))
             lines.append(reading_guide.auc(area, level=str(level)))
@@ -732,6 +785,7 @@ class FitModelDialog(RolesOperationDialogBase):
             "roc": repo.free_hidden_table_name(f"{table}_fit_roc"),
             "forest": repo.free_hidden_table_name(f"{table}_fit_hazards"),
             "survival": repo.free_hidden_table_name(f"{table}_fit_survival"),
+            "random": repo.free_hidden_table_name(f"{table}_fit_random"),
         }
         charts = self.charts()
         self.snapshot_for_undo([*names.values(), sympy_store.TABLE, *(repo.DESCRIPTOR_TABLES if charts else ())])
@@ -788,6 +842,8 @@ class FitModelDialog(RolesOperationDialogBase):
         for key, frames in (
             ("forest", [fit.estimates.assign(Response=fit.response) for fit in result if fit.personality == "cox"]),
             ("survival", [fit.curves.assign(Response=fit.response) for fit in result if not fit.curves.empty]),
+            ("random", [fit.random_effects.assign(Response=fit.response)
+                        for fit in result if not fit.random_effects.empty]),
         ):
             if frames and key in charts:
                 repo.import_dataframe(pd.concat(frames, ignore_index=True), table_name=names[key],
@@ -859,6 +915,11 @@ class FitModelDialog(RolesOperationDialogBase):
                 for curve in dict.fromkeys(fit.curves["Curve"])
             ]
             panels.append(("Scatter Plot", _("Survival curves"), fit.response, _("Survival probability"), series))
+        if "random" in charts and not fit.random_effects.empty:
+            for column, title in (("Intercept", _("Random intercepts Q-Q")), ("Slope", _("Random slopes Q-Q"))):
+                if column in fit.random_effects.columns:
+                    panels.append(("Q-Q Plot", title, "", _(column),
+                                   [one("random", {"value": column}, f'"Response" = {response}')]))
         if "interaction" in charts:
             pairs = [t for t in fit.terms if len(t) == 2 and t[0] != t[1]]
             if pairs:

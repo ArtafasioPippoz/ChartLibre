@@ -164,6 +164,11 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("analysis:Fit Model", "Groups and other factors together: effect tests and estimates.", NUMERIC),
         ("chart:Mosaic Plot", "Two categorical variables: shares, then chi-squared in Statistics.", CATEGORICAL),
         ("chart:Kaplan-Meier", "Time until an event, by group, with the log-rank test.", ANY),
+        ("analysis:Fit Model", "The same subjects measured several times: repeated-measures ANOVA, mixed "
+                               "model or GEE; several responses at once: MANOVA.", NUMERIC),
+        ("series:Statistics", "Are two methods equivalent, do two raters agree (kappa), and several studies "
+                              "pooled in one meta-analysis.", ANY),
+        ("series:Sample size and power", "How many observations the comparison needs.", ANY),
     ),
     "relate": (
         ("analysis:Fit Y by X", "Y against X, the analysis chosen by their types: line, ANOVA, "
@@ -174,6 +179,7 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
                                   "with their p-values, and the scatterplot matrix.", NUMERIC),
         ("chart:Pair Plot", "Every variable against every other, to choose which to look at.", ANY),
         ("chart:Mosaic Plot", "Two categorical variables: does one depend on the other?", CATEGORICAL),
+        ("analysis:Time Series", "Two series that drift together: cointegration and VECM.", NUMERIC),
     ),
     "explain": (
         ("analysis:What has the most impact?", "Choose the result and the factors: they are ranked for you, "
@@ -184,6 +190,8 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("chart:Interaction Plot", "Does the effect of one factor depend on another?", NUMERIC),
         ("analysis:Factor Analysis", "A few hidden factors behind many correlated measures - the traits a "
                                      "questionnaire's items measure.", NUMERIC),
+        ("analysis:Fit Model", "Time until an event against several factors: proportional hazard (Cox).", NUMERIC),
+        ("series:Statistics", "Mediation: how much of an effect passes through a third variable.", NUMERIC),
     ),
     "predict": (
         ("analysis:Time Series", "The next values of a series in time: ARIMA or exponential smoothing, "
@@ -200,8 +208,8 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("analysis:Partition", "Classification tree or forest: rules and the probability of each class.", CATEGORICAL),
         ("analysis:Neural", "A neural network: the probability of each class from many factors.", CATEGORICAL),
         ("analysis:Fit Model", "Nominal or ordinal logistic regression.", CATEGORICAL),
-        ("analysis:Discriminant", "Groups told apart by continuous measures: linear or quadratic, "
-                                  "with the canonical plot.", CATEGORICAL),
+        ("analysis:Discriminant", "Groups told apart by continuous measures: discriminant, SVM, "
+                                  "nearest neighbours or naive Bayes, with ROC and canonical plot.", CATEGORICAL),
     ),
     "signal": (
         ("series:Has it changed over time?", "A steady trend or a sudden change? The tests are chosen for you, "
@@ -233,6 +241,7 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("tool:doe", "Factorial, Box-Behnken, central composite or space-filling runs.", ANY),
         ("analysis:Fit Model", "Analyse the runs: the design's model is proposed for you.", ANY),
         ("chart:Interaction Plot", "See the interactions between factors.", NUMERIC),
+        ("series:Sample size and power", "How many runs are needed to see the effect.", ANY),
     ),
     "process": (
         ("series:Has it changed over time?", "A steady trend or a sudden change? The tests are chosen for you, "
@@ -250,6 +259,8 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("tool:query", "Join and filter tables with a query.", ANY),
         ("series:Transform", "Log, Box-Cox, standardise.", NUMERIC),
         ("series:Interpolation", "Fill missing values.", NUMERIC),
+        ("analysis:Fill missing values", "Replace the empty cells by the mean, the nearest rows or MICE, "
+                                         "and keep track of which were filled.", ANY),
     ),
 }
 
@@ -275,6 +286,33 @@ PROGRAMS: tuple[str, ...] = ("JMP", "SPSS", "Minitab", "Origin / Excel")
 #: equivalent. Menu paths as of JMP 18, SPSS 29, Minitab 22, Origin 2024 and
 #: Excel 365; indicative - versions move things.
 EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
+    ("Equivalence test, kappa, proportion interval", "Analysis > Statistics", "series:Statistics", {
+        "JMP": "Fit Y by X > Equivalence Test / Agreement; Distribution > Confidence Interval",
+        "SPSS": "Analyze > Compare Means; Descriptive Statistics > Crosstabs > Kappa",
+        "Minitab": "Stat > Equivalence Tests; Stat > Tables > Attribute Agreement",
+        "Origin / Excel": "Origin: Statistics (no equivalence test)",
+    }),
+    ("Classifiers: discriminant, SVM, nearest neighbours, naive Bayes", "Analysis > Discriminant",
+     "analysis:Discriminant", {
+        "JMP": "Analyze > Multivariate Methods > Discriminant; Predictive Modeling > Support Vector Machines / K Nearest Neighbors / Naive Bayes",
+        "SPSS": "Analyze > Classify > Discriminant / Nearest Neighbor",
+        "Minitab": "Stat > Multivariate > Discriminant Analysis",
+        "Origin / Excel": "Origin: Statistics > Multivariate Analysis > Discriminant Analysis",
+    }),
+    ("Repeated measures ANOVA, MANOVA, GEE", "Analysis > Fit Model", "analysis:Fit Model", {
+        "JMP": "Analyze > Fit Model (MANOVA; Repeated Measures response)",
+        "SPSS": "Analyze > General Linear Model > Repeated Measures / Multivariate; Generalized Linear Models > Generalized Estimating Equations",
+        "Minitab": "Stat > ANOVA > General MANOVA",
+        "Origin / Excel": "Origin: Statistics > ANOVA > One-Way Repeated Measures ANOVA",
+    }),
+    ("Meta-analysis, mediation", "Analysis > Statistics", "series:Statistics", {
+        "JMP": "Add-ins",
+        "SPSS": "Analyze > Meta Analysis",
+    }),
+    ("Cointegration, VECM, Theta, two seasons", "Analysis > Models > Time Series", "analysis:Time Series", {
+        "JMP": "Analyze > Specialized Modeling > Time Series",
+        "SPSS": "Analyze > Forecasting",
+    }),
     ("Descriptive statistics", "Analysis > Statistics > Descriptive", "series:Statistics", {
         "JMP": "Analyze > Distribution",
         "SPSS": "Analyze > Descriptive Statistics > Descriptives / Explore",
@@ -444,11 +482,23 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "JMP": "Analyze > Quality and Process > Diagram",
         "Minitab": "Stat > Quality Tools > Cause-and-Effect",
     }),
+    ("Mixed models", "Analysis > Fit Model > Mixed Model", "analysis:Fit Model", {
+        "JMP": "Analyze > Fit Model > Mixed Model",
+        "SPSS": "Analyze > Mixed Models > Linear",
+        "Minitab": "Stat > ANOVA > Mixed Effects Model",
+        "Origin / Excel": "Origin: repeated-measures ANOVA only",
+    }),
     ("Cox regression", "Analysis > Fit Model > Proportional Hazard", "analysis:Fit Model", {
         "JMP": "Analyze > Reliability and Survival > Fit Proportional Hazards",
         "SPSS": "Analyze > Survival > Cox Regression",
         "Minitab": "Stat > Reliability/Survival > Regression with Life Data (parametric only)",
         "Origin / Excel": "Origin: Statistics > Survival Analysis > Cox Proportional Hazards Model",
+    }),
+    ("Missing value imputation (mean, k-NN, MICE)", "Analysis > Fill missing values", "analysis:Fill missing values", {
+        "JMP": "Analyze > Screening > Explore Missing Values",
+        "SPSS": "Analyze > Multiple Imputation",
+        "Minitab": "Calc > Calculator",
+        "Origin / Excel": "Origin: Analysis > Data Manipulation; Excel: formulas",
     }),
     ("Sample size and power", "Analysis > Sample size and power", "series:Sample size and power", {
         "JMP": "DOE > Design Diagnostics > Sample Size and Power",

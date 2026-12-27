@@ -1,7 +1,7 @@
 STATISTICS GAPS (scikit-learn, statsmodels) - PLAN
-Written 2026-12-27. Status 2026-12-27: steps 1-3 committed, not tried by hand in the window.
-Step 3 not yet done: the check against R's coxph on a published data set (tested on simulated data with known
-hazard ratios), the glossary entries and the Explain entry.
+Written 2026-12-27. Status 2026-12-27: steps 1-3 committed, step 4 written, not committed;
+none tried by hand in the window.
+The published-data checks of steps 3, 4 and 9 are done (see below).
 
 1. WHAT IT ADDS
 The gaps a scientific or medical user meets first: SVM and k-NN regression, sample size and power,
@@ -47,13 +47,59 @@ Step 4 - Mixed models
 For steps 3 and 4: Explain ("which analysis") and the catalog point to the new entries; the report's
 glossary gets hazard ratio, concordance, ICC.
 
+Steps 5-11 - added 2026-12-27 (checked against the code: none of these calls existed in app/ or packs/).
+Proposed order: what a scientific or medical user meets first. Steps 5-11 written, not committed, not tried by hand (2026-12-27). Manual and Sample Files updated.
+Differences from the text below: repeated measures, MANOVA and GEE are Fit Model personalities; mediation
+is by bootstrap; Granger causality was already there; imputation is a window of its own, not a Transform.
+Not checked against published data sets: the checks are against identities and simulated data.
+Added 2026-12-27: the guided-analysis, equivalents-table and glossary entries of steps 3-11.
+Checked 2026-12-27 against R's published values (dev/tests/test_published_values.py): coxph on lung and Rossi,
+lmer on sleepstudy (with a random slope the intercept's variance is at the factor's centre, not at zero, unless
+the factor's low and high are -1 and 1), metafor on the BCG trials. All agree.
+Reviewed 2026-12-27 (dev/tests/test_statistics_gaps_review.py). Fixed: quantile line on dates or tiny values; kappa
+lost when the two raters' levels came in another order or one was unused; ROC on the fitted rows, now
+cross-validated for every classifier; count models that do not need their extra parameter; responses outside
+their distribution; F test with more covariates than rows; a table filled twice; MSTL with exactly two seasons.
+Added: Greenhouse-Geisser correction, rolling-origin validation of Theta.
+Still open: a try by hand in the windows. Choosing C, gamma and k by cross-validation:
+done 2026-12-27 (app/analysis/tuning.py; Regression and Discriminant). Candidates: imputing categories; forecasts with two seasons; Hartung-Knapp and REML for the meta-analysis.
+
+Step 5 - Classifiers: SVM, k-NN, naive Bayes
+    SVC, KNeighborsClassifier, GaussianNB beside the classifiers there are; standardised in a pipeline.
+    Report: confusion matrix, ROC and AUC, cross-validated accuracy; Save as model.
+    Done as three methods of the Discriminant window (multivariate pack 1.2.0).
+    Check: a two-class and a three-class data set with known separation.
+
+Step 6 - Agreement and equivalence
+    Cohen's kappa (weighted too), TOST equivalence tests, confidence intervals of a proportion.
+    Check: published worked examples (kappa table; TOST against the two one-sided t tests by hand).
+
+Step 7 - Counts and robust regression
+    Negative binomial and zero-inflated (Poisson, negative binomial) in Fit Model's Generalized Linear Model;
+    RLM (Huber, bisquare) and quantile regression in Regression.
+    Check: simulated counts with known coefficients; a line with outliers; the median line.
+
+Step 8 - Repeated measures
+    Repeated-measures ANOVA (AnovaRM), MANOVA, GEE for correlated rows.
+    Check: AnovaRM against the paired t test with two levels; MANOVA with one response against ANOVA.
+
+Step 9 - Meta-analysis and mediation
+    combine_effects (fixed and random effects) with the forest plot's pooled diamond, heterogeneity (Q, I2);
+    mediation (indirect effect with its interval).
+    Check: a textbook meta-analysis; simulated mediation with a known indirect effect.
+
+Step 10 - Missing data
+    Imputation: mean or median, k-NN, MICE, as a Transform that writes new columns and marks the filled values.
+    Check: values removed at random recovered within the noise.
+
+Step 11 - Time series
+    Cointegration, Granger causality and VECM; MSTL and the Theta forecast.
+    Check: two simulated cointegrated series; a series with two seasonal periods.
+
 3. LATER, NOT IN THIS VERSION
-    statsmodels: quantile regression, RLM, GEE, negative binomial and zero-inflated counts, MANOVA and
-        repeated-measures ANOVA, MICE, mediation, meta-analysis pooling for the forest plot, TOST, Cohen's
-        kappa, cointegration and VECM, VARMAX, MSTL, Theta, Markov switching.
-    scikit-learn: SVM, k-NN and naive Bayes for classification; Extra Trees, AdaBoost, HistGradientBoosting,
-        stacking; BayesianRidge, QuantileRegressor; Kernel PCA, MDS, spectral embedding; imputation,
-        feature selection, probability calibration.
+    statsmodels: VARMAX, Markov switching.
+    scikit-learn: Extra Trees, AdaBoost, HistGradientBoosting, stacking; BayesianRidge; Kernel PCA, MDS,
+        spectral embedding; feature selection, probability calibration.
     NumPy: 2D FFT of an image, matrix tools on a table (eigenvalues, determinant, condition), deconvolution.
 
 4. TO DECIDE

@@ -1,7 +1,7 @@
 {
   "id": "modelling",
   "name": "Predictive modelling",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Gaussian process regression, partition trees, neural networks and time series models.",
   "author": "ChartLibre",
   "needs_app": "0.2.0",

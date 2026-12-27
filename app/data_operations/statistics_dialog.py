@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 from app import SVG
 from app.analysis import NUMERICAL_FAILURES
 from app.analysis import statistics as st
+from app.analysis.meta import mediation, meta_analysis
 from app.data.data_source import parse_roles, quote_identifier, row_value
 from app.data.select_sql import projection_source
 from app.utils.logger import applogger
@@ -91,7 +92,7 @@ class SeriesTable:
 
 #: Models that read a series' columns by role: each checked
 #: series is analysed on its own, and none of them is part of "All".
-FRAME_MODELS: frozenset[str] = frozenset({"contingency", "two_way", "survival"})
+FRAME_MODELS: frozenset[str] = frozenset({"contingency", "two_way", "survival", "meta", "mediation"})
 
 #: Where each model finds its columns: role names, tried in order, each as
 #: the role's own column and then as a column of that name.
@@ -99,6 +100,8 @@ MODEL_COLUMNS: Mapping[str, Mapping[str, tuple[str, ...]]] = {
     "contingency": {"rows": ("x", "group"), "columns": ("y", "trace"), "weight": ("weight",), "strata": ("strata",)},
     "two_way": {"first": ("x",), "second": ("trace", "group"), "response": ("y", "value")},
     "survival": {"time": ("time", "x"), "event": ("event",), "group": ("group",)},
+    "meta": {"effect": ("y", "effect"), "se": ("yerr", "error", "se"), "study": ("x", "study")},
+    "mediation": {"x": ("x",), "mediator": ("mediator", "trace", "group"), "y": ("y", "value")},
 }
 
 #: The columns a model cannot do without.
@@ -106,6 +109,8 @@ REQUIRED_COLUMNS: Mapping[str, tuple[str, ...]] = {
     "contingency": ("rows", "columns"),
     "two_way": ("first", "second", "response"),
     "survival": ("time", "event"),
+    "meta": ("effect", "se"),
+    "mediation": ("x", "mediator", "y"),
 }
 
 
@@ -134,6 +139,8 @@ class SeriesStatsResult(OperationResult):
     distribution: str = "best"
     exhaustive: bool = False
     rank_by: str = DEFAULT_RANK
+    #: Equivalence margin of the two-sample sections (0: no equivalence test).
+    margin: float = 0.0
     #: The series as tables, for FRAME_MODELS.
     tables: list[SeriesTable] = field(default_factory=list)
 
@@ -220,6 +227,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
     Icon = SVG.STATISTICS
     Keywords: str = (
         "statistiche descriptive descrittive mean media median mediana standard deviation deviazione "
+        "equivalence equivalenza tost kappa agreement concordanza proportion proporzione "
         "standard summary riepilogo min max quantile percentile"
     )
     Goals: ClassVar[list[str]] = ["describe"]
@@ -267,6 +275,8 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         self.model_combo.addItem(_("Contingency table (chi-squared, Fisher)"), "contingency")
         self.model_combo.addItem(_("Two-way ANOVA"), "two_way")
         self.model_combo.addItem(_("Survival (Kaplan-Meier, log-rank)"), "survival")
+        self.model_combo.addItem(_("Meta-analysis"), "meta")
+        self.model_combo.addItem(_("Mediation"), "mediation")
         self.model_combo.setToolTip(_("Choose which statistics section to display."))
 
     def build_model_selector(self) -> QWidget:
@@ -359,6 +369,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
                 tables=tables,
                 samples=samples,
                 popmean=float(p["popmean"]),
+                margin=float(p["margin"] or 0.0),
                 alternative=str(p["alternative"] or "two-sided"),
                 model=str(self.model_combo.currentData() or "all"),
                 trim_percent=float(p["trim_percent"]) / 100.0,
@@ -751,6 +762,13 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
             parts.append(report_html.section(_("One-sample tests"), self._table(["Series", *test_columns], self._series_rows(
                 result, lambda sample: st.one_sample_tests(sample.y, popmean=result.popmean,
                                                            alternative=result.alternative)))))
+            shares = [(sample.name, row) for sample in result.samples for row in st.proportion_intervals(sample.y)]
+            if shares:
+                parts.append(report_html.section(_("Proportion of ones"), self._table(
+                    ["Series", "Method", "Count", "n", "Proportion", "95% CI low", "95% CI high"],
+                    [[html.escape(name), row["method"], row["count"], row["n"], self._format_number(row["estimate"]),
+                      self._format_number(row["low"]), self._format_number(row["high"])] for name, row in shares],
+                )))
         if show("normality"):
             parts.append(report_html.section(_("Normality / shape tests"), self._table(["Series", *test_columns], self._series_rows(
                 result, lambda sample: st.normality_tests(sample.y, **self._anderson_options())))))
@@ -767,7 +785,10 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
             parts.append(report_html.section(_("Paired-sample tests"), self._paired_section(result)))
         if several and show("independent"):
             parts.append(report_html.section(_("Independent-sample tests"), self._table(["Pair", *test_columns], self._pair_rows(
-                result, lambda left, right: st.independent_tests(left.y, right.y, alternative=result.alternative)))))
+                result, lambda left, right: [
+                    *st.independent_tests(left.y, right.y, alternative=result.alternative),
+                    *(st.equivalence_tests(left.y, right.y, result.margin) if result.margin > 0 else []),
+                ]))))
         if several and show("groups"):
             parts.append(report_html.section(_("Group comparison (ANOVA)"), self._groups_section(result)))
         if several and show("correlation"):
@@ -843,7 +864,10 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         """The paired tests of each pair and, with more than two series, the repeated-measures tests."""
         def tests(left: Any, right: Any) -> Any:
             a, b, alignment = self._paired(left, right)
-            return st.paired_tests(a, b, alignment=alignment, alternative=result.alternative)
+            found = st.paired_tests(a, b, alignment=alignment, alternative=result.alternative)
+            if result.margin > 0:
+                found = [*found, *st.equivalence_tests(a, b, result.margin, paired=True, alignment=alignment)]
+            return found
 
         section = self._table(["Pair", "Test", "n", "Statistic", "p-value", "Note"], self._pair_rows(result, tests))
         if len(result.samples) > 2:
@@ -892,6 +916,8 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         "contingency": "Contingency table",
         "two_way": "Two-way ANOVA",
         "survival": "Survival",
+        "meta": "Meta-analysis",
+        "mediation": "Mediation",
     }
 
     #: What each model looks for, said when a series does not have it.
@@ -899,6 +925,8 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         "contingency": "two categorical columns: the x and y roles (a Mosaic Plot's series), or columns named x and y",
         "two_way": "two factors and a response: the x, trace (or group) and y roles (an Interaction Plot's series)",
         "survival": "a time and an event column: the time and event roles (a Kaplan-Meier series), with an optional group",
+        "meta": "each study's effect and its standard error: y and the y error (a column named se), x its name",
+        "mediation": "x, the mediator (a column named mediator, or the group role) and y",
     }
 
     def _format_table_models_html(self, result: SeriesStatsResult) -> str:
@@ -919,11 +947,39 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
                     "contingency": self._contingency_html,
                     "two_way": self._two_way_html,
                     "survival": self._survival_html,
+                    "meta": self._meta_html,
+                    "mediation": self._mediation_html,
                 }[model](table.frame, columns, {part: table.label(column) for part, column in columns.items()})
             except NUMERICAL_FAILURES as exc:
                 body = report_html.note(str(exc))
             parts.append(report_html.section(title, body))
         return report_html.document(_(self.MODEL_TITLES[model]), _("{count} series").format(count=len(result.tables)), *parts)
+
+    def _meta_html(self, frame: pd.DataFrame, columns: Mapping[str, str], labels: Mapping[str, str]) -> str:
+        del labels
+        found = meta_analysis(column_of(frame, columns["effect"]), column_of(frame, columns["se"]),
+                              column_of(frame, columns["study"]) if "study" in columns else None)
+        number = self._format_number
+        head = ["95% CI low", "95% CI high"]
+        out = self._table(["Study", "Estimate", *head, "Weight"], [
+            [html.escape(str(r["Study"])), number(r["Estimate"]), number(r["Lower 95%"]), number(r["Upper 95%"]),
+             f"{r['Weight']:.1%}"] for r in found.studies.to_dict("records")])
+        out += self._table(["Pooled", "Estimate", *head, "p-value"], [
+            [html.escape(_(r["Model"])), number(r["Estimate"]), number(r["Lower 95%"]), number(r["Upper 95%"]),
+             self._format_pvalue(r["p-value"])] for r in found.pooled.to_dict("records")])
+        h = found.heterogeneity
+        return out + report_html.section(_("Heterogeneity"), report_html.summary_table([
+            ("Q", number(h["Q"])), ("DF", number(h["DF"])), (_("p-value of Q"), self._format_pvalue(h["p-value of Q"])),
+            ("I²", f"{h['I2']:.1%}"), ("τ²", number(h["tau2"]))]))
+
+    def _mediation_html(self, frame: pd.DataFrame, columns: Mapping[str, str], labels: Mapping[str, str]) -> str:
+        found = mediation(*(column_of(frame, columns[part]) for part in ("x", "mediator", "y")))
+        rows = [[html.escape(_(r["Effect"])), self._format_number(r["Estimate"]), self._format_number(r["Lower 95%"]),
+                 self._format_number(r["Upper 95%"])] for r in found.to_dict("records")]
+        return (self._table(["Effect", "Estimate", "95% CI low", "95% CI high"], rows)
+                + report_html.note(_("{x} acting on {y} through {mediator}. An indirect effect whose interval leaves "
+                                     "out zero passes through the mediator; that it is a cause needs a design that "
+                                     "says so.").format(x=labels["x"], y=labels["y"], mediator=labels["mediator"])))
 
     @staticmethod
     def _count(value: Any) -> str:
@@ -957,6 +1013,18 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
                 ),
                 report_html.note(_("Rows are the groups and the first column the outcome: the risk of a row is its "
                                    "first column's share.")),
+            )
+        agreement = st.agreement_measures(table)
+        if agreement:
+            out += report_html.section(
+                _("Agreement"),
+                self._table(
+                    ["Measure", "Estimate", "95% CI low", "95% CI high", "Note"],
+                    [[html.escape(str(m["measure"])), self._format_number(m["estimate"]), self._format_number(m["low"]),
+                      self._format_number(m["high"]), html.escape(m["note"])] for m in agreement],
+                ),
+                report_html.note(_("Kappa reads the rows and columns as two ratings of the same subjects: 0 is the "
+                                   "agreement chance would give, 1 full agreement.")),
             )
         if "strata" in columns:
             out += self._stratified_html(frame, columns, weights)
@@ -1114,6 +1182,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         "contingency": (("Mosaic Plot", "Contingency table"),),
         "two_way": (("Interaction Plot", "Two-way ANOVA"),),
         "survival": (("Kaplan-Meier", "Survival"),),
+        "meta": (("Forest Plot", "Meta-analysis"),),
     }
 
     #: Which distributions the chart may be asked to draw, per model.  The
@@ -1144,6 +1213,10 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         ChoiceParam("alternative", "Alternative", choices=(("Two-sided", "two-sided"), ("Greater", "greater"),
                                                             ("Less", "less")),
                     tooltip="Alternative hypothesis for supported tests."),
+        FloatParam("margin", "Equivalence margin", default_value=0.0, minimum=0.0, maximum=1.0e12, decimals=8,
+                   step=0.1, visible_for={"model": ("all", "paired", "independent")},
+                   tooltip="The largest difference of means that does not matter, in the data's units: the paired "
+                           "and independent tests then add the equivalence test (TOST). 0 leaves it out."),
         IntParam("trim_percent", "Trimmed mean", default_value=10, minimum=0, maximum=40, suffix=" %",
                  tooltip="Trim percentage used for trimmed mean."),
         ChoiceParam("anderson_method", "Anderson method",
@@ -1320,6 +1393,9 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
 
     def _attach_table_series(self, axis_id: int, row: Any, table: SeriesTable, model: str, chart_type: str) -> None:
         """Put a FRAME_MODELS series on its chart, its columns renamed to that chart's roles."""
+        if model == "meta":
+            self._attach_forest_series(axis_id, table)
+            return
         found = _table_series_select(model, model_columns(model, table.frame, table.roles))
         sql = str(row["sql_query"] or "").strip()
         if found is None or not sql:
@@ -1334,6 +1410,34 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
             style={**dict(self.generated_style_filter), "label": table.name},
         )
         del chart_type
+
+    def _attach_forest_series(self, axis_id: int, table: SeriesTable) -> None:
+        """The studies and, as diamonds, the two pooled estimates: written into the query as values."""
+        columns = model_columns("meta", table.frame, table.roles)
+        if any(part not in columns for part in REQUIRED_COLUMNS["meta"]):
+            return
+        try:
+            found = meta_analysis(column_of(table.frame, columns["effect"]), column_of(table.frame, columns["se"]),
+                                  column_of(table.frame, columns["study"]) if "study" in columns else None)
+        except ValueError:
+            return
+        rows = [(r["Study"], r["Estimate"], r["Lower 95%"], r["Upper 95%"], r["Weight"], 0)
+                for r in found.studies.to_dict("records")]
+        rows += [(_(r["Model"]), r["Estimate"], r["Lower 95%"], r["Upper 95%"], 1.0, 1)
+                 for r in found.pooled.to_dict("records")]
+        roles = ("label", "estimate", "lower", "upper", "weight", "summary")
+
+        def literal(value: Any) -> str:
+            return "'" + value.replace("'", "''") + "'" if isinstance(value, str) else repr(float(value))
+
+        sql = " UNION ALL ".join(
+            "SELECT " + ", ".join(f"{literal(value)} AS {quote_identifier(role)}" for value, role in zip(row, roles))
+            for row in rows)
+        self._repo.create_series_descriptor(
+            axis_id=axis_id, series_index=self._repo.next_series_index(axis_id), name=f"{table.name} [statistics]",
+            sql_query=sql, roles={role: role for role in roles},
+            style={**dict(self.generated_style_filter), "label": table.name},
+        )
 
     def _attach_source_series(self, axis_id: int, row: Any, chart_type: str) -> None:
         """Put one analysed series onto the new axis, in that axis's roles.
@@ -1390,7 +1494,9 @@ def _table_series_select(model: str, columns: Mapping[str, str]) -> tuple[str, d
         "contingency": {"rows": "x", "columns": "y", "weight": "weight"},
         "two_way": {"first": "x", "second": "trace", "response": "y"},
         "survival": {"time": "time", "event": "event", "group": "group"},
-    }[model]
+    }.get(model)
+    if renames is None:
+        return None
     if any(part not in columns for part in REQUIRED_COLUMNS[model]):
         return None
     pairs = [(columns[part], role) for part, role in renames.items() if part in columns]

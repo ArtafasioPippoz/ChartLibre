@@ -47,6 +47,8 @@ Is the centre of the series equal to the reference value?
 *Charts:* Histogram, ECDF.
 #refs("scipy.stats.ttest_1samp", "scipy.stats.wilcoxon", "scipy.stats.binomtest")
 
+For a series that holds only 0 and 1, the section also gives the proportion of ones with its 95% interval by Wilson, Clopper-Pearson, Agresti-Coull and Jeffreys.
+
 === Normality / shape tests
 Does the series look like a sample from a normal distribution?
 #defs(
@@ -83,6 +85,8 @@ For two groups of *different units* — parts from two machines, patients in two
 )
 *Chart:* Box Plot.
 #refs("scipy.stats.ttest_ind", "scipy.stats.mannwhitneyu", "scipy.stats.levene")
+
+With an *Equivalence margin* above zero, the paired and independent sections add the *equivalence test* (TOST): two one-sided t tests of whether the difference of means lies within plus or minus the margin. A small p-value says it does.
 
 === Group comparison (ANOVA)
 All ticked series together, as groups:
@@ -127,6 +131,8 @@ The report shows the table of counts with its totals, then:
 *Chart:* Mosaic Plot — shade by Pearson residual to see which cells drive the result.
 #refs("scipy.stats.chi2_contingency", "scipy.stats.fisher_exact")
 
+When both variables have the same levels, the table is also read as two ratings of the same subjects: *Cohen's kappa* with its 95% interval and, for more than two levels, the linear and quadratic weighted kappas. These read the levels as ordered, by number or else alphabetically: name them so that the order is right (_1 mild_, _2 moderate_, _3 severe_).
+
 === Two-way ANOVA
 Do two factors affect a response, and does the effect of one depend on the other?
 #roles[the first factor (`x`), the second factor (`trace` or `group`), the response (`y` or `value`)]
@@ -145,6 +151,12 @@ How long until an event, when some cases have not had it yet?
 For each group: number of cases, events and censored cases, and the *median survival time* with its 95% confidence interval. The median is *not reached* when the curve never falls to 50%, and the upper end of the interval is ∞ when it never closes. With two or more groups, the *log-rank test* says whether the curves differ.
 
 *Chart:* Kaplan-Meier.
+
+=== Meta-analysis
+Pools studies: a series whose x names the study, y is its effect and a column `se` (or the y error) its standard error. Fixed-effect and random-effects (DerSimonian-Laird) estimates, each study's weight, Q, I² and τ². *Chart:* Forest Plot with the pooled estimates as diamonds.
+
+=== Mediation
+How much of the effect of x on y passes through a third column, `mediator` (or the group role): the paths a and b, the indirect, direct and total effects, with 95% bootstrap intervals. A causal reading needs a design that justifies it.
 
 == Reliability of the results
 

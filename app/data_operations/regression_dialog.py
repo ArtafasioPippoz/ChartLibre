@@ -33,6 +33,8 @@ from app.analysis.regression import (
     KIND_HUBER,
     KIND_ISOTONIC,
     KIND_KNN,
+    KIND_QUANTILE,
+    KIND_RLM,
     KIND_RANDOM_FOREST,
     KIND_RANSAC,
     KIND_SVR,
@@ -48,6 +50,7 @@ from app.plugin_api.data_operations.dialog_base import (
     OperationModel,
 )
 from app.plugin_api.data_operations.parameter_spec import (
+    BoolParam,
     ChoiceParam,
     FloatParam,
     IntParam,
@@ -65,6 +68,8 @@ REGRESSION_GRADIENT_BOOSTING = "Gradient Boosting"
 REGRESSION_THEIL_SEN = "Theil-Sen (robust linear)"
 REGRESSION_SVR = "Support Vector (SVR)"
 REGRESSION_KNN = "Nearest Neighbors (k-NN)"
+REGRESSION_RLM = "M-estimator (robust linear)"
+REGRESSION_QUANTILE = "Quantile (median and others)"
 
 #: The models offered, in combo order, with their documentation.
 REGRESSION_MODELS: dict[str, OperationModel] = {
@@ -100,6 +105,14 @@ REGRESSION_MODELS: dict[str, OperationModel] = {
         doc_title="k-nearest neighbors",
         doc_url="https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm",
     ),
+    REGRESSION_RLM: OperationModel(
+        doc_title="Robust regression",
+        doc_url="https://en.wikipedia.org/wiki/Robust_regression",
+    ),
+    REGRESSION_QUANTILE: OperationModel(
+        doc_title="Quantile regression",
+        doc_url="https://en.wikipedia.org/wiki/Quantile_regression",
+    ),
 }
 
 #: The engine's name for each model.
@@ -112,6 +125,8 @@ _KIND: dict[str, str] = {
     REGRESSION_THEIL_SEN: KIND_THEIL_SEN,
     REGRESSION_SVR: KIND_SVR,
     REGRESSION_KNN: KIND_KNN,
+    REGRESSION_RLM: KIND_RLM,
+    REGRESSION_QUANTILE: KIND_QUANTILE,
 }
 
 # Re-exported for callers/tests, matching calculus_dialog.py's own convention.
@@ -264,6 +279,14 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             step=0.01,
             visible_for={"model": (REGRESSION_GRADIENT_BOOSTING,)},
         ),
+        BoolParam(
+            "tune",
+            "Choose by cross-validation",
+            tooltip="Tries several values of C and gamma, or of the number of neighbors, and keeps those that best "
+                    "predict points left out of the fit.",
+            default_value=False,
+            visible_for={"model": (REGRESSION_SVR, REGRESSION_KNN)},
+        ),
         FloatParam(
             "c",
             "Penalty C",
@@ -272,7 +295,7 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             minimum=0.001,
             maximum=1e6,
             decimals=3,
-            visible_for={"model": (REGRESSION_SVR,)},
+            visible_for={"model": (REGRESSION_SVR,), "tune": (False,)},
         ),
         FloatParam(
             "tube",
@@ -295,7 +318,7 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             decimals=3,
             step=0.1,
             special_text="Auto",
-            visible_for={"model": (REGRESSION_SVR,)},
+            visible_for={"model": (REGRESSION_SVR,), "tune": (False,)},
         ),
         IntParam(
             "neighbors",
@@ -304,7 +327,7 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             default_value=5,
             minimum=1,
             maximum=10_000,
-            visible_for={"model": (REGRESSION_KNN,)},
+            visible_for={"model": (REGRESSION_KNN,), "tune": (False,)},
         ),
         ChoiceParam(
             "weights",
@@ -318,12 +341,31 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             default_value="uniform",
             visible_for={"model": (REGRESSION_KNN,)},
         ),
+        ChoiceParam(
+            "norm",
+            "Weight function",
+            tooltip="Bisquare gives a far point no weight at all; Huber only less.",
+            choices=(("Bisquare (Tukey)", "bisquare"), ("Huber", "huber")),
+            default_value="bisquare",
+            visible_for={"model": (REGRESSION_RLM,)},
+        ),
+        FloatParam(
+            "quantile",
+            "Quantile",
+            tooltip="The share of the points that lies under the line: 0.5 is the median line, 0.9 the upper edge.",
+            default_value=0.5,
+            minimum=0.01,
+            maximum=0.99,
+            decimals=2,
+            step=0.05,
+            visible_for={"model": (REGRESSION_QUANTILE,)},
+        ),
     )
 
     Icon = SVG.REGRESSION
     Keywords: str = (
         "regressione robust robusta machine learning random forest gradient boosting svr huber ransac "
-        "theil-sen support vector knn k-nn nearest neighbors vicini ml"
+        "theil-sen rlm bisquare tukey quantile quantile regression mediana support vector knn k-nn nearest neighbors vicini ml"
     )
     Goals: ClassVar[list[str]] = ["relate", "predict"]
     Category: str = "Models"
@@ -389,6 +431,9 @@ class SeriesRegressionDialog(DataOperationDialogBase):
                 gamma=float(params.get("gamma", 0.0)),
                 neighbors=int(params.get("neighbors", 5)),
                 weights=str(params.get("weights", "uniform")),
+                tune=bool(params.get("tune", False)),
+                norm=str(params.get("norm", "bisquare")),
+                quantile=float(params.get("quantile", 0.5)),
             ),
         )
         return RegressionResult(

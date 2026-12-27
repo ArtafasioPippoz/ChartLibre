@@ -82,6 +82,10 @@ class ModelSpec:
     #: censored row ("" for none), and the column whose values each have their own baseline hazard.
     event: str = ""
     strata: str = ""
+    #: Mixed model: the column whose values each have a random intercept, and the continuous factor with a
+    #: random slope besides ("" for none).
+    group: str = ""
+    slope: str = ""
 
 
 @dataclass(slots=True)
@@ -135,6 +139,10 @@ class ResponseFit:
     std_errors_note: str = ""
     #: Proportional hazard: the survival curves (Curve, Time, Survival).
     curves: pd.DataFrame = field(default_factory=pd.DataFrame)
+    #: Mixed model: the variance components (Component, Variance, Std Dev, Share of total) and each group's
+    #: predicted random effects (Group, Intercept, Slope).
+    components: pd.DataFrame = field(default_factory=pd.DataFrame)
+    random_effects: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 #: The personalities: key, name as JMP names it.
@@ -146,6 +154,10 @@ PERSONALITIES: tuple[tuple[str, str], ...] = (
     ("ordinal", "Ordinal Logistic"),
     ("generalized", "Generalized Regression"),
     ("cox", "Proportional Hazard"),
+    ("mixed", "Mixed Model"),
+    ("repeated", "Repeated Measures"),
+    ("manova", "MANOVA"),
+    ("gee", "Generalized Estimating Equations"),
 )
 #: Generalized regression's penalties (JMP's estimation methods), its strength chosen by cross-validation.
 PENALTIES: tuple[tuple[str, str], ...] = (
@@ -161,7 +173,12 @@ FAMILIES: tuple[tuple[str, str], ...] = (
     ("binomial", "Binomial"),
     ("poisson", "Poisson"),
     ("gamma", "Gamma"),
+    ("negbin", "Negative binomial"),
+    ("zip", "Zero-inflated Poisson"),
+    ("zinb", "Zero-inflated negative binomial"),
 )
+#: The families of counts fitted by their own likelihoods rather than as a GLM.
+COUNT_FAMILIES = frozenset({"negbin", "zip", "zinb"})
 #: How a least-squares fit's standard errors are found: the classical ones, the heteroskedasticity-consistent
 #: ones (HC1, HC3: a robust choice for small samples), or clustered on a column's values.
 STD_ERRORS: tuple[tuple[str, str], ...] = (
@@ -243,12 +260,24 @@ def fit_models(
         raise ValueError("choose at least one response")
     if not spec.terms:
         raise ValueError("the model has no terms")
+    if spec.personality == "manova":
+        from app.analysis.repeated import fit_manova
+
+        return [fit_manova(frame, spec)]
     fits = []
     for response in spec.responses:
         if should_stop is not None and should_stop():
             raise Stopped()
-        if spec.personality == "cox":
+        if spec.personality in ("repeated", "gee"):
+            from app.analysis.repeated import fit_gee, fit_repeated
+
+            fits.append((fit_gee if spec.personality == "gee" else fit_repeated)(frame, spec, response))
+        elif spec.personality == "mixed":
+            fits.append(_fit_mixed(frame, spec, response))
+        elif spec.personality == "cox":
             fits.append(_fit_cox(frame, spec, response))
+        elif spec.personality == "glm" and spec.family in COUNT_FAMILIES:
+            fits.append(_fit_counts(frame, spec, response))
         elif spec.personality == "glm":
             fits.append(_fit_glm(frame, spec, response))
         elif spec.personality == "generalized":
@@ -648,6 +677,150 @@ def _fit_cox(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit
     )
 
 
+def _fit_mixed(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit:
+    """A linear mixed model by REML: the effects fixed, the group's intercept (and slope) random."""
+    from patsy import dmatrix
+    from scipy import stats
+
+    from app.analysis.mixed import fit_mixed
+
+    names = {f.name for f in spec.factors}
+    if not spec.group:
+        raise ValueError("choose the column of the random effect")
+    if spec.group == response or spec.group in names:
+        raise ValueError(f"{spec.group}: the random effect's column cannot be the response or a factor too")
+    prep = _prepare(frame, spec, response, categorical=False)
+    if spec.slope and (spec.slope not in names or prep.factors[spec.slope].kind != CONTINUOUS):
+        raise ValueError(f"{spec.slope}: a random slope needs a continuous factor of the model")
+    groups = column_of(frame, spec.group).reindex(prep.data.index).dropna()
+    data = prep.data.loc[groups.index]
+    terms = [tuple(t) for t in spec.terms]
+    built = dmatrix(prep.formula(terms).split("~", 1)[1], data, return_type="dataframe")
+    slope = prep.safe[spec.slope] if spec.slope else ""
+    if slope and slope not in built.columns:
+        raise ValueError(f"{spec.slope}: add its main effect to give it a random slope")
+    report = fit_mixed(data["y"], built, groups, slope)
+
+    slices = dict(built.design_info.term_name_slices)
+    labels = {"Intercept": "Intercept"}
+    beta = report.params.to_numpy(float)
+    term_tests = []
+    for term in terms:
+        span = slices.get(_patsy_name(prep.piece(term)))
+        if span is None:
+            continue
+        for column in built.columns[span]:
+            levels = [part.split("[S.", 1)[1].rstrip("]") for part in column.split(":") if "[S." in part]
+            labels[column] = term_label(term) + ("[" + ",".join(levels) + "]" if levels else "")
+        part = beta[span]
+        chi2 = float(part @ np.linalg.solve(report.covariance[span, span], part))
+        term_tests.append((term_label(term), len(part), chi2, float(stats.chi2.sf(chi2, len(part)))))
+    z = beta / report.errors.to_numpy(float)
+    estimates = pd.DataFrame({
+        "Term": [labels.get(c, c) for c in built.columns], "Estimate": beta,
+        "Std Error": report.errors.to_numpy(float), "z Ratio": z, "Prob > |z|": 2.0 * stats.norm.sf(np.abs(z)),
+    })
+    return ResponseFit(
+        response=response, terms=terms, removed=[], estimates=estimates,
+        effect_tests=_chi_square_table(term_tests, "Wald Chi-Square"), anova=report.tests,
+        summary=report.summary, lack_of_fit=None, rows=data.index, predicted=report.fitted,
+        residuals=report.residuals, studentized=report.residuals / report.summary["Root Mean Square Error"],
+        coding=prep.codes, personality="mixed", whole_title="Random effects tests", p_column="Prob > ChiSq",
+        components=report.components, random_effects=report.random_effects, note=report.note,
+    )
+
+
+def check_family(y: Any, family: str, response: str) -> None:
+    """Refuse a response its distribution cannot give: the fit would run and return nonsense."""
+    low, high = float(np.min(y)), float(np.max(y))
+    if family == "binomial" and (low < 0 or high > 1):
+        raise ValueError(f"{response}: a binomial response lies between 0 and 1")
+    if family == "poisson" and low < 0:
+        raise ValueError(f"{response}: a Poisson response cannot be negative")
+    if family == "gamma" and low <= 0:
+        raise ValueError(f"{response}: a gamma response must be above zero")
+
+
+def _count_fit(model: Any, start: np.ndarray, family: str) -> Any:
+    """*model* fitted, from statsmodels' own start and else from the Poisson fit's; an error that says what to
+    do when its extra parameter runs off to its limit, as it does when the counts do not need it."""
+    extra = {"negbin": ([], [0.1]), "zip": ([-2.0], []), "zinb": ([-2.0], [0.1])}[family]
+    own = np.concatenate([extra[0], start, extra[1]])
+    for method, params in (("bfgs", None), ("bfgs", own), ("nm", own)):
+        try:
+            with warnings.catch_warnings(), np.errstate(all="ignore"):
+                warnings.simplefilter("ignore")
+                result = model.fit(start_params=params, disp=False, maxiter=5000 if method == "nm" else 500,
+                                   method=method)
+                if np.isfinite(result.llf) and np.isfinite(np.asarray(result.bse, dtype=float)).all():
+                    return result
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+    simpler = {"negbin": "Poisson", "zip": "Poisson", "zinb": "Zero-inflated Poisson or Negative binomial"}[family]
+    raise ValueError(f"this distribution's extra parameters cannot be estimated: the counts probably do not need "
+                     f"them. Use {simpler}")
+
+
+def _fit_counts(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit:
+    """Counts that spread more than Poisson's, or hold more zeros: negative binomial (log link, its dispersion
+    estimated) and the zero-inflated models, whose extra zeros come with one constant probability."""
+    from patsy import dmatrix
+    from scipy import stats
+    from statsmodels.discrete.count_model import ZeroInflatedNegativeBinomialP, ZeroInflatedPoisson
+    from statsmodels.discrete.discrete_model import NegativeBinomial, Poisson
+
+    prep = _prepare(frame, spec, response, categorical=False)
+    y = prep.data["y"].to_numpy(float)
+    if (y < 0).any() or not np.allclose(y, np.rint(y)):
+        raise ValueError(f"{response}: a count is a whole number, zero or more")
+    terms = [tuple(t) for t in spec.terms]
+    design = dmatrix(prep.formula(terms).split("~", 1)[1], prep.data, return_type="dataframe")
+    classes = {"negbin": NegativeBinomial, "zip": ZeroInflatedPoisson, "zinb": ZeroInflatedNegativeBinomialP}
+    # The Poisson fit says whether the others were needed.
+    start = Poisson(y, design).fit(disp=False)
+    result = _count_fit(classes[spec.family](y, design), start.params.to_numpy(float), spec.family)
+    params, errors = result.params, result.bse
+    slices = dict(design.design_info.term_name_slices)
+    covariance = result.cov_params().loc[design.columns, design.columns].to_numpy(float)
+    beta = params[design.columns].to_numpy(float)
+    labels, term_tests = {"Intercept": "Intercept"}, []
+    for term in terms:
+        span = slices.get(_patsy_name(prep.piece(term)))
+        if span is None:
+            continue
+        for column in design.columns[span]:
+            levels = [part.split("[S.", 1)[1].rstrip("]") for part in column.split(":") if "[S." in part]
+            labels[column] = term_label(term) + ("[" + ",".join(levels) + "]" if levels else "")
+        part = beta[span]
+        chi2 = float(part @ np.linalg.solve(covariance[span, span], part))
+        term_tests.append((term_label(term), len(part), chi2, float(stats.chi2.sf(chi2, len(part)))))
+    se = errors[design.columns].to_numpy(float)
+    z = beta / se
+    estimates = pd.DataFrame({"Term": [labels.get(c, c) for c in design.columns], "Estimate": beta,
+                              "Std Error": se, "z Ratio": z, "Prob > |z|": 2.0 * stats.norm.sf(np.abs(z))})
+    mean = np.asarray(result.predict() if spec.family == "negbin" else result.predict(which="mean"), dtype=float)
+    llf = float(result.llf)
+    summary = {"Observations": float(len(y)), "Zeros": float((y == 0).sum()), "-2 LogLikelihood": -2.0 * llf,
+               "AIC": float(result.aic), "BIC": float(result.bic), "AIC of a Poisson fit": float(start.aic)}
+    if "alpha" in params:
+        summary["Dispersion (alpha)"] = float(params["alpha"])
+    if "inflate_const" in params:
+        summary["Share of extra zeros"] = float(1.0 / (1.0 + math.exp(-float(params["inflate_const"]))))
+    null = classes[spec.family](y, design[["Intercept"]])
+    llnull = float(_count_fit(null, np.array([math.log(max(float(y.mean()), 1e-12))]), spec.family).llf)
+    note = "" if result.mle_retvals.get("converged", True) else \
+        "The fit did not converge: do not rely on these estimates."
+    residuals = pd.Series(y - mean, index=prep.data.index)
+    return ResponseFit(
+        response=response, terms=terms, removed=[], estimates=estimates,
+        effect_tests=_chi_square_table(term_tests, "Wald Chi-Square"),
+        anova=_whole_model_test(llf, llnull, design.shape[1] - 1), summary=summary, lack_of_fit=None,
+        rows=prep.data.index, predicted=pd.Series(mean, index=prep.data.index), residuals=residuals,
+        studentized=pd.Series(np.nan, index=prep.data.index), coding=prep.codes, personality="glm",
+        whole_title="Whole model test", p_column="Prob > ChiSq", note=note,
+    )
+
+
 def _fit_glm(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit:
     """A generalized linear model: the response's family with its canonical link (log for Gamma)."""
     import statsmodels.api as sm
@@ -660,6 +833,7 @@ def _fit_glm(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit
         "gamma": sm.families.Gamma(link=sm.families.links.Log()),
     }
     prep = _prepare(frame, spec, response, categorical=False)
+    check_family(prep.data["y"], spec.family, response)
     terms = [tuple(t) for t in spec.terms]
     model = smf.glm(prep.formula(terms), data=prep.data, family=families.get(spec.family, families["normal"])).fit()
     wald = model.wald_test_terms(skip_single=False, scalar=True).table
@@ -1098,7 +1272,7 @@ def prediction_functions(fit: ResponseFit, factors: Sequence[Factor], frame: pd.
 
     from app.functions import library
 
-    if fit.personality == "cox":  # a hazard is no prediction of the time
+    if fit.personality in ("cox", "gee", "repeated", "manova"):  # no prediction to keep
         return []
     from app.utils.i18n import _
 

@@ -169,6 +169,92 @@ def interval_rows(values: Any, *, confidence: float = 0.95, coverage: float = 0.
 
 
 # ----------------------------------------------------------------------
+# Proportions, equivalence, agreement
+# ----------------------------------------------------------------------
+def proportion_intervals(values: Any, *, confidence: float = 0.95) -> list[dict[str, Any]]:
+    """The share of ones in values that are all 0 or 1, with its confidence interval by four methods.
+
+    Returns [] for any other data. Rows: ``method``, ``estimate``, ``low``, ``high``, ``n``, ``count``.
+    """
+    from statsmodels.stats.proportion import proportion_confint
+
+    values = finite(values)
+    n = int(values.size)
+    if n < 1 or not np.isin(values, (0.0, 1.0)).all():
+        return []
+    count = int(values.sum())
+    rows = []
+    for name, method in (("Wilson", "wilson"), ("Clopper-Pearson (exact)", "beta"),
+                         ("Agresti-Coull", "agresti_coull"), ("Jeffreys", "jeffreys")):
+        low, high = proportion_confint(count, n, alpha=1.0 - confidence, method=method)
+        rows.append({"method": name, "estimate": count / n, "low": max(float(low), 0.0),
+                     "high": min(float(high), 1.0), "n": n, "count": count})
+    return rows
+
+
+def equivalence_tests(a: Any, b: Any, margin: float, *, paired: bool = False,
+                      alignment: str = "") -> list[dict[str, Any]]:
+    """TOST: are the two means closer than *margin*? Two one-sided t tests; the larger p-value is the answer.
+
+    A small p-value says the difference lies within -margin .. +margin (Welch's, or paired).
+    """
+    from statsmodels.stats.weightstats import ttost_ind, ttost_paired
+
+    name = _("Equivalence (TOST), paired") if paired else _("Equivalence (TOST)")
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    if paired:
+        keep = np.isfinite(a) & np.isfinite(b)
+        a, b = a[keep], b[keep]
+        n, enough = int(a.size), a.size >= 2
+    else:
+        a, b = finite(a), finite(b)
+        n, enough = int(a.size + b.size), a.size >= 2 and b.size >= 2
+    if margin <= 0 or not enough:
+        return [note_row(name, n, "Needs a margin above zero and two values in each sample.")]
+    if paired:
+        pvalue, lower, upper = ttost_paired(a, b, -margin, margin)
+    else:
+        pvalue, lower, upper = ttost_ind(a, b, -margin, margin, usevar="unequal")
+    worst = lower if lower[1] >= upper[1] else upper
+    verdict = "equivalent" if pvalue < 0.05 else "equivalence not shown"
+    note = f"margin ±{margin:g}; mean difference {float(np.mean(a) - np.mean(b)):.4g}; {verdict}"
+    return [result_row(name, n, float(worst[0]), float(pvalue), note + (f"; {alignment}" if alignment else ""))]
+
+
+def agreement_measures(table: Any) -> list[dict[str, Any]]:
+    """Cohen's kappa of two ratings of the same subjects: a table with the same levels on both sides, in any order,
+    one side possibly without some the other uses (else []). With more than two levels, the linear and quadratic weighted kappas too, which
+    read the levels as ordered. Rows: ``measure``, ``estimate``, ``low``, ``high`` (95%), ``note``."""
+    from statsmodels.stats.inter_rater import cohens_kappa
+
+    frame = pd.DataFrame(table)
+    frame.index, frame.columns = [str(v) for v in frame.index], [str(v) for v in frame.columns]
+    rows_names, column_names = set(frame.index), set(frame.columns)
+    if len(rows_names) != len(frame.index) or len(column_names) != len(frame.columns):
+        return []
+    if min(len(rows_names), len(column_names)) < 2 or not (rows_names <= column_names or column_names <= rows_names):
+        return []
+    # A rater may leave a level unused, and text levels come as found: both sides are put in one order.
+    levels = _level_order(sorted(rows_names | column_names))
+    frame = frame.reindex(index=levels, columns=levels, fill_value=0.0)
+    counts = frame.to_numpy(dtype=float)
+    if counts.sum() <= 0 or not np.allclose(counts, np.rint(counts)):
+        return []
+    agreed = float(np.trace(counts) / counts.sum())
+    kinds = [(_("Cohen's kappa"), None, f"observed agreement {agreed:.4g}")]
+    if len(levels) > 2:
+        order = "only if the levels are ordered so: " + " < ".join(levels)
+        kinds += [(_("Weighted kappa (linear)"), "linear", order), (_("Weighted kappa (quadratic)"), "fc", order)]
+    out = []
+    for measure, weights, note in kinds:
+        with np.errstate(all="ignore"):
+            found = cast(Any, cohens_kappa(np.rint(counts), wt=weights))
+        out.append({"measure": measure, "estimate": float(found.kappa), "low": float(found.kappa_low),
+                    "high": float(found.kappa_upp), "note": note})
+    return out
+
+
+# ----------------------------------------------------------------------
 # Normality
 # ----------------------------------------------------------------------
 def anderson_normality(

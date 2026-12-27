@@ -1,0 +1,59 @@
+CHEMISTRY PACK (chemistry.clpack) - PLAN
+Written 2026-12-27. Status: proposed, nothing built.
+
+1. WHAT IT ADDS
+One pack, source in dev/packs/chemistry/, built into app/packages/ with dev/tools/make_pack.py.
+    functions/       fit models (base_function classes, category "Chemistry")
+    data_operations/ calibration, kinetics, titration, chromatogram
+    importers/       chromatography files (ANDI/AIA .cdf)
+    demo/            one synthetic sample file and project per operation
+    locales/         de es fr it (the Italian is left to the owner)
+    docs/pack.md     the manual page
+
+Not repeated: Michaelis-Menten, Hill, Arrhenius Kelvin, Langmuir, Freundlich, Temkin and the peak shapes
+(app/functions/library.py), JCAMP-DX (instruments pack), peak finding and baseline (signal pack). The pack
+must run without any other pack: the chromatogram operation does its own simple integration.
+
+2. STEPS
+Each step ends with the pack built, its tests passing and test_shipped_packs.py passing.
+
+Step 1 - skeleton and fit models
+    pack.json, functions/chemistry_models.py:
+        integrated rate laws of order 0, 1, 2; consecutive A -> B -> C (A, B, C as separate models);
+        reversible first order; Eyring; competitive, uncompetitive and non-competitive inhibition at a fixed
+        inhibitor concentration; substrate inhibition; one-site and two-site binding; Morrison tight binding;
+        Henderson-Hasselbalch (pKa from a signal against pH); Stern-Volmer; van 't Hoff; Debye-Hueckel.
+    Check: every model recovers its parameters from noisy synthetic data.
+
+Step 2 - calibration
+    Linear or quadratic, weights none / 1/x / 1/x^2, standard addition, internal standard; unknowns read back
+    with their confidence interval; LOD and LOQ (3.3 and 10 s/slope); residuals.
+    Check: a worked textbook set (Miller & Miller) gives its slope, intercept, unknown and LOD.
+
+Step 3 - kinetics
+    Concentration against time: order by comparing the integrated laws, k and half-life with uncertainty.
+    Several temperatures: Arrhenius and Eyring plots, Ea, A, dH and dS.
+    Check: synthetic data with known k, Ea and dH.
+
+Step 4 - titration
+    Volume and pH or potential: equivalence points by first and second derivative and by Gran plot,
+    concentration of the analyte, pKa at half equivalence.
+    Check: computed curves of a strong and of a weak acid with a strong base.
+
+Step 5 - chromatogram
+    Time and signal: peaks integrated on a local baseline, retention time, area, area %, width at half height,
+    plate number, tailing factor, resolution, optionally concentration from a response factor.
+    Check: synthetic Gaussian and tailed peaks with known areas and plates.
+
+Step 6 - importer, demos, manual, coverage
+    ANDI/AIA .cdf (needs netCDF4, named in pack.json "packages"); CSV exports go through the existing reader.
+    Demos, docs/pack.md, translations, preview.png, the pack's row in the manual.
+
+3. LATER, NOT IN THIS VERSION
+mzML and mass spectra (isotope patterns), NMR (Bruker, JEOL), electrochemistry (cyclic voltammetry, Tafel,
+impedance), phase and speciation diagrams, global fit of inhibition over several inhibitor concentrations.
+
+4. TO DECIDE
+- The field to favour (analytical, physical chemistry, biochemistry): it can change the order of steps 2-5.
+- "default": true or false in pack.json. Proposed: false, a specialist pack.
+- Electrochemistry: in this pack or in the materials pack's impedance work (materials_pack_plan.txt, 3).

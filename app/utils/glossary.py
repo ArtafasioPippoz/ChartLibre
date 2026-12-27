@@ -37,6 +37,16 @@ TERMS: dict[str, str] = {
             "near 0, and one far point can make it large: look at the chart."),
     "AUC": N_("The area under the ROC curve: how well the model puts the rows of one group before the others, from "
               "0.5 (chance) to 1. It does not say where to set the threshold."),
+    "ICC": N_("The intraclass correlation: the share of the variance that lies between groups. Near 0 the grouping "
+              "hardly matters; near 1 the rows of one group are almost alike."),
+    "Hazard ratio": N_("How many times more (above 1) or less (below 1) often the event happens, at any moment, "
+                       "for one unit more of a factor or for one level against another. It is not a ratio of times."),
+    "Concordance": N_("Of two subjects, how often the one the model puts at higher risk has the event first: 0.5 is "
+                      "chance, 1 is always right."),
+    "Kappa": N_("Cohen's kappa: how much two raters agree beyond what chance alone would give, 0 for chance and 1 "
+                "for full agreement."),
+    "I²": N_("In a meta-analysis, the share of the spread between studies that is more than their sampling noise. "
+             "High values mean the studies do not measure the same thing."),
     "LogWorth": N_("The p-value on a scale that is easier to compare: -log10 of p, so 2 is p = 0.01 and 3 is "
                    "p = 0.001. The higher, the stronger the evidence - not the larger the effect."),
     "Q²": N_("The R² measured on rows left out of the fit, one part at a time. Much lower than R² means that the "

@@ -93,7 +93,7 @@ def test_ok_writes_the_rows_and_draws_the_canonical_plot(qapp, repo: SqliteRepo)
         assert {"_iris_discriminant_canonical", "_iris_discriminant_coefficients",
                 "_iris_discriminant_means"} <= set(repo.list_user_tables()["Table"])
         figure = repo.load_figure_descriptor(dialog.created_figure_ids[0])
-        assert [axis.name for axis in figure.axes] == ["Scatter Plot"]
+        assert [axis.name for axis in figure.axes] == ["Scatter Plot", "Scatter Plot"]
         assert len(figure.axes[0].series) == 3  # a series per species
         from matplotlib.figure import Figure
 
@@ -104,3 +104,29 @@ def test_ok_writes_the_rows_and_draws_the_canonical_plot(qapp, repo: SqliteRepo)
         assert drawn.axes[0].collections
     finally:
         dialog.close()
+
+
+@pytest.mark.parametrize("method", ["svm", "knn", "bayes"])
+@pytest.mark.parametrize("groups", [2, 3])
+def test_the_learned_classifiers_separate_known_groups(method: str, groups: int) -> None:
+    rng = np.random.default_rng(2)
+    labels = np.repeat([f"g{i}" for i in range(groups)], 60)
+    centre = np.repeat(np.arange(groups) * 4.0, 60)
+    frame = pd.DataFrame({"a": centre + rng.normal(0, 1, len(labels)), "b": 100 * rng.normal(0, 1, len(labels)),
+                          "group": labels})
+    result = discriminant(frame, "group", ["a", "b"], method=method)
+    assert result.summary["Cross-validated accuracy"] > 0.9
+    assert all(area > 0.97 for area in result.auc.values())
+    assert len(result.auc) == (1 if groups == 2 else groups)
+    scored = result.model.predict(frame.head(5)).table
+    assert list(scored["Prediction"]) == ["g0"] * 5
+
+
+def test_a_learned_classifier_is_saved_and_applied(repo: SqliteRepo) -> None:
+    from app.analysis.models import load_model, save_model
+
+    frame, covariates = _iris()
+    result = discriminant(frame, "species", covariates, method="knn")
+    save_model(repo, "iris knn", result.model)
+    loaded = load_model(repo, "iris knn")
+    assert (loaded.predict(frame).table["Prediction"] == result.predicted).all()

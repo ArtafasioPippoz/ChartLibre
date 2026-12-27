@@ -18,6 +18,7 @@ are checked against scikit-learn's in dev/tests/test_discriminant.py.
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -26,10 +27,21 @@ import pandas as pd
 from scipy import linalg, stats
 
 from app.analysis.models import CONTINUOUS, NOMINAL, PORTABLE, Feature, SavedModel
+from app.analysis.tuning import choose_neighbors, choose_svm
 
 LINEAR = "linear"
 QUADRATIC = "quadratic"
-METHODS: tuple[tuple[str, str], ...] = ((LINEAR, "Linear (common covariance)"), (QUADRATIC, "Quadratic (own covariance)"))
+SVM = "svm"
+KNN = "knn"
+BAYES = "bayes"
+METHODS: tuple[tuple[str, str], ...] = (
+    (LINEAR, "Linear (common covariance)"), (QUADRATIC, "Quadratic (own covariance)"),
+    (SVM, "Support vector machine"), (KNN, "Nearest neighbours"), (BAYES, "Naive Bayes"),
+)
+#: The methods fitted by scikit-learn on standardised measures.
+LEARNED = (SVM, KNN, BAYES)
+#: Folds of the cross-validated accuracy of a learned method, at most.
+FOLDS = 5
 
 PROPORTIONAL = "proportional"
 EQUAL = "equal"
@@ -56,8 +68,11 @@ class DiscriminantResult:
     probabilities: pd.DataFrame
     scores: pd.DataFrame
     notes: list[str] = field(default_factory=list)
-    #: The classifier as a SavedModel (portable, JSON): keep it, or classify new rows with it.
+    #: The classifier as a SavedModel (portable JSON for the discriminant, pickled for the learned methods).
     model: Any = None
+    #: Each level against the others (Level, FPR, TPR) and the areas, on the fitted rows.
+    roc: pd.DataFrame = field(default_factory=pd.DataFrame)
+    auc: dict[str, float] = field(default_factory=dict)
 
 
 def _ordered_levels(values: pd.Series) -> list[Any]:
@@ -75,9 +90,18 @@ def discriminant(
     *,
     method: str = LINEAR,
     priors: str = PROPORTIONAL,
+    c: float = 1.0,
+    gamma: float = 0.0,
+    neighbors: int = 5,
+    weights: str = "uniform",
+    tune: bool = False,
 ) -> DiscriminantResult:
-    """Fit on the rows with a response and every covariate; classify every row with the covariates."""
-    if method not in (LINEAR, QUADRATIC):
+    """Fit on the rows with a response and every covariate; classify every row with the covariates.
+
+    *gamma* 0 is one over the number of covariates. *tune* chooses C and gamma, or how many neighbours, by
+    cross-validation - again inside every fold of the accuracy's own, so that it is not flattered by the choice.
+    """
+    if method not in (LINEAR, QUADRATIC, *LEARNED):
         raise ValueError(f"Unknown method {method!r}.")
     x_all = frame[covariates].apply(pd.to_numeric, errors="coerce").to_numpy(dtype=float)
     complete = np.all(np.isfinite(x_all), axis=1)
@@ -94,7 +118,7 @@ def discriminant(
     if np.any(counts < 2):
         small = [str(level) for level, count in zip(levels, counts) if count < 2]
         raise ValueError(f"Every group needs at least two rows; {', '.join(small)} has fewer.")
-    if n - k < p:
+    if method not in (KNN, BAYES, SVM) and n - k < p:
         raise ValueError(f"{p} covariates need more than {p + k - 1} rows; there are {n}.")
 
     means = np.vstack([x[codes == level].mean(axis=0) for level in range(k)])
@@ -125,9 +149,19 @@ def discriminant(
         return out
 
     # Classify every row that has its covariates, with or without a response.
-    discriminant_scores = scores_of(x_all[complete])
-    shifted = np.exp(discriminant_scores - discriminant_scores.max(axis=1, keepdims=True))
-    posterior = shifted / shifted.sum(axis=1, keepdims=True)
+    settings = {"c": c, "gamma": gamma, "neighbors": neighbors, "weights": weights}
+    tune = tune and method in (SVM, KNN)
+    unseen = _cross_validate(method, prior, priors == EQUAL, x, codes, settings, tune)
+    if tune:
+        settings = _tuned(method, priors == EQUAL, x, codes, settings)
+    if method in LEARNED:
+        estimator = _estimator(method, prior, priors == EQUAL, counts, **settings)
+        estimator.fit(x, codes)
+        posterior = estimator.predict_proba(x_all[complete])
+    else:
+        discriminant_scores = scores_of(x_all[complete])
+        shifted = np.exp(discriminant_scores - discriminant_scores.max(axis=1, keepdims=True))
+        posterior = shifted / shifted.sum(axis=1, keepdims=True)
     chosen = np.asarray(levels, dtype=object)[np.argmax(posterior, axis=1)]
     predicted = pd.Series(np.nan, index=frame.index, dtype=object)
     predicted[complete] = chosen
@@ -137,6 +171,9 @@ def discriminant(
     # The canonical analysis: B v = lambda W v.
     grand = x.mean(axis=0)
     between = ((means - grand).T * counts) @ (means - grand)
+    if method in LEARNED and (n - k < p or np.linalg.matrix_rank(within) < p):
+        within = within + np.eye(p) * max(float(np.trace(within)) / p, 1.0) * 1e-8
+        pooled = within / max(n - k, 1)
     eigenvalues, vectors = linalg.eigh(between, within)
     order = np.argsort(eigenvalues)[::-1][: min(p, k - 1)]
     eigenvalues = np.clip(eigenvalues[order], 0.0, None)
@@ -169,7 +206,10 @@ def discriminant(
     df2 = m * s - df1 / 2.0 + 1.0
     root = wilks ** (1.0 / s)
     f_value = (1.0 - root) / root * df2 / df1 if root > 0 else np.inf
-    p_value = float(stats.f.sf(f_value, df1, df2)) if df2 > 0 else np.nan
+    if df2 <= 0 or n - k < p:  # more covariates than the rows can test
+        wilks = f_value = p_value = np.nan
+    else:
+        p_value = float(stats.f.sf(f_value, df1, df2))
 
     actual = pd.Categorical(y_all[fitted], categories=levels)
     guessed = pd.Categorical(chosen[fitted[complete]], categories=levels)
@@ -190,19 +230,136 @@ def discriminant(
         "DF den": float(df2),
         "Prob > F": p_value,
     }
+    if tune:
+        chosen = ("c", "gamma") if method == SVM else ("neighbors",)
+        titles = {"c": "Penalty C (chosen)", "gamma": "Gamma (chosen)", "neighbors": "Neighbours (chosen)"}
+        summary.update({titles[key]: settings[key] for key in chosen})
     notes = []
+    if unseen is not None:
+        summary["Cross-validated accuracy"] = float(np.mean(unseen.argmax(axis=1) == codes))
+        notes.append("The ROC curves and the cross-validated accuracy place each row by a fit that did not see it; "
+                     "the misclassified rows are counted on the fitted ones, which flatters.")
+    else:
+        notes.append("A group is too small to cross-validate: the ROC curves are of the fitted rows, which flatters.")
+    roc, auc = _roc(codes, posterior[fitted[complete]] if unseen is None else unseen, levels)
     unclassified = int(np.count_nonzero(~complete))
     if unclassified:
         notes.append(f"{unclassified} row(s) with a missing covariate are neither fitted nor classified.")
     own = ([np.cov(x[codes == level], rowvar=False).reshape(p, p) for level in range(k)]
            if method == QUADRATIC else [])
-    kept = DiscriminantModel(response, covariates, levels, method, means, pooled, own, log_prior,
-                             summary={key: float(value) for key, value in summary.items()})
+    numbers = {key: float(value) for key, value in summary.items()}
+    kept: SavedModel
+    if method in LEARNED:
+        kept = ClassifierModel(response, covariates, levels, estimator, summary=numbers)
+    else:
+        kept = DiscriminantModel(response, covariates, levels, method, means, pooled, own, log_prior,
+                                 summary=numbers)
     return DiscriminantResult(
         response=response, covariates=list(covariates), levels=levels, method=method, summary=summary,
         canonical=canonical, coefficients=coefficients, means=class_means, confusion=confusion,
-        predicted=predicted, probabilities=probabilities, scores=scores, notes=notes, model=kept,
+        predicted=predicted, probabilities=probabilities, scores=scores, notes=notes, model=kept, roc=roc, auc=auc,
     )
+
+
+def _estimator(method: str, prior: np.ndarray, equal: bool, counts: np.ndarray, *, c: float, gamma: float,
+               neighbors: int, weights: str) -> Any:
+    """The scikit-learn pipeline of a method, its measures standardised."""
+    from sklearn.discriminant_analysis import (
+        LinearDiscriminantAnalysis,
+        QuadraticDiscriminantAnalysis,
+    )
+    from sklearn.naive_bayes import GaussianNB
+    from sklearn.neighbors import KNeighborsClassifier
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import SVC
+
+    if method == LINEAR:
+        inner = LinearDiscriminantAnalysis(priors=prior)
+    elif method == QUADRATIC:
+        inner = QuadraticDiscriminantAnalysis(priors=prior)
+    elif method == SVM:
+        from sklearn.calibration import CalibratedClassifierCV
+
+        # Platt's probabilities, fitted by cross-validation.
+        inner = CalibratedClassifierCV(SVC(C=c, gamma=gamma or "scale", class_weight="balanced" if equal else None),
+                                       cv=max(2, min(FOLDS, int(counts.min()))), ensemble=False)
+    elif method == KNN:
+        rows = int(counts.sum())
+        if neighbors > rows:
+            raise ValueError(f"{neighbors} neighbours need at least as many rows; there are {rows}.")
+        inner = KNeighborsClassifier(n_neighbors=neighbors, weights=weights)
+    else:
+        inner = GaussianNB(priors=prior)
+    return make_pipeline(StandardScaler(), inner)
+
+
+def _tuned(method: str, equal: bool, x: np.ndarray, codes: np.ndarray, settings: dict[str, Any]) -> dict[str, Any]:
+    """*settings* with the ones cross-validation chooses on these rows."""
+    if method == SVM:
+        return {**settings, **choose_svm(x, codes, classes=True, balanced=equal)}
+    return {**settings, "neighbors": choose_neighbors(x, codes, classes=True, weights=settings["weights"])}
+
+
+def _cross_validate(method: str, prior: np.ndarray, equal: bool, x: np.ndarray, codes: np.ndarray,
+                    settings: dict[str, Any], tune: bool = False) -> np.ndarray | None:
+    """Each row's probabilities (rows, levels) by a fit that never saw it; None when a group is too small to split."""
+    from sklearn.model_selection import StratifiedKFold
+
+    folds = min(FOLDS, int(np.bincount(codes).min()))
+    if folds < 2:
+        return None
+    unseen = np.full((len(codes), len(prior)), np.nan)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            for train, test in StratifiedKFold(folds, shuffle=True, random_state=0).split(x, codes):
+                counts = np.bincount(codes[train], minlength=len(prior))
+                used = _tuned(method, equal, x[train], codes[train], settings) if tune else settings
+                model = _estimator(method, prior, equal, counts, **used).fit(x[train], codes[train])
+                unseen[test] = model.predict_proba(x[test])
+    except (ValueError, np.linalg.LinAlgError):  # a fold too small for the method
+        return None
+    return unseen if np.isfinite(unseen).all() else None
+
+
+def _roc(codes: np.ndarray, posterior: np.ndarray, levels: list[Any]) -> tuple[pd.DataFrame, dict[str, float]]:
+    """Each level against the others; with two levels one curve says it all."""
+    from sklearn.metrics import roc_auc_score, roc_curve
+
+    parts, areas = [], {}
+    for code in (range(1) if len(levels) == 2 else range(len(levels))):
+        truth = codes == code
+        fpr, tpr, _thresholds = roc_curve(truth, posterior[:, code])
+        name = str(levels[code])
+        areas[name] = float(roc_auc_score(truth, posterior[:, code]))
+        parts.append(pd.DataFrame({"Level": name, "FPR": fpr, "TPR": tpr}))
+    return pd.concat(parts, ignore_index=True), areas
+
+
+@SavedModel.register
+class ClassifierModel(SavedModel):
+    """A support vector machine, nearest neighbours or naive Bayes that can place new rows: the fitted
+    scikit-learn pipeline. A pickled kind: kept in the project and run on a computer that trusts it."""
+
+    KIND = "classifier"
+
+    def __init__(self, response: str, covariates: list[str], levels: list[Any], estimator: Any, *,
+                 summary: dict[str, float] | None = None, source_table: str = "") -> None:
+        super().__init__(response, [Feature(name, CONTINUOUS) for name in covariates], response_kind=NOMINAL,
+                         levels=[str(level) for level in levels], summary=summary, source_table=source_table)
+        self.estimator = estimator
+
+    def predict_matrix(self, frame: pd.DataFrame) -> pd.DataFrame:
+        names = [f"Prob({level})" for level in self.levels]
+        table = pd.DataFrame(index=frame.index, columns=["Prediction", *names])
+        points = frame[[feature.name for feature in self.features]].to_numpy(float)
+        complete = np.isfinite(points).all(axis=1)
+        if complete.any():
+            posterior = self.estimator.predict_proba(points[complete])
+            table.loc[complete, names] = posterior
+            table.loc[complete, "Prediction"] = np.asarray(self.levels, dtype=object)[posterior.argmax(axis=1)]
+        return table.astype({name: float for name in names})
 
 
 @SavedModel.register

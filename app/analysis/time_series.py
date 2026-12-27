@@ -42,9 +42,12 @@ AUTO = "auto"
 ETS = "ets"
 STATE_SPACE = "state_space"
 NONE = "none"
+THETA = "theta"
+VECM = "vecm"
 MODELS: tuple[tuple[str, str], ...] = (
     (ETS, "Exponential smoothing (ETS)"), (AUTO, "ARIMA, order chosen by AIC"),
-    (ARIMA, "ARIMA (p, d, q)(P, D, Q)"), (STATE_SPACE, "State space (local linear trend)"), (NONE, "No forecast"),
+    (ARIMA, "ARIMA (p, d, q)(P, D, Q)"), (STATE_SPACE, "State space (local linear trend)"), (THETA, "Theta method"),
+    (VECM, "Error correction with X (VECM)"), (NONE, "No forecast"),
 )
 #: Rolling-origin validation: at most this many one-step forecasts, each from the values before it.
 VALIDATION_ORIGINS = 20
@@ -266,7 +269,8 @@ def rolling_origin(y: np.ndarray, model: str, *, order: tuple[int, int, int], se
         for end in range(n - origins, n):
             train = y[:end]
             try:
-                fitted = _fit(model, train, order=order, seasonal=seasonal, season=season)
+                fitted = (_fit_theta(train, season) if model == THETA else
+                          _fit(model, train, order=order, seasonal=seasonal, season=season))
                 predicted.append(float(np.asarray(fitted.forecast(1), float)[0]))
             except Exception:
                 predicted.append(np.nan)
@@ -490,6 +494,54 @@ def _input_relation(y: np.ndarray, x_values: np.ndarray, measure: str, input: st
     return cross, granger_table, lead
 
 
+def _cointegration(y: np.ndarray, x: np.ndarray, summary: dict[str, Any]) -> None:
+    """Engle and Granger's test: do two wandering series keep a level distance from each other?"""
+    from statsmodels.tsa.stattools import coint
+
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _statistic, p_value, _critical = coint(y, x)
+    except (ValueError, np.linalg.LinAlgError):
+        return
+    summary["Cointegration with the input, Engle-Granger p-value"] = float(p_value)
+
+
+def _vecm_forecast(y: np.ndarray, x: np.ndarray, horizon: int, alpha: float):
+    """A vector error-correction model of the two series, one cointegrating relation; the measure's part."""
+    from statsmodels.tsa.vector_ar.vecm import VECM as Model
+    from statsmodels.tsa.vector_ar.vecm import select_order
+
+    data = np.column_stack([y, x])
+    limit = max(1, min(VAR_MAX_ORDER, len(y) // 10))
+    lags = int(max(1, select_order(data, maxlags=limit, deterministic="ci").aic))
+    fitted = Model(data, k_ar_diff=lags, coint_rank=1, deterministic="ci").fit()
+    mean, low, high = (np.asarray(part)[:, 0] for part in fitted.predict(steps=horizon, alpha=alpha))
+    errors = np.asarray(fitted.resid)[:, 0]  # one-step errors, from the first value with all its lags
+    shown = np.concatenate([np.full(len(y) - len(errors), np.nan), y[len(y) - len(errors):] - errors])
+    terms = pd.DataFrame({
+        "Term": ["alpha (speed of return)", "beta (input's weight)", "constant in the relation"],
+        "Estimate": [float(fitted.alpha[0, 0]), float(fitted.beta[1, 0]), float(fitted.det_coef_coint[0, 0])],
+        "Std Error": [float(fitted.stderr_alpha[0, 0]), float(fitted.stderr_beta[1, 0]), np.nan],
+        "Prob>|z|": [float(fitted.pvalues_alpha[0, 0]), float(fitted.pvalues_beta[1, 0]), np.nan],
+    })
+    return shown, mean, low, high, terms, f"VECM (1 relation, {lags} lagged differences)"
+
+
+def _fit_theta(y: np.ndarray, season: int) -> Any:
+    from statsmodels.tsa.forecasting.theta import ThetaModel
+
+    return ThetaModel(y, period=season if season >= 2 else 1, deseasonalize=season >= 2).fit()
+
+
+def _theta_forecast(y: np.ndarray, season: int, horizon: int, alpha: float):
+    """The Theta method: exponential smoothing with half the series' trend, the season taken out first."""
+    fitted = _fit_theta(y, season)
+    bounds = fitted.prediction_intervals(horizon, alpha=alpha)
+    return (np.asarray(fitted.forecast(horizon), float), bounds.iloc[:, 0].to_numpy(float),
+            bounds.iloc[:, 1].to_numpy(float))
+
+
 def _residual_diagnostics(residual_values: np.ndarray, summary: dict[str, Any], notes: list[str]) -> pd.DataFrame:
     """The randomness tests of a model's residuals; a pattern left behind is said in *notes*."""
     residual_diagnostics = pd.DataFrame(columns=["Test", "n", "Statistic", "Prob", "Note"])
@@ -539,7 +591,7 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
             order: tuple[int, int, int] = (1, 0, 0), seasonal_order: tuple[int, int, int] = (0, 0, 0),
             season: int = -1, horizon: int = 12, lags: int = 25, input: str = "", input_in_model: bool = False,
             intervention: str = "", intervention_kind: str = "step", validate: bool = False,
-            confidence: float = CONFIDENCE) -> TimeSeriesResult:
+            confidence: float = CONFIDENCE, second_season: int = 0) -> TimeSeriesResult:
     """*measure* in the order of *time*: autocorrelations, its decomposition and a forecast.
 
     *season* -1 finds it from the dates (none for numbers), 0 means none. *seasonal_order* (P, D, Q)
@@ -548,7 +600,9 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
     function). *intervention*, a time, adds a step (or pulse) from then on to an ARIMA. With an input, a VAR
     of the two tests Granger causality each way. *validate* forecasts the last values one step ahead from the
     ones before them (rolling origin) and compares the model with the naive forecasts. *confidence* is the
-    level of the forecast's interval, and names its two columns.
+    level of the forecast's interval, and names its two columns. *second_season*, a second, longer season
+    (24 and 168 for hours), splits the series by MSTL. VECM needs the input; an input is tested for
+    cointegration with the measure.
     """
     lower, upper = f"Lower {100 * confidence:g}%", f"Upper {100 * confidence:g}%"
     notes: list[str] = []
@@ -561,7 +615,16 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
 
     rows = pd.DataFrame({"Time": times.dt.strftime("%Y-%m-%d %H:%M:%S").str.replace(" 00:00:00", "")
                          if temporal else times, measure: y})
-    if season >= 2:
+    two_seasons = season >= 2 and second_season > season and n > 2 * second_season
+    if second_season > 0 and not two_seasons:
+        notes.append("The second season needs a first, shorter one, and to be seen more than twice: it was left out.")
+    if two_seasons:
+        from statsmodels.tsa.seasonal import MSTL
+
+        parts = MSTL(y, periods=(season, second_season), stl_kwargs={"robust": True}).fit()
+        rows["Trend"], rows["Remainder"] = parts.trend, parts.resid
+        rows["Seasonal"], rows[f"Seasonal {second_season}"] = parts.seasonal[:, 0], parts.seasonal[:, 1]
+    elif season >= 2:
         from statsmodels.tsa.seasonal import STL
 
         parts = STL(y, period=season, robust=True).fit()
@@ -575,6 +638,7 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
     if input:
         cross, granger_table, lead = _input_relation(y, data[input].to_numpy(float), measure, input, lags,
                                                      differences, summary, notes)
+        _cointegration(y, data[input].to_numpy(float), summary)
     exog, exog_future_parts, skip = _exogenous(data, times, temporal, input if input_in_model else "", lead,
                                                intervention, intervention_kind, notes)
     y_fit = y[skip:]
@@ -600,7 +664,29 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
     forecast = pd.DataFrame(columns=["Time", "Forecast", lower, upper])
     parameters = pd.DataFrame(columns=["Term", "Estimate", "Std Error", "Prob>|z|"])
     residual_diagnostics = pd.DataFrame(columns=["Test", "n", "Statistic", "Prob", "Note"])
-    if model != NONE:
+    if model in (THETA, VECM):
+        alpha = 1 - confidence
+        if intervention or (input_in_model and input and model == THETA):
+            notes.append("This model takes no intervention or transfer function: choose an ARIMA for them.")
+        if model == VECM:
+            if not input:
+                raise ValueError("The error correction model needs the X, input column")
+            shown, mean, low, high, parameters, label = _vecm_forecast(
+                y, data[input].to_numpy(float), horizon, alpha)
+            rows["Predicted"], rows["Residual"] = shown, y - shown
+            residuals = (y - shown)[np.isfinite(shown)]
+            summary["RMSE of residuals"] = float(np.sqrt(np.mean(residuals ** 2)))
+            residual_diagnostics = _residual_diagnostics(residuals, summary, notes)
+        else:
+            mean, low, high = _theta_forecast(y, season, horizon, alpha)
+            label = "Theta method"
+        future = _future(times, temporal, horizon)
+        forecast = pd.DataFrame({
+            "Time": future.dt.strftime("%Y-%m-%d %H:%M:%S").str.replace(" 00:00:00", "") if temporal else future,
+            "Forecast": mean, lower: low, upper: high,
+        })
+        summary.update({"Model": label, "Forecast periods": horizon})
+    elif model != NONE:
         alpha = 1 - confidence
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # convergence chatter: the AIC and residuals say how it went
@@ -645,7 +731,9 @@ def analyse(frame: pd.DataFrame, measure: str, time: str = ROW_ORDER, *, model: 
                         "Forecast periods": horizon})
         residual_diagnostics = _residual_diagnostics(residuals[burn:], summary, notes)
     validation = pd.DataFrame()
-    if validate and model != NONE:
+    if validate and model == VECM:
+        notes.append("Rolling-origin validation is not made for the VECM.")
+    elif validate and model != NONE:
         if exog is not None:
             notes.append("Rolling-origin validation is of the model without its input or intervention.")
         validation = rolling_origin(y, model, order=tuple(int(v) for v in order), seasonal=seasonal, season=season)

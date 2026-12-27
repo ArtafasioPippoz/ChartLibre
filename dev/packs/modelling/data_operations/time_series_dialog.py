@@ -101,6 +101,10 @@ class TimeSeriesDialog(RolesOperationDialogBase):
         IntParam("season", "Season length", tooltip="0 finds it from the dates (12 for months, 7 for days, "
                                                      "4 for quarters); 1 means none.",
                  default_value=0, minimum=0, maximum=400),
+        IntParam("second_season", "Second season length", tooltip="A longer season on top of the first, such as "
+                                                                  "168 for hours of a week: MSTL splits the series "
+                                                                  "into both. 0 for none.",
+                 default_value=0, minimum=0, maximum=10_000, advanced=True),
         IntParam("horizon", "Forecast periods", tooltip="How many times ahead to forecast.",
                  default_value=12, minimum=1, maximum=1000),
         FloatParam("confidence", "Prediction interval", default_value=95.0, minimum=50.0, maximum=99.9, decimals=1,
@@ -176,6 +180,7 @@ class TimeSeriesDialog(RolesOperationDialogBase):
             horizon=int(params.get("horizon", 12)), lags=int(params.get("lags", 25)),
             validate=bool(params.get("validate", True)),
             confidence=round(float(params.get("confidence", 95.0)) / 100.0, 4),
+            second_season=int(params.get("second_season", 0) or 0),
         )
         # BoolParam values are restored and saved by the operation framework with
         # the other declared PARAMS. Filter only the presentation table: the

@@ -65,9 +65,11 @@ def _curve(name: str, title: str, y_label: str, dialog: str, setup) -> Operation
         style={"linewidth": 1.6, "linestyle": "-", "marker": ""}, setup=setup)
 
 
-def _calculus(model: str):
+def _calculus(model: str, **values: object):
     def setup(dialog) -> None:
         dialog.model_combo.setCurrentText(model)
+        if values:
+            dialog._parameter_form_spec.set_values(values)
         dialog.destination_combo.setCurrentIndex(dialog.destination_combo.findData(dialog.DEST_NEW_AXIS))
     return setup
 
@@ -143,7 +145,7 @@ def build_functions_demo(directory: Path = DEMO_DIR) -> Path:
             _curve("Damped", "Damped oscillation - its exact derivative", "a exp(-bx) cos(wx)",
                    "calculus_dialog:SeriesCalculusDialog", _calculus("Analytic derivative (SymPy)")),
             _curve("Logistic", "Logistic growth - its exact integral", "L / (1 + exp(-k(x - x0)))",
-                   "calculus_dialog:SeriesCalculusDialog", _calculus("Analytic integral, antiderivative (SymPy)")),
+                   "calculus_dialog:SeriesCalculusDialog", _calculus("Analytic integral, antiderivative (SymPy)", from_start=True)),
             OperationDemo(
                 "Noisy growth - the stored Logistic fitted", "Biomass by day", "growth",
                 "SELECT day AS x, biomass AS y FROM growth", {"x": "x", "y": "y"}, "day", "biomass (g)",

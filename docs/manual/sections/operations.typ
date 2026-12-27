@@ -115,6 +115,9 @@ Of the effect size, the number of observations and the power, give two and get t
 #use[How many patients or samples a comparison needs, before collecting them.]
 
 // ======================================================================
+=== Fill missing values
+Fills the gaps of the numeric columns you choose by the *mean*, the *median*, the *nearest rows* (k-NN, distances on standardized values) or *chained equations* (MICE); the last two need at least two columns. *OK* writes a new table, `<name>_filled`, with each column filled beside a mark that is 1 where the value was missing. A filled value is a guess: a test run on it counts it as measured.
+
 == Models
 
 === Regression — robust and machine-learning regression
@@ -127,8 +130,10 @@ Fits a curve through a series with models that do not assume an algebraic formul
   [*Random Forest*], [Average of many regression trees (*estimators*, *max depth*). Flexible, step-like. More *points per leaf*, here and in Gradient Boosting, give a smoother curve.],
   [*Gradient Boosting*], [Trees added one after another, each correcting the last (*learning rate*). Flexible and often accurate.],
   [*Theil-Sen*], [Robust straight line from the median of the slopes through the pairs of points; nothing to set.],
-  [*Support Vector (SVR)*], [A smooth curve with a radial basis kernel. *Penalty C* sets how closely it follows the data, *epsilon* the width of the tube where errors cost nothing, *gamma* how local it is. x and y are standardized first, so the settings do not depend on the units.],
-  [*Nearest Neighbors (k-NN)*], [The mean of the *neighbors* closest points, all alike or weighted *by distance*. By distance the curve passes through the points and R² says nothing.],
+  [*Support Vector (SVR)*], [A smooth curve with a radial basis kernel. *Penalty C* sets how closely it follows the data, *epsilon* the width of the tube where errors cost nothing, *gamma* how local it is. x and y are standardized first, so the settings do not depend on the units. *Choose by cross-validation* tries several C and gamma and keeps those that best predict points left out of the fit.],
+  [*Nearest Neighbors (k-NN)*], [The mean of the *neighbors* closest points, all alike or weighted *by distance*. By distance the curve passes through the points and R² says nothing. *Choose by cross-validation* picks how many.],
+  [*M-estimator*], [A robust straight line by iteratively reweighted least squares: points far from it weigh less (*Huber*) or nothing (*bisquare*).],
+  [*Quantile*], [The line with a chosen share of the points under it: 0.5 is the median line, 0.9 the upper edge of the cloud.],
 )
 
 #refs("sklearn.linear_model.HuberRegressor", "sklearn.linear_model.RANSACRegressor", "sklearn.isotonic.IsotonicRegression", "sklearn.ensemble.RandomForestRegressor", "sklearn.ensemble.GradientBoostingRegressor", "sklearn.linear_model.TheilSenRegressor", "sklearn.svm.SVR", "sklearn.neighbors.KNeighborsRegressor")
