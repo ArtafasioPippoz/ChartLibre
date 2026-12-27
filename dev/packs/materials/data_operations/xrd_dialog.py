@@ -56,6 +56,8 @@ class XrdDialog(RolesOperationDialogBase):
         ColumnRole("position", "Position", "2theta in degrees (or d, or q, when converting).", kinds=_NUMBER,
                    minimum=1, maximum=1),
         ColumnRole("width", "FWHM", "Peak widths in degrees of 2theta: size and strain.", kinds=_NUMBER, maximum=1),
+        ColumnRole("instrument", "Instrumental FWHM", "The same peaks' widths on a standard, in degrees: size and "
+                   "strain. It takes the place of the single instrumental width.", kinds=_NUMBER, maximum=1),
         ColumnRole("intensity", "Intensity", "The pattern's counts: K-alpha2 stripping.", kinds=_NUMBER, maximum=1),
         ColumnRole("h", "h", "Miller index: cell parameters.", kinds=_NUMBER, maximum=1),
         ColumnRole("k", "k", "Miller index: cell parameters.", kinds=_NUMBER, maximum=1),
@@ -86,6 +88,8 @@ class XrdDialog(RolesOperationDialogBase):
         wavelength = xrd.ANODES[anode][0] if anode in xrd.ANODES else float(params["wavelength"])
         needed = {SIZE: ("position", "width"), CONVERT: ("position",), CELL: ("position", "h", "k", "l"),
                   STRIP: ("position", "intensity")}[task]
+        if task == SIZE and casting.columns("instrument"):
+            needed += ("instrument",)
         names = {}
         for role in needed:
             chosen = casting.columns(role)
@@ -119,7 +123,8 @@ class XrdDialog(RolesOperationDialogBase):
             return XrdResult(task, table, [(_("Anode"), anode)])
 
         width = data["width"].to_numpy(float)
-        options = {"shape": float(params["shape"]), "instrument": float(params["instrument"])}
+        options = {"shape": float(params["shape"]), "instrument": data["instrument"].to_numpy(float) if "instrument" in data
+                   else float(params["instrument"])}
         sizes = xrd.scherrer(position, width, wavelength, **options)
         table = pd.DataFrame({"two_theta": position, "fwhm": width,
                               "d": xrd.convert(position, "2theta", wavelength)["d"], "scherrer_size_nm": sizes / 10.0})

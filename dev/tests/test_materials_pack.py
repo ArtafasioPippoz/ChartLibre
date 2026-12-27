@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import inspect
+import json
+import shutil
 import sqlite3
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 from scipy.optimize import least_squares
 
+import app
 from dev.packs.materials.functions import materials_models as models
 from materials import impedance, indentation, tauc, tensile, thermal, transport, xrd
 
@@ -54,6 +58,67 @@ def test_a_model_recovers_its_parameters(name: str) -> None:
     start = model.initial_guess(x, noisy) or model.p0
     fit = least_squares(lambda p: (model.execute(x, p) - noisy) / np.abs(noisy).max(), start, x_scale="jac")
     np.testing.assert_allclose(model.execute(x, fit.x), y, rtol=5e-3, atol=2e-3 * np.abs(y).max())
+
+
+def test_fit_curve_offers_the_packs_models(qapp, repo, tmp_path, monkeypatch) -> None:
+    """An installed pack's classes are models of Fit Curve, drawn as a table; the samples of app/functions are not."""
+    from app.data_operations.fit_dialog import SeriesFitDialog, dialog as fit_dialog
+    from app.scanners.functions_scanner import FunctionScanner
+    from app.utils.packs import MARKER
+    from app.widgets.function_picker import fit_catalog
+
+    installed = tmp_path / "functions" / "materials"
+    installed.mkdir(parents=True)
+    (installed / MARKER).write_text('{"id": "materials"}')
+    shutil.copy(models.__file__, installed)
+    shutil.copy(Path(app.__file__).parent / "functions" / "user_functions.py", installed.parent)
+    monkeypatch.setattr(fit_dialog, "FunctionScanner",
+                        lambda: FunctionScanner(root=installed.parent, extra_roots=()))
+    scanner = fit_dialog.FunctionScanner()
+    assert {"Materials science", "User functions"} <= set(scanner.catalog())
+    catalog = fit_catalog(repo, scanner)
+    assert len(catalog["Materials science"]) == len(_CASES) and "User functions" not in catalog
+    assert "Materials science" not in fit_catalog(repo, scanner, packs=False)
+
+    y = models.debye_heat_capacity.execute(_T, np.array([343.0, 1.0]))
+    repo.import_dataframe(pd.DataFrame({"T": _T, "Cp": y}), table_name="copper", normalize_columns=False)
+    figure = int(repo.create_figure_descriptor(name="Cp"))
+    axis = int(repo.create_axis_descriptor(figure_id=figure, axis_index=0, chart_type="Scatter Plot", title="Cp",
+                                           x_label="T", y_label="Cp", options={}))
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="copper", roles={"x": "x", "y": "y"}, style={},
+                                  sql_query='SELECT "T" AS x, "Cp" AS y FROM "copper"')
+    dialog = SeriesFitDialog(repo=repo, figure_id=figure, parent=None)
+    try:
+        dialog.series_selector.reload(select_all_series=True)
+        assert dialog.select_model("Debye heat capacity")
+        dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+        (result,) = dialog.compute_results()
+        np.testing.assert_allclose(result.params, [343.0, 1.0], rtol=1e-4)
+        assert result.stored is None and result.source_sql == ""
+        assert dialog.preview()
+        curve = repo.load_figure_descriptor(figure).axes[0].series[-1]
+        drawn = repo.query_df(curve.sql_query)
+        np.testing.assert_allclose(drawn["y"], models.debye_heat_capacity.execute(drawn["x"].to_numpy(), result.params))
+        dialog.ok()
+    finally:
+        dialog.close()
+
+    other = int(repo.create_figure_descriptor(name="Other"))
+    axis = int(repo.create_axis_descriptor(figure_id=other, axis_index=0, chart_type="Scatter Plot", title="Cp",
+                                           x_label="T", y_label="Cp", options={}))
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="copper", roles={"x": "x", "y": "y"}, style={},
+                                  sql_query='SELECT "T" AS x, "Cp" AS y FROM "copper"')
+    dialog = SeriesFitDialog(repo=repo, figure_id=other, parent=None)
+    try:
+        dialog.series_selector.reload(select_all_series=True)
+        assert dialog.select_model("Einstein heat capacity")
+        dialog.evaluate(dialog._after_fit, background=False, optimise=True)
+        dialog.ok()
+    finally:
+        dialog.close()
+    debye, einstein = (repo.load_figure_descriptor(one).axes[0].series[-1] for one in (figure, other))
+    assert debye.sql_query != einstein.sql_query  # the second fit did not write over the first one's curve
+    pd.testing.assert_frame_equal(repo.query_df(debye.sql_query)[["x", "y"]], drawn[["x", "y"]])
 
 
 def test_debye_reaches_dulong_petit_and_the_cubic_law() -> None:
@@ -151,6 +216,53 @@ def test_the_tensile_operation_draws_the_curve(qapp, repo) -> None:
     assert len(figure.axes[0].series) == 3
 
 
+def _tensile_result(frame: pd.DataFrame, **params):
+    from dev.packs.materials.data_operations.tensile_test_dialog import TensileTestDialog
+
+    casting = SimpleNamespace(columns=lambda role: [frame.columns[0] if role == "x" else frame.columns[1]])
+    given = {"input": "stress", "unit": "auto", "offset": 0.2, **params}
+    return TensileTestDialog.compute(None, frame, casting, given, "")
+
+
+@pytest.mark.parametrize("name, scale, cell, params, percent", [
+    ("strain", 1.0, None, {}, False),
+    ("strain", 100.0, None, {}, True),
+    ("strain", 100.0, None, {"unit": "percent"}, True),
+    ("strain", 100.0, "{} %", {}, True),
+    ("strain", 100.0, "{}%", {"unit": "percent"}, True),
+    ("Strain (%)", 100.0, None, {"elastic": "0.05, 0.3"}, True),
+    ("strain", 100.0, None, {"elastic": "0.05%, 0.3%"}, True),
+    ("strain", 1.0, None, {"elastic": "0.0005, 0.003"}, False),
+])
+def test_the_tensile_values_in_either_unit(qapp, name, scale, cell, params, percent) -> None:
+    strain, stress = _tensile_curve()
+    values = list(scale * strain)
+    if cell:
+        values = [cell.format(repr(float(v)).replace(".", ",")) for v in values]
+    result = _tensile_result(pd.DataFrame({name: values, "stress": stress}), **params)
+    found, expected = result.test, tensile.analyse(strain, stress)
+    assert result.percent is percent
+    assert found.modulus == pytest.approx(70000, rel=1e-6)
+    assert found.proof_stress == pytest.approx(expected.proof_stress)
+    assert found.strength == pytest.approx(stress.max())
+    assert found.elongation == pytest.approx(0.115, rel=1e-3)
+    assert found.toughness == pytest.approx(expected.toughness)
+    np.testing.assert_allclose(found.true_strain, expected.true_strain, atol=1e-12)
+    np.testing.assert_allclose(found.true_stress, expected.true_stress)
+
+
+def test_a_percent_record_is_drawn_in_percent(qapp, repo) -> None:
+    from dev.packs.materials.data_operations.tensile_test_dialog import TensileTestDialog
+
+    strain, stress = _tensile_curve()
+    figure = _run(TensileTestDialog, repo, "pct", pd.DataFrame({"e": 100 * strain, "s": stress}),
+                  {"x": "e", "y": "s"}, {"offset": 0.5})
+    assert figure.axes[0].x_label.endswith("(%)")
+    assert repo.table_frame("_pct_curve")["strain"].max() == pytest.approx(100 * strain.max())
+    line = repo.table_frame("_pct_offset")
+    assert line["stress"].iloc[0] == 0 and line["strain"].iloc[0] == pytest.approx(0.5, abs=1e-6)
+
+
 def _edge(gap: float = 3.2):
     wavelength = np.linspace(300, 500, 401)
     energy = tauc.HC_EV_NM / wavelength
@@ -186,13 +298,16 @@ def test_the_diffraction_readers(tmp_path) -> None:
         XrdmlImporter().read(str(tmp_path / "b.xrdml"))
 
 
-@pytest.mark.parametrize("project", ["XRD peaks of silicon", "Tensile test", "Tauc plot", "Impedance spectrum", "Nanoindentation",
-                                     "Hall measurement", "Kissinger DSC peaks", "BET isotherm",
-                                     "Copper heat capacity (NIST-JANAF)", "Fused silica dispersion (Malitson)"])
-def test_a_demo_opens(project: str) -> None:
-    path = Path(__file__).resolve().parents[1] / "packs" / "materials" / "demo" / f"Materials - {project}.dhub"
-    with sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True) as connection:
-        assert connection.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[0] > 1
+def test_the_demo_holds_every_analysis_with_its_report() -> None:
+    from dev.demo.demo_materials import ANALYSES, DEMO, FITS
+
+    folder = Path(__file__).resolve().parents[1] / "packs" / "materials" / "demo"
+    assert [path.name for path in folder.glob("*.dhub")] == [DEMO.path_name]
+    connection = sqlite3.connect(f"file:{folder / DEMO.path_name}?mode=ro&immutable=1", uri=True)
+    figures = connection.execute("SELECT name, options_json FROM __figure_descriptors__ ORDER BY id").fetchall()
+    connection.close()
+    assert [name for name, _options in figures] == [entry[0] for entry in (*ANALYSES, *FITS)]
+    assert all("<table" in json.loads(options)["view"]["notes_html"] for _name, options in figures)
 
 
 @pytest.mark.parametrize("circuit, true", [
@@ -264,3 +379,106 @@ def test_every_later_operation_draws_its_figure(qapp, repo) -> None:
         frame = pd.DataFrame(columns)
         figure = _run(dialog, repo, f"later{number}", frame, dict(zip(roles, frame.columns)), params)
         assert figure.axes[0].series, dialog.Name
+
+
+def test_the_modulus_of_a_metal_that_yields_early() -> None:
+    stress = np.linspace(0, 220, 600)
+    strain = stress / 120000 + (np.maximum(stress - 60, 0) / 400) ** 2
+    assert tensile.analyse(strain, stress).modulus == pytest.approx(120000, rel=0.02)
+
+
+@pytest.mark.parametrize("step", [0.002, 0.05, 0.5])
+def test_stripping_a_flat_background(step: float) -> None:
+    two_theta = np.arange(20.0, 60.0, step)
+    stripped = xrd.strip_kalpha2(two_theta, np.full(two_theta.size, 150.0), ratio=0.5)
+    np.testing.assert_allclose(stripped, 100.0)
+
+
+@pytest.mark.parametrize("line", ["10,5 100,0", "10,5;100", "10.5, 100", "10.5,100", "10.5 100"])
+def test_an_xy_file_with_either_decimal_mark(tmp_path: Path, line: str) -> None:
+    from dev.packs.materials.importers.diffraction import XyPatternImporter
+
+    (tmp_path / "a.xy").write_text(line + "\n")
+    frame = XyPatternImporter().read(str(tmp_path / "a.xy")).frame
+    assert frame.to_numpy().tolist() == [[10.5, 100.0]]
+
+
+def _published(table: str) -> pd.DataFrame:
+    """A table of measurements from the literature, out of the pack's demo project."""
+    folder = Path(__file__).resolve().parents[1] / "packs" / "materials" / "demo"
+    connection = sqlite3.connect(f"file:{folder / 'Materials - Analyses.dhub'}?mode=ro&immutable=1", uri=True)
+    frame = pd.read_sql(f'SELECT * FROM "{table}"', connection)
+    connection.close()
+    return frame
+
+
+def test_ceria_of_the_round_robin() -> None:
+    data = _published("xrd_peaks")
+    columns = [data[name].to_numpy(float) for name in ("two_theta", "fwhm", "fwhm_standard")]
+    found = xrd.williamson_hall(columns[0], columns[1], 1.5406, instrument=columns[2])
+    assert 22 < found.size / 10 < 28   # nm; published 22.4 to 24.1
+    assert abs(found.strain) < 3e-4
+    uncorrected = xrd.williamson_hall(columns[0], columns[1], 1.5406)
+    assert found.size > uncorrected.size
+
+
+def test_s355_steel_against_its_certificate() -> None:
+    data = _published("tensile_test")
+    found = tensile.analyse(data["strain_percent"].to_numpy() / 100, data["stress"].to_numpy())
+    assert found.modulus / 1000 == pytest.approx(199, rel=0.02)
+    assert found.upper_yield == pytest.approx(379, abs=1)
+    assert found.strength == pytest.approx(504, abs=1)
+    assert found.lower_yield < found.upper_yield
+
+
+def test_a_smooth_curve_has_no_yield_point() -> None:
+    strain = np.linspace(0, 0.2, 2000)
+    stress = np.minimum(70000 * strain, 300 * (1 + strain) ** 0.5)
+    assert np.isnan(tensile.analyse(strain, stress).upper_yield)
+
+
+def test_published_gap_energy_area_and_silica() -> None:
+    data = _published("tauc_uv_vis")
+    gap = tauc.analyse(data["wavelength"].to_numpy(), data["reflectance"].to_numpy(), kind=tauc.REFLECTANCE,
+                       transition="indirect")
+    assert gap.gap == pytest.approx(3.2, abs=0.1)
+    data = _published("kissinger_dsc")
+    assert thermal.kissinger(data["rate"], data["peak_K"]).energy == pytest.approx(95.01, abs=0.1)
+    data = _published("bet_isotherm")
+    found = thermal.bet(data["pressure"].to_numpy(), data["volume"].to_numpy(), low=0.05, high=0.20)
+    assert found.area == pytest.approx(26.116, rel=0.02) and 0.2 < found.rising_to < 0.3
+    data = _published("nanoindentation")
+    found = indentation.analyse(data["depth"].to_numpy(), data["load"].to_numpy(), poisson=0.18)
+    assert found.hardness == pytest.approx(9.63, rel=0.07) and found.modulus == pytest.approx(71.9, rel=0.05)
+
+
+def test_a_spectrum_with_inductive_points(qapp, repo) -> None:
+    data = _published("impedance_spectrum")
+    z = data["z_real"].to_numpy() + 1j * data["z_imag"].to_numpy()
+    kept = z.imag <= 0
+    assert 0 < np.count_nonzero(~kept) < 15
+    poor = impedance.fit("R-(R||CPE)", data["frequency"].to_numpy()[kept], z[kept])
+    assert poor.at_limit == ("n1",)
+    good = impedance.fit("R-(R||CPE)-(R||CPE)", data["frequency"].to_numpy()[kept], z[kept])
+    assert good.deviation < 0.02 and not good.at_limit
+
+
+def test_the_sheet_density_needs_no_thickness() -> None:
+    field = np.linspace(-0.3, 0.3, 11)
+    found = transport.hall(field, -1e-3 * field, 1e-6, 0.0, sheet=100.0)
+    assert found.sheet_density == pytest.approx(1 / (1000 * 1.602176634e-19) / 1e4)
+    assert np.isnan(found.carrier_density) and found.mobility == pytest.approx(1000 / 100 * 1e4)
+
+
+def test_a_fixed_parameter_has_no_error_when_only_evaluated() -> None:
+    from app.analysis.fit import fit_curve
+
+    x = np.linspace(0, 10, 30)
+    y = 2 * x + 1 + 0.1 * np.sin(7 * x)
+    fixed = np.array([False, True])
+    ends = (np.full(2, -np.inf), np.full(2, np.inf))
+    line = lambda x, p: p[0] * x + p[1]  # noqa: E731
+    fitted = fit_curve(line, x, y, np.array([1.0, 1.0]), *ends, fixed=fixed, optimise=True)
+    shown = fit_curve(line, x, y, fitted.params, *ends, fixed=fixed, optimise=False)
+    assert not np.isfinite(shown.std[1]) and shown.dof == fitted.dof == 29
+    assert shown.std[0] == pytest.approx(fitted.std[0], rel=1e-4)

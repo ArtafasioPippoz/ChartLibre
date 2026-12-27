@@ -32,8 +32,8 @@ class HallDialog(RolesOperationDialogBase):
     PARAMETERS_TAB = "Van der Pauw and Hall"
     PARAMS = (
         FloatParam("current", "Current", default_value=1.0, minimum=-1e6, maximum=1e6, decimals=6, suffix=" mA"),
-        FloatParam("thickness", "Thickness", default_value=100.0, minimum=1e-3, maximum=1e9, decimals=3,
-                   suffix=" nm"),
+        FloatParam("thickness", "Thickness", default_value=100.0, minimum=0.0, maximum=1e9, decimals=3,
+                   suffix=" nm", tooltip="0 when it is not known: the sheet density alone."),
         FloatParam("r_a", "Resistance A", default_value=0.0, minimum=0.0, maximum=1e12, decimals=6, suffix=" Ω",
                    tooltip="Van der Pauw's two resistances; 0 to leave resistivity and mobility out."),
         FloatParam("r_b", "Resistance B", default_value=0.0, minimum=0.0, maximum=1e12, decimals=6, suffix=" Ω"),
@@ -51,11 +51,15 @@ class HallDialog(RolesOperationDialogBase):
 
     @staticmethod
     def _rows(found: transport.Hall, sheet: float) -> list[tuple[str, float, str]]:
-        rows = [(_("Hall coefficient"), found.coefficient, "m³/C"),
-                (_("Carrier density"), found.carrier_density, "1/cm³")]
+        rows = [(_("Sheet carrier density"), found.sheet_density, "1/cm²")]
+        if np.isfinite(found.coefficient):
+            rows += [(_("Hall coefficient"), found.coefficient, "m³/C"),
+                     (_("Carrier density"), found.carrier_density, "1/cm³")]
         if np.isfinite(sheet):
-            rows += [(_("Sheet resistance"), sheet, "Ω/sq"), (_("Resistivity"), found.resistivity, "Ω cm"),
-                     (_("Mobility"), found.mobility, "cm²/(V s)")]
+            rows.append((_("Sheet resistance"), sheet, "Ω/sq"))
+            if np.isfinite(found.resistivity):
+                rows.append((_("Resistivity"), found.resistivity, "Ω cm"))
+            rows.append((_("Mobility"), found.mobility, "cm²/(V s)"))
         return rows
 
     def report_body(self, result: Any) -> str:

@@ -776,6 +776,10 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         self._last_result = None
         return super().compute_results()
 
+    def output_table_default(self) -> str:
+        """A name no chart reads: a second fit drawn as a table must not write over the curve of the first."""
+        return str(self._repo.undrawn_table_name(super().output_table_default()))
+
     def result_table_name(self, axis_id: int, result: SeriesFitResult) -> str:
         del axis_id
         return result.output_table
@@ -1098,8 +1102,9 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                          params: np.ndarray) -> tuple[dict[str, Any] | None, str]:
         """The curve as the chosen function with *params* (issue #44): the project's function - the stored one, or
         the library's to copy in - and its query over the data's x range, as Fitted curve > Points and Extend
-        ask. None and "" when it cannot be: a 2D or a global fit, a code function. Dated x is in seconds since the
-        epoch here, as the fit had it; the series turns it back into dates (result_series_spec)."""
+        ask. None and "" when it cannot be: a 2D or a global fit, a code function, a pack's model.
+        Dated x is in seconds since the epoch here, as the fit had it; the series turns it back into dates
+        (result_series_spec)."""
         from app.data.repo.function_sql import GridRange
         from app.data_operations.sympy_store import library_row, payload, source_sql
 
@@ -1122,6 +1127,8 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
                 stored = None  # already in the project
             elif model.get("_multi_peak"):
                 row = stored = self._multi_peak_row(model, values, grid)
+            elif model.get("path"):
+                return None, ""  # a pack's Python class: a table, so the project opens without the pack
             else:
                 row = stored = library_row(self._repo, name, values, grid, grid)
             # The table's rows are the function's parameters in order; their labels may say more ("rate k").
@@ -1481,10 +1488,11 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     def _catalog_data(self) -> dict[str, list[dict[str, Any]]]:
         """Return scanned fit functions grouped by category.
 
-        Every model is a SymPy function: the library's (app.functions.library), curves through
+        The SymPy functions: the library's (app.functions.library), curves through
         FunctionScanner and z = f(x, y) surfaces through SurfaceFunctionScanner, and the project's own
-        (Stored functions); the multi-peak panel writes one too. The Python classes of app/functions (the
-        samples) are not models here: a fitted curve is its function with the fitted parameters (issue #44). The two catalogs are merged by category - a
+        (Stored functions); the multi-peak panel writes one too. Their fitted curve is the function with the
+        fitted parameters (issue #44). And the installed packs' Python classes, whose curve is a table. The
+        samples of app/functions are not models here. The two catalogs are merged by category - a
         surface function's own categories ("Surfaces", "User surfaces") show
         up as ordinary top-level groups in the same tree, no separate UI
         needed.

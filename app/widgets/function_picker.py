@@ -10,6 +10,7 @@ one of the project's and :attr:`FunctionPicker.saved` tells the window, which li
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -44,22 +45,37 @@ from app.utils.logger import applogger
 OWN = "Stored functions"
 
 
-def fit_catalog(repo: Any, curves: Any = None, surfaces: Any = None) -> dict[str, list[dict[str, Any]]]:
+def _is_from_pack(model: Mapping[str, Any]) -> bool:
+    """Whether *model* is a class of an installed extension pack: the pack's marker is in a folder above it."""
+    from app.utils.packs import MARKER
+
+    path = str(model.get("path", "") or "")
+    return bool(path) and any((folder / MARKER).is_file() for folder in Path(path).resolve().parents)
+
+
+def fit_catalog(repo: Any, curves: Any = None, surfaces: Any = None, *,
+                packs: bool = True) -> dict[str, list[dict[str, Any]]]:
     """Fit Curve's functions by category: the library's formulas - curves and surfaces, from the scanners given
-    or new ones - and the project's own (Stored functions). No complex one: it is no model of data."""
+    or new ones -, the installed packs' models and the project's own (Stored functions). No complex one: it is
+    no model of data.
+
+    *packs* False leaves the packs' models out, for a list of formulas alone: they are Python classes, whose
+    fitted curve is a table and not a function of the project.
+    """
     from app.data_operations.sympy_store import catalog as stored_catalog
     from app.functions import complex_field, library
     from app.scanners.functions_scanner import FunctionScanner, SurfaceFunctionScanner
 
-    def formulas(models: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-        # A Python class of app/functions (the samples) is no model: its curve could not be a project's function.
-        return [model for model in models if (entry := library.get(str(model.get("name", "")))) is not None
-                and entry.get("kind") == "expression" and "plane" not in entry]
+    def is_model(model: Mapping[str, Any]) -> bool:
+        if model.get("path"):  # a Python class: a pack's is a model, the samples of app/functions are not
+            return packs and _is_from_pack(model)
+        entry = library.get(str(model.get("name", "")))
+        return entry is not None and entry.get("kind") == "expression" and "plane" not in entry
 
     merged: dict[str, list[dict[str, Any]]] = {}
     for scanner in (curves or FunctionScanner(), surfaces or SurfaceFunctionScanner()):
         for category, models in scanner.catalog().items():
-            if kept := formulas(models):
+            if kept := [model for model in models if is_model(model)]:
                 merged.setdefault(category, []).extend(kept)
                 merged[category].sort(key=lambda item: str(item.get("name", "")).lower())
     try:

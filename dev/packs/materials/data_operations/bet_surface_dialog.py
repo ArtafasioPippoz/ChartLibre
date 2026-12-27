@@ -48,10 +48,14 @@ class BetSurfaceDialog(RolesOperationDialogBase):
 
     def report_body(self, result: thermal.Bet) -> str:
         number = report_html.format_number
-        return report_html.section(_("Results"), report_html.summary_table((
+        html = report_html.section(_("Results"), report_html.summary_table((
             (_("Surface area"), f"{number(result.area)} m²/g"),
             (_("Monolayer capacity"), f"{number(result.monolayer)} cm³/g"), ("C", number(result.c)),
-            ("R²", number(result.r_squared)))))
+            ("R²", number(result.r_squared)), (_("v (1 - p/p0) rises up to"), number(result.rising_to)))))
+        if result.pressure.max() > result.rising_to:
+            html += "<p>" + _("The range goes past where v (1 - p/p0) stops rising: the BET model does not hold "
+                              "there (Rouquerol). Lower its upper end.") + "</p>"
+        return html
 
     def apply_results(self, result: thermal.Bet) -> list[dict[str, Any]]:
         name = self.write_result_tables({"bet": pd.DataFrame(

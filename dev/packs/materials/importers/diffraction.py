@@ -1,6 +1,7 @@
 """Powder diffraction patterns: PANalytical's .xrdml and the two or three columns of .xy and .xye."""
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import ClassVar
@@ -66,7 +67,11 @@ class XyPatternImporter(FileImporter):
         del dataset
         rows = []
         for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
-            parts = line.replace(",", " ").split()
+            parts = [part for part in re.split(r"[\s;]+", line) if part]
+            if len(parts) == 1:
+                parts = parts[0].split(",")
+            else:  # apart by blanks or ";": a comma left is the separator's, or the decimal one
+                parts = [part.rstrip(",").replace(",", ".") for part in parts]
             try:
                 numbers = [float(part) for part in parts]
             except ValueError:

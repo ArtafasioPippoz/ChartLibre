@@ -1121,6 +1121,17 @@ class ProjectMixin(_Host):
         return [f"{row['figure']}: {row['series']}" for row in rows]
 
     @ensure_connection_wrapper
+    def undrawn_table_name(self, base: str) -> str:
+        """*base*, or *base* with the first numeric suffix that no series' query reads: a table written under it
+        takes the place of no chart's data."""
+        assert self._con is not None
+        name, index = base, 2
+        while self._con.execute("SELECT 1 FROM __series_descriptors__ WHERE instr(lower(sql_query), ?) > 0 LIMIT 1",
+                                (f'"{name.lower()}"',)).fetchone() is not None:
+            name, index = f"{base}_{index}", index + 1
+        return name
+
+    @ensure_connection_wrapper
     def delete_sympy_function(self, name: str) -> bool:
         assert self._con is not None
         cursor = self._con.execute(

@@ -34,6 +34,7 @@ class ImpedanceFit:
     errors: np.ndarray
     fitted: np.ndarray       # complex, at the measured frequencies
     deviation: float         # rms of |Z_fit - Z| / |Z|
+    at_limit: tuple[str, ...] = ()   # parameters the fit pushed to the edge of what is allowed: not determined
 
 
 def fit(circuit: str, frequency: np.ndarray, z: np.ndarray) -> ImpedanceFit:
@@ -81,10 +82,14 @@ def fit(circuit: str, frequency: np.ndarray, z: np.ndarray) -> ImpedanceFit:
     spare = max(1, best.fun.size - len(names))
     covariance = np.linalg.pinv(best.jac.T @ best.jac) * 2 * best.cost / spare
     errors = np.sqrt(np.abs(np.diag(covariance))) * np.where(exponent, 1.0, values * np.log(10.0))
+    edge = 1e-3 * (high - low)
+    # n = 1 is a true capacitance, not a failure.
+    limit = (best.x < low + edge) | ((best.x > high - edge) & ~exponent)
     if "R2" in names:  # two arcs can come out either way round: the faster one first
         tau = [(values[i] * values[i + 1]) ** (1 / values[i + 2]) for i in (1, 4)]
         if tau[0] > tau[1]:
             order = [0, 4, 5, 6, 1, 2, 3]
-            values, errors = values[order], errors[order]
+            values, errors, limit = values[order], errors[order], limit[order]
     fitted = impedance(circuit, frequency, values)
-    return ImpedanceFit(circuit, values, errors, fitted, float(np.sqrt(np.mean(np.abs((fitted - z) / z) ** 2))))
+    return ImpedanceFit(circuit, values, errors, fitted, float(np.sqrt(np.mean(np.abs((fitted - z) / z) ** 2))),
+                        tuple(name for name, stuck in zip(names, limit) if stuck))

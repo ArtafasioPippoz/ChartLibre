@@ -34,16 +34,16 @@ def convert(values: np.ndarray, kind: str, wavelength: float) -> dict[str, np.nd
         return {"2theta": two_theta, "d": d, "q": 2.0 * np.pi / d}
 
 
-def _widths(fwhm: np.ndarray, instrument: float) -> np.ndarray:
-    """The sample's own width in radians: the instrument's taken off in quadrature."""
-    square = np.asarray(fwhm, dtype=float) ** 2 - instrument ** 2
+def _widths(fwhm: np.ndarray, instrument: float | np.ndarray) -> np.ndarray:
+    """The sample's own width in radians: the instrument's (one, or one a peak) taken off in quadrature."""
+    square = np.asarray(fwhm, dtype=float) ** 2 - np.asarray(instrument, dtype=float) ** 2
     if np.any(square <= 0):
         raise ValueError("Every peak width must be larger than the instrumental width.")
     return np.radians(np.sqrt(square))
 
 
 def scherrer(two_theta: np.ndarray, fwhm: np.ndarray, wavelength: float, *, shape: float = 0.9,
-             instrument: float = 0.0) -> np.ndarray:
+             instrument: float | np.ndarray = 0.0) -> np.ndarray:
     """The crystallite size of each peak in angstrom; widths in degrees of 2theta."""
     theta = np.radians(np.asarray(two_theta, dtype=float) / 2.0)
     return shape * wavelength / (_widths(fwhm, instrument) * np.cos(theta))
@@ -63,7 +63,7 @@ class WilliamsonHall:
 
 
 def williamson_hall(two_theta: np.ndarray, fwhm: np.ndarray, wavelength: float, *, shape: float = 0.9,
-                    instrument: float = 0.0) -> WilliamsonHall:
+                    instrument: float | np.ndarray = 0.0) -> WilliamsonHall:
     """beta cos(theta) = K lambda / D + 4 strain sin(theta), by least squares."""
     theta = np.radians(np.asarray(two_theta, dtype=float) / 2.0)
     x = 4.0 * np.sin(theta)
@@ -129,7 +129,15 @@ def strip_kalpha2(two_theta: np.ndarray, intensity: np.ndarray, anode: str = "Cu
     theta = np.radians(two_theta / 2.0)
     shifted = two_theta - 2.0 * np.degrees((k2 - k1) / k1 * np.tan(theta))
     stripped = measured.copy()
+    # Below the first angle the pattern is taken as flat: K-alpha1 = measured / (1 + ratio).
+    before = measured[0] / (1.0 + ratio)
+    stripped[0] = before
     for i in range(1, len(stripped)):
-        # What K-alpha2 adds here is *ratio* times the K-alpha1 intensity at a smaller angle, already found.
-        stripped[i] = measured[i] - ratio * np.interp(shifted[i], two_theta[:i], stripped[:i], left=stripped[0])
+        # What K-alpha2 adds here is *ratio* times the K-alpha1 intensity at a smaller angle, already found;
+        # with a step coarser than the shift, that angle lies before this very point, still unknown.
+        part = (shifted[i] - two_theta[i - 1]) / (two_theta[i] - two_theta[i - 1])
+        if part > 0:
+            stripped[i] = (measured[i] - ratio * (1.0 - part) * stripped[i - 1]) / (1.0 + ratio * part)
+        else:
+            stripped[i] = measured[i] - ratio * np.interp(shifted[i], two_theta[:i], stripped[:i], left=before)
     return stripped

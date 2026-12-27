@@ -236,7 +236,7 @@ class WorkpadPanel(NavPanel):
         """The formulas and the Python functions as the project has them now; *select*, one of its own, chosen."""
         from app.widgets.fit_function_form import CODE
 
-        catalog = fit_catalog(self._fit_form._repo())
+        catalog = fit_catalog(self._fit_form._repo(), packs=False)
         code_names = [str(item.get("name", "")) for item in catalog.get(OWN, []) if item.get("source_type") == CODE]
         # The list is of formulas: code is opened over its editor.
         if formulas := [item for item in catalog.pop(OWN, []) if item.get("source_type") != CODE]:

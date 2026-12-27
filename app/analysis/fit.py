@@ -509,7 +509,7 @@ def fit_curve(
     """Fit *model* to (x, target) starting from *p0*, or just evaluate it.
 
     ``optimise=False`` evaluates the model at *p0* as it stands - what the
-    dialog's Preview and Apply do - with the errors of every parameter
+    dialog's Preview and Apply do - with the errors of every free parameter
     computed at that point, so a hand-tuned curve still gets error bars.
 
     *should_stop* is polled before every evaluation of the model; when it
@@ -608,8 +608,8 @@ def fit_curve(
     residual = target - fit_values
     uncertainty_free = free.copy()
     if not optimise and n_params:
-        jac_free = residual_jacobian(model, x, p_opt)
-        uncertainty_free = np.ones_like(fixed, dtype=bool)
+        uncertainty_free = ~fixed  # a fixed parameter was given, not estimated: no error of its own
+        jac_free = residual_jacobian(model, x, p_opt)[:, uncertainty_free]
     estimated = int(np.count_nonzero(uncertainty_free))
     metrics = fit_metrics(target, fit_values, estimated)
     if sigma is None:

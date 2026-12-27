@@ -47,12 +47,16 @@ class Bet:
     pressure: np.ndarray     # p/p0 used
     transform: np.ndarray    # x / (v (1 - x))
     line: np.ndarray
+    rising_to: float = float("nan")   # p/p0 where v (1 - p/p0) stops rising: BET holds below it (Rouquerol)
 
 
 def bet(pressure: np.ndarray, volume: np.ndarray, *, low: float = 0.05, high: float = 0.30,
         cross_section: float = 0.162) -> Bet:
     """The BET line between *low* and *high* p/p0; volume in cm³/g STP, cross section in nm² (N2)."""
     pressure, volume = np.asarray(pressure, dtype=float), np.asarray(volume, dtype=float)
+    adsorbed = (pressure > 0) & (pressure < 1) & (volume > 0)
+    rising_to = float(pressure[adsorbed][np.argmax((volume * (1 - pressure))[adsorbed])]) if adsorbed.any() \
+        else float("nan")
     chosen = (pressure >= low) & (pressure <= high) & (volume > 0) & (pressure < 1)
     x, v = pressure[chosen], volume[chosen]
     if np.unique(x).size < 3:
@@ -66,4 +70,4 @@ def bet(pressure: np.ndarray, volume: np.ndarray, *, low: float = 0.05, high: fl
     total = float(np.sum((y - y.mean()) ** 2))
     area = monolayer / 22414.0 * _AVOGADRO * cross_section * 1e-18
     return Bet(float(monolayer), float(slope / intercept + 1), float(area), 1.0 - float(residual @ residual) / total,
-               x, y, slope * x + intercept)
+               x, y, slope * x + intercept, rising_to)

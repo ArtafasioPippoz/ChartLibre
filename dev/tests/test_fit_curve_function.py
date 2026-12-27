@@ -130,7 +130,8 @@ def test_the_models_are_sympy_functions_only(setting) -> None:
     from app.functions import library
 
     _repo, _axis_id, dialog = setting
-    names = [model["name"] for models in dialog._catalog_data().values() for model in models]
+    # The installed packs' models, whatever is installed here, are classes with a file: test_materials_pack.
+    names = [model["name"] for models in dialog._catalog_data().values() for model in models if not model.get("path")]
     assert "Voigt peak" in names and "Sample user linear" not in names and "Sample user plane" not in names
     assert all(library.get(name)["kind"] == "expression" for name in names)
 
