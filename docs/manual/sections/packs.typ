@@ -6,13 +6,14 @@ An *extension pack* adds a set of plugins to ChartLibre - analyses, chart types,
 
 == The packs that come with ChartLibre
 
-All of them are on until you switch them off.
+All of them but *Materials science* are on until you switch them off.
 
 #defs(
   [*Complex numbers*], [Domain Colouring, Complex Path and Riemann Surface.],
   [*Data formats*], [Readers for Parquet, Feather/Arrow, NetCDF, MATLAB, WAV audio, GPS tracks (GPX) and GraphPad Prism.],
   [*Instrument files*], [Readers for Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW `.lvm` and JCAMP-DX spectra.],
   [*Lessons*], [The lessons of the *Lessons* panel, on statistics and on calculus (see @lessons).],
+  [*Materials science*], [XRD (crystallite size, strain, cell parameters), tensile tests, Tauc band gaps, impedance, nanoindentation, Hall, Kissinger and BET analyses, readers for diffraction patterns and fit models (see @packs-materials). Off at first.],
   [*Medicine*], [The left ventricle's 17-segment bullseye and multi-channel traces such as an EEG.],
   [*Meteorology*], [The Skew-T log-P diagram of an atmospheric sounding.],
   [*More assistant providers*], [The assistant through GitHub Copilot's models or Apple's on-device Foundation Models.],
@@ -25,6 +26,23 @@ All of them are on until you switch them off.
   [*Statistics software files*], [Readers for SPSS, Stata, SAS and R files, and what to do with JMP, Minitab and Origin ones.],
   [*Vector fields and geometry*], [Vector fields, the Quiver and Quiver 3D charts, and Geometry: rotate, move and scale a series.],
 )
+
+=== Materials science <packs-materials>
+
+Its analyses are under the category _Materials science_:
+
+#defs(
+  [*XRD*], [Crystallite size and microstrain from peak positions and widths (Scherrer, Williamson-Hall), conversion between 2θ, d and q, cell parameters of a cubic, tetragonal or hexagonal cell from indexed peaks, and Rachinger's K#sub[α2] stripping.],
+  [*Tensile Test*], [From strain and stress, or displacement and force: Young's modulus, proof stress, tensile strength, elongation, toughness and the true curve. The modulus is read between 10 % and 40 % of the strength unless you give a range.],
+  [*Tauc Plot*], [The optical band gap from absorbance, transmittance, reflectance or the absorption coefficient. Check the fitted stretch on the chart; the stated uncertainty is that of the line alone.],
+  [*Impedance Fit*], [An equivalent circuit (R with RC or R-CPE, one or two arcs, or Randles) fitted to the spectrum, with its Nyquist plot.],
+  [*Nanoindentation*], [Hardness and elastic modulus by Oliver-Pharr, with a diamond tip. Frame compliance, pile-up and drift are not corrected.],
+  [*Van der Pauw and Hall*], [Carrier type and density from the Hall voltage; with the two van der Pauw resistances, resistivity and mobility.],
+  [*Kissinger Analysis*], [The activation energy from peak temperatures at three or more heating rates.],
+  [*BET Surface Area*], [Specific surface area, monolayer capacity and the C constant of an isotherm.],
+)
+
+It reads `.xrdml`, `.xy` and `.xye` files, and adds these fit models: Vogel-Fulcher-Tammann, Williams-Landel-Ferry, Avrami, Hall-Petch, Hollomon, Paris law, Debye and Einstein heat capacity, Bloch-Grüneisen, Cauchy, Sellmeier, Urbach tail, BET, Cole-Cole and Havriliak-Negami.
 
 == Switching packs on and off <packs-switch>
 

@@ -89,3 +89,5 @@ dev/appsize.csv
 .venv.nosync/
 # Where Help > Check for Updates downloads and backs up (app/utils/updates.py).
 .update/
+# The demo projects of the extension packs are their source.
+!dev/packs/*/demo/*.dhub

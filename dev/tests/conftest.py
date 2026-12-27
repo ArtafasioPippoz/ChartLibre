@@ -189,6 +189,8 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers", "background: Preview and Apply compute on a worker thread, as in the app"
     )
     sys.path.insert(0, str(Path(__file__).parent))  # slow_tests.py, beside this file
+    # The packs' own helper modules, which their plugins import by name (app.utils.packs does it for the installed).
+    sys.path.extend(str(lib) for lib in (Path(__file__).resolve().parents[1] / "packs").glob("*/lib"))
     # The private user.json from the very start: collecting the tests imports the plugin scanners, which read
     # the settings (the extension packs switched on or off) - read from the developer's own file, a pack they
     # had switched off was missing from the whole run.

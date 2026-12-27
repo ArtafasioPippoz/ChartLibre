@@ -1,0 +1,10 @@
+{
+  "id": "materials",
+  "name": "Materials science",
+  "version": "1.0.0",
+  "description": "XRD, tensile tests, Tauc band gaps and fit models for materials science.",
+  "author": "ChartLibre",
+  "needs_app": "0.2.0",
+  "packages": [],
+  "default": false
+}

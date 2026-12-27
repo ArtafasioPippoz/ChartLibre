@@ -1,0 +1,536 @@
+# Traduction française for the pack materials.
+# Message ids are the English source strings.
+
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%"
+msgstr "%"
+
+msgid "-Z'' (positive on the arc)"
+msgstr "-Z'' (positif sur l'arc)"
+
+msgid "0.162 for nitrogen at 77 K."
+msgstr "0,162 pour l’azote à 77 K."
+
+msgid "2theta"
+msgstr "2theta"
+
+msgid "2theta in degrees (or d, or q, when converting)."
+msgstr "2theta en degrés (ou d, ou q, pour la conversion)."
+
+msgid "2theta, d, q"
+msgstr "2theta, d, q"
+
+msgid "2theta, intensity and, in .xye, its error, separated by blanks."
+msgstr "2theta, intensité et, en .xye, son erreur, séparés par des espaces."
+
+msgid "A = C hc²; 24.5 for a perfect Berkovich tip."
+msgstr "A = C hc² ; 24,5 pour une pointe Berkovich parfaite."
+
+msgid "A powder diffraction scan: 2theta and intensity."
+msgstr "Un balayage de diffraction sur poudre : 2theta et intensité."
+
+msgid "Absorbance"
+msgstr "Absorbance"
+
+msgid "Absorbance, T %, R % or the absorption coefficient."
+msgstr "Absorbance, T %, R % ou coefficient d’absorption."
+
+msgid "Absorption coefficient"
+msgstr "Coefficient d’absorption"
+
+msgid "Activation energy"
+msgstr "Énergie d’activation"
+
+msgid "Adsorbed volume"
+msgstr "Volume adsorbé"
+
+msgid "Anode"
+msgstr "Anode"
+
+msgid "Area coefficient"
+msgstr "Coefficient de surface"
+
+msgid "BET Surface Area"
+msgstr "Surface BET"
+
+msgid "Band gap"
+msgstr "Bande interdite"
+
+msgid "Beta"
+msgstr "Bêta"
+
+msgid "Calculate"
+msgstr "Calculer"
+
+msgid "Carrier density"
+msgstr "Densité de porteurs"
+
+msgid "Carrier type, density, mobility and resistivity from Hall voltages against the magnetic field."
+msgstr "Type de porteurs, densité, mobilité et résistivité à partir des tensions Hall en fonction du champ magnétique."
+
+msgid "Carriers"
+msgstr "Porteurs"
+
+msgid "Cast a column into the role {role}."
+msgstr "Affectez une colonne au rôle {role}."
+
+msgid "Cell parameters"
+msgstr "Paramètres de maille"
+
+msgid "Circuit"
+msgstr "Circuit"
+
+msgid "Contact depth"
+msgstr "Profondeur de contact"
+
+msgid "Crystal system"
+msgstr "Système cristallin"
+
+msgid "Current"
+msgstr "Courant"
+
+msgid "Depth"
+msgstr "Profondeur"
+
+msgid "Depth (nm)"
+msgstr "Profondeur (nm)"
+
+msgid "Displacement (mm) and force (N)"
+msgstr "Déplacement (mm) et force (N)"
+
+msgid "Elastic modulus"
+msgstr "Module d'élasticité"
+
+msgid "Elastic range"
+msgstr "Domaine élastique"
+
+msgid "Elongation after break"
+msgstr "Allongement après rupture"
+
+msgid "Energy (eV)"
+msgstr "Énergie (eV)"
+
+msgid "Engineering"
+msgstr "Conventionnelle"
+
+msgid "Epsilon"
+msgstr "Epsilon"
+
+msgid "FWHM"
+msgstr "FWHM"
+
+msgid "FWHM of a standard, taken off each width in quadrature."
+msgstr "FWHM d’un étalon, retranchée quadratiquement de chaque largeur."
+
+msgid "Fit"
+msgstr "Ajustement"
+
+msgid "Fit an equivalent circuit to an impedance spectrum and draw its Nyquist plot."
+msgstr "Ajuster un circuit équivalent à un spectre d'impédance et tracer son diagramme de Nyquist."
+
+msgid "Fitted range"
+msgstr "Plage ajustée"
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "From p/p0"
+msgstr "De p/p0"
+
+msgid "Gauge length"
+msgstr "Longueur utile"
+
+msgid "Hall coefficient"
+msgstr "Coefficient de Hall"
+
+msgid "Hall voltage"
+msgstr "Tension Hall"
+
+msgid "Hardness"
+msgstr "Dureté"
+
+msgid "Hardness and elastic modulus from a load-depth curve, by the Oliver-Pharr method."
+msgstr "Dureté et module d’élasticité à partir d’une courbe charge-profondeur, selon la méthode d’Oliver-Pharr."
+
+msgid "Heating rate"
+msgstr "Vitesse de chauffage"
+
+msgid "Impedance Fit"
+msgstr "Ajustement de l'impédance"
+
+msgid "In Hz."
+msgstr "En Hz."
+
+msgid "In K/min."
+msgstr "En K/min."
+
+msgid "In cm³/g at STP."
+msgstr "En cm³/g aux conditions standard de température et de pression."
+
+msgid "In mN."
+msgstr "En mN."
+
+msgid "In nm, in the order recorded."
+msgstr "En nm, dans l’ordre enregistré."
+
+msgid "In tesla."
+msgstr "En tesla."
+
+msgid "In volt."
+msgstr "En volt."
+
+msgid "Instrumental width"
+msgstr "Largeur instrumentale"
+
+msgid "Intensity"
+msgstr "Intensité"
+
+msgid "K"
+msgstr "K"
+
+msgid "K-alpha2 / K-alpha1"
+msgstr "K-alpha2 / K-alpha1"
+
+msgid "K-alpha2 stripped"
+msgstr "K-alpha2 éliminée"
+
+msgid "Kissinger Analysis"
+msgstr "Analyse de Kissinger"
+
+msgid "Load"
+msgstr "Charge"
+
+msgid "Load (mN)"
+msgstr "Charge (mN)"
+
+msgid "Load-depth"
+msgstr "Charge-profondeur"
+
+msgid "Magnetic field"
+msgstr "Champ magnétique"
+
+msgid "Materials science"
+msgstr "Science des matériaux"
+
+msgid "Maximum depth"
+msgstr "Profondeur maximale"
+
+msgid "Maximum load"
+msgstr "Charge maximale"
+
+msgid "Mean Scherrer size"
+msgstr "Taille moyenne de Scherrer"
+
+msgid "Measured"
+msgstr "Mesuré"
+
+msgid "Microstrain"
+msgstr "Microdéformation"
+
+msgid "Miller index: cell parameters."
+msgstr "Indice de Miller : paramètres de maille."
+
+msgid "Mobility"
+msgstr "Mobilité"
+
+msgid "Molecular cross section"
+msgstr "Section transversale moléculaire"
+
+msgid "Monolayer capacity"
+msgstr "Capacité monocouche"
+
+msgid "Nanoindentation"
+msgstr "Nanoindentation"
+
+msgid "Offset line"
+msgstr "Droite décalée"
+
+msgid "One for each rate."
+msgstr "Un pour chaque débit."
+
+msgid "PANalytical XRDML"
+msgstr "PANalytical XRDML"
+
+msgid "Peak temperature"
+msgstr "Température maximale"
+
+msgid "Peak widths in degrees of 2theta: size and strain."
+msgstr "Largeurs de pic en degrés de 2theta : taille et déformation."
+
+msgid "Peaks"
+msgstr "Pics"
+
+msgid "Photon energy (eV)"
+msgstr "Énergie du photon (eV)"
+
+msgid "Poisson's ratio"
+msgstr "Coefficient de Poisson"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Positions are"
+msgstr "Les positions sont"
+
+msgid "Pre-exponential factor"
+msgstr "Facteur pré-exponentiel"
+
+msgid "Proof offset"
+msgstr "Décalage de la limite d’élasticité"
+
+msgid "Proof stress"
+msgstr "Limite d’élasticité"
+
+msgid "Reduced modulus"
+msgstr "Module réduit"
+
+msgid "Reflectance (%)"
+msgstr "Réflectance (%)"
+
+msgid "Relative deviation"
+msgstr "Écart relatif"
+
+msgid "Relative pressure"
+msgstr "Pression relative"
+
+msgid "Resistance A"
+msgstr "Résistance A"
+
+msgid "Resistance B"
+msgstr "Résistance B"
+
+msgid "Resistivity"
+msgstr "Résistivité"
+
+msgid "Results"
+msgstr "Résultats"
+
+msgid "Section"
+msgstr "Section"
+
+msgid "Shape factor K"
+msgstr "Facteur de forme K"
+
+msgid "Sheet resistance"
+msgstr "Résistance de couche"
+
+msgid "Size and strain"
+msgstr "Taille et déformation"
+
+msgid "Spectrum"
+msgstr "Spectre"
+
+msgid "Stiffness"
+msgstr "Rigidité"
+
+msgid "Strain"
+msgstr "Déformation"
+
+msgid "Strain and stress (MPa)"
+msgstr "Déformation et contrainte (MPa)"
+
+msgid "Strain at tensile strength"
+msgstr "Déformation à la résistance maximale"
+
+msgid "Strain or displacement"
+msgstr "Déformation ou déplacement"
+
+msgid "Strain unit"
+msgstr "Unité de déformation"
+
+msgid "Strain, or the crosshead's displacement in mm."
+msgstr "Déformation, ou déplacement de la traverse en mm."
+
+msgid "Stress (MPa)"
+msgstr "Contrainte (MPa)"
+
+msgid "Stress at break"
+msgstr "Contrainte à la rupture"
+
+msgid "Stress in MPa, or force in N."
+msgstr "Contrainte en MPa ou force en N."
+
+msgid "Stress or force"
+msgstr "Contrainte ou force"
+
+msgid "Stress-strain"
+msgstr "Contrainte-déformation"
+
+msgid "Strip K-alpha2"
+msgstr "Éliminer K-alpha2"
+
+msgid "Stripping needs a listed anode: its two wavelengths are used."
+msgstr "L’élimination demande une anode de la liste : ses deux longueurs d’onde sont utilisées."
+
+msgid "Surface area"
+msgstr "Surface"
+
+msgid "Tauc Plot"
+msgstr "Tracé de Tauc"
+
+msgid "Tauc plot"
+msgstr "Tracé de Tauc"
+
+msgid "Temperatures are in"
+msgstr "Les températures sont en"
+
+msgid "Tensile Test"
+msgstr "Essai de traction"
+
+msgid "Tensile strength"
+msgstr "Résistance à la traction"
+
+msgid "The activation energy from the peak temperatures of DSC or DTA scans at several heating rates."
+msgstr "L'énergie d'activation à partir des températures de pic des analyses DSC ou DTA à plusieurs vitesses de chauffage."
+
+msgid "The columns are"
+msgstr "Les colonnes sont"
+
+msgid "The imaginary part, in ohm."
+msgstr "La partie imaginaire, en ohms."
+
+msgid "The line meets the axis below zero: no size can be read from it."
+msgstr "La droite coupe l’axe sous zéro : aucune taille ne peut être lue."
+
+msgid "The optical band gap from an absorbance, transmittance, reflectance or absorption spectrum."
+msgstr "La bande interdite optique à partir d’un spectre d’absorbance, de transmittance, de réflectance ou d’absorption."
+
+msgid "The pattern's counts: K-alpha2 stripping."
+msgstr "Les coups du diffractogramme : élimination de K-alpha2."
+
+msgid "The real part, in ohm."
+msgstr "La partie réelle, en ohms."
+
+msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
+msgstr "La surface spécifique, la capacité monocouche et la constante C d’une isotherme d’adsorption."
+
+msgid "There are no numeric rows to use."
+msgstr "Aucune ligne numérique à utiliser."
+
+msgid "Thickness"
+msgstr "Épaisseur"
+
+msgid "To p/p0"
+msgstr "To p/p0"
+
+msgid "Toughness"
+msgstr "Ténacité"
+
+msgid "Transition"
+msgstr "Transition"
+
+msgid "Transmittance (%)"
+msgstr "Transmittance (%)"
+
+msgid "True"
+msgstr "Vraie"
+
+msgid "Two photon energies in eV around the straight part."
+msgstr "Deux énergies de photon en eV autour de la partie droite."
+
+msgid "Two strains, as fractions, between which the modulus is read."
+msgstr "Deux déformations, en fractions, entre lesquelles le module est lu."
+
+msgid "Unloading fit"
+msgstr "Ajustement de déchargement"
+
+msgid "Values"
+msgstr "Valeurs"
+
+msgid "Van der Pauw and Hall"
+msgstr "Van der Pauw et Hall"
+
+msgid "Van der Pauw's two resistances; 0 to leave resistivity and mobility out."
+msgstr "Les deux résistances de Van der Pauw ; 0 pour exclure la résistivité et la mobilité."
+
+msgid "Wavelength"
+msgstr "Longueur d’onde"
+
+msgid "Wavelength (nm)"
+msgstr "Longueur d’onde (nm)"
+
+msgid "Wavelength in nm, or photon energy in eV."
+msgstr "Longueur d’onde en nm ou énergie du photon en eV."
+
+msgid "Wavelength or energy"
+msgstr "Longueur d’onde ou énergie"
+
+msgid "Williamson-Hall size"
+msgstr "Taille de Williamson-Hall"
+
+msgid "Write the elastic range as two numbers: from, to."
+msgstr "Écrivez le domaine élastique sous forme de deux nombres : de, à."
+
+msgid "Write the fitted range as two numbers: from, to."
+msgstr "Écrivez la plage ajustée sous forme de deux nombres : de, à."
+
+msgid "X is"
+msgstr "X est"
+
+msgid "X-ray diffraction: crystallite size and microstrain (Scherrer, Williamson-Hall), 2theta, d and q, cell parameters from indexed peaks, K-alpha2 stripping."
+msgstr "Diffraction des rayons X : taille des cristallites et microdéformation (Scherrer, Williamson-Hall), 2theta, d et q, paramètres de maille à partir de pics indexés, élimination de K-alpha2."
+
+msgid "XRD"
+msgstr "XRD"
+
+msgid "XRD, tensile tests, Tauc band gaps and fit models for materials science."
+msgstr "XRD, essais de traction, bandes interdites de Tauc et modèles d’ajustement pour la science des matériaux."
+
+msgid "XY diffraction pattern"
+msgstr "Diffractogramme XY"
+
+msgid "Y is"
+msgstr "Y est"
+
+msgid "Young's modulus"
+msgstr "Module de Young"
+
+msgid "Young's modulus, proof stress, tensile strength, elongation, toughness and the true stress-strain curve from a tensile record."
+msgstr "Module de Young, limite d’élasticité, résistance à la traction, allongement, ténacité et courbe contrainte-déformation vraie à partir d’un essai de traction."
+
+msgid "Z'"
+msgstr "Z'"
+
+msgid "Z''"
+msgstr "Z''"
+
+msgid "Z'' (negative on the arc)"
+msgstr "Z'' (négatif sur l'arc)"
+
+msgid "Z'' column holds"
+msgstr "La colonne Z'' contient"
+
+msgid "d (Å)"
+msgstr "d (Å)"
+
+msgid "fraction"
+msgstr "fraction"
+
+msgid "h"
+msgstr "h"
+
+msgid "k"
+msgstr "k"
+
+msgid "l"
+msgstr "l"
+
+msgid "p/p0 of the adsorption branch."
+msgstr "p/p0 de la branche d’adsorption."
+
+msgid "q (1/Å)"
+msgstr "q (1/Å)"
+
+msgid "°C"
+msgstr "°C"
+
+msgid "auto, or from, to"
+msgstr "auto, ou de, à"
+
+msgid "electrons"
+msgstr "électrons"
+
+msgid "holes"
+msgstr "trous"
