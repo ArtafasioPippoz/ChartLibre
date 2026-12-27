@@ -664,14 +664,15 @@ def apply_fusion_for_item_view_styling(view: QWidget) -> None:
     fusion.setParent(view)
     view.setStyle(fusion)
 
-    application_style = QtWidgets.QApplication.style()
     for reader in ("verticalScrollBar", "horizontalScrollBar"):
         # getattr: the helper's argument is a QWidget, and only a scroll
         # area has these. Nothing else needs putting back.
         scrollbar = getattr(view, reader, None)
         bar = scrollbar() if callable(scrollbar) else None
         if isinstance(bar, QtWidgets.QScrollBar):
-            bar.setStyle(application_style)
+            # None is the application's style. Asking for it (QApplication.style()) could return the Python
+            # object of a style freed earlier at the same address: "already deleted", seen at random.
+            bar.setStyle(None)
 
 
 # ----------------------------------------------------------------------

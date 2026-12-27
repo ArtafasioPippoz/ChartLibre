@@ -62,7 +62,7 @@ from PySide6.QtWidgets import (
 from app import APP_ICON, APP_NAME
 from app.utils import assistant as assistant_settings
 from app.data.demos import PROJECTS_DIR, DemoProject, copy_demo_project
-from app.data.repo._common import ensure_read_only_select
+from app.data.repo._common import DatabaseReport, ensure_read_only_select
 from app.data.repo.function_sql import function_names
 from app.data.sqlite_repo import DatabaseError, SqliteRepo
 from app.dialogs.connect_database_dialog import ConnectDatabaseDialog
@@ -2248,6 +2248,8 @@ class MainWindow(QMainWindow):
         if settled in ("discard", "empty") and self._db_path is not None:
             self._repo.close()
             self._delete_project_file(self._db_path, to_trash=settled == "discard")
+        else:
+            self._tidy_project()
         try:
             self._remember_layout()
             gc.collect()
@@ -4051,6 +4053,7 @@ class MainWindow(QMainWindow):
         # all - the new project's charts stayed blank (or showed the old
         # ones) until the window was resized.
         contents = self.centralWidget() or self
+        self._tidy_project()
         contents.setUpdatesEnabled(False)
         try:
             self._tabs.clear()
@@ -4120,6 +4123,8 @@ class MainWindow(QMainWindow):
             return
         applogger.info("Creating new database: %s", db_path)
 
+        if db_path != leaving and settled not in ("discard", "empty"):
+            self._tidy_project()
         self._tabs.clear()
         self._preview.clear()
         QApplication.processEvents()
@@ -4374,6 +4379,42 @@ class MainWindow(QMainWindow):
         dialog.exec()
         self._show_table(getattr(dialog, "created_table_name", None))
 
+    def _tidy_project(self) -> None:
+        """Before the open project is closed: check it, offer to fix what can be, and compact it.
+
+        Silent unless something is wrong. A failure is logged and reported,
+        and never stops the close.
+        """
+        if self._repo is None or self._db_path is None or not self._db_path.exists():
+            return
+        try:
+            found = self._repo.check_database()
+        except Exception:
+            applogger.exception("Could not check the database before closing it")
+            found = None
+        try:
+            if found is not None and found.fixable:
+                self._offer_repair(found, refresh=False)
+            report = self._repo.optimize_db()
+        except Exception as exc:
+            applogger.exception("Could not check and compact the database before closing it")
+            show_message(self, "database.check_found_problems", report=str(exc), details=str(exc))
+            return
+        # What could be fixed has just been offered; a damaged file is still to be said.
+        if report.integrity_errors or report.foreign_key_errors:
+            self._show_database_report(report)
+
+    def _offer_repair(self, found: DatabaseReport, *, refresh: bool = True) -> None:
+        """Ask whether to fix what *found* says can be fixed, and do it."""
+        shown = found.fixable[: self.MAX_PROBLEMS_SHOWN]
+        more = len(found.fixable) - len(shown)
+        listing = "\n".join([*shown, *([_("...and {count} more.").format(count=more)] if more else [])])
+        if ask(self, "database.fix_problems", report=listing, default_yes=True):
+            fixed = self._repo.repair_database()
+            self.statusBar().showMessage(_("Fixed: {what}").format(what="; ".join(fixed)), 10_000)
+            if refresh:
+                self._refresh_after_undo_or_repair()
+
     def _on_optimize_db(self) -> None:
         """Check the database, report what it found, then compact it.
 
@@ -4388,19 +4429,14 @@ class MainWindow(QMainWindow):
         # the file is checked again and compacted.
         found = self._repo.check_database()
         if found.fixable:
-            shown = found.fixable[: self.MAX_PROBLEMS_SHOWN]
-            more = len(found.fixable) - len(shown)
-            listing = "\n".join([*shown, *([_("...and {count} more.").format(count=more)] if more else [])])
-            if ask(self, "database.fix_problems", report=listing, default_yes=True):
-                fixed = self._repo.repair_database()
-                self.statusBar().showMessage(_("Fixed: {what}").format(what="; ".join(fixed)), 10_000)
-                self._refresh_after_undo_or_repair()
+            self._offer_repair(found)
         report = self._repo.optimize_db()
         self.statusBar().showMessage(report.summary(), 10_000)
 
-        if report.is_healthy:
-            return
+        if not report.is_healthy:
+            self._show_database_report(report)
 
+    def _show_database_report(self, report: DatabaseReport) -> None:
         shown = report.problems[: self.MAX_PROBLEMS_SHOWN]
         lines = [report.summary(), "", *shown]
         remaining = len(report.problems) - len(shown)
