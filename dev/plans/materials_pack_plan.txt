@@ -1,5 +1,5 @@
 MATERIALS SCIENCE PACK (materials.clpack) - PLAN
-Written 2026-12-27. Status 2026-12-27: steps 1-5 built (dev/packs/materials, app/packages/materials.clpack), "default": false; not committed, not tried by hand in the window.
+Written 2026-12-27. CLOSED 2026-12-27: steps 1-5 and section 3 built, pack committed (955702b9); two literature demos added after; not tried by hand in the window. What is left open (XRD, AFM, ...) is in todo.txt.
 
 1. WHAT IT ADDS
 One pack, source in dev/packs/materials/, built into app/packages/ with dev/tools/make_pack.py.

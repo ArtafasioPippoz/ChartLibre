@@ -47,4 +47,10 @@ p/p0 and adsorbed volume (cm³/g STP), fitted between 0.05 and 0.30 unless chang
 .xrdml (PANalytical) and .xy / .xye patterns. Tensile machines' CSV files open with the ordinary text import.
 
 ## Demo
-Eight projects with made-up data, one for each analysis: File > Load demo.
+Eight projects with made-up data, one for each analysis, and two from the literature (below): File > Load demo.
+
+### Data from the literature
+- Copper heat capacity: NIST-JANAF Thermochemical Tables, table Cu-001 (https://janaf.nist.gov/tables/Cu-001.txt);
+  M. W. Chase Jr., J. Phys. Chem. Ref. Data, Monograph 9 (1998).
+- Fused silica: computed from the Sellmeier formula of I. H. Malitson, J. Opt. Soc. Am. 55, 1205 (1965),
+  https://doi.org/10.1364/JOSA.55.001205; not measured points.

@@ -187,7 +187,8 @@ def test_the_diffraction_readers(tmp_path) -> None:
 
 
 @pytest.mark.parametrize("project", ["XRD peaks of silicon", "Tensile test", "Tauc plot", "Impedance spectrum", "Nanoindentation",
-                                     "Hall measurement", "Kissinger DSC peaks", "BET isotherm"])
+                                     "Hall measurement", "Kissinger DSC peaks", "BET isotherm",
+                                     "Copper heat capacity (NIST-JANAF)", "Fused silica dispersion (Malitson)"])
 def test_a_demo_opens(project: str) -> None:
     path = Path(__file__).resolve().parents[1] / "packs" / "materials" / "demo" / f"Materials - {project}.dhub"
     with sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True) as connection:
