@@ -1,0 +1,62 @@
+STATISTICS GAPS (scikit-learn, statsmodels) - PLAN
+Written 2026-12-27. Status 2026-12-27: steps 1-3 committed, not tried by hand in the window.
+Step 3 not yet done: the check against R's coxph on a published data set (tested on simulated data with known
+hazard ratios), the glossary entries and the Explain entry.
+
+1. WHAT IT ADDS
+The gaps a scientific or medical user meets first: SVM and k-NN regression, sample size and power,
+Cox regression, mixed models. No new dependency: statsmodels 0.15 and scikit-learn 1.10 are already in
+requirements.txt. All in the core (app/), in the dialogs that already hold the related analyses.
+The arithmetic goes in app/analysis (plain arrays and frames, no Qt), the dialog only reads and reports.
+
+2. STEPS
+Each step is one commit, with the tests of its area, the manual page and the English strings.
+Order: the smallest first, then by use.
+
+Step 1 - Regression: SVR, k-NN, Theil-Sen
+    app/analysis/regression.py, app/data_operations/regression_dialog.py.
+    Three kinds beside the five there are. SVR (RBF kernel; C, epsilon, gamma) and k-NN (neighbours,
+    uniform or distance weights) standardise x and y in a pipeline, so the defaults work at any scale.
+    Theil-Sen through scikit-learn's TheilSenRegressor.
+    Today the dialog's Keywords name "svr" and "theil-sen" and neither exists: this step makes them true.
+    Save as model... works for the three, as for the other pickled kinds (check the trust test with a pipeline).
+    Check: noisy sine (SVR, k-NN) and a line with 20 % outliers (Theil-Sen) recovered; save and predict again.
+
+Step 2 - Sample size and power
+    app/analysis/power.py, app/data_operations/power_dialog.py. It needs no series.
+    One-sample, paired and two-sample t; one-way ANOVA; one and two proportions; correlation.
+    Give two of effect size, n and power (with alpha): get the third. Report it with a power-against-n curve.
+    statsmodels.stats.power and proportion; correlation by Fisher's z.
+    Check: textbook values (two-sample t, d = 0.5, alpha 0.05, power 0.8 -> 64 per group).
+
+Step 3 - Cox regression
+    app/analysis/cox.py; a personality "Proportional Hazard" in Fit Model (as in JMP).
+    Roles: time, event (0/1), factors continuous or nominal, optional stratum. PHReg.
+    Report: coefficients, hazard ratios with confidence intervals, whole-model test, concordance, the test of
+    proportional hazards (Schoenfeld residuals against time). Charts: forest plot of the hazard ratios,
+    survival curves at chosen factor values.
+    Check: a published data set against the values R's coxph gives (Breslow and Efron ties).
+
+Step 4 - Mixed models
+    app/analysis/mixed.py; a personality "Mixed Model" in Fit Model.
+    A random-effect column (intercept), optionally one random slope. MixedLM, REML by default.
+    Report: fixed effects, variance components with their share of the total (ICC), likelihood-ratio test of
+    the random effect, residual and random-effect plots. A fit that does not converge says so.
+    Check: the sleepstudy data against lme4's values; a balanced design against the ANOVA estimates.
+
+For steps 3 and 4: Explain ("which analysis") and the catalog point to the new entries; the report's
+glossary gets hazard ratio, concordance, ICC.
+
+3. LATER, NOT IN THIS VERSION
+    statsmodels: quantile regression, RLM, GEE, negative binomial and zero-inflated counts, MANOVA and
+        repeated-measures ANOVA, MICE, mediation, meta-analysis pooling for the forest plot, TOST, Cohen's
+        kappa, cointegration and VECM, VARMAX, MSTL, Theta, Markov switching.
+    scikit-learn: SVM, k-NN and naive Bayes for classification; Extra Trees, AdaBoost, HistGradientBoosting,
+        stacking; BayesianRidge, QuantileRegressor; Kernel PCA, MDS, spectral embedding; imputation,
+        feature selection, probability calibration.
+    NumPy: 2D FFT of an image, matrix tools on a table (eigenvalues, determinant, condition), deconvolution.
+
+4. TO DECIDE
+    - Power: its own dialog (proposed) or a model inside Statistics, which works on selected series.
+    - Cox: in Fit Model (proposed) or beside Kaplan-Meier in Statistics, which takes no factors.
+    - Core (proposed) or the medicine pack for Cox and power.

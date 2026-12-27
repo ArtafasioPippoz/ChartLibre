@@ -78,6 +78,10 @@ class ModelSpec:
     std_errors: str = "classical"
     #: With ``std_errors == "cluster"``: the column whose values name the clusters of rows.
     cluster: str = ""
+    #: Proportional hazard (the response is the time): the column holding 1 for an event seen and 0 for a
+    #: censored row ("" for none), and the column whose values each have their own baseline hazard.
+    event: str = ""
+    strata: str = ""
 
 
 @dataclass(slots=True)
@@ -129,6 +133,8 @@ class ResponseFit:
     diagnostics: pd.DataFrame = field(default_factory=pd.DataFrame)
     #: What the standard errors in the estimates are ("" for the classical ones).
     std_errors_note: str = ""
+    #: Proportional hazard: the survival curves (Curve, Time, Survival).
+    curves: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 #: The personalities: key, name as JMP names it.
@@ -139,6 +145,7 @@ PERSONALITIES: tuple[tuple[str, str], ...] = (
     ("nominal", "Nominal Logistic"),
     ("ordinal", "Ordinal Logistic"),
     ("generalized", "Generalized Regression"),
+    ("cox", "Proportional Hazard"),
 )
 #: Generalized regression's penalties (JMP's estimation methods), its strength chosen by cross-validation.
 PENALTIES: tuple[tuple[str, str], ...] = (
@@ -240,7 +247,9 @@ def fit_models(
     for response in spec.responses:
         if should_stop is not None and should_stop():
             raise Stopped()
-        if spec.personality == "glm":
+        if spec.personality == "cox":
+            fits.append(_fit_cox(frame, spec, response))
+        elif spec.personality == "glm":
             fits.append(_fit_glm(frame, spec, response))
         elif spec.personality == "generalized":
             fits.append(_fit_penalized(frame, spec, response))
@@ -616,6 +625,26 @@ def _whole_model_test(llf: float, llnull: float, df: int) -> pd.DataFrame:
         [("Difference", df, llf - llnull, chi2, p), ("Full", math.nan, -llf, math.nan, math.nan),
          ("Reduced", math.nan, -llnull, math.nan, math.nan)],
         columns=["Model", "DF", "-LogLikelihood", "Chi-Square", "Prob > ChiSq"],
+    )
+
+
+def _fit_cox(frame: pd.DataFrame, spec: ModelSpec, response: str) -> ResponseFit:
+    """Proportional hazard: *response* is the time to the event."""
+    from app.analysis.cox import fit_cox
+
+    used = {response, spec.event, spec.strata} & {f.name for f in spec.factors}
+    if used:
+        raise ValueError(f"{', '.join(sorted(used))}: the time, event and strata columns cannot be factors too")
+    terms = [tuple(t) for t in spec.terms]
+    report = fit_cox(frame, response, spec.event, [(f.name, f.kind != CONTINUOUS) for f in spec.factors], terms,
+                     strata_column=spec.strata)
+    return ResponseFit(
+        response=response, terms=terms, removed=[], estimates=report.estimates,
+        effect_tests=_chi_square_table(report.term_tests, "L-R Chi-Square"),
+        anova=_whole_model_test(report.llf, report.llnull, report.df), summary=report.summary,
+        lack_of_fit=None, rows=report.rows, predicted=report.linear_predictor, residuals=report.martingale,
+        studentized=pd.Series(np.nan, index=report.rows), personality="cox", whole_title="Whole model test",
+        p_column="Prob > ChiSq", diagnostics=report.diagnostics, curves=report.curves, note=report.note,
     )
 
 
@@ -1068,6 +1097,9 @@ def prediction_functions(fit: ResponseFit, factors: Sequence[Factor], frame: pd.
     import sympy as sp
 
     from app.functions import library
+
+    if fit.personality == "cox":  # a hazard is no prediction of the time
+        return []
     from app.utils.i18n import _
 
     kinds = {f.name: f.kind for f in factors}
