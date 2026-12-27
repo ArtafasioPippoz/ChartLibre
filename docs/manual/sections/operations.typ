@@ -120,11 +120,14 @@ Fits a curve through a series with models that do not assume an algebraic formul
   [*Isotonic*], [The best-fitting curve that only rises (or only falls, or *auto*). No shape assumed beyond monotonicity.],
   [*Random Forest*], [Average of many regression trees (*estimators*, *max depth*). Flexible, step-like. More *points per leaf*, here and in Gradient Boosting, give a smoother curve.],
   [*Gradient Boosting*], [Trees added one after another, each correcting the last (*learning rate*). Flexible and often accurate.],
+  [*Theil-Sen*], [Robust straight line from the median of the slopes through the pairs of points; nothing to set.],
+  [*Support Vector (SVR)*], [A smooth curve with a radial basis kernel. *Penalty C* sets how closely it follows the data, *epsilon* the width of the tube where errors cost nothing, *gamma* how local it is. x and y are standardized first, so the settings do not depend on the units.],
+  [*Nearest Neighbors (k-NN)*], [The mean of the *neighbors* closest points, all alike or weighted *by distance*. By distance the curve passes through the points and R² says nothing.],
 )
 
-#refs("sklearn.linear_model.HuberRegressor", "sklearn.linear_model.RANSACRegressor", "sklearn.isotonic.IsotonicRegression", "sklearn.ensemble.RandomForestRegressor", "sklearn.ensemble.GradientBoostingRegressor")
+#refs("sklearn.linear_model.HuberRegressor", "sklearn.linear_model.RANSACRegressor", "sklearn.isotonic.IsotonicRegression", "sklearn.ensemble.RandomForestRegressor", "sklearn.ensemble.GradientBoostingRegressor", "sklearn.linear_model.TheilSenRegressor", "sklearn.svm.SVR", "sklearn.neighbors.KNeighborsRegressor")
 #example("op_regression")
-#use[A trend through outlier-heavy data (RANSAC, Huber), a calibration that must be monotone (Isotonic), a flexible non-parametric trend when no formula is known.]
+#use[A trend through outlier-heavy data (RANSAC, Huber, Theil-Sen), a calibration that must be monotone (Isotonic), a flexible non-parametric trend when no formula is known.]
 
 === Fit Curve — fit a model to data
 Fits a mathematical model y = f(x; parameters) to a series by least squares and adds the fitted curve beside the data. The curve is the model itself, a function of the project with the fitted parameters (see the *Function* section of Series properties), drawn over the data's x range - not a table of points. It is the most complete operation in ChartLibre.

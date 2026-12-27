@@ -3,10 +3,11 @@
 A separate dialog from Fit rather than another model on its combo: Fit's
 whole shape is "an algebraic expression with named parameters" - Gaussian,
 polynomial, a user function - fitted through ``scipy.optimize.curve_fit``
-and reported as those parameters. None of the five models here have that
-shape. RANSAC and Huber are still linear regressions, but robust to
+and reported as those parameters. None of the models here have that
+shape. RANSAC, Huber and Theil-Sen are still linear regressions, but robust to
 outliers rather than interpretable beyond a slope and an intercept;
-Isotonic, Random Forest and Gradient Boosting are non-parametric - there is
+Isotonic, Random Forest, Gradient Boosting, support vector and nearest
+neighbours are non-parametric - there is
 no "amplitude, center, width" to report, only a fitted curve. Bolting them
 onto Fit's model tree would mean pretending they belong to a family they
 do not.
@@ -31,8 +32,11 @@ from app.analysis.regression import (
     KIND_GRADIENT_BOOSTING,
     KIND_HUBER,
     KIND_ISOTONIC,
+    KIND_KNN,
     KIND_RANDOM_FOREST,
     KIND_RANSAC,
+    KIND_SVR,
+    KIND_THEIL_SEN,
     RegressionModel,
     RegressionSettings,
     fit_regression,
@@ -58,6 +62,9 @@ REGRESSION_HUBER = "Huber (robust linear)"
 REGRESSION_ISOTONIC = "Isotonic (monotone)"
 REGRESSION_RANDOM_FOREST = "Random Forest"
 REGRESSION_GRADIENT_BOOSTING = "Gradient Boosting"
+REGRESSION_THEIL_SEN = "Theil-Sen (robust linear)"
+REGRESSION_SVR = "Support Vector (SVR)"
+REGRESSION_KNN = "Nearest Neighbors (k-NN)"
 
 #: The models offered, in combo order, with their documentation.
 REGRESSION_MODELS: dict[str, OperationModel] = {
@@ -81,6 +88,18 @@ REGRESSION_MODELS: dict[str, OperationModel] = {
         doc_title="Gradient boosting",
         doc_url="https://en.wikipedia.org/wiki/Gradient_boosting",
     ),
+    REGRESSION_THEIL_SEN: OperationModel(
+        doc_title="Theil-Sen estimator",
+        doc_url="https://en.wikipedia.org/wiki/Theil%E2%80%93Sen_estimator",
+    ),
+    REGRESSION_SVR: OperationModel(
+        doc_title="scikit-learn SVR",
+        doc_url="https://scikit-learn.org/stable/modules/generated/sklearn.svm.SVR.html",
+    ),
+    REGRESSION_KNN: OperationModel(
+        doc_title="k-nearest neighbors",
+        doc_url="https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm",
+    ),
 }
 
 #: The engine's name for each model.
@@ -90,6 +109,9 @@ _KIND: dict[str, str] = {
     REGRESSION_ISOTONIC: KIND_ISOTONIC,
     REGRESSION_RANDOM_FOREST: KIND_RANDOM_FOREST,
     REGRESSION_GRADIENT_BOOSTING: KIND_GRADIENT_BOOSTING,
+    REGRESSION_THEIL_SEN: KIND_THEIL_SEN,
+    REGRESSION_SVR: KIND_SVR,
+    REGRESSION_KNN: KIND_KNN,
 }
 
 # Re-exported for callers/tests, matching calculus_dialog.py's own convention.
@@ -242,12 +264,66 @@ class SeriesRegressionDialog(DataOperationDialogBase):
             step=0.01,
             visible_for={"model": (REGRESSION_GRADIENT_BOOSTING,)},
         ),
+        FloatParam(
+            "c",
+            "Penalty C",
+            tooltip="How much a point outside the tube costs. More follows the data more closely.",
+            default_value=1.0,
+            minimum=0.001,
+            maximum=1e6,
+            decimals=3,
+            visible_for={"model": (REGRESSION_SVR,)},
+        ),
+        FloatParam(
+            "tube",
+            "Epsilon",
+            tooltip="Half-width of the tube around the curve where errors cost nothing, in standard deviations of y.",
+            default_value=0.1,
+            minimum=0.0,
+            maximum=10.0,
+            decimals=3,
+            step=0.05,
+            visible_for={"model": (REGRESSION_SVR,)},
+        ),
+        FloatParam(
+            "gamma",
+            "Gamma",
+            tooltip="How local the radial basis kernel is. More gives a wigglier curve.",
+            default_value=0.0,
+            minimum=0.0,
+            maximum=1e6,
+            decimals=3,
+            step=0.1,
+            special_text="Auto",
+            visible_for={"model": (REGRESSION_SVR,)},
+        ),
+        IntParam(
+            "neighbors",
+            "Neighbors",
+            tooltip="How many of the closest points are averaged. More gives a smoother curve.",
+            default_value=5,
+            minimum=1,
+            maximum=10_000,
+            visible_for={"model": (REGRESSION_KNN,)},
+        ),
+        ChoiceParam(
+            "weights",
+            "Weights",
+            tooltip=("Uniform counts every neighbor alike; by distance, the closer ones count more - and the curve "
+                     "then passes through the points, so R² says nothing."),
+            choices=(
+                ("Uniform", "uniform"),
+                ("By distance", "distance"),
+            ),
+            default_value="uniform",
+            visible_for={"model": (REGRESSION_KNN,)},
+        ),
     )
 
     Icon = SVG.REGRESSION
     Keywords: str = (
         "regressione robust robusta machine learning random forest gradient boosting svr huber ransac "
-        "theil-sen ml"
+        "theil-sen support vector knn k-nn nearest neighbors vicini ml"
     )
     Goals: ClassVar[list[str]] = ["relate", "predict"]
     Category: str = "Models"
@@ -308,6 +384,11 @@ class SeriesRegressionDialog(DataOperationDialogBase):
                 max_depth=int(params.get("max_depth", 0)),
                 learning_rate=float(params.get("learning_rate", 0.1)),
                 min_leaf=int(params.get("min_leaf", 1)),
+                c=float(params.get("c", 1.0)),
+                tube=float(params.get("tube", 0.1)),
+                gamma=float(params.get("gamma", 0.0)),
+                neighbors=int(params.get("neighbors", 5)),
+                weights=str(params.get("weights", "uniform")),
             ),
         )
         return RegressionResult(

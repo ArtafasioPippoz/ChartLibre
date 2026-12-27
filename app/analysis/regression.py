@@ -1,7 +1,7 @@
 """Regression: the arithmetic behind the Regression data operation.
 
-Robust (RANSAC, Huber) and non-parametric (isotonic, random forest,
-gradient boosting) regression of one series, predicted over a dense evenly
+Robust (RANSAC, Huber, Theil-Sen) and non-parametric (isotonic, random
+forest, gradient boosting, support vector, nearest neighbours) regression of one series, predicted over a dense evenly
 spaced grid across its own x range - so a forest does not read as a jagged
 line through exactly the input points. Plain arrays in, no Qt, nothing
 logged.
@@ -13,9 +13,14 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.isotonic import IsotonicRegression
-from sklearn.linear_model import HuberRegressor, RANSACRegressor
+from sklearn.linear_model import HuberRegressor, RANSACRegressor, TheilSenRegressor
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVR
 
 from app.analysis import NUMERICAL_FAILURES
 from app.analysis.models import CONTINUOUS, PICKLED, Feature, SavedModel
@@ -26,6 +31,9 @@ KIND_HUBER = "huber"
 KIND_ISOTONIC = "isotonic"
 KIND_RANDOM_FOREST = "random_forest"
 KIND_GRADIENT_BOOSTING = "gradient_boosting"
+KIND_THEIL_SEN = "theil_sen"
+KIND_SVR = "svr"
+KIND_KNN = "knn"
 
 #: Points in the dense evaluation grid every model predicts over.
 GRID_POINTS = get_constant("regression_curve_points", 200)
@@ -52,6 +60,14 @@ class RegressionSettings:
     learning_rate: float = 0.1
     #: Forest and boosting: the fewest points a leaf may hold. More is a smoother curve.
     min_leaf: int = 1
+    #: Support vector: penalty, half-width of the tube and RBF width (0 = the library's "scale"), all in
+    #: standard deviations of x and y.
+    c: float = 1.0
+    tube: float = 0.1
+    gamma: float = 0.0
+    #: Nearest neighbours: how many, and "uniform" or "distance" weights.
+    neighbors: int = 5
+    weights: str = "uniform"
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +138,28 @@ def fit_regression(
         )
         estimator.fit(features, y)
 
+    elif kind == KIND_THEIL_SEN:
+        estimator = TheilSenRegressor(random_state=0)
+        estimator.fit(features, y)
+
+    elif kind == KIND_SVR:
+        # Both standardised, so C, epsilon and gamma mean the same whatever the units.
+        estimator = TransformedTargetRegressor(
+            regressor=make_pipeline(
+                StandardScaler(),
+                SVR(C=float(settings.c), epsilon=float(settings.tube), gamma=float(settings.gamma) or "scale"),
+            ),
+            transformer=StandardScaler(),
+        )
+        estimator.fit(features, y)
+        details["support vectors"] = f"{estimator.regressor_[-1].support_.size}/{y.size}"
+
+    elif kind == KIND_KNN:
+        neighbors = max(1, min(int(settings.neighbors), y.size))
+        estimator = KNeighborsRegressor(n_neighbors=neighbors, weights=settings.weights)
+        estimator.fit(features, y)
+        details["neighbors"] = neighbors
+
     else:
         raise ValueError(f"Unsupported regression: {kind}")
 
@@ -142,7 +180,8 @@ class RegressionModel(SavedModel):
 
     A pickled kind (a scikit-learn estimator): kept in the project and run on a computer that trusts it. Outside
     the x range it was fitted on, an isotonic model holds its end value and a forest its last leaf; the linear
-    ones (RANSAC, Huber) extend their line.
+    ones (RANSAC, Huber, Theil-Sen) extend
+    their line, a support vector one returns towards a level value and nearest neighbours hold the end ones.
     """
 
     KIND = "series_regression"

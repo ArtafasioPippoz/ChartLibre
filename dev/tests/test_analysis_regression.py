@@ -118,3 +118,23 @@ def test_more_points_per_leaf_is_a_smoother_curve() -> None:
         rough, smooth = (np.abs(np.diff(rg.fit_regression(kind, x, y, rg.RegressionSettings(
             n_estimators=30, min_leaf=leaf)).y)).sum() for leaf in (1, 20))
         assert smooth < 0.8 * rough, kind
+
+
+def test_theil_sen_ignores_wild_points() -> None:
+    fit = rg.fit_regression(rg.KIND_THEIL_SEN, X, WILD)
+    assert _slope(fit) == pytest.approx(2.0, abs=0.1)
+    assert float(np.mean(fit.y)) == pytest.approx(float(np.mean(LINE)), abs=0.3)
+
+
+@pytest.mark.parametrize("kind", [rg.KIND_SVR, rg.KIND_KNN])
+@pytest.mark.parametrize("scale", [1.0, 1e6])
+def test_support_vector_and_neighbours_follow_a_curve_in_any_units(kind: str, scale: float) -> None:
+    noise = np.random.default_rng(7).normal(0.0, 0.1, X.size)
+    fit = rg.fit_regression(kind, X * scale, (np.sin(X) + noise) * scale)
+    assert np.sqrt(np.mean((fit.y / scale - np.sin(fit.x / scale)) ** 2)) < 0.15
+
+
+def test_more_neighbours_than_points_is_every_point() -> None:
+    fit = rg.fit_regression(rg.KIND_KNN, X[:4], LINE[:4], rg.RegressionSettings(neighbors=50))
+    assert fit.details["neighbors"] == 4
+    assert np.allclose(fit.y, LINE[:4].mean())

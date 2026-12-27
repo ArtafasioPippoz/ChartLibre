@@ -10,8 +10,11 @@ from app.analysis.regression import (
     KIND_GRADIENT_BOOSTING,
     KIND_HUBER,
     KIND_ISOTONIC,
+    KIND_KNN,
     KIND_RANDOM_FOREST,
     KIND_RANSAC,
+    KIND_SVR,
+    KIND_THEIL_SEN,
     RegressionModel,
     fit_regression,
 )
@@ -20,7 +23,8 @@ from app.data_operations.regression_dialog import source_names
 from app.utils import trust
 
 
-@pytest.mark.parametrize("kind", [KIND_RANSAC, KIND_HUBER, KIND_ISOTONIC, KIND_RANDOM_FOREST, KIND_GRADIENT_BOOSTING])
+@pytest.mark.parametrize("kind", [KIND_RANSAC, KIND_HUBER, KIND_ISOTONIC, KIND_RANDOM_FOREST, KIND_GRADIENT_BOOSTING,
+                                  KIND_THEIL_SEN, KIND_SVR, KIND_KNN])
 def test_the_model_gives_the_values_of_the_curve_it_drew(kind: str) -> None:
     rng = np.random.default_rng(3)
     x = np.linspace(0.0, 10.0, 60)
@@ -47,6 +51,21 @@ def test_it_survives_the_project_and_counts_what_it_cannot_read(tmp_path, monkey
         assert pd.isna(values.iloc[1]) and prediction.notes
         with pytest.raises(models.ModelError):
             loaded.predict(pd.DataFrame({"other": [1.0]}))
+    finally:
+        repo.close()
+
+
+def test_a_pipeline_survives_the_project(tmp_path, monkeypatch) -> None:
+    trusted: list[str] = []
+    monkeypatch.setattr(trust, "get_value", lambda key, default=None: list(trusted) if key == models.TRUST_KEY else default)
+    monkeypatch.setattr(trust, "set_value", lambda key, value: (trusted.clear(), trusted.extend(value)))
+    x = np.linspace(0.0, 10.0, 40)
+    fitted = fit_regression(KIND_SVR, x, np.sin(x))
+    repo = SqliteRepo(db_path=tmp_path / "s.dhub")
+    try:
+        models.save_model(repo, "wave", RegressionModel("y", "x", fitted.estimator, KIND_SVR))
+        prediction = models.load_model(repo, "wave").predict(pd.DataFrame({"x": fitted.x}))
+        assert np.allclose(prediction.table["Prediction"].to_numpy(float), fitted.y)
     finally:
         repo.close()
 
