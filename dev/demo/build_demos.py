@@ -1,4 +1,4 @@
-"""Build the shipped demo set from the sample data in ``dev/demo/sample data/``.
+"""Build the shipped demo set from the sample data in ``Sample Files/``.
 
 The demo used to be synthetic data generated fresh on every click of "Create
 demo" - four batches of `rng.normal`, a peak placed exactly where the Fit
@@ -7,7 +7,7 @@ dataset anyone would recognise, and generating it on demand meant "Create
 demo" could only ever be as fast as the slowest table it built.
 
 The demo set is built ahead of time instead, from the CSV and Excel files
-under ``sample data/`` beside this module - mostly real, ordinary
+under ``Sample Files/`` - mostly real, ordinary
 datasets (Palmer penguins, a stock's daily close, a DLVO force curve, the
 classic driver-clustering set) each shaped for a chart type or a Data
 Operations tool, plus a handful of classic teaching examples from
@@ -48,7 +48,7 @@ REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
 #: Where the source CSV/Excel files live: beside this module, since only
 #: building the demo set reads them.
-SAMPLE_DATA_DIR: Path = Path(__file__).resolve().parent / "sample data"
+SAMPLE_DATA_DIR: Path = Path(__file__).resolve().parents[2] / "Sample Files"
 
 #: The style every demo figure carries: the application's own default,
 #: mplstyles/ChartLibreDefault.mplstyle, embedded in each figure's options.
@@ -139,7 +139,7 @@ class MultiAxisFigureSpec:
 
 
 # ----------------------------------------------------------------------
-# Data: one loader per table, each reading a file under sample data/
+# Data: one loader per table, each reading a file under Sample Files/
 # ----------------------------------------------------------------------
 def _antibiotics() -> pd.DataFrame:
     """Sixteen bacteria against three antibiotics - Neomycin, Penicillin and

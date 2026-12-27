@@ -47,7 +47,7 @@ W3. Stacked wafers (M) - done 2026-12-27
       the positions that fail more than chance. Zones: centre, ring, edge, quadrants, reticle field (size in
       dies, asked).
 W4. Part Average Testing, AEC-Q001 (M) - done 2026-12-27; numbers not yet checked against a lot screened
-    elsewhere. Invented sample files: dev/demo/sample data/wafer test
+    elsewhere. Invented sample files: Sample Files/semiconductors/wafer test
     - app/analysis/pat.py: robust mean = median, robust sigma = IQR / 1.35, limits median +/- k sigma (k = 6
       by default), never wider than the specification. Dynamic PAT: limits per wafer. Static PAT: limits from
       chosen earlier lots, kept in a table of the project as Advanced SPC does with its limits.

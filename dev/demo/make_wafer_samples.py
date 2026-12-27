@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-FOLDER = Path(__file__).resolve().parent / "sample data" / "wafer test"
+FOLDER = Path(__file__).resolve().parents[2] / "Sample Files" / "semiconductors" / "wafer test"
 #: number, name, unit, median, sigma, low, high (the specification).
 TESTS = ((1001, "Vth", "V", 0.70, 0.012, 0.55, 0.85), (1002, "Idss", "A", 2.0e-6, 1.5e-7, 0.0, 5.0e-6),
          (1003, "Rdson", "ohm", 0.045, 0.0008, 0.0, 0.060))

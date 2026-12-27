@@ -82,7 +82,7 @@ def main() -> int:
     from app.data.sqlite_repo import SqliteRepo
     from app.dialogs.import_data_dialog import ImportDataDialog
 
-    samples = ROOT / "dev" / "demo" / "sample data"
+    samples = ROOT / "Sample Files"
     path = scratch / "Demo.dhub"
     SqliteRepo.create_empty(path)
     repo = SqliteRepo(db_path=path)

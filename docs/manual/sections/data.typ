@@ -49,7 +49,7 @@ The preview shows the selected table's rows. Each column header carries the colu
 The *New table* page opens the import window from four sources:
 
 #defs(
-  [*Import from file*], [*Browse…* for a local file: `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls`, `.json`, `.xml`. For a workbook with several sheets, you choose the sheet.],
+  [*Import from file*], [*Browse…* for a local file: `.csv`, `.tsv`, `.txt`, `.xlsx`, `.xlsm`, `.xls`, `.json`, `.xml`. For a workbook with several sheets, you choose the sheet. Files to try are in the `Sample Files` folder of ChartLibre.],
   [*Paste*], [Whatever table is on the clipboard — for example cells copied from a spreadsheet.],
   [*Database*], [A table, or the result of a query, from another database: SQLite, another ChartLibre project, PostgreSQL or MySQL.],
   [*Web*], [Whatever an http(s) address returns — a CSV download, a JSON API, a spreadsheet.],

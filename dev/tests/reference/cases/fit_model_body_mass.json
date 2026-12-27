@@ -1,6 +1,6 @@
 {
   "analysis": "Fit Model",
-  "table": "dev/demo/sample data/penguins.csv",
+  "table": "Sample Files/penguins.csv",
   "complete_rows": true,
   "roles": {
     "y": "body_mass_g",

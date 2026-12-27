@@ -1,6 +1,6 @@
 {
   "analysis": "Logistic",
-  "table": "dev/demo/sample data/penguins.csv",
+  "table": "Sample Files/penguins.csv",
   "complete_rows": true,
   "about": "Fit Y by X, nominal on continuous: sex on body mass. ChartLibre, the Python reference and JMP give the log odds of the second level against the first (male/female), as JMP's report says. JMP stops its iterations sooner: its numbers agree to 8-10 digits, while ChartLibre and the Python reference, iterated to the end, agree to 14-15.",
   "roles": {

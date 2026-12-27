@@ -56,7 +56,7 @@ def credits_html() -> str:
             report_html.note(
                 _(
                     "The demo projects are built from these datasets, saved "
-                    "under dev/demo/sample data/. Thanks to their authors for making "
+                    "under Sample Files/. Thanks to their authors for making "
                     "them freely available."
                 )
             ),

@@ -1,6 +1,6 @@
 {
   "analysis": "Partition",
-  "table": "dev/demo/sample data/penguins.csv",
+  "table": "Sample Files/penguins.csv",
   "complete_rows": true,
   "about": "A regression tree of body mass on the three other measures: two splits, the best each time, at least 5 rows a leaf. The leaves are named by their mean, smallest first.",
   "roles": {

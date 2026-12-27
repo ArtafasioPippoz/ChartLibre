@@ -20,13 +20,8 @@ dev/test_results/
 *.dhub-shm
 .fuse_hidden*
 
-# "sample data/" itself IS tracked: demo_project.py reads all sixteen of its
-# files to build the demo set, so a clone without them cannot build a demo
-# and roughly twenty tests fail on a missing file. Two strays in that folder
-# are not read by any code and stay out (dataset_tbc.csv is a megabyte on its
-# own); the built .dhub next to them is generated, and *.dhub above covers it.
-sample data/dataset_tbc.csv
-sample data/penguins_raw.csv
+# "Sample Files/" is tracked: the demo builder reads its tables, so a clone
+# without them cannot build a demo and many tests fail on a missing file.
 
 # The built demo set IS tracked, against the usual "no build output in git"
 # rule, and deliberately: "Load demo" copies a pre-built file and raises if

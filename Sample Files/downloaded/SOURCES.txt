@@ -1,0 +1,19 @@
+File	Source (github.com/...)	Licence of the repository	Path there	Commit
+1,2-dichloroethane.jdx	nzhagen/jcamp	MIT	data/infrared_spectra/1,2-dichloroethane.jdx	9a4af7d3f0
+1,1-dichloroethene.jdx	nzhagen/jcamp	MIT	data/infrared_spectra/1,1-dichloroethene.jdx	9a4af7d3f0
+1,2-dimethylbenzene.jdx	nzhagen/jcamp	MIT	data/infrared_spectra/1,2-dimethylbenzene.jdx	9a4af7d3f0
+1-butanol.jdx	nzhagen/jcamp	MIT	data/infrared_spectra/1-butanol.jdx	9a4af7d3f0
+up_counter.vcd	ekiwi/wellen	BSD-3-Clause	wellen/inputs/amaranth/up_counter.vcd	bf7ac6c9c1
+alu.vcd	ekiwi/wellen	BSD-3-Clause	wellen/inputs/ghdl/alu.vcd	bf7ac6c9c1
+SPI_Write.vcd	ekiwi/wellen	BSD-3-Clause	wellen/inputs/aldec/SPI_Write.vcd	bf7ac6c9c1
+CRM032_test1.nc	Unidata/netcdf4-python	MIT	test/CRM032_test1.nc	ceee5c569b
+issue671.nc	Unidata/netcdf4-python	MIT	test/issue671.nc	ceee5c569b
+test-8000Hz-le-2ch-1byteu.wav	scipy/scipy	BSD-3-Clause	scipy/io/tests/data/test-8000Hz-le-2ch-1byteu.wav	b3cc72f083
+test-44100Hz-le-1ch-4bytes.wav	scipy/scipy	BSD-3-Clause	scipy/io/tests/data/test-44100Hz-le-1ch-4bytes.wav	b3cc72f083
+airline.sas7bdat	pandas-dev/pandas	BSD-3-Clause	pandas/tests/io/sas/data/airline.sas7bdat	f6b3856d5b
+cars.sas7bdat	pandas-dev/pandas	BSD-3-Clause	pandas/tests/io/sas/data/cars.sas7bdat	f6b3856d5b
+paxraw_d_short.xpt	pandas-dev/pandas	BSD-3-Clause	pandas/tests/io/sas/data/paxraw_d_short.xpt	f6b3856d5b
+times_1900.xlsb	pandas-dev/pandas	BSD-3-Clause	pandas/tests/io/data/excel/times_1900.xlsb	f6b3856d5b
+ntwk1.s2p	scikit-rf/scikit-rf	BSD-3-Clause	skrf/data/ntwk1.s2p	2f22cb27d9
+ring slot measured.s1p	scikit-rf/scikit-rf	BSD-3-Clause	skrf/data/ring slot measured.s1p	2f22cb27d9
+gpx1.1_with_extensions.gpx	tkrajina/gpxpy	Apache-2.0	test_files/gpx1.1_with_extensions.gpx	120b039880

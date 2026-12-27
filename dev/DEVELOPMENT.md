@@ -85,8 +85,8 @@ dev/                  Everything a developer needs and an end user never
                       real schema: `python -m dev.demo.build_demos` after a
                       schema or renderer change. demo_operations.py builds
                       the Data Operations demo, fetch_case_study_data.py
-                      downloads the case-study data, and "sample data/"
-                      holds every source dataset.
+                      downloads the case-study data. The source datasets are
+                      in "Sample Files/", at the top of the project.
   manual/             The manual's generated parts: make_screenshots.py
                       (the windows), make_examples.py (a chart per chart
                       type, operation and analysis), make_equivalents.py

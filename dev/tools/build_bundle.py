@@ -9,7 +9,7 @@ and no internet. It is the same folder the launchers make on a first launch
 (dev/tools/make_launcher.py), built ahead of time:
 
 1. the application's own files, as git tracks them - without dev/ (tests,
-   sample data) and without the other systems' launchers;
+   developer tools) and without the other systems' launchers;
 2. the pinned standalone Python for this system, checked against its
    SHA-256 and unpacked into ``.python``;
 3. requirements.txt installed into it by ``install.py --runtime``, which

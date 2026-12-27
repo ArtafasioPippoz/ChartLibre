@@ -352,14 +352,14 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_random:build_random_demo",
         preview="Random X",
-        category="Basic Analysis",
+        category="Statistics",
     ),
     DemoProject(
         "Transactions - histogram and a saved query",
         "Fraud against legitimate transactions by amount, and a saved query "
         "averaging amount by channel.",
         ("transactions_hist", "transactions_query"),
-        category="Basic Analysis",
+        category="Statistics",
     ),
     DemoProject(
         "NIST reference datasets - certified answers for Fit and Statistics",
@@ -373,7 +373,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         builder="dev.demo.nist_demo:build_nist_demo",
         preview="NIST Gauss3",
         references=(REF_NIST,),
-        category="Basic Analysis",
+        category="Statistics",
     ),
     DemoProject(
         "Diagnostic plots - Q-Q, survival, forest, mosaic and more",
@@ -386,7 +386,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.diagnostics_demo:build_diagnostics_demo",
         references=(REF_PENGUINS, REF_FREIREICH, REF_COLDITZ, REF_MICHELSON,),
-        category="Basic Analysis",
+        category="Statistics",
     ),
     DemoProject(
         "DLVO force curve - ready for Fit and Calculus",
@@ -397,7 +397,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "Random Forest/Gradient Boosting models and for GP Regression's "
         "uncertainty band.",
         ("dlvo_force",),
-        category="Curves",
+        category="Scientific Packs",
     ),
     DemoProject(
         "Sparse calibration curve - ready for Interpolation",
@@ -405,7 +405,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "exact by construction, so Interpolation's generated curve can be "
         "checked against the true shape rather than against noise.",
         ("sparse_calibration_scatter",),
-        category="Curves",
+        category="Curves and Functions",
     ),
     DemoProject(
         "3D Data Operations - Fit, Peaks, Roots and Calculus on a surface",
@@ -416,7 +416,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "as its two true diagonals, and the bump's gradient magnitude "
         "with the volume under it reported alongside.",
         ("ops3d_showcase",),
-        category="Curves",
+        category="Curves and Functions",
     ),
     DemoProject(
         "SymPy functions - stored formulas differentiated, integrated and fitted",
@@ -428,7 +428,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_functions:build_functions_demo",
         preview="Damped",
-        category="Curves",
+        category="Curves and Functions",
     ),
     DemoProject(
         "Study of functions - exam themes, real, two variables and complex",
@@ -445,7 +445,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         builder="dev.demo.demo_function_study:build_function_study_demo",
         preview="f(x) = x e^(1/x) - graph and asymptotes",
         references=(REF_YOUMATH_STUDY,),
-        category="Curves",
+        category="Curves and Functions",
     ),
     DemoProject(
         "Study of functions - more exam exercises, rational, logarithm and absolute value",
@@ -460,7 +460,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         builder="dev.demo.demo_function_study:build_function_study_more_demo",
         preview="(x² + 1)/(x − 1)",
         references=(REF_YOUMATH_STUDY,),
-        category="Curves",
+        category="Curves and Functions",
     ),
     DemoProject(
         "Time series - real data, the Nile and the airline passengers",
@@ -473,7 +473,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         builder="dev.demo.demo_goals:build_timeseries_real_demo",
         preview="Time Series",
         references=(REF_NILE, REF_AIRLINE),
-        category="Signal Processing",
+        category="Signal and Time Series",
     ),
     DemoProject(
         "Stock prices - three tickers, ready for Smoothing",
@@ -482,7 +482,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "a date axis, which is what Decomposition needs to run PCA/ICA "
         "across them together.",
         ("stock_timeseries",),
-        category="Signal Processing",
+        category="Signal and Time Series",
     ),
     DemoProject(
         "Employee compensation - ready for the Outlier operation",
@@ -491,7 +491,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "distribution Transform's Power/Quantile models can reshape, too - "
         "plus a pie chart of the same five departments' headcount.",
         ("employee_box", "employee_dept_pie"),
-        category="Screening",
+        category="Statistics",
     ),
     DemoProject(
         "Driver behaviour - ready for the Cluster operation",
@@ -500,7 +500,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         "population for Outliers' Isolation Forest/Local Outlier Factor "
         "models to earn their keep over a plain Z-score.",
         ("driver_scatter",),
-        category="Multivariate Methods",
+        category="Statistics",
     ),
     DemoProject(
         "Process - real data, oxide wafers and Newcomb's light measurements",
@@ -590,7 +590,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_wafer:build_wafer_demo",
         preview="Film thickness",
-        category="Quality and Process",
+        category="Scientific Packs",
     ),
     DemoProject(
         "Wafer test - part average testing of a tester's lot",
@@ -601,7 +601,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_wafer:build_pat_demo",
         preview="Part Average Testing",
-        category="Quality and Process",
+        category="Scientific Packs",
     ),
     DemoProject(
         "Wafer test - bin maps and yield of a lot",
@@ -613,7 +613,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_wafer:build_wafer_test_demo",
         preview="Wafer W01",
-        category="Quality and Process",
+        category="Scientific Packs",
     ),
     DemoProject(
         "Designed experiment - a Box-Behnken design analysed with Fit Model",
@@ -625,7 +625,7 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         (),
         builder="dev.demo.demo_fit_model:build_fit_model_demo",
         preview="Yield",
-        category="Design of Experiments",
+        category="Statistics",
     ),
     *(DemoProject(
         matplotlib_demo_name(title),

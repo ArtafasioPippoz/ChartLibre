@@ -1,0 +1,9 @@
+date,machine,event
+2026-03-02 09:00,A,wash
+2026-03-02 17:40,B,nozzle cleaning
+2026-03-02 22:00,B,wash
+2026-03-03 06:00,A,wash
+2026-03-03 10:00,C,wash
+2026-03-02 06:00,,new cap lot
+2026-03-02 20:00,,new cap lot
+2026-03-03 12:00,,new cap lot

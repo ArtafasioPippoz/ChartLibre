@@ -75,7 +75,9 @@ class TdmsImporter(FileImporter):
         channels = group.channels()
         timed = next((channel for channel in channels if "wf_increment" in channel.properties), None)
         if timed is not None:
-            columns["Time"] = pd.Series(timed.time_track())
+            # Not time_track(): it fails on a waveform with no wf_start_offset, which means 0.
+            start = float(timed.properties.get("wf_start_offset", 0.0))
+            columns["Time"] = pd.Series(start + np.arange(len(timed)) * float(timed.properties["wf_increment"]))
             units["Time"] = str(timed.properties.get("wf_xunit_string", "s"))
         for channel in channels:
             columns[channel.name] = pd.Series(channel[:])

@@ -119,7 +119,7 @@ def main() -> int:
     shots._hide_in_window_menu_bar(window)
 
     source = scratch / "penguins.csv"
-    shutil.copy(ROOT / "dev" / "demo" / "sample data" / "penguins.csv", source)
+    shutil.copy(ROOT / "Sample Files" / "penguins.csv", source)
     dialog = ImportDataDialog(repo, parent=window)
     _hidden(dialog)
     dialog.load_file(source)

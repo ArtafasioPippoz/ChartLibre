@@ -1,6 +1,6 @@
 {
   "analysis": "Bivariate",
-  "table": "dev/demo/sample data/penguins.csv",
+  "table": "Sample Files/penguins.csv",
   "complete_rows": true,
   "about": "Fit Y by X, both continuous: the least-squares line of body mass on flipper length.",
   "roles": {

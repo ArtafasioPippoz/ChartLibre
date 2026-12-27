@@ -2,7 +2,7 @@
 
 The application lists the .dhub files in demo/ and copies one out to open it.
 The files are built ahead of time, from the catalogue in dev/demo/catalogue.py
-and the datasets under dev/demo/sample data, by ``python -m dev.demo.build_demos``
+and the datasets under "Sample Files", by ``python -m dev.demo.build_demos``
 - a developer's step that nothing an end user runs ever needs.
 """
 from __future__ import annotations
@@ -66,7 +66,7 @@ class DemoProject:
     #: Where its data comes from.
     references: tuple[Reference, ...] = ()
     author: str = "ChartLibre"
-    #: Its group in Load demo (DEMO_CATEGORIES): JMP's platform names where it is about one.
+    #: Its group in Load demo (DEMO_CATEGORIES).
     category: str = "Graph"
     #: Where the file is, when not in DEMO_DIR: an extension pack's demo/.
     folder: Path | None = None
@@ -131,10 +131,11 @@ class DemoProject:
 
 #: The demo set: a subject each, under its category - no figure in two of them. (The complete project of every
 #: figure was one more, every one of its figures already in another: build_demos --single still writes it.)
-#: Load demo's groups, in its drop-down's order: how to start, then by JMP's platforms.
+#: Load demo's groups, in its drop-down's order: how to start, then by what is done, the science packs' subjects,
+#: and matplotlib's own examples.
 DEMO_CATEGORIES: tuple[str, ...] = (
-    "Getting Started", "Guided Analysis", "Graph", "Basic Analysis", "Curves", "Signal Processing",
-    "Screening", "Multivariate Methods", "Quality and Process", "Design of Experiments", "Matplotlib Examples",
+    "Getting Started", "Guided Analysis", "Graph", "Statistics", "Curves and Functions", "Signal and Time Series",
+    "Quality and Process", "Scientific Packs", "Matplotlib Examples",
 )
 
 
