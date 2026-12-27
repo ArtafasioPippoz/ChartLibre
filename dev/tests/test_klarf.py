@@ -41,3 +41,11 @@ def test_a_cut_file_says_so_and_other_files_are_refused(tmp_path: Path) -> None:
     path.write_text("x,y\n")
     with pytest.raises(ValueError, match="KLARF"):
         KlarfImporter().read(str(path))
+
+
+def test_the_wafer_size_in_millimetres_and_a_centre_for_every_wafer(tmp_path: Path) -> None:
+    path = tmp_path / "a.klarf"
+    path.write_text(HEAD + 'SampleSize 1 200;\nSampleCenterLocation 500 0;\nWaferID "1";\nDefectList\n 1 0 0 1 0 0;\n'
+                    'WaferID "2";\nDefectList\n 1 0 0 2 0 0;\nEndOfFile;\n')
+    read = KlarfImporter().read(str(path))
+    assert read.metadata["Wafer diameter (mm)"] == 200 and read.frame["x_mm"].tolist() == [0.5, 1.5]

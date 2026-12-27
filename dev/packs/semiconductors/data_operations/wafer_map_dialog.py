@@ -40,10 +40,26 @@ MARK_PLACES = (("Bottom", "270"), ("Left", "180"), ("Top", "90"), ("Right", "0")
 
 
 def _limit(text: Any) -> float | None:
-    try:
-        return float(str(text).strip()) if str(text or "").strip() else None
-    except ValueError:
+    """The number typed, with a decimal point or comma; None when empty. Anything else is refused: a limit
+    dropped in silence would change the yield."""
+    typed = "" if text is None else str(text).strip()
+    if not typed:
         return None
+    try:
+        return float(typed.replace(",", "."))
+    except ValueError:
+        raise ValueError(f"Not a number: {typed}") from None
+
+
+def _turned_grid(width: float, height: float, offset_x: float, offset_y: float,
+                 rotation: float) -> tuple[float, float, float, float]:
+    """The die grid turned with the data; at an angle that is not a multiple of 90° it stays as given."""
+    if rotation % 90:
+        return width, height, offset_x, offset_y
+    x, y = wf.rotate(np.array([offset_x]), np.array([offset_y]), rotation)
+    if round(rotation / 90) % 2:
+        width, height = height, width
+    return width, height, float(x[0]), float(y[0])
 
 
 @dataclass(slots=True)
@@ -186,6 +202,8 @@ class WaferMapDialog(DataOperationDialogBase):
         inside = wafer.inside(x, y)
         width, height = float(params.get("die_width", 10.0)), float(params.get("die_height", 10.0))
         offset_x, offset_y = float(params.get("die_offset_x", 0.0)), float(params.get("die_offset_y", 0.0))
+        width, height, offset_x, offset_y = _turned_grid(width, height, offset_x, offset_y,
+                                                         float(params.get("rotation", 0.0) or 0.0))
         dies = wf.die_grid(wafer, width, height, offset_x, offset_y)
         die = wf.assign_dies(x, y, dies, width, height, offset_x, offset_y)
         die[~inside] = -1
@@ -244,6 +262,7 @@ class WaferMapDialog(DataOperationDialogBase):
         else:
             x, y = wf.rotate(x, y, rotation)
             offset_x, offset_y = float(params.get("die_offset_x", 0.0)), float(params.get("die_offset_y", 0.0))
+            width, height, offset_x, offset_y = _turned_grid(width, height, offset_x, offset_y, rotation)
             dies = wf.die_grid(wafer, width, height, offset_x, offset_y)
             die = wf.assign_dies(x, y, dies, width, height, offset_x, offset_y)
             die[~wafer.inside(x, y)] = -1
@@ -252,6 +271,8 @@ class WaferMapDialog(DataOperationDialogBase):
         summary: dict[str, Any] = {"Diameter (mm)": wafer.diameter, "Die (mm)": f"{width:g} × {height:g}",
                                    "Passing bins": ", ".join(str(b) for b in sorted(passing)),
                                    "Results": int(len(points)), **per_die.summary}
+        if left_out := int((np.asarray(die) < 0).sum()):
+            summary["Results on no whole die (left out)"] = left_out
         outside = int((np.hypot(per_die.dies["X"], per_die.dies["Y"]) > wafer.radius).sum())
         if outside:
             summary["Dies off the wafer (check die size and centre)"] = outside
@@ -374,7 +395,12 @@ class WaferMapDialog(DataOperationDialogBase):
                 panels.append(("Wafer Map", _("{name}: map").format(name=label), "x (mm)", "y (mm)",
                                [(label, sql, {"x": "x", "y": "y", "value": "value"}, {})],
                                self._wafer_options(result, "contour", colorbar_label=label)))
-            elif not result.has_value:
+            elif result.has_value:  # too few sites, or all on one line: the sites themselves
+                sql = f'SELECT x, y, value FROM {q(tables["points"])} WHERE "On wafer" = 1'
+                panels.append(("Wafer Map", _("{name}: map").format(name=label), "x (mm)", "y (mm)",
+                               [(label, sql, {"x": "x", "y": "y", "value": "value"}, {})],
+                               self._wafer_options(result, "points", colorbar_label=label)))
+            else:
                 sql = f'SELECT x, y FROM {q(tables["points"])} WHERE "On wafer" = 1'
                 panels.append(("Wafer Map", _("{name}: defects").format(name=label), "x (mm)", "y (mm)",
                                [(label, sql, {"x": "x", "y": "y"}, {"color": "#dc2626"})],
@@ -446,7 +472,8 @@ class WaferMapDialog(DataOperationDialogBase):
         if results[0].tester_bins and len(results) > 1:
             return []  # the table by wafer says it; one wafer's yield would read as the lot's
         if "Yield (%)" in summary:
-            line = reading_guide.wafer_yield(summary["Yield (%)"], dies=summary.get("Dies measured"), kind="yield")
+            line = reading_guide.wafer_yield(summary["Yield (%)"], kind="yield",
+                                             dies=summary.get("Dies measured", summary.get("Dies tested")))
         else:
             line = reading_guide.wafer_yield(summary.get("Poisson yield exp(-D A) (%)"), dies=summary.get("Dies"),
                                              kind="poisson")

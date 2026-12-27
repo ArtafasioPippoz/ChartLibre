@@ -250,3 +250,46 @@ def test_stacked_means_and_spread_over_the_wafers() -> None:
     stacked = wf.stacked_values([dies.assign(Mean=2.0), dies.assign(Mean=4.0)])
     assert stacked.loc[0, ["Wafers", "Mean"]].tolist() == [2, 3.0]
     assert stacked.loc[0, "Std Dev"] == pytest.approx(np.sqrt(2))
+
+
+def test_a_grid_shifted_by_several_dies_still_covers_the_wafer() -> None:
+    wafer = wf.Wafer(300)
+    centred, shifted = wf.die_grid(wafer, 10, 10), wf.die_grid(wafer, 10, 10, 60, -200)
+    assert len(centred) == len(shifted) and shifted["X"].min() == centred["X"].min()
+
+
+def test_the_edge_exclusion_follows_the_flat() -> None:
+    wafer = wf.Wafer(150, wf.FLAT, 270, edge_exclusion=3)
+    x, y = wafer.usable_outline()
+    assert y.min() == pytest.approx(3 - wafer.flat_distance()) and np.hypot(x, y).max() == pytest.approx(72)
+
+
+def _compute(x: np.ndarray, y: np.ndarray, value: np.ndarray, **params: object):
+    from dev.packs.semiconductors.data_operations.wafer_map_dialog import WaferMapDialog
+
+    dialog = WaferMapDialog.__new__(WaferMapDialog)  # the computation alone: no window
+    return WaferMapDialog.compute_series(dialog, "w", (x, y, value), params)
+
+
+def test_a_scan_along_a_diameter_has_no_contour() -> None:
+    x = np.linspace(-140, 140, 29)
+    for turn in (0.0, 30.0):
+        result = _compute(x, 0 * x, x, rotation=turn)
+        assert result.grid.empty and result.summary["Sites"] == 29
+
+
+def test_oblong_dies_turn_with_the_data() -> None:
+    dies = wf.die_grid(wf.Wafer(300), 10, 5, 2, 0)
+    bins = np.arange(len(dies)) % 3 + 1.0
+    for turn in (0.0, 90.0, 180.0, -90.0):
+        result = _compute(dies["X"].to_numpy(), dies["Y"].to_numpy(), bins, value_is="bin", pass_bins="1", rotation=turn,
+                          die_width=10.0, die_height=5.0, die_offset_x=2.0)
+        assert result.summary["Dies tested"] == len(dies) and result.summary["Dies retested"] == 0
+
+
+def test_a_limit_takes_a_decimal_comma_and_refuses_words() -> None:
+    from dev.packs.semiconductors.data_operations.wafer_map_dialog import _limit
+
+    assert (_limit("1,5"), _limit(" "), _limit(0)) == (1.5, None, 0.0)
+    with pytest.raises(ValueError, match="abc"):
+        _limit("abc")

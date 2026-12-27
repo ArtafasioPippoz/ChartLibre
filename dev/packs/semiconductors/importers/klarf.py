@@ -71,7 +71,8 @@ def read_klarf(path: str) -> tuple[pd.DataFrame, dict[str, Any], list[str]]:
     notes: list[str] = []
     columns: list[str] = []
     pitch: tuple[float, float] | None = None
-    centre = (0.0, 0.0)
+    #: A centre given before any WaferID is every wafer's.
+    centre = common_centre = (0.0, 0.0)
     lot = wafer = ""
     rows: list[dict[str, Any]] = []
     ended = False
@@ -80,14 +81,17 @@ def read_klarf(path: str) -> tuple[pd.DataFrame, dict[str, Any], list[str]]:
         if key == "LotID" and values:
             lot = metadata["Lot"] = values[0]
         elif key == "WaferID" and values:
-            wafer, centre = values[0], (0.0, 0.0)
+            wafer, centre = values[0], common_centre
         elif key == "DiePitch":
             pitch = (float(values[0]), float(values[1]))
             metadata["Die width (mm)"], metadata["Die height (mm)"] = pitch[0] / 1000, pitch[1] / 1000
         elif key == "SampleCenterLocation":
             centre = (float(values[0]), float(values[1]))
+            if not wafer:
+                common_centre = centre
         elif key == "SampleSize" and len(values) >= 2:
-            metadata["Wafer diameter (mm)"] = float(values[1]) / 1000
+            size = float(values[1])  # in mm; some files give it in µm as the other lengths
+            metadata["Wafer diameter (mm)"] = size / 1000 if size > 1000 else size
         elif key == "OrientationMarkLocation" and values:
             metadata["Mark at"] = values[0].capitalize()
         elif key in ("DeviceID", "StepID", "ResultTimestamp"):

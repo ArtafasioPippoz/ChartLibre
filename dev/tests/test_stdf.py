@@ -70,3 +70,18 @@ def test_another_file_is_refused(tmp_path: Path) -> None:
     path.write_text("x,y\n1,2\n")
     with pytest.raises(ValueError, match="STDF"):
         StdfImporter().read(str(path))
+
+
+def test_wafers_named_only_at_their_end_are_not_retests(tmp_path: Path) -> None:
+    def record(kind: int, sub: int, body: bytes) -> bytes:
+        return struct.pack("<HBB", len(body), kind, sub) + body
+
+    data = record(0, 10, bytes((2, 4)))
+    for name in (b"W01", b"W02"):
+        data += record(2, 10, struct.pack("<BBI", 1, 255, 0))
+        data += record(5, 20, struct.pack("<BBBHHHhhI", 1, 0, 0, 0, 1, 1, 3, 4, 0))
+        data += record(2, 20, struct.pack("<BB6I", 1, 255, 0, 1, 0, 0, 1, 0) + b"\x03" + name)
+    path = tmp_path / "a.stdf"
+    path.write_bytes(data)
+    frame = StdfImporter().read(str(path)).frame
+    assert frame["Wafer"].tolist() == ["W01", "W02"] and frame["Retest"].tolist() == [0, 0]

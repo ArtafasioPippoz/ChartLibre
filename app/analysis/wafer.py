@@ -63,6 +63,17 @@ class Wafer:
             keep &= along <= self.flat_distance() - self.edge_exclusion
         return keep
 
+    def usable_outline(self, points: int = 720) -> tuple[np.ndarray, np.ndarray]:
+        """The edge exclusion's limit as a closed line: parallel to the edge, along the flat too."""
+        offset = np.linspace(-math.pi, math.pi, points + 1)
+        radius = np.full(offset.size, self.usable_radius)
+        if self.mark == FLAT:
+            facing = np.cos(offset) > 1e-9
+            distance = max(0.0, self.flat_distance() - self.edge_exclusion)
+            radius[facing] = np.minimum(radius[facing], distance / np.cos(offset[facing]))
+        theta = offset + math.radians(self.mark_angle)
+        return radius * np.cos(theta), radius * np.sin(theta)
+
     def outline(self, points: int = 720) -> tuple[np.ndarray, np.ndarray]:
         """The wafer's edge as a closed line, its notch or flat in place."""
         angle = math.radians(self.mark_angle)
@@ -99,8 +110,12 @@ def die_grid(wafer: Wafer, width: float, height: float, offset_x: float = 0.0, o
     """
     if width <= 0 or height <= 0:
         raise ValueError("A die needs a width and a height above 0 mm.")
-    reach = int(math.ceil(wafer.radius / min(width, height))) + 1
-    columns, rows = np.meshgrid(np.arange(-reach, reach + 1), np.arange(-reach, reach + 1))
+
+    def indices(size: float, offset: float) -> np.ndarray:
+        # Counted from the shifted die 0, so that a shift of several dies still covers the wafer.
+        return np.arange(math.floor((-wafer.radius - offset) / size), math.ceil((wafer.radius - offset) / size) + 1)
+
+    columns, rows = np.meshgrid(indices(width, offset_x), indices(height, offset_y))
     cx = columns.ravel() * width + offset_x
     cy = rows.ravel() * height + offset_y
     whole = np.ones(cx.size, bool)
@@ -122,8 +137,14 @@ def assign_dies(x: np.ndarray, y: np.ndarray, dies: pd.DataFrame, width: float, 
 
 def contour_grid(x: np.ndarray, y: np.ndarray, value: np.ndarray, wafer: Wafer, points: int = 81) -> pd.DataFrame:
     """The values interpolated on a square grid over the wafer (cubic, linear where cubic cannot reach);
-    NaN off the usable wafer. Columns x, y, value - x fastest."""
+    NaN off the usable wafer. Columns x, y, value - x fastest. Empty when the sites are on one line (a scan
+    along a diameter): there is no surface through them."""
     from scipy.interpolate import griddata
+
+    sites = np.column_stack([x, y]).astype(float)
+    spread = np.linalg.svd(sites - sites.mean(axis=0), compute_uv=False)
+    if len(sites) < 3 or spread[1] <= 1e-6 * spread[0]:
+        return pd.DataFrame()
 
     axis = np.linspace(-wafer.radius, wafer.radius, int(points))
     gx, gy = np.meshgrid(axis, axis)

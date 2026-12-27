@@ -64,7 +64,13 @@ def screen(frame: pd.DataFrame, tests: list[str], *, wafer: str = "", x: str = "
         current = ~(replaced & placed)
     good = np.ones(len(frame), bool)
     if passed:
-        good = (pd.to_numeric(frame[passed], errors="coerce") != 0).to_numpy()
+        result = pd.to_numeric(frame[passed], errors="coerce")
+        blank = frame[passed].isna() | (frame[passed].astype(str).str.strip() == "")
+        if (result.isna() & ~blank).any():  # "F" read as a number would pass every die
+            raise ValueError(f"{passed}: the pass column must hold 1 for a passed die and 0 for a failed one.")
+        good = (result != 0).to_numpy()
+        if unknown := int((blank.to_numpy() & current).sum()):
+            notes.append(f"{unknown} dies have no pass or fail: taken as passed.")
     reasons: list[list[str]] = [[] for _ in range(len(frame))]
     rows = []
     for name in pd.unique(groups):
@@ -82,14 +88,15 @@ def screen(frame: pd.DataFrame, tests: list[str], *, wafer: str = "", x: str = "
                     median = float(np.median(population))
             else:
                 if population.size < 2:
+                    notes.append(f"{test}: a wafer has fewer than two passing results, not screened there.")
                     continue
                 median, sigma, low, high = robust_limits(population, k)
                 if not sigma > 0:
                     notes.append(f"{test}: half the dies or more share one value, so it has no robust sigma: "
                                  "not screened.")
                     continue
-                spec_low, spec_high = specification.get(test, (np.nan, np.nan))
-                low, high = float(np.fmax(low, spec_low)), float(np.fmin(high, spec_high))
+            spec_low, spec_high = specification.get(test, (np.nan, np.nan))
+            low, high = float(np.fmax(low, spec_low)), float(np.fmin(high, spec_high))
             outside = member & good & ((values < low) | (values > high))
             for index in np.flatnonzero(outside):
                 reasons[index].append(test)

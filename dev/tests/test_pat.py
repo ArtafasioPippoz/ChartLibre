@@ -68,3 +68,16 @@ def test_the_sample_lot_is_imported_screened_and_its_limits_reused(qapp, repo: S
     assert (out["PAT"] == "PAT reject").sum() >= 12 and (out["PAT"] == "Retested").sum() > 0
     assert repo.query_df(f'SELECT * FROM "{LIMITS_TABLE}"')["Test"].tolist() == ["1001 Vth", "1002 Idss",
                                                                                 "1003 Rdson"]
+
+
+def test_saved_limits_are_never_wider_than_the_specification() -> None:
+    frame = pd.DataFrame({"t": [1.0, 2.0, 3.0, 8.0]})
+    result = pat.screen(frame, ["t"], saved={"t": (0.0, 10.0)}, specification={"t": (np.nan, 5.0)})
+    assert result.verdict.tolist() == [1, 1, 1, 2] and result.limits[["Low", "High"]].values.tolist() == [[0, 5]]
+
+
+def test_a_pass_column_of_letters_is_refused_and_a_blank_one_is_said() -> None:
+    with pytest.raises(ValueError, match="pass column"):
+        pat.screen(pd.DataFrame({"t": [1.0, 2.0], "p": ["P", "F"]}), ["t"], passed="p")
+    result = pat.screen(pd.DataFrame({"t": [1.0, 2.0, 3.0], "p": [1, None, 0]}), ["t"], passed="p")
+    assert result.verdict.tolist() == [1, 1, 4] and "1 dies" in result.notes[0]

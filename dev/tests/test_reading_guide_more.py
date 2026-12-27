@@ -65,8 +65,8 @@ def test_function_geometry_gp_and_wafer_explain_their_result() -> None:
     gp = ns(x=x, upper=np.array([1, 1, 3, 1, 1.0]), lower=np.zeros(5))
     assert "spans 3" in SeriesGPRegressionDialog.how_to_read(None, [gp])[0] and "x = 2" in \
         SeriesGPRegressionDialog.how_to_read(None, [gp])[0]
-    assert "Yield 90%" in WaferMapDialog.how_to_read(None, [ns(summary={"Yield (%)": 90.0, "Dies measured": 50})])[0]
-    assert "Poisson yield 80%" in WaferMapDialog.how_to_read(None, [ns(summary={"Poisson yield exp(-D A) (%)": 80.0,
+    assert "Yield 90%" in WaferMapDialog.how_to_read(None, [ns(tester_bins=False, summary={"Yield (%)": 90.0, "Dies measured": 50})])[0]
+    assert "Poisson yield 80%" in WaferMapDialog.how_to_read(None, [ns(tester_bins=False, summary={"Poisson yield exp(-D A) (%)": 80.0,
                                                                              "Dies": 60})])[0]
 
 

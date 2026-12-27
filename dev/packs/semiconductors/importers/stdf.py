@@ -113,7 +113,6 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
     dies: list[dict[str, Any]] = []
     open_parts: dict[tuple[int, int], dict[int, float]] = {}
     wafer: dict[int, str] = {}
-    seen: dict[tuple[str, int, int], int] = {}
     skipped = 0
 
     def test(number: int) -> dict[str, Any]:
@@ -185,13 +184,9 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
             name = wafer.get(head, "")
             x = None if x in (None, _NO_COORDINATE) else x
             y = None if y in (None, _NO_COORDINATE) else y
-            retest = 0
-            if x is not None and y is not None:
-                retest = seen.get((name, x, y), 0)
-                seen[(name, x, y)] = retest + 1
             dies.append({"_head": head, "Wafer": name, "Die X": x, "Die Y": y, "Site": site, "Part ID": part,
                          "Hard bin": hard, "Soft bin": None if soft == _NO_BIN else soft,
-                         "Pass": None if flags & 0x10 else int(not flags & 0x08), "Retest": retest,
+                         "Pass": None if flags & 0x10 else int(not flags & 0x08),
                          "_results": open_parts.pop((head, site), {})})
         elif kind in ((1, 40), (1, 50)):  # HBR, SBR
             head, _site, number, count = f.u1(), f.u1(), f.u2(), f.u4()
@@ -219,7 +214,13 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
         info["Name"] = info["Name"] or names.get(number, "")
     columns = {number: f"{number} {info['Name']}".strip() for number, info in sorted(tests.items())}
     rows = []
+    seen: dict[tuple[str, int, int], int] = {}
     for die in dies:
+        # Counted here, once every wafer has its name: it may come only at the wafer's end (WRR).
+        place, retest = (die["Wafer"], die["Die X"], die["Die Y"]), 0
+        if None not in place:
+            retest = seen.get(place, 0)
+            seen[place] = retest + 1
         passed = die["Pass"]
         grade = bin_records.get(("Hard", die["Hard bin"]), {})
         if passed is None and grade.get("Pass or fail") in ("P", "F"):
@@ -228,7 +229,7 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
         rows.append({"Lot": metadata.get("Lot", ""), "Wafer": die["Wafer"], "Die X": die["Die X"],
                      "Die Y": die["Die Y"], "Site": die["Site"], "Part ID": die["Part ID"],
                      "Hard bin": die["Hard bin"], "Soft bin": die["Soft bin"], "Bin name": grade.get("Name", ""),
-                     "Pass": passed, "Retest": die["Retest"],
+                     "Pass": passed, "Retest": retest,
                      **{column: results.get(number) for number, column in columns.items()}})
     fixed = ["Lot", "Wafer", "Die X", "Die Y", "Site", "Part ID", "Hard bin", "Soft bin", "Bin name", "Pass",
              "Retest"]

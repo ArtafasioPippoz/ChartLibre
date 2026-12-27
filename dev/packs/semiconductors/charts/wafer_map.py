@@ -221,8 +221,7 @@ class WaferMapAxisRenderer(BaseAxisRenderer):
             ax.plot([wafer.radius * np.cos(angle)], [wafer.radius * np.sin(angle)], marker=(3, 0, wafer.mark_angle + 90),
                     markersize=7, color="0.2", zorder=5, clip_on=False)
         if wafer.edge_exclusion > 0:
-            ring = wf.Wafer(wafer.diameter - 2 * wafer.edge_exclusion, wf.NO_MARK)
-            ring_x, ring_y = ring.outline()
+            ring_x, ring_y = wafer.usable_outline()
             ax.plot(ring_x, ring_y, color="0.5", linewidth=0.7, linestyle="--", zorder=4)
         if width > 0:
             dies = wf.die_grid(wafer, width, height, *offset)
