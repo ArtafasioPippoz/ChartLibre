@@ -1,5 +1,7 @@
 Wafer test: tester files, bin maps, stacked wafers, Part Average Testing, instrument exports (2026-12-27)
 =====================================================================================
+CLOSED 2026-12-27: W1 to W5 built (commit 60f330f5); W6 only KLARF. The open points are in todo.txt.
+
 For semiconductor test and yield engineers. One step = one commit on main, the tests of the area, the size
 line of todo.txt. Nothing is built before the owner's go.
 
