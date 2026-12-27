@@ -307,11 +307,7 @@ class MainWindow(QMainWindow):
 
         # Debounce for property-driven chart reloads (see _redraw_properties_chart).
         self._properties_redraw_callback: Any | None = None
-        # The panel itself, kept alongside the raw Figure the other property
-        # widgets get: the fit-mode combo calls panel.set_resize_mode and
-        # panel.resize_mode directly, since that state is not a descriptor
-        # key routed through figure_options_requested like everything else
-        # the figure widget writes.
+        # The panel itself, kept alongside the raw Figure the property widgets get.
         self._properties_panel: ChartPanel | None = None
         self._properties_redraw_timer = QTimer(self)
         self._properties_redraw_timer.setSingleShot(True)
@@ -3014,10 +3010,6 @@ class MainWindow(QMainWindow):
                 figure=figure,
                 redraw_callback=self._redraw_properties_chart,
             )
-        if panel is not None:
-            self._figure_widget.set_resize_mode_control(
-                panel.resize_mode, panel.set_resize_mode
-            )
         self._animation_widget.set_player(getattr(panel, "animation_player", None))
         current_axis_id = self._axis_widget.current_axis_id()
         self._figure_widget.set_selected_axis(current_axis_id)
@@ -3055,6 +3047,7 @@ class MainWindow(QMainWindow):
         """Run the debounced chart reload."""
         if self._properties_redraw_callback is not None:
             self._properties_redraw_callback()
+            self._series_widget.refresh_swatches()
 
     def _reload_property_widgets(self) -> None:
         """Reload direct property pages while preserving selected axis."""
@@ -3073,10 +3066,6 @@ class MainWindow(QMainWindow):
                 figure_id=self._properties_figure_id,
                 figure=self._properties_figure,
                 redraw_callback=self._properties_redraw_callback,
-            )
-        if self._properties_panel is not None:
-            self._figure_widget.set_resize_mode_control(
-                self._properties_panel.resize_mode, self._properties_panel.set_resize_mode
             )
         self._figure_widget.set_selected_axis(self._axis_widget.current_axis_id())
         self._series_widget.set_current_axis_id(current_axis_id)
@@ -3412,7 +3401,8 @@ class MainWindow(QMainWindow):
         axis - on its X, Y or Z tab for a click on that coordinate's ticks or
         label, on Properties for its title. On a series' line, points or bar:
         the Series page on that series - with Shift, added to the series
-        edited together.
+        edited together. On the border of a subplot's rectangle: the Overlays
+        page's Subplots, on that subplot.
         """
         control = self._properties_control
         if panel is not self._current_chart_panel():
@@ -3425,6 +3415,10 @@ class MainWindow(QMainWindow):
         axis_id = hit.get("axis_id")
         if axis_id is None or not self._axis_widget.select_axis(int(axis_id)):
             show(self._figure_widget)
+            return
+        subplot = hit.get("subplot")
+        if subplot is not None and self._overlay_widget.show_subplot(int(axis_id), int(subplot)):
+            show(self._overlay_widget)
             return
         series = hit.get("series")
         pick = self._series_widget.add_series_named if hit.get("add") else self._series_widget.select_series_named
@@ -3613,6 +3607,18 @@ class MainWindow(QMainWindow):
             else:
                 options.pop(key, None)
 
+        # A subplot's rectangle: its name and look are kept with its link; where it is stays the subplot's.
+        looks = {row["axis"]: row for row in payload.get("subplots") or ()}
+        for link in options.get("zoom_links") or ():
+            look = looks.get(link.get("axis"))
+            if look is None:
+                continue
+            for key, value, plain in (("name", look["name"], ""), ("kwargs", look["kwargs"], {})):
+                if value == plain:
+                    link.pop(key, None)
+                else:
+                    link[key] = value
+
         self._repo.set_axis_options(axis_id, options)
         self._redraw_properties_chart()
 
@@ -3697,6 +3703,7 @@ class MainWindow(QMainWindow):
             self._preview_series_style(str(desc.name), changes if desc is series_desc else shared)
             for desc in (series_desc, *others)
         ):
+            self._series_widget.refresh_swatches()
             return
         self._redraw_properties_chart()
 

@@ -456,7 +456,7 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "Minitab": "Stat > Time Series > Moving Average / Single Exp Smoothing",
         "Origin / Excel": "Origin: Analysis > Signal Processing > Smooth; Excel: Data Analysis > Moving Average",
     }),
-    ("Time series forecast, ARIMA, ACF", "Analysis > Predictive and Specialized Modeling > Time Series",
+    ("Time series forecast, ARIMA, ACF", "Analysis > Models > Time Series",
      "analysis:Time Series", {
         "JMP": "Analyze > Specialized Modeling > Time Series",
         "SPSS": "Analyze > Forecasting > Create Traditional Models / Autocorrelations",
@@ -490,7 +490,7 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "Minitab": "Calc > Standardize; Stat > Control Charts > Box-Cox Transformation",
         "Origin / Excel": "Origin: Analysis > Mathematics > Normalize",
     }),
-    ("Design of experiments", "Analysis > Design of Experiments", "tool:doe", {
+    ("Design of experiments", "Analysis > Generate Data", "tool:doe", {
         "JMP": "DOE > Custom Design / Classical",
         "SPSS": "Data > Orthogonal Design > Generate",
         "Minitab": "Stat > DOE > Create Factorial / Response Surface Design",
@@ -554,7 +554,7 @@ def _words(text: str) -> tuple[str, ...]:
 
 #: The New plot "operation", as the Data operations panel lists it: the one
 #: entry that is not a plugin class, so it carries its own words and goals.
-_PLOT: dict[str, Any] = {"name": "NewPlotTabDialog", "value": "New Chart", "description": "Create a new plot",
+_PLOT: dict[str, Any] = {"name": "NewPlotTabDialog", "value": "New Chart", "description": "Pick a chart type and the columns to draw",
                          "builtin": True, "keywords": "nuovo grafico new plot chart grafico draw disegna", "goals": []}
 
 

@@ -91,6 +91,7 @@ class ScatterAxisRenderer(BaseAxisRenderer):
         "yerr_high",
     ]
 
+    SeriesPreview: str = "points"
     Name = "Scatter Plot"
     WhenToUse: str = "Use it to see the relation between two numeric variables."
     Category: str = "Pairwise data"

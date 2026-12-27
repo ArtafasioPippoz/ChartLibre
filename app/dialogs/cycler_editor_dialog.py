@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.styles.prop_cycle import PROPERTIES, CycleSpec, colormap_colors, parse_cycler_text
-from app.styles.style import stdSizeAndlayout
+from app.styles.style import show_as_arrow, stdSizeAndlayout
 from app.utils.i18n import _
 from app.widgets.drop_down_controls.color_picker import ColorPickerButton
 from app.widgets.drop_down_controls.colormap_combo import ColormapCombo
@@ -119,6 +119,8 @@ class CyclerEditorDialog(PanelDialog):
                                       lambda: self._move_step(-1), row_buttons)
         self.down_button = self._button(_("Down"), _("Move the selected row down"), lambda: self._move_step(1),
                                         row_buttons)
+        show_as_arrow(self.up_button)
+        show_as_arrow(self.down_button, down=True)
         row_buttons.addStretch(1)
         self.property_combo = QComboBox(self)
         self.property_combo.setToolTip(_("A property the series take in turn"))

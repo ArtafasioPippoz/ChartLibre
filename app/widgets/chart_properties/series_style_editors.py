@@ -11,13 +11,12 @@ changed the series (issue #6).
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from matplotlib import rcParams
-from matplotlib.colors import to_hex
-from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPen, QPolygonF
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -121,14 +120,18 @@ class _StyleEditor(QWidget):
         self.form.addRow(self.ignored_note)
         self.form.setRowVisible(self.ignored_note, False)
         self._fields: list[QWidget] = []
+        self._key_of: dict[QWidget, str] = {}
+        self._read_keys: frozenset[str] = frozenset()  # what the chart reads; empty for all
         self._shape_row: QWidget | None = None  # the shape's chooser: shown only for a shape of its own
 
     # -- building
-    def _row(self, label: str, widget: QWidget) -> None:
+    def _row(self, label: str, widget: QWidget, key: str = "") -> None:
+        """One field; *key* is the style's, which a chart may not read (set_read_keys)."""
         if isinstance(widget, (QDoubleSpinBox, QSpinBox)) or hasattr(widget, "setCurrentIndex"):
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.form.addRow(label, widget) if label else self.form.addRow(widget)
         self._fields.append(widget)
+        self._key_of[widget] = key
 
     def _emit(self, *_args: Any) -> None:
         if not self._loading:
@@ -147,6 +150,14 @@ class _StyleEditor(QWidget):
         self.ignored_note.setText(note)
         self.form.setRowVisible(self.ignored_note, bool(note))
         self.updateGeometry()
+
+    def set_read_keys(self, keys: Iterable[str]) -> None:
+        """Show only the fields of the style *keys* the chart reads; none given, all of them."""
+        self._read_keys = frozenset(keys)
+        self.update_fields()
+
+    def reads(self, widget: QWidget) -> bool:
+        return not self._read_keys or self._key_of.get(widget, "") in self._read_keys
 
     # -- how it draws
     def mode_of(self, style: Mapping[str, Any]) -> str:
@@ -187,9 +198,9 @@ class _StyleEditor(QWidget):
     def update_fields(self) -> None:
         """NONE hides the block's rows, DEFAULT its shape's (the style says it)."""
         for widget in self._fields:
-            self.form.setRowVisible(widget, self.mode != NONE)
+            self.form.setRowVisible(widget, self.mode != NONE and self.reads(widget))
         if self._shape_row is not None:
-            self.form.setRowVisible(self._shape_row, self.mode == DRAWN)
+            self.form.setRowVisible(self._shape_row, self.mode == DRAWN and self.reads(self._shape_row))
         self.updateGeometry()  # the card around it takes the new height at once
 
     def load(self, style: Mapping[str, Any]) -> None:
@@ -212,64 +223,8 @@ class _StyleEditor(QWidget):
         raise NotImplementedError
 
 
-class LinePreview(QWidget):
-    """A short line with two corners, drawn as the series' line will be: pattern, width, colour, ends, corners.
-
-    *read* gives the five as the editor stores them; what is left empty is drawn as the style sheet has it.
-    """
-
-    _CAPS = {"butt": Qt.PenCapStyle.FlatCap, "round": Qt.PenCapStyle.RoundCap,
-             "projecting": Qt.PenCapStyle.SquareCap}
-    _JOINS = {"miter": Qt.PenJoinStyle.MiterJoin, "round": Qt.PenJoinStyle.RoundJoin,
-              "bevel": Qt.PenJoinStyle.BevelJoin}
-
-    def __init__(self, read: Callable[[], tuple[str, float, str, str, str]], parent: QWidget) -> None:
-        super().__init__(parent)
-        self._read = read
-        self.setObjectName("linePreview")
-        self.setFixedHeight(48)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setAccessibleName(_("Preview of the line"))
-
-    def pen(self) -> QPen | None:
-        """The pen the preview draws with; None when the series has no line."""
-        style, width, colour, cap, join = self._read()
-        pattern = dashes.on_off(style)
-        if pattern is None:
-            return None
-        if not colour:  # the first colour of the style's cycle
-            colour = rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])[0]
-        points = width or float(rcParams["lines.linewidth"])
-        pen = QPen(QColor(to_hex(colour)))
-        # Points on a 96 dpi screen, twice as large: a thin line's ends and corners can be told apart; capped.
-        pen.setWidthF(min(16.0, max(1.0, 2 * points * 96 / 72)))
-        kind = "dash" if pattern else "solid"
-        cap = cap or str(getattr(rcParams[f"lines.{kind}_capstyle"], "value", rcParams[f"lines.{kind}_capstyle"]))
-        join = join or str(getattr(rcParams[f"lines.{kind}_joinstyle"], "value", rcParams[f"lines.{kind}_joinstyle"]))
-        pen.setCapStyle(self._CAPS.get(cap, Qt.PenCapStyle.FlatCap))
-        pen.setJoinStyle(self._JOINS.get(join, Qt.PenJoinStyle.RoundJoin))
-        pen.setMiterLimit(10)
-        if pattern:
-            pen.setDashPattern([max(0.01, step) for step in pattern])
-        return pen
-
-    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802 - Qt override
-        pen = self.pen()
-        if pen is None:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(pen)
-        # A step: its two right-angled corners show the Corners choice (an open bend drew Sharp and Round alike),
-        # its two ends the Ends one.
-        width, low, high, middle = self.width(), self.height() - 12, 12, self.width() * 0.5
-        painter.drawPolyline(QPolygonF([QPointF(14, low), QPointF(middle, low), QPointF(middle, high),
-                                        QPointF(width - 14, high)]))
-        painter.end()
-
-
 class LineStyleEditor(_StyleEditor):
-    """The series' line: style (Standard or Custom), width, ends and corners, and a preview of it. Its colour, the
+    """The series' line: style (Standard or Custom), width, ends and corners. Its colour, the
     series', is shown by Series properties beside Draw as: colour_combo, not a row of this form."""
 
     SHAPE = "linestyle"
@@ -298,15 +253,13 @@ class LineStyleEditor(_StyleEditor):
                                        (_("After"), "steps-post"))
         self.fill_check = QCheckBox(_("Closed and filled"), self)
         self.fill_check.setToolTip(_("Fill the shape the points draw, in the order of the rows, closed."))
-        self.preview = LinePreview(self._drawn, self)
-        self._row(_("Style"), self.chooser)
+        self._row(_("Style"), self.chooser, "linestyle")
         self._shape_row = self.chooser
-        self._row(_("Width"), self.width_spin)
-        self._row(_("Ends"), self.cap_combo)
-        self._row(_("Corners"), self.join_combo)
-        self._row(_("Steps"), self.step_combo)
-        self._row(_("Shape"), self.fill_check)
-        self._row("", self.preview)
+        self._row(_("Width"), self.width_spin, "linewidth")
+        self._row(_("Ends"), self.cap_combo, "line_cap")
+        self._row(_("Corners"), self.join_combo, "line_join")
+        self._row(_("Steps"), self.step_combo, "drawstyle")
+        self._row(_("Shape"), self.fill_check, "fill_shape")
         self.combo.currentIndexChanged.connect(self._emit)
         self.width_spin.valueChanged.connect(self._emit)
         self.colour_combo.currentIndexChanged.connect(self._emit)
@@ -321,20 +274,6 @@ class LineStyleEditor(_StyleEditor):
         for label, value in entries:
             combo.addItem(label, value)
         return combo
-
-    def _drawn(self) -> tuple[str, float, str, str, str]:
-        style = (str(rcParams["lines.linestyle"]) if self.mode == DEFAULT
-                 else str(self.combo.current_linestyle() or "-"))
-        return (style, self.width_spin.value(), self.colour(),
-                str(self.cap_combo.currentData() or ""), str(self.join_combo.currentData() or ""))
-
-    def _emit(self, *args: Any) -> None:
-        self.preview.update()
-        super()._emit(*args)
-
-    def update_fields(self) -> None:
-        super().update_fields()
-        self.preview.update()
 
     def _load(self, style: Mapping[str, Any]) -> None:
         # Absent is not Default: absent means "no line" (a scatter's markers only), Default "the style's line".
@@ -429,13 +368,13 @@ class MarkerStyleEditor(_StyleEditor):
         self.zero_combo.setToolTip(_("Where an angle of 0 points: right, counting counterclockwise, or up, counting "
                                      "clockwise as a compass does."))
         self._turnable = False
-        self._row(_("Type"), self.chooser)
+        self._row(_("Type"), self.chooser, "marker")
         self._shape_row = self.chooser
-        self._row(_("Size"), self.size_spin)
-        self._row(_("Mark every"), self.every_spin)
-        self._row(_("Fill"), self.colour_combo)
-        self._row(_("Edge"), self.edge_combo)
-        self._row(_("Width"), self.edge_spin)  # the edge's
+        self._row(_("Size"), self.size_spin, "markersize")
+        self._row(_("Mark every"), self.every_spin, "markevery")
+        self._row(_("Fill"), self.colour_combo, "markercolor")
+        self._row(_("Edge"), self.edge_combo, "markeredgecolor")
+        self._row(_("Edge width"), self.edge_spin, "markeredgewidth")
         self._row(_("Angle"), self.angle_spin)
         self._row(_("Units"), self.units_combo)
         self._row(_("Zero"), self.zero_combo)

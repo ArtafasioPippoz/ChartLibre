@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QStackedWidget,
+    QDoubleSpinBox,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -90,6 +91,8 @@ _GENERIC_FONT_FAMILIES: Final[tuple[str, ...]] = (
 _FLOAT, _TEXT, _ENUM = "float", "text", "enum"
 _COLOR, _LINESTYLE, _FONT, _SIZE, _KWARGS = "color", "linestyle", "font", "size", "kwargs"
 _EFFECT = "effect"
+#: A line width, and a text that is only read (the row's "position"; the cell keeps _Col.key, the axis it belongs to).
+_WIDTH, _LABEL = "width", "label"
 
 #: kwargs keys a widget column also consumes on load (Matplotlib aliases).
 _KWARG_ALIASES: Final[dict[str, tuple[str, ...]]] = {
@@ -111,6 +114,10 @@ class _Col:
     default: str = ""
     #: What an _EFFECT column draws its effect on: "series" (a line) or "text".
     artist: str = "series"
+    #: What a _COLOR column calls no colour of its own.
+    none_label: str = "(none)"
+    #: ... and, where that means "Default", what it calls drawing nothing ("" for not offered).
+    transparent_label: str = ""
 
 
 _ANNOTATION_COLS: Final[tuple[_Col, ...]] = (
@@ -154,7 +161,18 @@ _PATH_COLS: Final[tuple[_Col, ...]] = (
     _Col("Effect", _EFFECT, "path_effects", artist="patch"),
     _Col("Kwargs JSON", _KWARGS),
 )
-_WIDGET_KINDS: Final[frozenset[str]] = frozenset({_COLOR, _LINESTYLE, _FONT, _SIZE, _EFFECT})
+#: The rectangles that mark this axis' subplots. Where they are is the subplots' own limits; the rows name
+#: them, say where they are and how they look.
+_SUBPLOT_COLS: Final[tuple[_Col, ...]] = (
+    _Col("Name", _TEXT, "name"),
+    _Col("Position", _LABEL, "axis"),
+    _Col("Edge", _COLOR, "edgecolor", none_label="Default"),
+    _Col("Fill", _COLOR, "facecolor", none_label="Default", transparent_label="(none)"),
+    _Col("Style", _LINESTYLE, "linestyle"),
+    _Col("Width", _WIDTH, "linewidth"),
+    _Col("Kwargs JSON", _KWARGS),
+)
+_WIDGET_KINDS: Final[frozenset[str]] = frozenset({_COLOR, _LINESTYLE, _FONT, _SIZE, _EFFECT, _WIDTH})
 
 
 def _value_of(editor: QWidget) -> Any:
@@ -165,7 +183,7 @@ def _value_of(editor: QWidget) -> Any:
         return editor.current_linestyle()
     if isinstance(editor, PathEffectCombo):
         return editor.current_effect()
-    if isinstance(editor, QSpinBox):
+    if isinstance(editor, (QSpinBox, QDoubleSpinBox)):
         return editor.value()
     return cast(QComboBox, editor).currentData()  # the font
 
@@ -179,6 +197,8 @@ def _set_value(editor: QWidget, value: Any) -> None:
         editor.set_current_linestyle(value or DEFAULT)
     elif isinstance(editor, PathEffectCombo):
         editor.set_current_effect(value or "")
+    elif isinstance(editor, QDoubleSpinBox):
+        editor.setValue(float(value or 0.0))
     elif isinstance(editor, QSpinBox):
         editor.setValue(int(value or 0))
     else:
@@ -209,7 +229,7 @@ class _RowDetail(InspectorSection):
             editor = cast(QWidget, panel._make_cell(self.body, col, {}, {}))
             editor.setMaximumWidth(_UNBOUNDED)  # a row's width here, not a column's
             editor.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            changed = editor.valueChanged if isinstance(editor, QSpinBox) else editor.currentIndexChanged
+            changed = editor.valueChanged if isinstance(editor, (QSpinBox, QDoubleSpinBox)) else editor.currentIndexChanged
             changed.connect(lambda _value=0, column=index, source=editor: self._write(column, source))
             self.editors[col.key] = editor
             form.add_row(_(col.header), editor)
@@ -280,7 +300,7 @@ class OverlayPropertiesWidget(BaseProperties):
     selected axis."""
 
     #: Emitted with ``{"axis_id": int, "annotations": [...], "lines": [...],
-    #: "measurements": [...]}``. Not the axis panel's own signal: that
+    #: "measurements": [...], "paths": [...], "subplots": [...]}``. Not the axis panel's own signal: that
     #: payload carries the whole axis, so a partial one from here would
     #: clear whatever it left out.
     overlay_options_requested = Signal(dict)
@@ -290,12 +310,14 @@ class OverlayPropertiesWidget(BaseProperties):
         self._current_axis_id: int | None = None
         self._shown_axis_id: int | None = None  # whose rows the tables hold: their selection is kept for it
         self._details: list[_RowDetail] = []
+        self._subplot_titles: dict[int, str] = {}  # what a subplot without a name of its own is called
         self._build_ui()
         self._install_auto_apply(self._emit_overlay_options_requested)
         self._annotations_table.itemChanged.connect(self._queue_auto_apply)
         self._lines_table.itemChanged.connect(self._queue_auto_apply)
         self._measurements_table.itemChanged.connect(self._queue_auto_apply)
         self._paths_table.itemChanged.connect(self._queue_auto_apply)
+        self._subplots_table.itemChanged.connect(self._queue_auto_apply)
         self.clear_connected_figure()
 
     # ------------------------------------------------------------------
@@ -354,6 +376,18 @@ class OverlayPropertiesWidget(BaseProperties):
                 "else goes in Kwargs JSON, for example: {\"linewidth\": 2}."
             ),
         )
+        self._subplots_table = self._add_tab(
+            _("Subplots"), "overlaySubplotsCard", "axisSubplotsTable",
+            _SUBPLOT_COLS, add_text="",
+            tooltip=_(
+                "The rectangles that mark this axis' subplots, with the x and y "
+                "ranges each covers. Name is for this list only. Each follows its "
+                "subplot's limits: move it on the chart, or zoom the subplot. "
+                "Anything the fields do not cover goes in Kwargs JSON, for "
+                "example: {\"alpha\": 0.3}."
+            ),
+        )
+        self._subplots_page = self._choice.count() - 1
         root.addWidget(self._choice, 0)
         root.addWidget(self._stack, 1)
 
@@ -426,6 +460,25 @@ class OverlayPropertiesWidget(BaseProperties):
         table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(table, 1)
 
+        if add_text:
+            layout.addWidget(self._row_buttons(card, table, cols, add_text), 0)
+
+        holder = QWidget(card)
+        holder_layout = QVBoxLayout(holder)
+        holder_layout.setContentsMargins(0, 0, 0, 0)
+        detail = _RowDetail(self, table, cols, holder, key=f"overlay.{card_name}")
+        holder_layout.addWidget(detail)
+        layout.addWidget(holder, 0)
+        table.row_detail = detail  # type: ignore[attr-defined]
+        self._details.append(detail)
+        holder.hide()
+
+        self._choice.add_segment(title)
+        self._stack.addWidget(card)
+        return table
+
+    def _row_buttons(self, card: QWidget, table: QTableWidget, cols: tuple[_Col, ...], add_text: str) -> QWidget:
+        """Add and Delete, under a table whose rows are the user's own."""
         row = QWidget(card)
         row_layout = QHBoxLayout(row)
         stdSizeAndlayout(row_layout)
@@ -442,17 +495,6 @@ class OverlayPropertiesWidget(BaseProperties):
         row_layout.addWidget(add)
         row_layout.addWidget(delete)
         row_layout.addStretch(1)
-        layout.addWidget(row, 0)
-
-        holder = QWidget(card)
-        holder_layout = QVBoxLayout(holder)
-        holder_layout.setContentsMargins(0, 0, 0, 0)
-        detail = _RowDetail(self, table, cols, holder, key=f"overlay.{card_name}")
-        holder_layout.addWidget(detail)
-        layout.addWidget(holder, 0)
-        table.row_detail = detail  # type: ignore[attr-defined]
-        self._details.append(detail)
-        holder.hide()
 
         buttons = (add, delete)
         if cols is _ANNOTATION_COLS:
@@ -463,10 +505,7 @@ class OverlayPropertiesWidget(BaseProperties):
             self._btn_add_path, self._btn_delete_path = buttons
         else:
             self._btn_add_measurement, self._btn_delete_measurement = buttons
-
-        self._choice.add_segment(title)
-        self._stack.addWidget(card)
-        return table
+        return row
 
     # ------------------------------------------------------------------
     # Cell widgets
@@ -507,6 +546,11 @@ class OverlayPropertiesWidget(BaseProperties):
             return self._item(data.get(col.key, 0.0))
         if col.kind == _TEXT:
             return self._item(data.get(col.key, ""))
+        if col.kind == _LABEL:
+            item = self._item(data.get("position", ""))
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            item.setData(Qt.ItemDataRole.UserRole, data.get(col.key))
+            return item
         if col.kind == _ENUM:
             combo = QComboBox(table)
             for label, value in col.choices:
@@ -524,7 +568,8 @@ class OverlayPropertiesWidget(BaseProperties):
 
         if col.kind == _COLOR:
             combo = self._table_combo(
-                MatplotlibColorCombo(table, include_none=True, none_label="(none)")
+                MatplotlibColorCombo(table, include_none=True, none_label=_(col.none_label),
+                                     transparent_label=_(col.transparent_label) if col.transparent_label else "")
             )
             if text and not (
                 combo.set_current_hex(text) or combo.set_current_name(text)
@@ -546,9 +591,22 @@ class OverlayPropertiesWidget(BaseProperties):
             if text and not self._select_by_text(combo, text):
                 kwargs[col.key] = stored
             return combo
+        number = _coerce_number(stored)
+        if col.kind == _WIDTH:
+            width = QDoubleSpinBox(table)
+            width.setRange(0.0, 20.0)
+            width.setSingleStep(0.5)
+            width.setDecimals(1)
+            width.setSpecialValueText(_("Default"))
+            width.setMaximumWidth(WIDGET_COLUMN_WIDTH)
+            if number is not None and number > 0:
+                width.setValue(number)
+            elif stored is not None:
+                kwargs[col.key] = stored
+            width.valueChanged.connect(self._queue_auto_apply)
+            return width
         # _SIZE
         spin = self._size_spin(table)
-        number = _coerce_number(stored)
         if number is not None and number > 0:
             spin.setValue(min(int(round(number)), _MAX_FONT_SIZE))
         elif stored is not None:
@@ -568,6 +626,9 @@ class OverlayPropertiesWidget(BaseProperties):
             return True
         if col.kind == _TEXT:
             out[col.key] = self._cell_text(table, row, index)
+            return True
+        if col.kind == _LABEL:
+            out[col.key] = table.item(row, index).data(Qt.ItemDataRole.UserRole)
             return True
         if col.kind == _ENUM:
             widget = table.cellWidget(row, index)
@@ -598,7 +659,7 @@ class OverlayPropertiesWidget(BaseProperties):
             effect = widget.current_effect().strip()
             if effect:
                 kwargs[col.key] = effect
-        elif isinstance(widget, QSpinBox):
+        elif isinstance(widget, (QSpinBox, QDoubleSpinBox)):
             if widget.value() > 0:
                 kwargs[col.key] = widget.value()
         elif isinstance(widget, QComboBox):  # font
@@ -640,6 +701,18 @@ class OverlayPropertiesWidget(BaseProperties):
         self._current_axis_id = None if axis_id is None else int(axis_id)
         self.reload_controls()
 
+    def show_subplot(self, axis_id: int, subplot_axis: int) -> bool:
+        """Open the Subplots tab on the rectangle that *subplot_axis* has on *axis_id*; False when it has none."""
+        if self._current_axis_id != axis_id:
+            self.set_axis(axis_id)
+        table = self._subplots_table
+        for row in range(table.rowCount()):
+            if table.item(row, 1).data(Qt.ItemDataRole.UserRole) == subplot_axis:
+                self._choice.set_current_index(self._subplots_page)
+                table.selectRow(row)
+                return True
+        return False
+
     def current_axis_id(self) -> int | None:
         return self._current_axis_id
 
@@ -649,6 +722,7 @@ class OverlayPropertiesWidget(BaseProperties):
         self._lines_table.setRowCount(0)
         self._measurements_table.setRowCount(0)
         self._paths_table.setRowCount(0)
+        self._subplots_table.setRowCount(0)
         self._axis_heading.setText(_("Axis: No axis selected"))
         for detail in self._details:
             detail.sync()
@@ -658,7 +732,8 @@ class OverlayPropertiesWidget(BaseProperties):
     # Loading
     # ------------------------------------------------------------------
     def _reload_from_descriptor(self) -> None:
-        tables = (self._annotations_table, self._lines_table, self._measurements_table, self._paths_table)
+        tables = (self._annotations_table, self._lines_table, self._measurements_table, self._paths_table,
+                  self._subplots_table)
         same = self._current_axis_id == self._shown_axis_id
         selected = [(table.currentRow(), {i.row() for i in table.selectionModel().selectedIndexes()})
                     if same else (-1, set()) for table in tables]
@@ -667,11 +742,13 @@ class OverlayPropertiesWidget(BaseProperties):
         self._lines_table.setRowCount(0)
         self._measurements_table.setRowCount(0)
         self._paths_table.setRowCount(0)
+        self._subplots_table.setRowCount(0)
 
         options = self._axis_options()
         if options is None:
             self._axis_heading.setText(_("Axis: No axis selected"))
             self._set_enabled_state(False)
+            self._offer_subplots(False)
             return
 
         self._axis_heading.setText(_("Axis: {name}").format(name=self._axis_title(options)))
@@ -679,9 +756,34 @@ class OverlayPropertiesWidget(BaseProperties):
         self._load_rows(self._lines_table, _LINE_COLS, options, "lines")
         self._load_rows(self._measurements_table, _MEASUREMENT_COLS, options, "measurements")
         self._load_rows(self._paths_table, _PATH_COLS, options, "paths")
+        self._load_rows(self._subplots_table, _SUBPLOT_COLS, {"subplots": self._subplot_rows()}, "subplots")
+        self._offer_subplots(self._subplots_table.rowCount() > 0)
         for table, (current, rows) in zip(tables, selected):
             self._select_rows(table, current, rows)
         self._set_enabled_state(True)
+
+    def _subplot_rows(self) -> list[dict[str, Any]]:
+        """The rectangles drawn on this axis, each under its name, or its subplot's title, with its x and y ranges."""
+        assert self._repo is not None and self._current_axis_id is not None
+        rows: list[dict[str, Any]] = []
+        self._subplot_titles = {}
+        for number, found in enumerate(self._repo.zoom_rectangles(int(self._current_axis_id)), start=1):
+            title = next((title for axis_id, _index, title in self._repo.list_axes_for_figure(found["figure"])
+                          if axis_id == found["axis"]), "")
+            title = axis_options.axis_title(self._repo.get_axis_options(found["axis"]) or {}, title)
+            title = self._subplot_titles[found["axis"]] = f"{number}. {title}".rstrip()
+            (x0, x1), (y0, y1) = found["x"], found["y"]
+            rows.append({"axis": found["axis"], "name": found["name"] or title,
+                         "position": f"X {x0:.6g} – {x1:.6g}\nY {y0:.6g} – {y1:.6g}", "kwargs": found["kwargs"]})
+        return rows
+
+    def _offer_subplots(self, there_are: bool) -> None:
+        """The Subplots tab, only for an axis that has some."""
+        button = self._choice.button(self._subplots_page)
+        assert button is not None
+        if not there_are and self._choice.current_index() == self._subplots_page:
+            self._choice.set_current_index(0)
+        button.setVisible(there_are)
 
     def _select_rows(self, table: QTableWidget, current: int, rows: set[int]) -> None:
         """Select *rows* again after a reload, *current* being the current one; the first row when none stayed."""
@@ -766,6 +868,8 @@ class OverlayPropertiesWidget(BaseProperties):
             table.setItem(
                 row, len(cols) - 1, self._item(self._kwargs_text(kwargs))
             )
+            if any(col.kind == _LABEL for col in cols):
+                table.resizeRowToContents(row)  # a position takes two lines
             table.row_detail.sync()  # type: ignore[attr-defined]
 
     def _add_new_row(self, table: QTableWidget, cols: tuple[_Col, ...]) -> None:
@@ -837,6 +941,10 @@ class OverlayPropertiesWidget(BaseProperties):
         axis's options, so a payload with only one would be ambiguous."""
         if self._current_axis_id is None:
             return
+        subplots = self._payload(self._subplots_table, _SUBPLOT_COLS)
+        for row in subplots:
+            if row["name"] == self._subplot_titles.get(row["axis"]):
+                row["name"] = ""  # still the title's, and follows it
         self.overlay_options_requested.emit(
             {
                 "axis_id": int(self._current_axis_id),
@@ -844,6 +952,7 @@ class OverlayPropertiesWidget(BaseProperties):
                 "lines": self._payload(self._lines_table, _LINE_COLS),
                 "measurements": self._payload(self._measurements_table, _MEASUREMENT_COLS),
                 "paths": self._payload(self._paths_table, _PATH_COLS),
+                "subplots": subplots,
             }
         )
 
@@ -855,6 +964,7 @@ class OverlayPropertiesWidget(BaseProperties):
             self._measurements_table, self._btn_add_measurement,
             self._btn_delete_measurement,
             self._paths_table, self._btn_add_path, self._btn_delete_path,
+            self._subplots_table,
             *self._details,
         ):
             widget.setEnabled(enabled)

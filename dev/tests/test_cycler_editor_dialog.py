@@ -157,3 +157,17 @@ def test_the_style_editors_cycle_cell_shows_its_colours_and_opens_the_editor(qap
         assert [str(c).lower() for c in valid["axes.prop_cycle"].by_key()["color"]] == ["#1f77b4", "#ff7f0e", "#2ca02c"]
     finally:
         style.close()
+
+
+def test_up_and_down_are_arrows_named_in_their_tooltip(qapp) -> None:
+    from app.widgets.chart_properties.axis_properties import AxisPropertiesWidget
+    from app.widgets.chart_properties.series_properties import SeriesPropertiesWidget
+
+    dialog, axis, series = CyclerEditorDialog(), AxisPropertiesWidget(), SeriesPropertiesWidget()
+    for up, down in ((dialog.up_button, dialog.down_button), (axis._btn_move_up, axis._btn_move_down),
+                     (series._btn_move_up, series._btn_move_down)):
+        assert (up.text(), down.text()) == ("↑", "↓")
+        assert (up.accessibleName(), down.accessibleName()) == ("Up", "Down")
+        assert "up" in up.toolTip().lower() and "down" in down.toolTip().lower()
+    row = series._btn_delete.parentWidget()
+    assert series._btn_move_up.parentWidget() is row and series._btn_copy.parentWidget() is row

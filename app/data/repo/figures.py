@@ -182,6 +182,23 @@ class FiguresMixin:
         self._renumber_orders(int(to_figure), {int(axis["id"]): new_axis}, series_ids, figure_order=False)
         return int(to_figure), new_axis
 
+    @ensure_connection_wrapper
+    @descriptor_write_wrapper
+    def paste_series(self, axis_id: int, *, name: str, sql_query: str, roles: dict[str, Any],
+                     style: dict[str, Any]) -> int:
+        """Add a copied series to axis *axis_id*, after its own; returns its id. One Undo step.
+
+        A chart tells its series by name: one the axis has already becomes "<name> (copy)".
+        """
+        self.snapshot_for_undo(list(self.DESCRIPTOR_TABLES), label="Paste series")
+        taken = {str(row["name"]) for row in self.get_series(int(axis_id))}
+        free, number = name, 1
+        while free in taken:
+            free, number = f"{name} (copy)" if number == 1 else f"{name} (copy {number})", number + 1
+        return self.create_series_descriptor(
+            axis_id=int(axis_id), series_index=self.next_series_index(int(axis_id)), name=free, sql_query=sql_query,
+            roles=roles, style=style)
+
     def _renumber_orders(self, figure_id: int, axis_ids: dict[int, int], series_ids: dict[int, int],
                          *, figure_order: bool = True) -> None:
         """The copy's own ids in the options that list axes and series by id (axes_order, series_order)."""
@@ -312,7 +329,8 @@ class FiguresMixin:
     @ensure_connection_wrapper
     def zoom_rectangles(self, axis_id: int) -> list[dict[str, Any]]:
         """The rectangles to draw on axis *axis_id*: one per subplot still there with its limits set, as
-        {"figure", "axis", "x": (min, max), "y": (min, max)}. A subplot that is gone or on automatic limits has none."""
+        {"figure", "axis", "x": (min, max), "y": (min, max), "name", "kwargs"}; "name" is the user's own, or "".
+        A subplot that is gone or on automatic limits has none."""
         assert self._con is not None
         row = self._con.execute("SELECT options_json FROM __axis_descriptors__ WHERE id = ?", (int(axis_id),)).fetchone()
         links = _loads_json(row["options_json"]).get(OPT_ZOOM_LINKS) if row else None
@@ -325,5 +343,7 @@ class FiguresMixin:
             except (KeyError, TypeError, ValueError):
                 continue
             if view is not None and exists is not None:
-                found.append({"figure": int(link["figure"]), "axis": target, "x": view[0], "y": view[1]})
+                found.append({"figure": int(link["figure"]), "axis": target, "x": view[0], "y": view[1],
+                              "name": str(link.get("name") or ""),
+                              "kwargs": dict(link.get("kwargs") or {})})
         return found

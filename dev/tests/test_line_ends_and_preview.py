@@ -1,4 +1,4 @@
-"""A series' line ends and corners ("line_cap", "line_join"), and the editor's preview of the line."""
+"""A series' line ends and corners ("line_cap", "line_join"), and the preview following the line editor."""
 from __future__ import annotations
 
 import io
@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 import pytest
 from matplotlib.figure import Figure
-from PySide6.QtCore import Qt
 
 from app.charts.interaction import InteractionAxisRenderer
 from app.charts.scatter import ScatterAxisRenderer
@@ -68,7 +67,7 @@ def test_the_editor_loads_and_stores_the_ends(qapp) -> None:
     editor.cap_combo.setCurrentIndex(0)
     assert editor.values()["line_cap"] is None
     editor.set_mode("none")  # Draw as: no line - the block hidden, its ends kept
-    assert editor.values()["linestyle"] == "none" and editor.preview.isHidden()
+    assert editor.values()["linestyle"] == "none" and editor.cap_combo.isHidden()
 
 
 def test_ends_alone_are_not_default(qapp) -> None:
@@ -78,16 +77,20 @@ def test_ends_alone_are_not_default(qapp) -> None:
 
 
 def test_the_preview_follows_the_fields(qapp) -> None:
+    from app.widgets.chart_properties.series_preview import SeriesPreview
+
     editor = LineStyleEditor()
-    editor.load({"linestyle": "--", "linewidth": 3.0, "color": "#ff0000", "line_cap": "round"})
-    pen = editor.preview.pen()
-    assert pen is not None and pen.color().name() == "#ff0000" and pen.widthF() == 8.0  # twice: 3 pt
-    assert pen.capStyle() == Qt.PenCapStyle.RoundCap and len(pen.dashPattern()) == 2
-    editor.set_mode("none")
-    assert editor.preview.isHidden()
-    editor.set_mode("drawn")
-    editor.resize(260, 300)
-    editor.grab()  # paints without a line
+    preview = SeriesPreview(editor.values)
+    preview.resize(260, preview.height())
+    editor.load({"linestyle": "--", "linewidth": 3.0, "color": "#ff0000"})
+    dashed = preview.image()
+    middle = [dashed.pixelColor(x, y).name() for x in range(dashed.width()) for y in range(dashed.height())]
+    assert "#ff0000" in middle
+    editor.cap_combo.setCurrentIndex(editor.cap_combo.findData("round"))
+    round_ends = preview.image()
+    assert round_ends != dashed
     editor.combo.setCurrentIndex(editor.combo.findData("-"))
-    assert editor.preview.pen().dashPattern() == []
-    editor.grab()
+    assert preview.image() != round_ends
+    editor.set_mode("none")
+    empty = preview.image()
+    assert len({empty.pixel(x, y) for x in range(empty.width()) for y in range(empty.height())}) == 1  # no line

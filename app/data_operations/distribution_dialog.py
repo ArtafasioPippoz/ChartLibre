@@ -103,7 +103,7 @@ class DistributionDialog(DataOperationDialogBase):
     """Each series' distribution: quantiles, moments, normality, and its histogram beside its Q-Q plot."""
 
     Name = "Distribution"
-    Description = "One series at a time: the histogram, quantiles, moments and normality tests."
+    Description = "Histogram, quantiles, moments and normality tests of each series: one report per series, with the distribution fitted to it."
     Category = "Basic Analysis"
     Order = 10
     Icon = SVG.DISTRIBUTION

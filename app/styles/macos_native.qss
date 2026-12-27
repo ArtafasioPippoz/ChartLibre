@@ -309,11 +309,10 @@ QToolButton#zoom_fitButton:hover {
 }
 
 
-/* Native macOS segmented-control tabs: a single toned track holding
-   equal-height segments, the selected one a flat white pill with a
-   hairline border — not the earlier bevel trick (a lit top edge +
-   darker bottom edge to fake a drop shadow), which read as a raised
-   button rather than an AppKit tab. */
+/* Tabs as the panels' segmented controls (#segmentedControl, below): a grey
+   capsule holding the chosen tab on a raised one, in the text's own colour.
+   A tab is 24 points high - 16 of content, 3 + 3 of padding, 1 + 1 of edge -
+   and Qt drops a radius over half of that. */
 
 QTabWidget::pane {
   background: transparent;
@@ -321,51 +320,40 @@ QTabWidget::pane {
 }
 
 QTabBar {
-  background: transparent;
-  border-radius: 12px;
-  padding: 2px;
+  background: rgba(@SHADOW_RGB@, 0.07);
+  border-radius: 14px;
+  padding: 0px;
   qproperty-drawBase: 0;
 }
 
 QTabBar::tab {
   background: transparent;
-  color: palette(mid);
-  border: none;
-  border-radius: 4px;
-  padding: 4px 14px;
-  margin: 1px;
+  color: palette(window-text);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 3px 14px;
+  margin: 2px;
+  min-height: 16px;
   /* Deliberately small: a large min-width would put a floor under the
      whole chart pane (see _configure_tabs). */
   min-width: 52px;
 }
 
-/* Chart properties' four tabs (Figura | Asse | Serie | Sovrapp.): narrow,
-   so the four fit the left panel at its narrowest; the bar still scrolls
-   beyond that. The Axis page's own five (Properties, X, Y, Z, Kwargs) too:
-   at the ordinary size Kwargs, the last, went past a narrow panel's edge.
-   Direct children only. */
-QTabWidget#axisPropertiesTabs > QTabBar::tab,
+/* A dialog's pages: narrow, so they fit its left side; the bar still scrolls
+   beyond that. */
 QTabWidget#operationTabs > QTabBar::tab {
-  padding: 4px 6px;
+  padding: 3px 6px;
   min-width: 0px;
 }
 
 QTabBar::tab:hover:!selected {
-  color: palette(text);
+  background: rgba(@SHADOW_RGB@, 0.05);
 }
 
-/* Selected tab: a tinted blue pill (macOS accent). */
 QTabBar::tab:selected {
-  background: rgba(10, 132, 255, 0.16);
-  color: #0a84ff;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-QTabBar::tab:selected:hover {
-  background: rgba(10, 132, 255, 0.22);
-  border-radius: 10px;
+  background: @RAISED@;
+  border: 1px solid rgba(@SHADOW_RGB@, 0.10);
+  font-weight: 500;
 }
 
 QTabBar::tab:disabled {
@@ -646,42 +634,6 @@ HtmlResultsView#chartNotesView {
   background: palette(base);
   border: none;
   border-top: 1px solid rgba(@SHADOW_RGB@, 0.10);
-}
-
-/* The Data Operations list: a sidebar, like the chart list in the
-   navigation rail - grey section titles (disabled items), rows with the
-   operation's icon and name, a rounded tint under the pointer. */
-QLineEdit#dataOperationsSearch {
-    margin: 10px 10px 4px 10px;
-}
-
-QListWidget#dataOperationsList {
-    background: transparent;
-    border: none;
-    padding: 0 6px;
-    outline: 0;
-    font-size: 13pt;
-}
-
-QListWidget#dataOperationsList::item {
-    color: palette(text);
-    border-radius: 6px;
-    padding: 0 6px;
-}
-
-QListWidget#dataOperationsList::item:disabled {
-    background: transparent;
-    color: rgba(@SHADOW_RGB@, 0.45);
-    padding-left: 4px;
-}
-
-QListWidget#dataOperationsList::item:hover:enabled {
-    background: rgba(@SHADOW_RGB@, 0.06);
-}
-
-QListWidget#dataOperationsList::item:selected {
-    background: rgba(@ACCENT_RGB@, 0.16);
-    color: palette(highlight);
 }
 
 QLabel#operationHint {
@@ -1169,36 +1121,41 @@ QLabel#chartCoordLabel {
   padding: 0 4px;
 }
 
-/* Chart properties' inspector (app/widgets/inspector.py): the pages as one
-   row of words in a sunken track, the chosen one raised on the base colour;
-   section titles bold, flat, no box. */
+/* Chart properties' inspector (app/widgets/inspector.py): a row of choices,
+   words or icons alike, as macOS 26 draws a segmented control: a grey capsule
+   holding the chosen one on a raised capsule, in the text's own colour. The
+   heights are fixed because Qt drops a radius over half the height, and the
+   capsule would turn square: radius = (content + 2 * 3 padding + 2 * 1 edge) / 2,
+   and 2 more for the track. */
 QFrame#segmentedControl {
-  background: transparent;
+  background: rgba(@SHADOW_RGB@, 0.07);
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
+}
+QFrame#segmentedControl[iconSegments="true"] {
+  border-radius: 17px;
 }
 QFrame#segmentedControl > QToolButton#segment {
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: 12px;
   padding: 3px 4px;
+  min-height: 16px;
+  max-height: 16px;
   color: palette(window-text);
   background: transparent;
 }
+QFrame#segmentedControl > QToolButton#segment[iconSegment="true"] {
+  border-radius: 15px;
+  min-height: 22px;
+  max-height: 22px;
+}
 QFrame#segmentedControl > QToolButton#segment:hover:!checked {
-  background: rgba(@SHADOW_RGB@, 0.06);
+  background: rgba(@SHADOW_RGB@, 0.05);
 }
 QFrame#segmentedControl > QToolButton#segment:checked {
-  background: rgba(10, 132, 255, 0.16);
-  color: #0a84ff;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-}
-/* The icon row of the chart properties (figure, axis, series...): no pill, the
-   chosen icon is drawn blue (see _Segment.paintEvent). */
-QFrame#segmentedControl > QToolButton#segment[iconSegment="true"]:checked {
-  background: transparent;
-  border: none;
+  background: @RAISED@;
+  border: 1px solid rgba(@SHADOW_RGB@, 0.10);
+  font-weight: 500;
 }
 /* Fields inside the inspector's cards: a quieter edge and a lower box than the app's stand-alone fields. */
 QWidget#inspectorSectionBody QLineEdit,

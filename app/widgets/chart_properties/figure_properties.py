@@ -7,7 +7,6 @@ callback, which is debounced by the main window.
 from __future__ import annotations
 
 from app.styles.style import field_label
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +47,8 @@ from app.plugin_api.charts.render_figure import (
     drawn_spacing,
 )
 from app.styles.style import (
+    CardFrame,
+    create_section_title,
     MARGIN_PANEL,
     create_action_button,
     fit_spin_width,
@@ -66,7 +67,6 @@ from app.utils.figure_metrics import (
 )
 from app.utils.hidpi import apply_configured_dpi
 from app.utils.i18n import _
-from app.widgets.chart_panel import RESIZE_MODE_CHOICES
 from app.widgets.chart_properties.base_properties import BaseProperties
 from PySide6.QtGui import QPalette
 from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection, SegmentedControl, drawn_icon
@@ -104,6 +104,8 @@ JOURNAL_WIDTHS: tuple[tuple[str, float], ...] = (
     ("APS - one column (8.6 cm)", 8.6), ("APS - two columns (17.8 cm)", 17.8),
     ("A4 page width, 2 cm margins (17.0 cm)", 17.0),
 )
+#: The figure option naming the one of JOURNAL_WIDTHS it is made for; none for a size of its own.
+OPT_PUBLICATION = "publication"
 
 
 class FigurePropertiesWidget(BaseProperties):
@@ -252,8 +254,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_width_cm: QDoubleSpinBox
         self._fig_height_cm: QDoubleSpinBox
         self._fig_frameon: QCheckBox
-        self._resize_mode_combo: QComboBox
-        self._on_resize_mode_changed: Callable[[str], None] | None = None
         self._fig_layout_mode: QComboBox
         self._downsample_combo: QComboBox
         self._panel_labels_combo: QComboBox
@@ -328,6 +328,9 @@ class FigurePropertiesWidget(BaseProperties):
             self._shared_vspace,
             self._shared_hspace,
             *self._margin_spins.values(),
+            self._background_combo,
+            self._axes_background_combo,
+            self._transparent_check,
             self._fig_frameon,
             self._border_color_combo,
             self._border_style_combo,
@@ -373,22 +376,31 @@ class FigurePropertiesWidget(BaseProperties):
         lay.setSpacing(0)
 
         lay.addWidget(self._build_name_section())
-        lay.addWidget(self._build_options_section())  # "Size": how it is shown, and how big it is
+        lay.addWidget(self._build_options_section())  # "Size": how big it is
         lay.addWidget(self._build_style_section())  # its look
-        lay.addWidget(self._build_grid_section())  # "Layout": the grid, the panel letters and the spacing
+        lay.addWidget(self._build_grid_section())  # "Layout": where the axes go
+        lay.addWidget(self._build_spacing_section())  # the room between them
+        lay.addWidget(self._build_panel_letters_section())  # what they have in common
         lay.addWidget(self._build_watermark_section())
         lay.addStretch(1)
         InspectorForm.align_labels(self.findChildren(InspectorForm))
 
     def _build_name_section(self) -> QWidget:
-        """The Name and notes card."""
+        """The figure's name over a card with its name and notes, as the Axis and Series pages begin: it never folds."""
         # One card: a name is a line and the notes a few more, and two cards
         # spent a title and a frame's padding on each.
         # Notes are saved on their own, a moment after typing stops: they
         # change nothing drawn, so they do not go through the panel's apply
         # and its redraw.
-        name_section = InspectorCard(self, _("Name and notes"), "figureNameCard")
-        name_section_lay = name_section.card.layout()
+        holder = QWidget(self)
+        outer = QVBoxLayout(holder)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(4)
+        self._figure_title = create_section_title(_("Figure"), holder)
+        outer.addWidget(self._figure_title)
+        name_section = CardFrame(holder, "figureNameCard")
+        outer.addWidget(name_section)
+        name_section_lay = name_section.layout()
 
         self._name_edit = QLineEdit(name_section)
         self._name_edit.setPlaceholderText(_("Chart name"))
@@ -396,6 +408,7 @@ class FigurePropertiesWidget(BaseProperties):
             _("Name of this figure. Also the title of its chart tab.")
         )
         stdSizeAndlayout(self._name_edit)
+        self._name_edit.textChanged.connect(self._show_name)
         name_section_lay.addWidget(self._name_edit)
 
         self._note_edit = QPlainTextEdit(name_section)
@@ -412,22 +425,12 @@ class FigurePropertiesWidget(BaseProperties):
         self._note_timer.setInterval(700)
         self._note_timer.timeout.connect(self._save_note)
         self._note_edit.textChanged.connect(self._note_timer.start)
-        return name_section
+        return holder
 
-    def _build_view_combo(self, view_section: QWidget) -> None:
-        """How the panel shows this figure: the first row of Size, the first thing to change when a chart does not fit."""
-        self._resize_mode_combo = QComboBox(view_section)
-        self._configure_combo_width(self._resize_mode_combo, minimum_contents_length=14)
-        for value, label, tooltip in RESIZE_MODE_CHOICES:
-            self._resize_mode_combo.addItem(_(label), value)
-            self._resize_mode_combo.setItemData(
-                self._resize_mode_combo.count() - 1,
-                _(tooltip),
-                Qt.ItemDataRole.ToolTipRole,
-            )
-        self._resize_mode_combo.currentIndexChanged.connect(
-            self._on_resize_mode_selected
-        )
+    def _show_name(self, name: str) -> None:
+        """The page's heading: "Figure: <its name>"."""
+        name = name.strip()
+        self._figure_title.setText(f"{_('Figure')}: {name}" if name else _("Figure"))
 
     def _build_style_section(self) -> QWidget:
         """The Style card."""
@@ -494,10 +497,21 @@ class FigurePropertiesWidget(BaseProperties):
         self._look_combo = QComboBox(style_section)
         self._configure_combo_width(self._look_combo, minimum_contents_length=14)
         self._look_combo.setToolTip(
-            _("Give this figure the look of a saved template - style, axes and series colours and markers; its data, titles and labels stay.")
+            _("Colours, fonts, grid and markers kept from one figure, to give them to another. Its data, titles and labels stay.")
         )
         self._fill_look_combo()
         self._look_combo.activated.connect(self._on_look_selected)
+        # What is behind the figure and behind the data; "Default" stores nothing: the style's.
+        self._background_combo = MatplotlibColorCombo(style_section, include_none=True, none_label=DEFAULT_COLOR_LABEL)
+        self._background_combo.setToolTip(_("Colour behind the whole figure, titles and labels included."))
+        self._axes_background_combo = MatplotlibColorCombo(style_section, include_none=True,
+                                                           none_label=DEFAULT_COLOR_LABEL)
+        self._axes_background_combo.setToolTip(_("Colour behind the data of every axis."))
+        for combo in (self._background_combo, self._axes_background_combo):
+            self._configure_combo_width(combo, minimum_contents_length=14)
+        self._transparent_check = QCheckBox(_("Transparent"), style_section)
+        self._transparent_check.setToolTip(_("No background: a PNG, SVG or PDF saved from the figure shows what is under it."))
+        self._transparent_check.toggled.connect(self._update_background_controls_enabled)
         # A line round the whole figure. (Matplotlib's frameon is the figure's
         # background, which on a white page showed no change at all.)
         self._fig_frameon.setToolTip(_("Draw a line round the whole figure"))
@@ -514,9 +528,9 @@ class FigurePropertiesWidget(BaseProperties):
         self._font_scale = FontScaleControl(style_section)
         fit_spin_width(self._font_scale)
         self._font_scale.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._scale_to_grid = QCheckBox(_("Fit to the number of axes"), style_section)
+        self._scale_to_grid = QCheckBox(_("Smaller with more axes"), style_section)
         self._scale_to_grid.setChecked(True)
-        self._scale_to_grid.setToolTip(_("Make text and markers smaller as the figure gets more rows or columns."))
+        self._scale_to_grid.setToolTip(_("Text and markers shrink as the figure gets more rows or columns of charts, so that they still fit."))
         # The halo, outline or shadow of every text of the figure; an axis can have its own. "Style's" takes the
         # one the style carries (none, for most), "None" none even then.
         self._text_effect = PathEffectCombo(style_section, inherit=_("Style's"))
@@ -532,12 +546,15 @@ class FigurePropertiesWidget(BaseProperties):
 
         form = InspectorForm(style_section)
         for text, field in (
-            (_("Look"), self._look_combo),
+            (_("Style template"), self._look_combo),
             (_("Font file"), self._font_file_edit),
             (_("Font size"), self._font_scale),
-            (_("Small multiples"), self._scale_to_grid),
+            ("", self._scale_to_grid),
             (_("Text effect"), self._text_effect),
             (_("Hand-drawn"), self._sketch_combo),
+            (_("Background"), self._background_combo),
+            (_("Data area"), self._axes_background_combo),
+            ("", self._transparent_check),
             (_("Border"), self._fig_frameon),
             (_("Border color"), self._border_color_combo),
             (_("Border style"), self._border_style_combo),
@@ -547,58 +564,15 @@ class FigurePropertiesWidget(BaseProperties):
         return style_section
 
     def _build_grid_section(self) -> QWidget:
-        """The Grid card."""
+        """Where the axes go: the ready arrangements, the map, its rows and columns, the shared scales."""
         grid_section = InspectorCard(self, _("Layout"), "figureGridCard")
         grid_section_lay = grid_section.card.layout()
 
-        # Axes that share a scale are drawn flush by default, the way
-        # Matplotlib's own shared-axis gallery example does it - these two
-        # are how to ask for a gap anyway. They apply only between axes
-        # that actually share the scale that gap runs across (see
-        # render_figure._close_gaps_between_shared_neighbours), which is
-        # what makes them a different setting from Manual spacing below:
-        # that one is the whole figure's margins under one layout mode,
-        # this one is what "attached" means when axes are attached.
-        self._shared_vspace = self._shared_space_spin(grid_section)
-        self._shared_vspace.setToolTip(
-            _("Gap between shared axes stacked one above the other. 0 draws them flush.")
-        )
-        self._shared_hspace = self._shared_space_spin(grid_section)
-        self._shared_hspace.setToolTip(
-            _("Gap between shared axes side by side. 0 draws them flush.")
-        )
-        # Automatic or Manual in one control; the engines that space a figure by themselves under Automatic.
-        self._spacing_mode = SegmentedControl(grid_section)
-        self._spacing_mode.add_segment(_("Automatic"), _("Matplotlib spaces the axes so that titles and labels fit."))
-        manual = next(tooltip for _label, value, tooltip in self.LAYOUT_ENGINES if value == "none")
-        self._spacing_mode.add_segment(_("Manual"), _(manual))
-        self._spacing_mode.current_changed.connect(self._on_spacing_mode)
-        self._manual_spacing = False
-        self._fig_layout_mode = QComboBox(grid_section)
-        self._configure_combo_width(self._fig_layout_mode, minimum_contents_length=14)
-        for label, value, tooltip in self.LAYOUT_ENGINES:
-            if value == "none":
-                continue
-            self._fig_layout_mode.addItem(_(label), value)
-            self._fig_layout_mode.setItemData(
-                self._fig_layout_mode.count() - 1,
-                _(tooltip),
-                Qt.ItemDataRole.ToolTipRole,
-            )
         form = InspectorForm(grid_section)
         # Layouts to pick by their drawing; a click arranges every axis of the figure.
         self._preset_gallery = PresetGallery(self.LAYOUT_PRESETS, grid_section)
         self._preset_gallery.preset_chosen.connect(self.layout_preset_requested)
         form.add_wide(self._preset_gallery)
-        templates = InspectorSection(_("Saved templates"), grid_section, key="figure.savedTemplates",
-                                     collapsed=True, card=False)
-        templates_layout = QVBoxLayout(templates.body)
-        templates_layout.setContentsMargins(0, 0, 0, 0)
-        self._template_list = TemplateList(templates.body)
-        self._template_list.template_chosen.connect(self.template_requested)
-        self._template_list.save_requested.connect(self._on_save_template)
-        templates_layout.addWidget(self._template_list)
-        form.add_wide(templates)
         # The figure drawn small: what the rows under it arrange.
         self._layout_map = LayoutMap(grid_section)
         self._layout_map.axis_clicked.connect(self.axis_selected_on_map)
@@ -618,14 +592,63 @@ class FigurePropertiesWidget(BaseProperties):
         form.add_row(_("Columns"), self._columns_stepper)
         form.add_row(_("Share"), self._share_checks, _("Whether the axis selected on the map shares its scales."))
 
-        self._build_panel_letters_section(grid_section, form)
-        # The spacing last, together: how it is done, then the numbers in a closed sub-section.
-        form.add_row(_("Spacing"), self._spacing_mode)
-        form.add_row(_("Engine"), self._fig_layout_mode)
+        # Whole layouts kept earlier: last, the drawings above are the quick way.
+        templates = InspectorSection(_("Saved templates"), grid_section, key="figure.savedTemplates",
+                                     collapsed=True, card=False)
+        templates_layout = QVBoxLayout(templates.body)
+        templates_layout.setContentsMargins(0, 0, 0, 0)
+        self._template_list = TemplateList(templates.body)
+        self._template_list.template_chosen.connect(self.template_requested)
+        self._template_list.save_requested.connect(self._on_save_template)
+        templates_layout.addWidget(self._template_list)
+        form.add_wide(templates)
         grid_section_lay.addWidget(form)
-        grid_section_lay.addWidget(self._build_margins_section(grid_section))
-
         return grid_section
+
+    def _build_spacing_section(self) -> QWidget:
+        """The room between the axes and round them: done by Matplotlib or by hand, then the numbers."""
+        section = InspectorCard(self, _("Spacing"), "figureSpacingCard", collapsed=True)
+        layout = section.card.layout()
+        # Axes that share a scale are drawn flush by default, the way
+        # Matplotlib's own shared-axis gallery example does it - these two
+        # are how to ask for a gap anyway. They apply only between axes
+        # that actually share the scale that gap runs across (see
+        # render_figure._close_gaps_between_shared_neighbours), which is
+        # what makes them a different setting from Manual spacing below:
+        # that one is the whole figure's margins under one layout mode,
+        # this one is what "attached" means when axes are attached.
+        self._shared_vspace = self._shared_space_spin(section)
+        self._shared_vspace.setToolTip(
+            _("Gap between shared axes stacked one above the other. 0 draws them flush.")
+        )
+        self._shared_hspace = self._shared_space_spin(section)
+        self._shared_hspace.setToolTip(
+            _("Gap between shared axes side by side. 0 draws them flush.")
+        )
+        # Automatic or Manual in one control; the engines that space a figure by themselves under Automatic.
+        self._spacing_mode = SegmentedControl(section)
+        self._spacing_mode.add_segment(_("Automatic"), _("Matplotlib spaces the axes so that titles and labels fit."))
+        manual = next(tooltip for _label, value, tooltip in self.LAYOUT_ENGINES if value == "none")
+        self._spacing_mode.add_segment(_("Manual"), _(manual))
+        self._spacing_mode.current_changed.connect(self._on_spacing_mode)
+        self._manual_spacing = False
+        self._fig_layout_mode = QComboBox(section)
+        self._configure_combo_width(self._fig_layout_mode, minimum_contents_length=14)
+        for label, value, tooltip in self.LAYOUT_ENGINES:
+            if value == "none":
+                continue
+            self._fig_layout_mode.addItem(_(label), value)
+            self._fig_layout_mode.setItemData(
+                self._fig_layout_mode.count() - 1,
+                _(tooltip),
+                Qt.ItemDataRole.ToolTipRole,
+            )
+        form = InspectorForm(section)
+        form.add_wide(self._spacing_mode)
+        form.add_row(_("Engine"), self._fig_layout_mode)
+        layout.addWidget(form)
+        layout.addWidget(self._build_margins_section(section))
+        return section
 
     def _build_watermark_section(self) -> QWidget:
         """A text or a picture over the whole figure, in a section that starts closed."""
@@ -741,9 +764,10 @@ class FigurePropertiesWidget(BaseProperties):
             self._font_file_edit.setText(path)
             self._queue_auto_apply()
 
-    def _build_panel_letters_section(self, grid_section: QWidget, form: InspectorForm) -> None:
-        """Letters for the panels, for a paper's text to refer to: two rows of the Layout card."""
-        section = grid_section
+    def _build_panel_letters_section(self) -> QWidget:
+        """What the axes of a figure have in common: a letter each, for a text to refer to, one legend, one colour bar."""
+        section = InspectorCard(self, _("Letters and legend"), "figureLettersCard", collapsed=True)
+        form = InspectorForm(section)
         self._panel_labels_combo = QComboBox(section)
         self._configure_combo_width(self._panel_labels_combo, minimum_contents_length=10)
         for value, text in panel_labels.STYLES:
@@ -754,7 +778,7 @@ class FigurePropertiesWidget(BaseProperties):
         for value, text in panel_labels.POSITIONS:
             self._panel_position_combo.addItem(_(text), value)
         form.add_row(_("Letters"), self._panel_labels_combo, self._panel_labels_combo.toolTip())
-        form.add_row(_("Position"), self._panel_position_combo)
+        form.add_row(_("Letter position"), self._panel_position_combo)
         self._figure_legend_combo = QComboBox(section)
         self._configure_combo_width(self._figure_legend_combo, minimum_contents_length=10)
         for value, text in (("", "One per axis"), ("upper center", "One, above"), ("lower center", "One, below"),
@@ -766,6 +790,8 @@ class FigurePropertiesWidget(BaseProperties):
         self._shared_colorbar_check.setToolTip(_("One colour bar for every chart coloured by value, all on the same "
                                                  "scale."))
         form.add_row(_("Colour bar"), self._shared_colorbar_check, self._shared_colorbar_check.toolTip())
+        section.card.layout().addWidget(form)
+        return section
 
     def _build_options_section(self) -> QWidget:
         """The Figure options card."""
@@ -778,28 +804,33 @@ class FigurePropertiesWidget(BaseProperties):
         fit_spin_width(self._fig_dpi)
         self._fig_dpi.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
+        def fit_size_width(spin: QDoubleSpinBox) -> None:
+            """Wide enough for any page (99.99 cm): two of these share a row, and 500 would widen the panel."""
+            most = spin.maximum()
+            spin.setMaximum(99.99)
+            fit_spin_width(spin)
+            spin.setMaximum(most)
+
         self._fig_width_cm = QDoubleSpinBox(opts_section)
         self._fig_width_cm.setRange(0.1, 500.0)
         self._fig_width_cm.setDecimals(2)
         self._fig_width_cm.setSingleStep(0.5)
-        self._fig_width_cm.setSuffix(_(" cm"))
-        fit_spin_width(self._fig_width_cm)
+        fit_size_width(self._fig_width_cm)
         self._fig_width_cm.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         self._fig_height_cm = QDoubleSpinBox(opts_section)
         self._fig_height_cm.setRange(0.1, 500.0)
         self._fig_height_cm.setDecimals(2)
         self._fig_height_cm.setSingleStep(0.5)
-        self._fig_height_cm.setSuffix(_(" cm"))
-        fit_spin_width(self._fig_height_cm)
+        fit_size_width(self._fig_height_cm)
         self._fig_height_cm.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         # The width a journal's column asks for; the height follows, the proportions kept.
         self._journal_combo = QComboBox(opts_section)
         self._configure_combo_width(self._journal_combo, minimum_contents_length=14)
-        self._journal_combo.addItem(_("Choose…"), None)
-        for label, width in JOURNAL_WIDTHS:
-            self._journal_combo.addItem(_(label), width)
+        self._journal_combo.addItem(_("Custom"), "")
+        for label, _width in JOURNAL_WIDTHS:
+            self._journal_combo.addItem(_(label), label)
         self._journal_combo.setToolTip(_("Set the width a journal's column asks for; the height keeps the proportions."))
         self._journal_combo.activated.connect(self._on_journal_width_selected)
         # A large series drawn in full costs more the more of it there is to
@@ -826,14 +857,22 @@ class FigurePropertiesWidget(BaseProperties):
             )
 
         # How big the figure is, and nothing else: its look is the Style card's, its arrangement the Layout's.
-        self._build_view_combo(opts_section)
+        self._fig_width_cm.setToolTip(_("Width"))
+        self._fig_height_cm.setToolTip(_("Height"))
+        for spin in (self._fig_width_cm, self._fig_height_cm):
+            spin.setAccessibleName(spin.toolTip())
+        size = QWidget(opts_section)
+        size_layout = QHBoxLayout(size)
+        size_layout.setContentsMargins(0, 0, 0, 0)
+        size_layout.setSpacing(4)
+        size_layout.addWidget(self._fig_width_cm, 1)
+        size_layout.addWidget(QLabel("\u00d7", size))
+        size_layout.addWidget(self._fig_height_cm, 1)
         form = InspectorForm(opts_section)
         for text, field in (
-            (_("View"), self._resize_mode_combo),
-            (_("Width"), self._fig_width_cm),
-            (_("Height"), self._fig_height_cm),
+            (_("Dimensions (cm)"), size),
             (_("DPI"), self._fig_dpi),
-            (_("Journal column"), self._journal_combo),
+            (_("Standard publication"), self._journal_combo),
         ):
             form.add_row(text, field, field.toolTip())
         opts_section_lay.addWidget(form)
@@ -841,7 +880,7 @@ class FigurePropertiesWidget(BaseProperties):
 
 
     def _build_margins_section(self, parent: QWidget) -> QWidget:
-        """The spacing's numbers, a closed sub-section of Layout: what the handles on the map set.
+        """The spacing's numbers, a closed sub-section of Spacing: what the handles on the map set.
 
         The margins and gaps apply only under "Manual" - the automatic engines compute them and overwrite
         whatever subplots_adjust set - so they are off otherwise. The two shared gaps, between axes attached by
@@ -905,18 +944,34 @@ class FigurePropertiesWidget(BaseProperties):
         self._border_color_combo.setEnabled(enabled)
         self._border_style_combo.setEnabled(enabled)
 
-    def _load_border_into_combos(self, fig_opts: dict[str, Any]) -> None:
-        """Show the border's stored colour and line, or Default."""
-        colour = str(fig_opts.get("border_color") or "")
-        combo = self._border_color_combo
+    def _update_background_controls_enabled(self) -> None:
+        """A transparent figure has no colour behind it to choose."""
+        enabled = self._figure_id is not None
+        self._transparent_check.setEnabled(enabled)
+        for combo in (self._background_combo, self._axes_background_combo):
+            combo.setEnabled(enabled and not self._transparent_check.isChecked())
+
+    def _load_backgrounds(self, fig_opts: dict[str, Any]) -> None:
+        self._transparent_check.setChecked(bool(fig_opts.get("transparent_background")))
+        self._show_colour(self._background_combo, fig_opts.get("background_color"), "figure.facecolor")
+        self._show_colour(self._axes_background_combo, fig_opts.get("axes_background_color"), "axes.facecolor")
+        self._update_background_controls_enabled()
+
+    @staticmethod
+    def _show_colour(combo: MatplotlibColorCombo, stored: Any, rc_default: str) -> None:
+        """Show a stored colour, or Default with the swatch of what the style draws."""
+        colour = str(stored or "")
         if not colour:
             combo.setCurrentIndex(0)
         elif not (combo.set_current_hex(colour) or combo.set_current_name(colour)):
             # A colour with no name of its own (a template's, or one typed in a project): listed, so it is kept.
             combo.addItem(color_preview_icon(colour), colour, colour)
             combo.setCurrentIndex(combo.count() - 1)
-        # The swatch of Default is what it draws, not the series' colour cycle.
-        combo.setItemIcon(0, color_preview_icon(str(rcParams["axes.edgecolor"])))
+        combo.setItemIcon(0, color_preview_icon(str(rcParams[rc_default])))
+
+    def _load_border_into_combos(self, fig_opts: dict[str, Any]) -> None:
+        """Show the border's stored colour and line, or Default."""
+        self._show_colour(self._border_color_combo, fig_opts.get("border_color"), "axes.edgecolor")
         if not self._border_style_combo.set_current_linestyle(str(fig_opts.get("border_style") or DEFAULT)):
             self._border_style_combo.set_current_linestyle(DEFAULT)
 
@@ -976,44 +1031,10 @@ class FigurePropertiesWidget(BaseProperties):
         (both helpers below read _figure_id) and before
         _reload_from_descriptor rebuilds the fields from them.
         """
-        # Disabled and unwired until set_resize_mode_control actually attaches
-        # a live callback: a caller that connects a figure without also
-        # calling it - a future one, or a test - must not leave a combo that
-        # looks interactive wired to whichever panel used it last.
-        self._on_resize_mode_changed = None
-        self._resize_mode_combo.setEnabled(False)
         self._apply_persisted_metrics_to_rcparams()
         self._apply_rcparams_to_connected_figure()
 
-    def set_resize_mode_control(self, current: str, on_change: Callable[[str], None]) -> None:
-        """Show the panel's current fit mode, and wire changes back to it.
-
-        Called separately from ``set_connected_figure``: the fit mode is
-        state ChartPanel owns and persists itself, not a descriptor key this
-        widget writes through ``figure_options_requested`` - the caller
-        passes ``panel.resize_mode`` and ``panel.set_resize_mode`` directly,
-        the same way it already hands over ``redraw_callback``.
-        """
-        self._on_resize_mode_changed = on_change
-        self._resize_mode_combo.blockSignals(True)
-        try:
-            index = self._resize_mode_combo.findData(current)
-            self._resize_mode_combo.setCurrentIndex(max(0, index))
-        finally:
-            self._resize_mode_combo.blockSignals(False)
-        self._resize_mode_combo.setEnabled(True)
-
-    def _on_resize_mode_selected(self, _index: int) -> None:
-        if self._on_resize_mode_changed is None:
-            return
-        mode = str(self._resize_mode_combo.currentData() or "")
-        if mode:
-            self._on_resize_mode_changed(mode)
-
     def clear_connected_figure(self) -> None:
-        self._on_resize_mode_changed = None
-        self._resize_mode_combo.setEnabled(False)
-
         self._set_style("", None)
 
         width_cm, height_cm = self._rcparams_figsize_cm()
@@ -1022,6 +1043,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_height_cm.setValue(height_cm)
         self._fig_frameon.setChecked(False)
         self._load_border_into_combos({})
+        self._load_backgrounds({})
         self._load_watermark({})
         self._font_scale.set_factor(1.0)
         self._scale_to_grid.setChecked(True)
@@ -1057,8 +1079,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._shared_vspace,
             self._shared_hspace,
             self._fig_dpi,
-            self._fig_width_cm,
-            self._fig_height_cm,
             self._fig_frameon,
             self._font_scale,
             self._scale_to_grid,
@@ -1081,11 +1101,14 @@ class FigurePropertiesWidget(BaseProperties):
             self._layout_map,
         ):
             widget.setEnabled(enabled)
+        self._journal_combo.setEnabled(enabled)
+        self._update_size_enabled()
 
         # Always last: the spacing controls need the layout mode as well as the
         # connected state, so they cannot just follow ``enabled``.
         self._update_margin_controls_enabled()
         self._update_border_controls_enabled()
+        self._update_background_controls_enabled()
 
     def _figure_options(self) -> dict[str, Any]:
         """Return figure options safely from the connected descriptor."""
@@ -1143,6 +1166,7 @@ class FigurePropertiesWidget(BaseProperties):
             self._fig_height_cm.setValue(height_cm)
             self._fig_frameon.setChecked(False)
             self._load_border_into_combos({})
+            self._load_backgrounds({})
             self._font_scale.set_factor(1.0)
             self._scale_to_grid.setChecked(True)
             self._text_effect.set_current_effect("")
@@ -1179,6 +1203,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._load_margins_into_spins(fig_opts)
         self._fig_frameon.setChecked(bool(fig_opts.get("border", False)))
         self._load_border_into_combos(fig_opts)
+        self._load_backgrounds(fig_opts)
         self._load_watermark(fig_opts)
         self._font_file_edit.setText(str(fig_opts.get("font_file") or ""))
         self._figure_legend_combo.setCurrentIndex(
@@ -1355,15 +1380,22 @@ class FigurePropertiesWidget(BaseProperties):
             self._template_list.refresh()
 
     def _on_journal_width_selected(self, _index: int) -> None:
-        """The chosen column's width, the height scaled with it; the combo back on its prompt."""
-        width = self._journal_combo.currentData()
-        self._journal_combo.setCurrentIndex(0)
+        """The chosen publication's width, the height scaled with it, and both held; Custom lets them go."""
+        self._update_size_enabled()
+        self._queue_auto_apply()  # the choice is the figure's, even when its size does not change
+        width = dict(JOURNAL_WIDTHS).get(str(self._journal_combo.currentData() or ""))
         if not width:
             return
         old_width, old_height = self._fig_width_cm.value(), self._fig_height_cm.value()
         self._fig_width_cm.setValue(float(width))
         if old_width > 0:
             self._fig_height_cm.setValue(round(old_height * float(width) / old_width, 2))
+
+    def _update_size_enabled(self) -> None:
+        """Width and height are typed for a Custom size only."""
+        own = self._journal_combo.isEnabled() and not self._journal_combo.currentData()
+        self._fig_width_cm.setEnabled(own)
+        self._fig_height_cm.setEnabled(own)
 
     #: The look combo's data for "save this look" and "delete one"; a saved look's data is its name.
     SAVE_LOOK = "\0save-look"
@@ -1377,12 +1409,12 @@ class FigurePropertiesWidget(BaseProperties):
         combo.blockSignals(True)
         try:
             combo.clear()
-            combo.addItem(_("Apply a look…"), None)
+            combo.addItem(_("Apply a template…"), None)
             names = graph_templates.list_templates()
             for name in names:
                 combo.addItem(name, name)
             combo.insertSeparator(combo.count())
-            combo.addItem(_("Save this look as a template…"), self.SAVE_LOOK)
+            combo.addItem(_("Save this style as a template…"), self.SAVE_LOOK)
             if names:
                 combo.addItem(_("Delete a template…"), self.DELETE_LOOK)
         finally:
@@ -1496,6 +1528,11 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_dpi.setValue(max(1, dpi))
         self._fig_width_cm.setValue(width_cm)
         self._fig_height_cm.setValue(height_cm)
+        # Custom again when the width was changed elsewhere since: by a template, by a figure copied smaller.
+        chosen = str(fig_opts.get(OPT_PUBLICATION) or "")
+        kept = abs(dict(JOURNAL_WIDTHS).get(chosen, 0.0) - width_cm) < 0.005
+        self._journal_combo.setCurrentIndex(max(0, self._journal_combo.findData(chosen)) if kept else 0)
+        self._update_size_enabled()
 
     def _rcparams_figsize_cm(self) -> tuple[float, float]:
         try:
@@ -1587,6 +1624,9 @@ class FigurePropertiesWidget(BaseProperties):
 
         payload = {
             "name": self._name_edit.text().strip(),
+            "background_color": self._background_combo.current_hex() or None,
+            "axes_background_color": self._axes_background_combo.current_hex() or None,
+            "transparent_background": bool(self._transparent_check.isChecked()) or None,
             "border": bool(self._fig_frameon.isChecked()),
             "border_color": self._border_color_combo.current_hex() or None,
             "border_style": None if self._border_style_combo.current_linestyle() == DEFAULT
@@ -1608,6 +1648,7 @@ class FigurePropertiesWidget(BaseProperties):
             OPT_FIGURE_WIDTH_CM: float(self._fig_width_cm.value()),
             OPT_FIGURE_HEIGHT_CM: float(self._fig_height_cm.value()),
             OPT_FIGURE_DPI: float(self._fig_dpi.value()),
+            OPT_PUBLICATION: str(self._journal_combo.currentData() or "") or None,
             "margins": {
                 key: float(spin.value())
                 for key, spin in self._margin_spins.items()

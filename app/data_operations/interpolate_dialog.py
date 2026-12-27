@@ -295,8 +295,8 @@ class SeriesInterpolateDialog(DataOperationDialogBase):
         "ricampiona"
     )
     Goals: ClassVar[list[str]] = ["prepare", "signal"]
-    Category: str = "Curves"
-    Order: int = 74
+    Category: str = "Prepare Data"
+    Order: int = 89
     applied = Signal()
 
     WINDOW_SIZE = (720, 640)

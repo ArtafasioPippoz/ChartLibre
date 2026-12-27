@@ -21,7 +21,7 @@ The window has three parts: the *navigation rail* at the far left, the *page* it
   [*File*], [Projects, demos, import, save and export (see below).],
   [*Tables*], [The tables and saved queries of the project, with a preview of the selected one (see @data-chapter).],
   [*Chart properties*], [The settings of the selected figure, axis and series (see @customizing). A click on the chart selects what it landed on: outside the axes the figure, on an axis that axis (on its ticks or label, that coordinate), on a line, points or bar that series; Shift-click adds a series to those edited together.],
-  [*Analysis*], [Every analysis and data operation, a frame per category as in JMP's Analyze menu: New chart, Distribution, Fit Y by X, Fit Model, the models, the multivariate methods, the control chart, the curve and signal operations, and the design of experiments (see @data-operations and @analysis-chapter).],
+  [*Analysis*], [Every analysis and data operation, a section per category as in JMP's Analyze menu, one open at a time: New chart, Distribution, Fit Y by X, Fit Model, the models, the multivariate methods, the control chart, the curve and signal operations, and the design of experiments (see @data-operations and @analysis-chapter).],
   [*Guided analysis*], [Search, quick answers and suggestions, starting from what you want to find out (see @guided-analysis).],
   [*Lessons*], [Short lessons that teach an idea of statistics or of calculus by doing it, a step at a time (see @lessons).],
   [*Project*], [The project's information, its history and its pictures (see below).],
@@ -76,7 +76,7 @@ The chart panel shows one *figure* at a time. The strip above the chart names th
   [*Zoom to fit*], [Bring the whole chart back within the panel.],
   [*Zoom slider*], [Shows the chart from 25 % to 500 % of its size, for a small figure - a journal's column - to fill the window. The range is in `config.json`, `chart_min_zoom_percent` and `chart_max_zoom_percent` in its `constants`.],
   [*Copy figure*], [Copy the chart as a picture to the clipboard.],
-  [*Save as picture*], [A click saves the chart as PNG, JPEG, SVG or PDF, at the figure's own DPI (see @output). The arrow beside it opens the export menu: *Save figure…* (the same); *Export report…*, this chart alone, with its notes, as an HTML or PDF report (see @output); *Copy view data*, the rows actually on screen now — after zoom and downsampling — to the clipboard, to paste into a spreadsheet; *Export view as CSV or Excel…*, the same rows as a file. *Clone* makes a new chart just like this one - the same axes, series and settings - listed right after it; changing one leaves the other alone. Each row is tagged with its axis and series; dates and category names are written as such. A bar gives its category, or its middle, and its own length (a stacked bar its segment); points, lines and bars are exported, not areas, boxes or images. The names offered for the files come from the figure's title.],
+  [*Save as picture*], [A click saves the chart as PNG, JPEG, SVG or PDF, at the figure's own DPI (see @output). The arrow beside it opens the export menu: *Save figure…* (the same); *Export report…*, this chart alone, with its notes, as an HTML or PDF report (see @output); *Copy view data*, the rows actually on screen now — after zoom and downsampling — to the clipboard, to paste into a spreadsheet; *Export view as CSV or Excel…*, the same rows as a file. *Clone figure* makes a new chart just like this one - the same axes, series and settings - listed right after it; changing one leaves the other alone. Each row is tagged with its axis and series; dates and category names are written as such. A bar gives its category, or its middle, and its own length (a stacked bar its segment); points, lines and bars are exported, not areas, boxes or images. The names offered for the files come from the figure's title.],
   [*Delete this figure*], [Deletes the figure, after confirmation.],
 )
 
@@ -95,7 +95,7 @@ Right-clicking the chart opens its menu:
   [*Live updates*], [Redraws the chart on a timer, for a table that an external process keeps filling.],
 )
 
-Reference lines, annotations and measurements are drawn with the tools of the *Draw* button in the toolbar. A figure's look is saved and applied as a template from the *Look* row of the Figure properties (see @templates).
+Reference lines, annotations and measurements are drawn with the tools of the *Draw* button in the toolbar. A figure's look is saved and applied as a template from the *Style template* row of the Figure properties (see @templates).
 
 === Measuring, annotating and selecting points
 
@@ -108,10 +108,10 @@ The selected points' rows are marked *Selected* in their table (the `Selected` c
 #defs(
   [*Hide N selected point(s)*], [Removes the points from the chart without touching the table: the series' query is narrowed to exclude them. Undo brings them back.],
   [*New series from selection*], [Adds a series holding only the selected points — to isolate a peak or a cluster for its own analysis.],
-  [*Create subplot*], [A zoom of the axis you drew on: a copy of it, one more axis in the same chart, showing the rectangle. The rectangle stays marked on the original axis, in a colour of its own for each zoom. Drag its border to move it, or a corner to resize it, and the zoom's limits follow; zoom or pan the zoom, or type its limits, and the rectangle follows. The rectangle is drawn from the zoom's limits, so deleting the zoom axis takes it away. Undo brings both back.],
+  [*Create subplot*], [A zoom of the axis you drew on: a copy of it, one more axis in the same chart, showing the rectangle. The rectangle stays marked on the original axis, in a colour of its own for each zoom. Drag its border to move it, or a corner to resize it, and the zoom's limits follow; zoom or pan the zoom, or type its limits, and the rectangle follows. The rectangle is drawn from the zoom's limits, so deleting the zoom axis takes it away. Its colours, line and width are in *Overlay properties > Subplots*: click its border to go there. Undo brings both back.],
 )
 
-*Clone axis to a new figure* and *Clone axis to this figure* are on the right-click menu of any axis, with or without a selection. They copy the axis, with its series, labels, limits and style, into a new chart listed after this one, or as one more axis of this chart (the layout grows by a row if it needs the room). What tied the axis to its neighbours - shared axes, a twin, a span over several cells - is not copied.
+*Clone axis to a new figure* and *Clone axis to this figure* are in the same toolbar menu as *Clone figure*, beside *Save as picture*. On a figure with more than one axis each opens the list of the axes, to choose which. They copy the axis, with its series, labels, limits and style, into a new chart listed after this one, or as one more axis of this chart (the layout grows by a row if it needs the room). What tied the axis to its neighbours - shared axes, a twin, a span over several cells - is not copied.
 
 The rows behind the selected points are also marked `Selected` in their table: every other chart of that table rings the same points, and the Data preview tints those rows and scrolls to the first. Rows marked `Selected` in the preview are ringed on the charts the same way. This works for series that read a table directly, or through a saved query that keeps the table's rows, with numeric x and y; a grouped or joined query has no rows of one table to point at.
 

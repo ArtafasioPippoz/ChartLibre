@@ -6,20 +6,19 @@ A *data operation* takes the data of one or more series already on a chart and c
 
 == The Analysis page
 
-The data operations are on the *Analysis* page of the navigation rail, with the table analyses (see @analysis-chapter), New chart and the design of experiments: a titled frame per category, named as in JMP's Analyze menu where it has one. Each row has an icon and a name, and its sentence as the tooltip; a click opens it. To find an operation by what it does, use the search of *Guided analysis* or *Cmd/Ctrl+K* from anywhere (see @guided-analysis).
+The data operations are on the *Analysis* page of the navigation rail, with the table analyses (see @analysis-chapter), New chart and the design of experiments: a section per category, one open at a time. Each card has an icon, a name and the start of its description, the whole of it as the tooltip; a click opens it. To find an operation by what it does, use the search of *Guided analysis* or *Cmd/Ctrl+K* from anywhere (see @guided-analysis).
 
 #defs(
   [*Graph*], [*New Chart* — creates a new chart (see @creating-a-chart); Function.],
   [*Basic Analysis*], [Distribution, Fit Y by X (analyses of a table), Statistics.],
-  [*Fitting Linear Models*], [Fit Model.],
-  [*Predictive and Specialized Modeling*], [Partition, Neural, Regression, Fit Curve, Gaussian Process, Time Series.],
-  [*Multivariate Methods*], [Multivariate, Principal Components, Decomposition, Discriminant, Partial Least Squares, Clustering.],
-  [*Screening*], [Explore Outliers.],
-  [*Quality and Process*], [Control Chart, with the process capability; *Pareto Plot* and *Ishikawa Diagram* (cause and effect, the fishbone), which open New chart on those chart types.],
-  [*Curves*], [Peaks, Roots, Calculus and function study, Interpolation.],
+  [*Quick answers*], [Is it normal?, Has it changed over time?, Is it in control?],
+  [*Models*], [Fit Model, Partition, Neural, Regression, Fit Curve, Gaussian Process, Time Series, Predict with a saved model.],
+  [*Quality and Process*], [Control Chart, with the process capability; Advanced SPC, Wafer Map, Gage R&R, Method Comparison; *Pareto Plot* and *Ishikawa Diagram* (cause and effect, the fishbone), which open New chart on those chart types.],
+  [*Multivariate Methods*], [Multivariate, Principal Components, Decomposition, Factor Analysis, Discriminant, Partial Least Squares, Clustering.],
+  [*Curves*], [Peaks, Vector Field, Roots, Calculus and function study.],
   [*Signal Processing*], [Smoothing, Filtering, Spectral Analysis, Baseline Correction.],
-  [*Transform*], [Transform, Geometry.],
-  [*Design of Experiments*], [Create a table from a DOE.],
+  [*Prepare Data*], [Explore Outliers, Interpolation, Transform, Geometry.],
+  [*Generate Data*], [Random data, Add noise, Create a table from a DOE.],
 )
 
 An operation added by you or a plugin (see @advanced-operation) names its own category and place (its `Category` and `Order`); without one it appears under *Other*. The Query Builder is on the *New table* page.
@@ -110,7 +109,7 @@ The range is typed as *xmin* and *xmax* (and *ymin* and *ymax* for a surface). I
 Reports descriptive statistics and hypothesis tests on the ticked series, and can add a chart of what was tested. It is described fully in @statistics.
 
 // ======================================================================
-== Predictive and Specialized Modeling
+== Models
 
 === Regression — robust and machine-learning regression
 Fits a curve through a series with models that do not assume an algebraic formula, and evaluates it on a dense grid over the data's x range.
@@ -192,66 +191,6 @@ Gaussian process regression: a smooth curve through the data *and* a ±2σ band 
 #use[Interpolating sparse or expensive measurements with an honest uncertainty; deciding where the next measurement would be most informative.]
 
 // ======================================================================
-== Multivariate Methods
-
-=== Decomposition — several series together
-The one operation that combines *several* series into one calculation. Every ticked series is resampled onto a common grid of *n grid* points over their shared x range, giving a matrix with one column per series.
-
-#defs(
-  [*PCA*], [Principal components: the directions of greatest shared variation, ranked by the share of variance each explains (reported).],
-  [*Fast ICA*], [Independent components: separates signals that were mixed together (the classic "cocktail party" problem).],
-  [*NMF*], [Non-negative factors: parts that add up to the series, for data that cannot be negative (spectra, concentrations).],
-  [*t-SNE*, *Isomap*, *Locally Linear Embedding*], [Manifold learning: places each grid sample as a point in 2D so that similar samples are close, drawn as a scatter on a new axis. Exploratory — the axes of the map have no units. *Perplexity* (t-SNE) and *neighbours* (Isomap, LLE) set how local the structure is.],
-)
-
-*Components* sets how many to extract. PCA, ICA and NMF draw each component as a curve over the shared x.
-
-#refs("sklearn.decomposition.PCA", "sklearn.decomposition.FastICA", "sklearn.decomposition.NMF", "sklearn.manifold.TSNE", "sklearn.manifold.Isomap", "sklearn.manifold.LocallyLinearEmbedding")
-#use[Finding the few patterns behind many correlated signals (several sensors, many spectra), separating mixed sources, exploring similarity.]
-
-=== Clustering — group similar data
-Groups the points of a series into clusters and writes each row's cluster number into a `ClusterId` column of the source table. The result is drawn either as *one series coloured by ClusterId* or as *separate series per cluster* (each with its own legend entry and style).
-
-#defs(
-  [*K-means / vector quantization*], [SciPy's k-means: a fixed *number of clusters*, each the set of points nearest one centre. *Whiten* rescales features first; *iterations* and *threshold* control convergence.],
-  [*Hierarchical / agglomerative*], [Merges the closest points and groups step by step. *Linkage*: single, complete, average, weighted, centroid, median, Ward. Cut either at a number of clusters or at a *distance threshold*.],
-  [*scikit-learn*], [K-Means, Mini-Batch K-Means, Bisecting K-Means, Agglomerative, *DBSCAN* and *OPTICS* (density-based: find clusters of any shape and leave noise points unassigned; set the neighbourhood radius *eps* and *min samples*), Birch, Mean Shift, Spectral Clustering, Gaussian Mixture.],
-)
-
-*Features* chooses which numeric columns of the series are used. A *max runtime* stops algorithms that scale badly on large tables.
-
-#refs("scipy.cluster.vq.kmeans2", "scipy.cluster.hierarchy.linkage", "scipy.cluster.hierarchy.fcluster", "sklearn.cluster.KMeans", "sklearn.cluster.MiniBatchKMeans", "sklearn.cluster.DBSCAN", "sklearn.cluster.OPTICS", "sklearn.cluster.AgglomerativeClustering", "sklearn.cluster.SpectralClustering", "sklearn.cluster.Birch", "sklearn.cluster.MeanShift", "sklearn.mixture.GaussianMixture")
-#example("op_clustering")
-#use[Finding natural groups — material phases, customer segments, operating regimes — and then analysing each group separately.]
-
-// ======================================================================
-== Screening
-
-=== Explore Outliers — detect anomalies
-Flags the points of a series that do not belong with the rest, and either *hides* them from the chart or *colours* them.
-
-#defs(
-  [*Z-score threshold*], [Points more than *threshold* standard deviations from the mean. Simple, but the outliers themselves inflate the standard deviation.],
-  [*Interquartile range*], [Points beyond Q1 − k·IQR or Q3 + k·IQR (*IQR factor* k, 1.5 by default — the box-plot rule). Robust to the outliers it is looking for.],
-  [*Median absolute deviation*], [Like the z-score but built on the median and the MAD, so a few extreme values cannot hide each other.],
-  [*Rolling median residual*], [Compares each point with the median of a moving *window* around it — finds spikes in a signal that trends or oscillates, where a global rule would flag the peaks of the signal itself.],
-  [*Isolation Forest*], [Machine learning: points that are easy to isolate by random splits are anomalous. *Contamination* is the expected fraction of outliers.],
-  [*Local Outlier Factor*], [Points in regions much sparser than their *neighbours'* regions.],
-  [*One-Class SVM*], [Learns the boundary of the normal points; *nu* bounds the fraction treated as outliers.],
-  [*Elliptic Envelope*], [Fits a robust ellipse (Minimum Covariance Determinant) to the cloud; points far outside it are outliers.],
-)
-
-The last four judge a point by its position relative to the others in (x, y), not by its value alone, so they can find points that are unusual for their x even when their y is ordinary. Both coordinates are rescaled robustly first, so x and y in different units weigh equally.
-
-*Action*: *Hide them* marks the rows in the table's `Hide` column, which every chart skips — the data stays in the table, and the rows can be un-hidden from the table editor (see @table-editor). *Colour them* keeps every point on the chart and draws the outliers in the chosen *colour* — on a box plot as points in that colour over the box, on a histogram as marks in that colour at the foot of the bars.
-
-From a table (*Data from: Table*), *Chart* draws the column first as a *Scatter Plot* against X, a *Box Plot* or a *Histogram* of its values; the outliers are then found and hidden or coloured on it.
-
-#refs("sklearn.ensemble.IsolationForest", "sklearn.neighbors.LocalOutlierFactor", "sklearn.svm.OneClassSVM", "sklearn.covariance.EllipticEnvelope", "scipy.ndimage.median_filter")
-#example("op_outliers")
-#use[Cleaning measurement glitches before a fit, flagging anomalous batches, checking how sensitive a result is to a few points.]
-
-// ======================================================================
 == Quality and Process
 
 === Control Chart — monitor process stability
@@ -305,6 +244,39 @@ An analysis of a table (quality pack) for one measurement taken on one machine o
 The many tests of the troubleshooting say only results with p below 0.01. They point at where to look: a machine ranked first is not thereby at fault.
 
 #use[Setting up and watching the control charts of parallel machines, fillers, moulds or lines.]
+
+// ======================================================================
+== Multivariate Methods
+
+=== Decomposition — several series together
+The one operation that combines *several* series into one calculation. Every ticked series is resampled onto a common grid of *n grid* points over their shared x range, giving a matrix with one column per series.
+
+#defs(
+  [*PCA*], [Principal components: the directions of greatest shared variation, ranked by the share of variance each explains (reported).],
+  [*Fast ICA*], [Independent components: separates signals that were mixed together (the classic "cocktail party" problem).],
+  [*NMF*], [Non-negative factors: parts that add up to the series, for data that cannot be negative (spectra, concentrations).],
+  [*t-SNE*, *Isomap*, *Locally Linear Embedding*], [Manifold learning: places each grid sample as a point in 2D so that similar samples are close, drawn as a scatter on a new axis. Exploratory — the axes of the map have no units. *Perplexity* (t-SNE) and *neighbours* (Isomap, LLE) set how local the structure is.],
+)
+
+*Components* sets how many to extract. PCA, ICA and NMF draw each component as a curve over the shared x.
+
+#refs("sklearn.decomposition.PCA", "sklearn.decomposition.FastICA", "sklearn.decomposition.NMF", "sklearn.manifold.TSNE", "sklearn.manifold.Isomap", "sklearn.manifold.LocallyLinearEmbedding")
+#use[Finding the few patterns behind many correlated signals (several sensors, many spectra), separating mixed sources, exploring similarity.]
+
+=== Clustering — group similar data
+Groups the points of a series into clusters and writes each row's cluster number into a `ClusterId` column of the source table. The result is drawn either as *one series coloured by ClusterId* or as *separate series per cluster* (each with its own legend entry and style).
+
+#defs(
+  [*K-means / vector quantization*], [SciPy's k-means: a fixed *number of clusters*, each the set of points nearest one centre. *Whiten* rescales features first; *iterations* and *threshold* control convergence.],
+  [*Hierarchical / agglomerative*], [Merges the closest points and groups step by step. *Linkage*: single, complete, average, weighted, centroid, median, Ward. Cut either at a number of clusters or at a *distance threshold*.],
+  [*scikit-learn*], [K-Means, Mini-Batch K-Means, Bisecting K-Means, Agglomerative, *DBSCAN* and *OPTICS* (density-based: find clusters of any shape and leave noise points unassigned; set the neighbourhood radius *eps* and *min samples*), Birch, Mean Shift, Spectral Clustering, Gaussian Mixture.],
+)
+
+*Features* chooses which numeric columns of the series are used. A *max runtime* stops algorithms that scale badly on large tables.
+
+#refs("scipy.cluster.vq.kmeans2", "scipy.cluster.hierarchy.linkage", "scipy.cluster.hierarchy.fcluster", "sklearn.cluster.KMeans", "sklearn.cluster.MiniBatchKMeans", "sklearn.cluster.DBSCAN", "sklearn.cluster.OPTICS", "sklearn.cluster.AgglomerativeClustering", "sklearn.cluster.SpectralClustering", "sklearn.cluster.Birch", "sklearn.cluster.MeanShift", "sklearn.mixture.GaussianMixture")
+#example("op_clustering")
+#use[Finding natural groups — material phases, customer segments, operating regimes — and then analysing each group separately.]
 
 // ======================================================================
 == Curves
@@ -372,25 +344,6 @@ Derivatives are drawn on a new axis by default (a slope is in different units fr
 #refs("scipy.integrate.trapezoid", "scipy.integrate.simpson", "scipy.integrate.cumulative_trapezoid", "scipy.signal.savgol_filter", "scipy.interpolate.UnivariateSpline")
 #example("op_calculus")
 #use[Rates of change (velocity from position, growth rate), finding inflection points, peak areas (concentration from a chromatogram), totals from rates (energy from power).]
-
-=== Interpolation — fill gaps and resample
-Evaluates a smooth or fitted curve through a series at new x values: to fill gaps, to resample onto a regular grid, or to extend a little beyond the data.
-
-#defs(
-  [*NumPy interp*, *Linear*], [Straight lines between points.],
-  [*SciPy CubicSpline*], [A smooth cubic through every point, with a choice of *boundary condition*.],
-  [*SciPy PCHIP*], [Monotone cubic: never overshoots between points — the safe choice for data that must not wiggle.],
-  [*SciPy Akima*], [A cubic that is less affected by outliers than a natural spline.],
-  [*SciPy spline family*], [UnivariateSpline / B-spline of degree *k* with smoothing *s*.],
-  [*Polynomial*], [A least-squares polynomial of a given *degree*.],
-  [*Exponential*, *Logarithmic*, *Power*, *Gaussian*, *Sigmoid*], [Simple fitted models, with optional starting parameters.],
-)
-
-*X spacing* chooses where the new values are computed: a number of *points* spaced linearly, logarithmically, geometrically or at Chebyshev nodes over the data range (optionally *extended* by a percentage on both sides, or over an explicit *X range*); a fixed integer *step*; the *original data x* values; or a custom list of x values. *Allow extrapolation* permits values outside the data's x range.
-
-#refs("numpy.interp", "scipy.interpolate.CubicSpline", "scipy.interpolate.PchipInterpolator", "scipy.interpolate.Akima1DInterpolator", "scipy.interpolate.make_interp_spline", "scipy.interpolate.UnivariateSpline", "scipy.optimize.curve_fit")
-#example("op_interpolation")
-#use[Putting two series on the same x grid before comparing or subtracting them; filling missing readings; producing a smooth curve for display.]
 
 // ======================================================================
 == Signal Processing
@@ -482,7 +435,50 @@ Estimates the slowly varying background under a spectrum or chromatogram and sub
 #use[Raman, IR, XRD and fluorescence spectra; chromatograms with drift — always before measuring peak areas.]
 
 // ======================================================================
-== Transform
+== Prepare Data
+
+=== Explore Outliers — detect anomalies
+Flags the points of a series that do not belong with the rest, and either *hides* them from the chart or *colours* them.
+
+#defs(
+  [*Z-score threshold*], [Points more than *threshold* standard deviations from the mean. Simple, but the outliers themselves inflate the standard deviation.],
+  [*Interquartile range*], [Points beyond Q1 − k·IQR or Q3 + k·IQR (*IQR factor* k, 1.5 by default — the box-plot rule). Robust to the outliers it is looking for.],
+  [*Median absolute deviation*], [Like the z-score but built on the median and the MAD, so a few extreme values cannot hide each other.],
+  [*Rolling median residual*], [Compares each point with the median of a moving *window* around it — finds spikes in a signal that trends or oscillates, where a global rule would flag the peaks of the signal itself.],
+  [*Isolation Forest*], [Machine learning: points that are easy to isolate by random splits are anomalous. *Contamination* is the expected fraction of outliers.],
+  [*Local Outlier Factor*], [Points in regions much sparser than their *neighbours'* regions.],
+  [*One-Class SVM*], [Learns the boundary of the normal points; *nu* bounds the fraction treated as outliers.],
+  [*Elliptic Envelope*], [Fits a robust ellipse (Minimum Covariance Determinant) to the cloud; points far outside it are outliers.],
+)
+
+The last four judge a point by its position relative to the others in (x, y), not by its value alone, so they can find points that are unusual for their x even when their y is ordinary. Both coordinates are rescaled robustly first, so x and y in different units weigh equally.
+
+*Action*: *Hide them* marks the rows in the table's `Hide` column, which every chart skips — the data stays in the table, and the rows can be un-hidden from the table editor (see @table-editor). *Colour them* keeps every point on the chart and draws the outliers in the chosen *colour* — on a box plot as points in that colour over the box, on a histogram as marks in that colour at the foot of the bars.
+
+From a table (*Data from: Table*), *Chart* draws the column first as a *Scatter Plot* against X, a *Box Plot* or a *Histogram* of its values; the outliers are then found and hidden or coloured on it.
+
+#refs("sklearn.ensemble.IsolationForest", "sklearn.neighbors.LocalOutlierFactor", "sklearn.svm.OneClassSVM", "sklearn.covariance.EllipticEnvelope", "scipy.ndimage.median_filter")
+#example("op_outliers")
+#use[Cleaning measurement glitches before a fit, flagging anomalous batches, checking how sensitive a result is to a few points.]
+
+=== Interpolation — fill gaps and resample
+Evaluates a smooth or fitted curve through a series at new x values: to fill gaps, to resample onto a regular grid, or to extend a little beyond the data.
+
+#defs(
+  [*NumPy interp*, *Linear*], [Straight lines between points.],
+  [*SciPy CubicSpline*], [A smooth cubic through every point, with a choice of *boundary condition*.],
+  [*SciPy PCHIP*], [Monotone cubic: never overshoots between points — the safe choice for data that must not wiggle.],
+  [*SciPy Akima*], [A cubic that is less affected by outliers than a natural spline.],
+  [*SciPy spline family*], [UnivariateSpline / B-spline of degree *k* with smoothing *s*.],
+  [*Polynomial*], [A least-squares polynomial of a given *degree*.],
+  [*Exponential*, *Logarithmic*, *Power*, *Gaussian*, *Sigmoid*], [Simple fitted models, with optional starting parameters.],
+)
+
+*X spacing* chooses where the new values are computed: a number of *points* spaced linearly, logarithmically, geometrically or at Chebyshev nodes over the data range (optionally *extended* by a percentage on both sides, or over an explicit *X range*); a fixed integer *step*; the *original data x* values; or a custom list of x values. *Allow extrapolation* permits values outside the data's x range.
+
+#refs("numpy.interp", "scipy.interpolate.CubicSpline", "scipy.interpolate.PchipInterpolator", "scipy.interpolate.Akima1DInterpolator", "scipy.interpolate.make_interp_spline", "scipy.interpolate.UnivariateSpline", "scipy.optimize.curve_fit")
+#example("op_interpolation")
+#use[Putting two series on the same x grid before comparing or subtracting them; filling missing readings; producing a smooth curve for display.]
 
 === Transform — rescale or reshape a distribution
 Replaces y with a transformed version of itself, point for point (same x, same number of points), on a new axis.
@@ -497,22 +493,6 @@ Replaces y with a transformed version of itself, point for point (same x, same n
 #refs("sklearn.preprocessing.PowerTransformer", "sklearn.preprocessing.QuantileTransformer", "sklearn.preprocessing.StandardScaler", "sklearn.preprocessing.RobustScaler")
 #example("op_transform")
 #use[Preparing data for a method that assumes normality or comparable scales — a test, a control chart, a clustering on several variables.]
-
-=== Add noise — noise, outliers or missing values on a series
-Adds a known amount of randomness to a series, to test what comes after: a fit, an outlier rule, a filter, a robust method. The originals stay; the noisy copy is drawn beside them. The same *seed* adds the same noise; left at Random it is chosen once and written in the report.
-
-#defs(
-  [*Additive*], [$y + s e$, with $e$ from the *shape* you pick (normal, uniform, Laplace, logistic, Student t, exponential, lognormal, gamma), centred on 0 and scaled to a standard deviation of 1, so that the amount means the same for every shape. *Keep the offset* leaves a skewed noise's mean where it is.],
-  [*Proportional*], [$y (1 + a e)$: the noise grows with the value; the amount is the fraction $a$ (0.1 is 10%).],
-  [*Growing with X*], [Additive noise that is zero at the smallest x and the full amount at the largest, as x to a power: for testing methods that assume the same spread everywhere.],
-  [*Outliers*], [A fraction of the points moved by so many standard deviations of the series, up or down at random.],
-  [*Random walk*], [The cumulative sum of the noise: a drifting baseline.],
-  [*Missing values*], [A fraction of the points emptied, to test how a method treats gaps.],
-)
-
-The amount of an additive, growing or walking noise is given as a standard deviation, a fraction of the series' own standard deviation or of its range, or a *signal-to-noise ratio in dB*. The report gives, for each series, the standard deviation of the noise obtained, the ratio obtained and the correlation with the original. Several series get independent noise, or one noise term shared by all of them (they need the same number of points) to test correlated errors. An empty value stays empty.
-
-#use[Checking that a fit recovers known parameters, that an outlier rule finds the outliers you put there, or how much noise a filter or a baseline can take.]
 
 === Geometry — move a series' coordinates <geometry>
 Rotates, translates, scales, mirrors or shears a series, or applies any matrix you type. It answers "put this where that is": rotate a scan onto a reference frame, shift a profile, flip it, scale a model onto measured units.
@@ -536,3 +516,24 @@ The Results pane shows a picture with no axes or labels: the source points in bl
 #note[
   Geometry computes nothing and writes no table. The new series carries a SQL query — the source series' own query wrapped in the transform's arithmetic, with a 2D rotation written as `cos(radians(30))` so it stays readable. The moved series therefore *follows its source* (change the source and the transform applies to the new data), costs no extra space, and can be adjusted afterwards in the Query Builder.
 ]
+
+// ======================================================================
+== Generate Data
+
+Random data and the design of experiments make a table of their own (see @analysis-chapter); Add noise works on a series.
+
+=== Add noise — noise, outliers or missing values on a series
+Adds a known amount of randomness to a series, to test what comes after: a fit, an outlier rule, a filter, a robust method. The originals stay; the noisy copy is drawn beside them. The same *seed* adds the same noise; left at Random it is chosen once and written in the report.
+
+#defs(
+  [*Additive*], [$y + s e$, with $e$ from the *shape* you pick (normal, uniform, Laplace, logistic, Student t, exponential, lognormal, gamma), centred on 0 and scaled to a standard deviation of 1, so that the amount means the same for every shape. *Keep the offset* leaves a skewed noise's mean where it is.],
+  [*Proportional*], [$y (1 + a e)$: the noise grows with the value; the amount is the fraction $a$ (0.1 is 10%).],
+  [*Growing with X*], [Additive noise that is zero at the smallest x and the full amount at the largest, as x to a power: for testing methods that assume the same spread everywhere.],
+  [*Outliers*], [A fraction of the points moved by so many standard deviations of the series, up or down at random.],
+  [*Random walk*], [The cumulative sum of the noise: a drifting baseline.],
+  [*Missing values*], [A fraction of the points emptied, to test how a method treats gaps.],
+)
+
+The amount of an additive, growing or walking noise is given as a standard deviation, a fraction of the series' own standard deviation or of its range, or a *signal-to-noise ratio in dB*. The report gives, for each series, the standard deviation of the noise obtained, the ratio obtained and the correlation with the original. Several series get independent noise, or one noise term shared by all of them (they need the same number of points) to test correlated errors. An empty value stays empty.
+
+#use[Checking that a fit recovers known parameters, that an outlier rule finds the outliers you put there, or how much noise a filter or a baseline can take.]

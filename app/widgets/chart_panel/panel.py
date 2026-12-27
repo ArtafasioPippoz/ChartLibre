@@ -23,7 +23,7 @@ from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch, Rectangle, StepPatch, Wedge
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
+from PySide6.QtGui import QActionGroup, QColor, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QFrame,
@@ -58,10 +58,13 @@ from app.styles.style import (
     name_controls,
     theme_is_dark,
 )
+from app.scanners.axis_renderer_scanner import get_renderer
+from app.utils import series_clipboard
 from app.utils.config import get_constant, get_section, update_section
 from app.utils.i18n import _
 from app.widgets.chart_panel.canvas import ChartCanvas
 from app.widgets.chart_panel.constants import (
+    RESIZE_MODE_CHOICES,
     BACKGROUND_AUTO,
     CHART_AREA_MIN_HEIGHT,
     CONFIG_BACKGROUND_COLOR,
@@ -308,7 +311,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
     #: does not go looking for the window's: it says what was selected and lets
     #: whoever owns the window decide where that belongs.
     selection_changed = Signal(str)
-    #: A plain click on the chart: {"axis_id": int | None, "series": str | None} (see the Picking section).
+    #: A plain click on the chart: {"axis_id": int | None, "series": str | None, ...} (see the Picking section).
     chart_object_clicked = Signal(dict)
     #: The tables whose Selected rows a box selection on this chart just set.
     rows_selected = Signal(list)
@@ -834,13 +837,14 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
                 MenuItem(_("Save figure…"), _("Save the chart as a picture, in an image or vector format"), None, self.save_chart_as, False, "save"),
                 MenuItem(_("Export report…"), _("This chart and its notes as an HTML or PDF report, like File > Export for the whole project"), None, self.export_report, False, "project_report"),
                 None,
-                MenuItem(_("Clone"), _("A new chart just like this one: the same axes, series and settings, listed right after it"), None, self.clone_chart, False, "copy"),
+                MenuItem(_("Clone figure"), _("A new chart just like this one: the same axes, series and settings, listed right after it"), None, self.clone_chart, False, "copy"),
                 None,
                 MenuItem(_("Copy view data"), _("Copy the rows currently on screen, to paste into a spreadsheet"), None, self.copy_view_data, False, "copy"),
                 MenuItem(_("Export view as CSV or Excel…"), _("Save the rows currently on screen as a CSV or Excel file"), None, self.export_view, False, "export_csv"),
             ],
             icons=CONTEXT_MENU_ICONS,
         ))
+        self._add_clone_axis_items(button.menu())
         button.clicked.connect(lambda _checked=False: self.save_chart_as())
         self._export_button = button
         return button
@@ -1385,7 +1389,9 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         axis: the figure), ``series`` (the series' name, or None) and ``part``
         ("x", "y" or "z" for a click on that coordinate's ticks or label,
         "title" on the axis' title, None inside the plotting area) and
-        ``add`` (Shift held: add the series to those edited together); the main
+        ``add`` (Shift held: add the series to those edited together) and
+        ``subplot`` (the border of a subplot's rectangle: that subplot's axis
+        id, else None; it wins over a series under it); the main
         window selects that object in Chart properties when the panel is
         shown. Not after a drag, nor while a navigation tool, box selection
         or an annotation drag owns the mouse.
@@ -1404,9 +1410,12 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             # tick labels or label, or its title - not the figure.
             axes, part = self._axis_part_at(event)
         axis_id = getattr(axes, "_chartlibre_axis_id", None) if axes is not None else None
-        series = self._series_name_at(axes, event) if axis_id is not None and part is None else None
+        border = self._zoom_rectangle_at(event) if axis_id is not None and part is None else None
+        subplot = int(border[1]["axis"]) if border is not None else None
+        series = self._series_name_at(axes, event) if axis_id is not None and part is None and subplot is None else None
         add = "shift" in str(event.key or "")
-        self.chart_object_clicked.emit({"axis_id": axis_id, "series": series, "part": part, "add": add})
+        self.chart_object_clicked.emit({"axis_id": axis_id, "series": series, "part": part, "add": add,
+                                       "subplot": subplot})
 
     def _on_escape_to_figure(self, event: Any) -> None:
         """Esc on the chart goes back to the figure, as a click outside every axis would."""
@@ -1978,7 +1987,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             self._hide_hover_annotation()
             self._show_axis_part_hint(event)
             return
-        self._show_axis_part_hint(None)
+        self._show_axis_part_hint(event if self._zoom_rectangle_at(event) is not None else None)
         if self._crosshair_enabled:
             self._move_crosshair(event)  # follows the pointer itself, near a data point or not
 
@@ -2012,7 +2021,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         self._paint_overlay()
 
     def _show_axis_part_hint(self, event: Any) -> None:
-        """Over an axis' ticks, label or title: a pointing hand and what a click will edit (S-01).
+        """Over an axis' ticks, label or title, or a subplot's border: a pointing hand and what a click will edit (S-01).
 
         Nothing is drawn - the cursor and the canvas' tooltip only - so
         hovering stays as cheap as before. Left alone while a navigation tool
@@ -2020,9 +2029,13 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         """
         part = None
         if event is not None and str(getattr(self._toolbar, "mode", "")) == "":
-            _axes, part = self._axis_part_at(event)
+            if getattr(event, "inaxes", None) is None:
+                _axes, part = self._axis_part_at(event)
+            elif not getattr(self, "_select_mode_enabled", False) and self._draw_tool is None:
+                part = "subplot"  # inside an axis only a rectangle's border has a hint
         hints = {"x": _("X axis: click to edit it"), "y": _("Y axis: click to edit it"),
-                 "z": _("Z axis: click to edit it"), "title": _("Axis title: click to edit the axis")}
+                 "z": _("Z axis: click to edit it"), "title": _("Axis title: click to edit the axis"),
+                 "subplot": _("Subplot: click to edit its rectangle, drag to move it")}
         if part in hints:
             self._canvas.setCursor(Qt.CursorShape.PointingHandCursor)
             self._canvas.setToolTip(hints[part])
@@ -2153,13 +2166,8 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
     def _build_actions_menu(self) -> QMenu:
         """Create the chart actions menu shared by button and canvas.
 
-        Fit / Fit proportional / Fixed used to live here as three checkable
-        entries kept in sync by comparing an action's (translated) label
-        against the resize mode - which meant the checkmarks stopped
-        matching anything the moment the interface language changed. The
-        choice is made from the Figure Properties panel now, as a combo
-        box next to the figure's other display settings; see
-        FigurePropertiesWidget.set_resize_mode_control.
+        How the chart fits its panel is the View submenu: it is this panel's
+        own state, not the figure's.
         """
         menu = create_menu(
             self,
@@ -2204,7 +2212,21 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             # No icons on the Mac, as its own menus; the shortcuts shown as it shows them.
             icons=CONTEXT_MENU_ICONS,
         )
+        self._add_view_submenu(menu)
         return menu
+
+    def _add_view_submenu(self, menu: QMenu) -> None:
+        """"View": Fit, proportional or fixed size, the current one ticked."""
+        view = menu.addMenu(_("View"))
+        view.setToolTipsVisible(True)
+        choices = QActionGroup(view)
+        for mode, label, tooltip in RESIZE_MODE_CHOICES:
+            action = view.addAction(_(label))
+            action.setToolTip(_(tooltip))
+            action.setCheckable(True)
+            action.setChecked(mode == self._resize_mode)
+            action.triggered.connect(lambda _checked=False, chosen=mode: self.set_resize_mode(chosen))
+            choices.addAction(action)
 
     def _show_context_menu(self, pos: QPoint) -> None:
         """Show the actions menu, plus what can be done with a box selection on the axes clicked.
@@ -2222,14 +2244,63 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         it was ever shown.
         """
         target = self._axis_at(pos)
-        if target is None:
-            return self._build_actions_menu()
-
         menu = self._build_actions_menu()
+        if target is None:
+            own = [axes._chartlibre_axis_id for axes in self._figure.axes if hasattr(axes, "_chartlibre_axis_id")]
+            if len(own) == 1:  # beside its only axis: there is no doubt which
+                self._add_paste_series_item(menu, int(own[0]))
+            return menu
+
         self._add_selection_menu_items(menu, target[0])
         self._add_deselect_menu_item(menu)
-        self._add_clone_menu_items(menu, target[0])
+        self._add_subplot_menu_item(menu, target[0])
+        self._add_paste_series_item(menu, target[0])
         return menu
+
+    def _add_paste_series_item(self, menu: QMenu, axis_id: int) -> None:
+        """"Paste series <name>", once a series was copied in the Series panel; off when it cannot be drawn here."""
+        copied = series_clipboard.copied_series()
+        if copied is None:
+            return
+        problem = self._why_no_paste(copied, axis_id)
+        menu.addSeparator()
+        create_menu_item(
+            icons=CONTEXT_MENU_ICONS,
+            parent=self,
+            menu=menu,
+            icon="paste",
+            checkable=False,
+            text=_("Paste series {name}").format(name=copied.short_name.replace("&", "&&")),
+            tooltip=problem or _("Add the copied series, with its style, to this axis."),
+            key=None,
+            action=lambda _checked=False: self.paste_series(axis_id),
+            enabled=not problem,
+        )
+
+    def _why_no_paste(self, copied: series_clipboard.CopiedSeries, axis_id: int) -> str:
+        """Why the copied series cannot go on *axis_id*, "" when it can: its data are in this project, and it has
+        the columns the chart needs."""
+        try:
+            rows = self._repo.series_row_count(copied.sql_query)
+        except Exception:  # its table or a column is not in this project
+            rows = 0
+        if not rows:
+            return _("The data of the copied series are not in this project.")
+        figure = self._repo.load_figure_descriptor(self._figure_id)
+        chart_type = next((axis.name for axis in (figure.axes if figure is not None else ()) if axis.id == axis_id), "")
+        needed = (get_renderer(chart_type) or {}).get("required") or ()
+        missing = [role for role in needed if role not in copied.roles]
+        return _("This chart also needs: {roles}.").format(roles=", ".join(missing)) if missing else ""
+
+    def paste_series(self, axis_id: int) -> None:
+        """Add the series copied in the Series panel to *axis_id*."""
+        copied = series_clipboard.copied_series()
+        if copied is None or self._why_no_paste(copied, axis_id):
+            return
+        self._repo.paste_series(int(axis_id), name=copied.name, sql_query=copied.sql_query, roles=dict(copied.roles),
+                                style=dict(copied.style))
+        self.reload()
+        self.figure_edited.emit()
 
     def _add_deselect_menu_item(self, menu: QMenu) -> None:
         """"Deselect all", while any row of this chart's tables is Selected (or a box selection waits)."""

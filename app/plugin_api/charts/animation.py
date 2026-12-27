@@ -269,7 +269,7 @@ def export_gif(path: Any, descriptor: Any, repo: Any, settings: AnimationSetting
     for index in range(len(values)):
         render_frame(figure, descriptor, repo, settings, values, index, limits)
         buffer = io.BytesIO()
-        figure.savefig(buffer, format="png", dpi=dpi, facecolor="white")
+        figure.savefig(buffer, format="png", dpi=dpi, facecolor=getattr(figure, "_chartlibre_background", "white"))
         buffer.seek(0)
         images.append(Image.open(buffer).convert("RGB"))
         if progress is not None and not progress(index + 1, len(values)):

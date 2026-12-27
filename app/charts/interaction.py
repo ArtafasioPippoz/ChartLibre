@@ -40,6 +40,11 @@ class InteractionAxisRenderer(BaseAxisRenderer):
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line", "marker")  # solid_unless_set, drawn_or
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "line": ("Line", "", ("linestyle", "linewidth", "line_cap", "line_join")),
+        "marker": ("Means", "The mean of each group.", ("marker", "markeredgecolor", "markeredgewidth")),
+    }
+    SeriesPreview: str = "points"
     Name: str = "Interaction Plot"
     WhenToUse: str = "Use it to check whether the effect of one factor depends on another."
     Category: str = "Diagnostic plots"

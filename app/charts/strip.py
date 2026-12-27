@@ -68,6 +68,10 @@ class StripAxisRenderer(BaseAxisRenderer):
     """Each value as a point, grouped along x."""
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("marker",)
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "marker": ("Points", "Their size and edge are in Axis > Renderer options.", ("marker",)),
+    }
+    SeriesPreview: str = "points"
     Name: str = "Strip Plot"
     WhenToUse: str = "Use it to see every observation by group, with few or moderate points."
     Category: str = "Statistical distributions"

@@ -74,7 +74,7 @@ def render_figure_bytes(
     figure = Figure(figsize=size_in, dpi=dpi)
     render_figure_from_descriptor(figure=figure, descriptor=descriptor, repo=repo)
     buffer = io.BytesIO()
-    figure.savefig(buffer, format=image_format, dpi=dpi, facecolor="white")
+    figure.savefig(buffer, format=image_format, dpi=dpi, facecolor=getattr(figure, "_chartlibre_background", "white"))
     return buffer.getvalue()
 
 

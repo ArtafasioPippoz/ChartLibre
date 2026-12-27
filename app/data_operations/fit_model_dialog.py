@@ -116,7 +116,7 @@ class FitModelDialog(RolesOperationDialogBase):
         "factors: effect tests, estimates, analysis of variance and lack of fit - "
         "for a designed experiment, or any table."
     )
-    Category = "Fitting Linear Models"
+    Category = "Models"
     Order = 20
     Icon = SVG.FIT_MODEL
     Keywords: str = (

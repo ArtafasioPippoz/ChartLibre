@@ -5,14 +5,20 @@ participation), ordering, deletion, and the series SQL query.
 """
 from __future__ import annotations
 
-import sys
-
+import json
 import re
+import sys
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any, ClassVar
 
 from matplotlib import rcParams
-from PySide6.QtCore import QPointF, QSize, Qt, Signal
+from matplotlib.collections import Collection, PathCollection
+from matplotlib.colors import to_hex
+from matplotlib.container import Container, StemContainer
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPen, QTextOption
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -29,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.logger import applogger
+from app.plugin_api.charts.dashes import is_custom, to_matplotlib
 from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.styles.style import (
     MARGIN_PANEL,
@@ -36,20 +43,25 @@ from app.styles.style import (
     create_section_title,
     create_action_button,
     create_hidpi_pixmap,
+    load_icon,
     mark_destructive_button,
+    show_as_arrow,
     stdSizeAndlayout,
 )
 from app.scanners.axis_renderer_scanner import (
     get_renderer,
     ignored_series_styles,
+    series_style_words,
     unset_drawn_series_styles,
 )
+from app.utils import series_clipboard
 from app.utils.config import get_constant
 from app.utils.i18n import _
 from app.utils.messages import ask
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.chart_jump_bar import AxisStepper
+from app.widgets.chart_properties.series_preview import SeriesPreview
 from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection
 from app.widgets.chart_properties.series_style_editors import (
     DRAWN,
@@ -65,6 +77,8 @@ SeriesDescriptorLike = Any
 SQL_QUERY_VISIBLE_LINES = get_constant("sql_query_visible_lines", 6)
 
 _SWATCH_W, _SWATCH_H = 28, 14
+#: No line, or no marker, as matplotlib and the styles write it.
+_NO_LINE = frozenset({"none", "None", "", " "})
 
 #: Matplotlib linestyle code -> Qt pen style, same mapping LineStyleCombo
 #: uses. Anything not in here (an unrecognised code, "none") falls back to
@@ -77,44 +91,76 @@ _SWATCH_PEN_STYLES: dict[str, Qt.PenStyle] = {
 }
 
 
-@cache
-def _series_swatch_icon(color: str, linestyle: str) -> QIcon:
-    """A small colour/line-style preview for one row of the series combo.
+@dataclass(frozen=True, slots=True)
+class _Swatch:
+    """What one row of the series list shows: a line, points, both, or a filled shape."""
 
-    Best-effort, not a render: an explicit colour and linestyle are drawn
-    exactly, but a series left on "whatever the cycle/style sheet decides"
-    is approximated by the caller (the active property cycle, indexed by
-    the series' position in the combo) rather than replicated stroke for
-    stroke - the renderer that actually draws the chart may cycle
-    differently per chart type. Enough to recognise "this is the blue
-    dashed one" without opening the series first, which is the point.
-    """
+    color: str
+    #: matplotlib's name, or a pattern of the line styles' own (charts.dashes); "none" for no line.
+    linestyle: str = "-"
+    marker: bool = False
+    filled: bool = False
+
+
+@cache
+def _series_swatch_icon(swatch: _Swatch) -> QIcon:
+    """The small picture of a series: enough to tell "the blue dashed one" without opening it."""
     pixmap = create_hidpi_pixmap(_SWATCH_W, _SWATCH_H)
-    qcolor = QColor(color)
+    qcolor = QColor(swatch.color)
     if not qcolor.isValid():
         qcolor = QColor("#808080")
 
     painter = QPainter(pixmap)
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        mid_y = _SWATCH_H / 2
-
-        if linestyle == "none":
-            # Marker-only series: a dot reads as "no line" better than an
-            # empty icon, which looks like the swatch failed to draw.
-            painter.setBrush(QBrush(qcolor))
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawEllipse(QPointF(_SWATCH_W / 2, mid_y), 3, 3)
-        else:
+        middle = QPointF(_SWATCH_W / 2, _SWATCH_H / 2)
+        if swatch.filled:
+            painter.fillRect(QRectF(5, 2, _SWATCH_W - 10, _SWATCH_H - 4), qcolor)
+            return QIcon(pixmap)
+        if swatch.linestyle != "none":
             pen = QPen(qcolor)
             pen.setWidth(2)
-            pen.setStyle(_SWATCH_PEN_STYLES.get(linestyle, Qt.PenStyle.SolidLine))
+            pattern = to_matplotlib(swatch.linestyle)
+            if isinstance(pattern, tuple):
+                pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+                pen.setDashPattern([max(float(length), 0.1) for length in pattern[1]])
+            else:
+                pen.setStyle(_SWATCH_PEN_STYLES.get(swatch.linestyle, Qt.PenStyle.SolidLine))
             painter.setPen(pen)
-            painter.drawLine(QPointF(2, mid_y), QPointF(_SWATCH_W - 2, mid_y))
+            painter.drawLine(QPointF(2, middle.y()), QPointF(_SWATCH_W - 2, middle.y()))
+        if swatch.marker or swatch.linestyle == "none":  # neither line nor points: a dot, not an empty row
+            painter.setBrush(QBrush(qcolor))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawEllipse(middle, 3, 3)
     finally:
         painter.end()
-
     return QIcon(pixmap)
+
+
+def _drawn_swatch(handle: Any) -> _Swatch | None:
+    """The swatch of a series as the chart draws it, from its legend handle; None for one that is not known."""
+    if isinstance(handle, StemContainer):
+        return _Swatch(to_hex(handle.markerline.get_color()), marker=True)
+    if isinstance(handle, Container):  # bars, or a line with its error bars
+        handle = next((part for part in handle if part is not None), None)
+    if isinstance(handle, Line2D):
+        linestyle = str(handle.get_linestyle())
+        return _Swatch(to_hex(handle.get_color()), "none" if linestyle in _NO_LINE else linestyle,
+                       marker=str(handle.get_marker()) not in _NO_LINE)
+    if isinstance(handle, Patch):
+        if handle.get_fill() and handle.get_facecolor()[3] > 0:
+            return _Swatch(to_hex(handle.get_facecolor()), filled=True)
+        return _Swatch(to_hex(handle.get_edgecolor()), str(handle.get_linestyle()))
+    if isinstance(handle, Collection):
+        faces = handle.get_facecolor()
+        colors = faces if len(faces) else handle.get_edgecolor()
+        if not len(colors):
+            return None
+        color = to_hex(colors[len(colors) // 2])  # points coloured by a column: one from the middle
+        if isinstance(handle, PathCollection):
+            return _Swatch(color, "none", marker=True)
+        return _Swatch(color, filled=bool(len(faces)))
+    return None
 
 
 _ORDER_BY_AT_END = re.compile(r"\s+ORDER\s+BY\s+[^()]*?;?\s*$", re.IGNORECASE)
@@ -258,6 +304,7 @@ class SeriesPropertiesWidget(BaseProperties):
 
         self._series_combo = QComboBox(section)
         stdSizeAndlayout(self._series_combo)
+        self._series_combo.setIconSize(QSize(_SWATCH_W, _SWATCH_H))  # whole: a dash pattern reads at its own size
         self._series_combo.currentIndexChanged.connect(
             self._on_series_combo_changed
         )
@@ -299,6 +346,14 @@ class SeriesPropertiesWidget(BaseProperties):
             action=self._move_current_series_down,
             layout=row_layout,
         )
+        self._btn_copy = create_action_button(
+            parent=row,
+            action_id="copy",
+            action=self._copy_current_series,
+            layout=row_layout,
+            presentation=(load_icon("copy"), _("Copy series"),
+                          _("Copy this series, with its style: right-click a chart to paste it there")),
+        )
         self._btn_delete = create_action_button(
             parent=row,
             action_id="delete",
@@ -306,7 +361,9 @@ class SeriesPropertiesWidget(BaseProperties):
             layout=row_layout,
         )
         mark_destructive_button(self._btn_delete)  # red, as every delete of the app
-        for _button in (self._btn_move_up, self._btn_move_down, self._btn_delete):
+        show_as_arrow(self._btn_move_up)
+        show_as_arrow(self._btn_move_down, down=True)
+        for _button in (self._btn_copy, self._btn_delete):
             _button.setIconSize(QSize(14, 14))  # a small icon, so a short word keeps room beside it
             _button.setMinimumWidth(78)
             if sys.platform == "darwin":  # a Mac button is its word
@@ -477,6 +534,11 @@ class SeriesPropertiesWidget(BaseProperties):
         self._draw_as.setToolTip(_("How the series is drawn. Default: as the style draws it."))
         self._draw_as.currentIndexChanged.connect(self._draw_as_chosen)
         self._line_ok, self._marker_ok = True, True
+        # One picture of the line and the markers together, as the chart draws them.
+        self._preview = SeriesPreview(self._previewed_style, section, repo=lambda: self._repo)
+        for editor in (self._line_editor, self._marker_editor):
+            editor.value_changed.connect(self._preview.update)
+        self._part_words: dict[str, str] = {}
         self._bar_picture_editor = BarPictureEditor(section, repo=lambda: self._repo)
         # An outline, a shadow or a glow under what the series draws, and its legend entry (charts.path_effects).
         self._effect_combo = PathEffectCombo(section, artist="series")
@@ -504,7 +566,7 @@ class SeriesPropertiesWidget(BaseProperties):
         self._groups = [
             group(_("Legend"), "legend", [(_("Label"), self._legend_label_edit), ("", flags_row)]),
             # The series' colour is its line's and its markers' (the line editor keeps it).
-            group(_("Drawing"), "drawing", [(_("Draw as"), self._draw_as),
+            group(_("Drawing"), "drawing", [("", self._preview), (_("Draw as"), self._draw_as),
                                              (_("Color"), self._line_editor.colour_combo)]),
             group(_("Line"), "line", [("", self._line_editor)]),
             group(_("Marker"), "marker", [("", self._marker_editor)]),
@@ -703,14 +765,34 @@ class SeriesPropertiesWidget(BaseProperties):
             series_id = int(series_desc.id)
             self._series_map[series_id] = series_desc
             self._series_combo.addItem(
-                self._series_swatch_icon_for(series_desc),
+                self._series_swatch_icon_for(series_desc, self._series_combo.count()),
                 self._series_display_label(series_desc),
                 series_id,
             )
 
-    def _series_swatch_icon_for(self, series_desc: SeriesDescriptorLike) -> QIcon:
-        """Resolve the colour/linestyle swatch icon for one combo row."""
+    def _series_swatch_icon_for(self, series_desc: SeriesDescriptorLike, place: int) -> QIcon:
+        """The picture of one row, the series at *place* in the list: as the chart draws it.
+
+        A series the chart does not name - hidden, or out of the legend - is told from its own style, and from
+        how the other series of its axis are drawn.
+        """
         style = self._series_style(series_desc)
+        handles = self._drawn_handles()
+        name = str(series_desc.name)
+        label = str(style.get("label") or "")
+        handle = handles.get(label) or handles.get(name) or next(
+            (found for shown, found in handles.items() if shown.startswith(name)), None)  # split by a group
+        drawn = _drawn_swatch(handle) if handle is not None and bool(style.get("visible", True)) else None
+
+        linestyle = str(style.get("linestyle", "") or "").strip()
+        if linestyle.lower() in ("", DEFAULT):
+            linestyle = ""
+        elif linestyle.lower() in _NO_LINE:
+            linestyle = "none"
+        if drawn is not None:
+            # A dash pattern of one's own: the artist only says it is dashed.
+            return _series_swatch_icon(replace(drawn, linestyle=linestyle) if is_custom(linestyle)
+                                       and drawn.linestyle != "none" else drawn)
 
         color = str(style.get("color", "") or "").strip()
         if not color:
@@ -719,17 +801,36 @@ class SeriesPropertiesWidget(BaseProperties):
             except (KeyError, AttributeError, TypeError):
                 cycle = []
             cycle = list(cycle) or ["#1f77b4"]
-            # The combo is built in display order, so its current item
-            # count is this series' position in it - the same index the
-            # renderer's own cycle would be at if nothing else on this axis
-            # set an explicit colour either.
-            color = str(cycle[self._series_combo.count() % len(cycle)])
+            color = str(cycle[place % len(cycle)])
+        try:
+            color = to_hex(color)  # "C0", "tab:blue" and "k" are no colours of Qt's
+        except ValueError:
+            color = "#808080"
+        like = next((swatch for swatch in map(_drawn_swatch, handles.values()) if swatch is not None), None)
+        if like is None:
+            like = _Swatch(color, "none", marker=True) if self._axis_is_scatter(series_desc) else _Swatch(color)
+        return _series_swatch_icon(replace(like, color=color, linestyle=linestyle or like.linestyle))
 
-        linestyle = str(style.get("linestyle", "") or "").strip().lower()
-        if linestyle in ("", DEFAULT):
-            linestyle = "-"
+    def _axis_is_scatter(self, series_desc: SeriesDescriptorLike) -> bool:
+        return self._chart_type_of(int(series_desc.id)) == "Scatter Plot"
 
-        return _series_swatch_icon(color, linestyle)
+    def _drawn_handles(self) -> dict[str, Any]:
+        """Legend name -> what the chart drew for it, on the axis shown (every axis with none chosen)."""
+        found: dict[str, Any] = {}
+        for axes in getattr(self._figure, "axes", None) or ():
+            axis_id = getattr(axes, "_chartlibre_axis_id", None)
+            if axis_id is None or self._current_axis_id not in (None, int(axis_id)):
+                continue
+            for handle, label in zip(*axes.get_legend_handles_labels()):
+                found.setdefault(str(label), handle)
+        return found
+
+    def refresh_swatches(self) -> None:
+        """The rows' pictures again, once the chart was drawn with a changed style."""
+        for index in range(self._series_combo.count()):
+            series = self._series_map.get(int(self._series_combo.itemData(index) or 0))
+            if series is not None:
+                self._series_combo.setItemIcon(index, self._series_swatch_icon_for(series, index))
 
     def _select_series(self, preferred_series_id: int | None) -> None:
         """Select the previous series when possible, otherwise first."""
@@ -816,8 +917,6 @@ class SeriesPropertiesWidget(BaseProperties):
             sql = str(getattr(series_desc, "sql_query", "") or "")
             roles = getattr(series_desc, "roles", None) or {}
             if isinstance(roles, str):  # kept as JSON text in some descriptors
-                import json
-
                 try:
                     roles = json.loads(roles) or {}
                 except ValueError:
@@ -842,6 +941,8 @@ class SeriesPropertiesWidget(BaseProperties):
             self._group_card("bar_picture").setVisible(chart_type in ("Bar Chart", "Horizontal Bar Chart"))
             entry = get_renderer(chart_type) or {}
             self._marker_editor.set_turnable("rotation" in (entry.get("optional") or ()))
+            self._show_words_of(chart_type)
+            self._show_preview_of(series_desc)
             self._fill_draw_as(ignored_series_styles(chart_type))
 
     # -- Draw as (issue #43)
@@ -853,6 +954,42 @@ class SeriesPropertiesWidget(BaseProperties):
     def _group_card(self, name: str) -> QWidget:
         return next(card for card in self._groups if card.property("seriesGroup") == name)
 
+    def _previewed_style(self) -> dict[str, Any]:
+        """What the Line and Marker blocks hold now, of what the chart draws."""
+        style = {**self._marker_editor.values(), **self._line_editor.values()}
+        for editor, drawn in ((self._line_editor, self._line_ok), (self._marker_editor, self._marker_ok)):
+            if not drawn:
+                style[editor.SHAPE] = NONE
+            elif editor.mode == DEFAULT:  # stored as nothing where that is what draws the style's
+                style[editor.SHAPE] = DEFAULT
+        return style
+
+    def _show_words_of(self, chart_type: str) -> None:
+        """The line and the markers called what they are in this chart, with only the fields it reads."""
+        parts, draw_as, kind = series_style_words(chart_type)
+        for name, editor, title in (("line", self._line_editor, "Line"), ("marker", self._marker_editor, "Marker")):
+            words, note, keys = parts.get(name, (title, "", ()))
+            self._group_card(name).set_title(_(words))
+            editor.set_ignored(_(note) if note else "")
+            editor.set_read_keys(keys)
+        self._part_words = draw_as
+        self._preview.kind = kind or "line"
+        self._group_forms["drawing"].set_row_visible(0, bool(kind))
+
+    def _show_preview_of(self, series_desc: SeriesDescriptorLike | None) -> None:
+        """The preview in the colour the palette gives the series, with the axis' own options (a bar's border)."""
+        place, options = 0, {}
+        figure = self._repo.load_figure_descriptor(int(self._figure_id)) \
+            if self._repo is not None and self._figure_id is not None else None
+        for axis in getattr(figure, "axes", ()) or ():
+            for index, series in enumerate(getattr(axis, "series", ()) or ()):
+                if series_desc is not None and int(getattr(series, "id", -1)) == int(series_desc.id):
+                    place, options = index, dict(getattr(axis, "options", None) or {})
+        cycle = rcParams["axes.prop_cycle"].by_key().get("color") or ["#1f77b4"]
+        self._preview.colour = to_hex(cycle[place % len(cycle)])
+        self._preview.options = options
+        self._preview.update()
+
     def _fill_draw_as(self, ignored: frozenset[str]) -> None:
         """Draw as for a chart that does not draw what *ignored* names ("line", "marker"), on the series loaded:
         only its choices, and the Line and Marker blocks of what it draws."""
@@ -863,6 +1000,9 @@ class SeriesPropertiesWidget(BaseProperties):
         keys = ["default"] + (["line"] if self._line_ok else []) + (["markers"] if self._marker_ok else []) \
             + (["both"] if self._line_ok and self._marker_ok else []) \
             + (["nothing"] if self._line_ok or self._marker_ok else [])
+        if self._part_words:  # the chart's own choices, in its words
+            labels.update({name: _(words) for name, words in self._part_words.items()})
+            keys = [name for name in self._part_words if name in keys]
         modes = [editor.mode for editor, ok in ((line, self._line_ok), (marker, self._marker_ok)) if ok]
         line_on = self._line_ok and line.mode != NONE
         marker_on = self._marker_ok and marker.mode != NONE
@@ -874,13 +1014,15 @@ class SeriesPropertiesWidget(BaseProperties):
             for editor, ok in ((line, self._line_ok), (marker, self._marker_ok)):
                 if ok and editor.mode == DEFAULT:  # the style's shape, shown in its box and kept as it is
                     editor.set_mode(DRAWN, chosen=False)
+        if modes and key not in keys:  # one the chart does not offer, stored before: shown as it is
+            keys.append(key)
         self._draw_as.blockSignals(True)
         self._draw_as.clear()
         for name in keys:
             self._draw_as.addItem(labels[name], name)
         self._draw_as.setCurrentIndex(max(0, self._draw_as.findData(key)))
         self._draw_as.blockSignals(False)
-        self._group_forms["drawing"].set_row_visible(0, self._line_ok or self._marker_ok)
+        self._group_forms["drawing"].set_row_visible(1, self._line_ok or self._marker_ok)
         self._show_drawn_blocks()
 
     def _show_drawn_blocks(self) -> None:
@@ -896,6 +1038,7 @@ class SeriesPropertiesWidget(BaseProperties):
             if ok:
                 editor.set_mode(DEFAULT if key == "default" else (DRAWN if on else NONE))
         self._show_drawn_blocks()
+        self._preview.update()
 
     @staticmethod
     def _drawn_marker_style(chart_type: str, style: dict[str, Any]) -> dict[str, Any]:
@@ -937,6 +1080,8 @@ class SeriesPropertiesWidget(BaseProperties):
             self._bar_picture_editor.clear()
             self._effect_combo.set_current_effect("")
             self._group_card("bar_picture").setVisible(False)
+            self._show_words_of("")
+            self._show_preview_of(None)
             self._fill_draw_as(frozenset())
 
     # ------------------------------------------------------------------
@@ -955,6 +1100,7 @@ class SeriesPropertiesWidget(BaseProperties):
             self._series_combo,
             self._btn_move_up,
             self._btn_move_down,
+            self._btn_copy,
             self._btn_delete,
             self._legend_label_edit,
             self._sql_query_edit,
@@ -994,6 +1140,19 @@ class SeriesPropertiesWidget(BaseProperties):
         self._load_series_descriptor(series_desc)
         self._refresh_also_series()
         self.series_selected.emit(series_id)
+
+    def _copy_current_series(self) -> None:
+        """Keep the selected series, as it is now, for "Paste series" in a chart's menu."""
+        series = self._series_map.get(self._current_series_id or 0)
+        if series is None:
+            return
+        roles = getattr(series, "roles", None) or {}
+        if isinstance(roles, str):
+            roles = json.loads(roles)
+        copied = series_clipboard.CopiedSeries(str(series.name), str(series.sql_query or ""), dict(roles),
+                                               self._series_style(series))
+        series_clipboard.copy_series(copied)
+        applogger.info(_("Series '{series}' copied: right-click a chart to paste it.").format(series=copied.name))
 
     def _on_delete_clicked(self) -> None:
         """Delete the selected series."""
@@ -1037,10 +1196,11 @@ class SeriesPropertiesWidget(BaseProperties):
             return
 
         text = self._series_combo.itemText(index)
+        icon = self._series_combo.itemIcon(index)
         data = self._series_combo.itemData(index)
 
         self._series_combo.removeItem(index)
-        self._series_combo.insertItem(target, text, data)
+        self._series_combo.insertItem(target, icon, text, data)
         self._series_combo.setCurrentIndex(target)
 
         self._emit_series_order_requested()

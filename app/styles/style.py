@@ -136,6 +136,7 @@ from app.styles.widgets import (
     apply_toolbox_header_metrics,
     configure_combo_width,
     create_action_button,
+    show_as_arrow,
     create_doc_link,
     TidyMenu,
     create_menu,

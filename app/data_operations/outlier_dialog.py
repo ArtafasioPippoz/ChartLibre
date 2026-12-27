@@ -158,7 +158,7 @@ class SeriesOutlierDialog(DataOperationDialogBase):
     MODELS = OUTLIER_METHODS
     MODEL_TOOLTIP = "Choose the outlier detection method."
     Name: str = "Explore Outliers"
-    Description = "Detect anomalies"
+    Description = "Find the values far from the others, and hide or colour them"
 
     # The rolling-median detectors walk the series in order; an unsorted x
     # makes every window span an arbitrary set of points, so the residuals
@@ -263,8 +263,8 @@ class SeriesOutlierDialog(DataOperationDialogBase):
         "forest"
     )
     Goals: ClassVar[list[str]] = ["anomalies"]
-    Category: str = "Screening"
-    Order: int = 50
+    Category: str = "Prepare Data"
+    Order: int = 88
 
     WINDOW_SIZE = (720, 640)
 

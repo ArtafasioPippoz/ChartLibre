@@ -11,6 +11,7 @@ in step by construction: this module only has to write the limits when either si
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -18,9 +19,11 @@ from PySide6.QtCore import QTimer, Signal
 
 from app.utils.i18n import _
 from app.utils.logger import applogger
-from app.styles.style import create_menu_item
+from app.plugin_api.charts.axis_options import axis_title
+from app.styles.style import MenuItem, create_menu, create_menu_item
 
 if TYPE_CHECKING:
+    from PySide6.QtGui import QAction
     from PySide6.QtWidgets import QMenu
 
 #: How near the pointer must be to the rectangle's border to take it, and to a corner to resize it (pixels).
@@ -46,8 +49,10 @@ class SubplotMixin:
     ``figure_edited``, ``cloned`` and the box selection's ``_last_box``."""
 
     cloned: Signal  # declared by ChartPanel
+    CLICK_SLOP_PX: int  # likewise
 
     def _init_subplots(self) -> None:
+        self._zoom_press_px = (0.0, 0.0)  # where the drag began, in pixels: a click may tremble
         #: The rectangle being dragged: (artist, link, mode, fixed corner or press point, original bounds).
         self._zoom_drag: tuple[Any, dict, str, tuple[float, float], tuple[float, float, float, float]] | None = None
         self._view_timer = QTimer(self)  # type: ignore[arg-type]
@@ -59,24 +64,67 @@ class SubplotMixin:
     # ------------------------------------------------------------------
     # Menu and actions
     # ------------------------------------------------------------------
-    def _add_clone_menu_items(self, menu: QMenu, axis_id: int) -> None:
-        """"Create subplot" for a box selection on this axis, and the two ways to clone the axis."""
+    def _add_subplot_menu_item(self, menu: QMenu, axis_id: int) -> None:
+        """"Create subplot", for a box selection on this axis."""
         box = getattr(self, "_last_box", None)
+        if box is None or box[0] != axis_id:
+            return
         menu.addSeparator()
-        if box is not None and box[0] == axis_id:
-            create_menu_item(
-                parent=self, menu=menu, icon="copy", checkable=False, text=_("Create subplot"),
-                tooltip=_("A copy of this chart zoomed to the selected rectangle, which is marked on this one. "
-                          "Move the rectangle, or zoom the copy, and the other follows."),
-                key=None, action=lambda: self.create_subplot(axis_id))
         create_menu_item(
-            parent=self, menu=menu, icon="copy", checkable=False, text=_("Clone axis to a new figure"),
-            tooltip=_("A new chart holding a copy of this axis, with its series and settings."),
-            key=None, action=lambda: self.clone_axis_to_new_figure(axis_id))
-        create_menu_item(
-            parent=self, menu=menu, icon="copy", checkable=False, text=_("Clone axis to this figure"),
-            tooltip=_("Add a copy of this axis, with its series and settings, to this chart."),
-            key=None, action=lambda: self.clone_axis_here(axis_id))
+            parent=self, menu=menu, icon="copy", checkable=False, text=_("Create subplot"),
+            tooltip=_("A copy of this chart zoomed to the selected rectangle, which is marked on this one. "
+                      "Move the rectangle, or zoom the copy, and the other follows."),
+            key=None, action=lambda: self.create_subplot(axis_id))
+
+    def _add_clone_axis_items(self, menu: QMenu) -> None:
+        """The two ways to clone an axis, under "Clone figure" in the toolbar's menu.
+
+        With one axis they act at once; with more each opens the list of the axes, read again whenever the menu
+        opens.
+        """
+        actions = menu.actions()
+        at = next(i for i, action in enumerate(actions) if action.text() == _("Clone figure"))
+        entries: list[tuple[QAction, Callable[[int], None]]] = []
+        for text, tooltip, clone in (
+                (_("Clone axis to a new figure"),
+                 _("A new chart holding a copy of this axis, with its series and settings."),
+                 self.clone_axis_to_new_figure),
+                (_("Clone axis to this figure"),
+                 _("Add a copy of this axis, with its series and settings, to this chart."),
+                 self.clone_axis_here)):
+            action = create_menu_item(parent=self, menu=menu, icon="copy", checkable=False, text=text,
+                                      tooltip=tooltip, key=None,
+                                      action=lambda _checked=False, clone=clone: self._clone_only_axis(clone))
+            menu.removeAction(action)
+            menu.insertAction(actions[at + 1], action)
+            entries.append((action, clone))
+        menu.aboutToShow.connect(lambda: self._list_axes_to_clone(menu, entries))
+
+    def _axes_to_clone(self) -> list[tuple[int, str]]:
+        """(id, "1. title") of the figure's axes, by their place; an axis with no title goes by its chart type."""
+        figure = self._repo.load_figure_descriptor(self._figure_id)
+        axes = sorted(figure.axes, key=lambda axis: axis.index) if figure is not None else []
+        return [(int(axis.id), f"{number}. {axis_title(axis.options or {}, axis.title) or axis.name}")
+                for number, axis in enumerate(axes, start=1)]
+
+    def _clone_only_axis(self, clone: Callable[[int], None]) -> None:
+        axes = self._axes_to_clone()
+        if len(axes) == 1:
+            clone(axes[0][0])
+
+    def _list_axes_to_clone(self, menu: QMenu, entries: list[tuple[QAction, Callable[[int], None]]]) -> None:
+        axes = self._axes_to_clone()
+        for action, clone in entries:
+            old = action.menu()
+            action.setMenu(None)
+            if old is not None:
+                old.deleteLater()
+            action.setEnabled(bool(axes))
+            if len(axes) > 1:
+                action.setMenu(create_menu(menu, [
+                    MenuItem(title.replace("&", "&&"),
+                             callback=lambda _checked=False, axis_id=axis_id, clone=clone: clone(axis_id))
+                    for axis_id, title in axes]))
 
     def clone_axis_to_new_figure(self, axis_id: int) -> None:
         found = self._repo.clone_axis(int(axis_id))
@@ -140,6 +188,7 @@ class SubplotMixin:
         if hit is not None:
             artist, link, mode, point = hit
             self._zoom_drag = (artist, link, mode, point, artist.get_bbox().bounds)
+            self._zoom_press_px = (float(event.x), float(event.y))
 
     def _on_zoom_rect_motion(self, event: Any) -> None:
         drag = self._zoom_drag
@@ -162,6 +211,10 @@ class SubplotMixin:
         x0, y0, width, height = artist.get_bbox().bounds
         if tuple(artist.get_bbox().bounds) == tuple(original):
             return  # pressed and released where it was
+        if max(abs(event.x - self._zoom_press_px[0]), abs(event.y - self._zoom_press_px[1])) <= self.CLICK_SLOP_PX:
+            artist.set_bounds(*original)  # a click, which opens its properties: not a move
+            self._canvas.draw_idle()
+            return
         if width <= 0 or height <= 0:
             self.reload()
             return

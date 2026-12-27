@@ -290,7 +290,7 @@ class SeriesCalculusDialog(DataOperationDialogBase):
     MODEL_TOOLTIP = "Choose the calculation."
 
     Name: str = "Calculus and function study"
-    Description = "Differentiate or integrate"
+    Description = "Derivative and integral of a series, or the full study of a function"
 
     #: Computed on a worker thread: see DataOperationDialogBase.evaluate.
     RUN_IN_BACKGROUND = True

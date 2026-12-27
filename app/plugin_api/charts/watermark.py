@@ -40,14 +40,17 @@ def encode_picture(path: Path | str) -> str:
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def _decode(text: str) -> np.ndarray | None:
+def decode_picture(text: str) -> np.ndarray | None:
+    """The pixels of a picture kept in the options; None when there is none or it cannot be read."""
+    if not text:
+        return None
     from PIL import Image
 
     try:
         with Image.open(io.BytesIO(base64.b64decode(text, validate=True))) as picture:
             return np.asarray(picture.convert("RGBA"))
     except (binascii.Error, OSError, ValueError):
-        applogger.warning("The figure's watermark picture cannot be read: left out.")
+        applogger.warning("A picture kept in the figure cannot be read: left out.")
         return None
 
 
@@ -76,7 +79,7 @@ def apply_watermark(figure: Figure, options: dict[str, Any]) -> None:
     x = {"left": _MARGIN, "right": 1.0 - _MARGIN}.get(ha, 0.5)
     y = {"top": 1.0 - _MARGIN, "bottom": _MARGIN}.get(va, 0.5)
 
-    pixels = _decode(picture) if picture else None
+    pixels = decode_picture(picture)
     if pixels is not None:
         share = min(max(_number(options, "watermark_scale", 30.0), 1.0), 100.0) / 100.0
         rows, columns = pixels.shape[:2]

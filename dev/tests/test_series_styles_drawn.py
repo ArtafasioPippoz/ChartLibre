@@ -187,15 +187,42 @@ def test_no_line_and_no_marker_draw_nothing(qapp) -> None:
         assert len(ax.collections) == drawn and not [line for line in ax.lines if line.get_xdata().size]
 
 
-def test_the_line_preview_shows_its_corners(qapp) -> None:
-    """Sharp and Round corners differ in the preview of the line: an open bend drew them alike."""
-    from app.widgets.chart_properties.series_style_editors import LinePreview
+def test_the_preview_shows_what_the_editors_hold(qapp) -> None:
+    """One preview of the line and the markers: corners, markers, a chart's bars and its box each show in it."""
+    from app.widgets.chart_properties.series_preview import SeriesPreview
 
-    def grab(join: str):
-        preview = LinePreview(lambda: ("-", 2.6, "#1f77b4", "", join), None)
-        preview.resize(520, preview.height())
-        return preview.grab().toImage()
+    def grab(kind: str = "line", options=None, **style):
+        preview = SeriesPreview(lambda: {"linestyle": "-", "marker": "none", "color": "#1f77b4", **style})
+        preview.kind, preview.options = kind, options or {}
+        preview.resize(300, preview.height())
+        return preview.image()
 
-    sharp, round_ = grab("miter"), grab("round")
-    assert sum(sharp.pixel(x, y) != round_.pixel(x, y)
-               for x in range(sharp.width()) for y in range(sharp.height())) > 10
+    plain = grab(linewidth=4)
+    assert not plain.isNull()
+    assert plain != grab(linewidth=4, line_join="bevel") and plain != grab(linewidth=4, drawstyle="steps-mid")
+    dots = grab(linewidth=4, marker="o", markersize=8)
+    assert dots != plain and dots != grab(linewidth=4, marker="o", markersize=8, markeredgecolor="red")
+    assert dots != grab(linewidth=4, marker="o", markersize=8, markevery=3)
+    edge = {"edgecolor": "black", "linewidth": 2}
+    assert grab("bars", edge) != grab("bars", edge, linestyle="--") != grab("bars", edge, linestyle="none")
+    assert grab("box", marker="o") != grab("box", marker="none") and grab("box") != grab("box", linestyle=":")
+
+
+def test_a_series_line_and_marker_are_called_what_they_are(qapp, repo) -> None:
+    """A box plot's line is the box's and its markers the outliers, with only the fields the chart reads."""
+    box = _panel(repo, "Box Plot")
+    assert box._group_card("line").title() == "Box lines" and box._group_card("marker").title() == "Outliers"
+    assert [box._draw_as.itemText(i) for i in range(box._draw_as.count())] == [
+        "Default", "Box and outliers", "Box without outliers"]
+    line, marker = box._line_editor, box._marker_editor
+    assert not line.width_spin.isHidden() and line.cap_combo.isHidden() and line.step_combo.isHidden()
+    assert marker.every_spin.isHidden() and not marker.size_spin.isHidden()
+    bar = _panel(repo, "Bar Chart")
+    assert bar._group_card("line").title() == "Bar border" and bar._line_editor.width_spin.isHidden()
+    assert bar._preview.kind == "bars"
+    for panel in (box, bar):  # in the palette's colour too
+        assert not panel._preview.image().isNull()
+    lines = _panel(repo, "Time Series")
+    assert lines._group_card("line").title() == "Line" and not lines._line_editor.cap_combo.isHidden() or \
+        lines._line_editor.mode == "none"
+    assert _panel(repo, "Violin Plot")._preview.isHidden()

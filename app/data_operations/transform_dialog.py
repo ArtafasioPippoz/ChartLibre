@@ -185,7 +185,7 @@ class SeriesTransformDialog(DataOperationDialogBase):
         "standardizza scale scala rank"
     )
     Goals: ClassVar[list[str]] = ["prepare", "describe"]
-    Category: str = "Transform"
+    Category: str = "Prepare Data"
     Order: int = 90
 
     WINDOW_SIZE = (760, 640)

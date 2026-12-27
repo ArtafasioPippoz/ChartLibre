@@ -332,6 +332,7 @@ QTabBar::tab {
   font-weight: normal;
 }
 QTabBar::tab:hover:!selected {
+  background: transparent;
   color: palette(text);
   border-bottom: 3px solid rgba(@SHADOW_RGB@, 0.12);
 }
@@ -349,10 +350,10 @@ QToolButton#navigationItem:checked, QToolButton#navigationItem:checked:hover {
   color: palette(highlighted-text);
   font-weight: normal;
 }
-QListWidget#chartList::item, QListWidget#dataOperationsList::item {
+QListWidget#chartList::item {
   border-radius: 0px;
 }
-QListWidget#chartList::item:selected, QListWidget#dataOperationsList::item:selected {
+QListWidget#chartList::item:selected {
   background: palette(highlight);
   color: palette(highlighted-text);
 }

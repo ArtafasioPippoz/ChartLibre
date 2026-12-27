@@ -134,7 +134,7 @@ class LessonsPanel(NavPanel):
                 state = _("Step {step} of {steps}").format(step=reached.step + 1, steps=len(lesson.steps))
             else:
                 state = _("{minutes} minutes").format(minutes=lesson.minutes)
-            hint = f"{html.escape(_(lesson.summary))}<br>{html.escape(_(lesson.level))} · {html.escape(state)}"
+            hint = f"{_(lesson.summary)}\n{_(lesson.level)} · {state}"
             card = QuestionCard(icon, html.escape(_(lesson.title)), hint, self)
             card.setAccessibleName(_(lesson.title))
             card.clicked.connect(lambda _checked=False, chosen=lesson: self._on_chosen(chosen))

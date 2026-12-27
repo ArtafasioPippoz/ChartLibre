@@ -316,6 +316,16 @@ class BaseAxisRenderer:
     #: marker - only "none" takes one away. The others' unset is none (a scatter's line, its marker with a line).
     #: Series properties reads such an unset one as Default and writes "none" for Nothing (issue #43).
     SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ()
+    #: What a series' "line" and "marker" are in the chart, where they are not a line and its points - a box's outline
+    #: and its outliers -: the title of the block in Series properties, a sentence saying it, and the style keys the
+    #: chart reads (the others' fields are not shown; an empty tuple for all of them).
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {}
+    #: The words of Draw as in the chart, by choice ("default", "line", "markers", "both", "nothing"): only those
+    #: given are offered. Empty: Line, Markers, Line and markers, Nothing.
+    SeriesDrawAs: ClassVar[dict[str, str]] = {}
+    #: What the preview of Series properties draws: "line" (a line and its points), "points" (the
+    #: same, where the style's Default is a marker), "bars" or "box".
+    SeriesPreview: str = "line"
     Kwargs: ClassVar[dict[str, Any]] = {}
 
     #: Settings the renderer reads itself, never forwarded to Matplotlib.

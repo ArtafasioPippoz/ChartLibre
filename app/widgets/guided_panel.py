@@ -17,7 +17,7 @@ from collections.abc import Callable
 
 import pandas as pd
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QPalette, QShowEvent
+from PySide6.QtGui import QIcon, QKeyEvent, QPalette, QShowEvent
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from app import SVG
@@ -88,6 +88,7 @@ class QuestionCard(QPushButton):
 
     A push button underneath, so it takes the keyboard focus and clicks like one; its text stays
     empty and the labels inside draw the words, wrapped to the panel's width.
+    The title is HTML (escape it), the hint plain text (do not).
     """
 
     def __init__(self, icon: QIcon, title: str, hint: str, parent: QWidget | None = None) -> None:
@@ -114,12 +115,20 @@ class QuestionCard(QPushButton):
         words.addWidget(self.title_label)
         if hint:
             line = QLabel(hint, self)
+            line.setTextFormat(Qt.TextFormat.PlainText)  # the title is rich text, the hint is not
             line.setWordWrap(True)
             line.setProperty("muted", True)
             words.addWidget(line)
         row.addLayout(words, 1)
         for label in self.findChildren(QLabel):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        # Outside a dialog a push button answers to Space alone.
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.click()
+            return
+        super().keyPressEvent(event)
 
     def hasHeightForWidth(self) -> bool:
         return True

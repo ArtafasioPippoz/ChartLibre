@@ -60,6 +60,14 @@ class BoxAxisRenderer(BaseAxisRenderer):
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
     SeriesStylesUnsetDrawn: ClassVar[tuple[str, ...]] = ("line", "marker")  # solid_unless_set, drawn_or
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "line": ("Box lines", "The outline of the box, its whiskers, caps and median.", ("linestyle", "linewidth")),
+        "marker": ("Outliers", "The points beyond the whiskers.",
+                   ("marker", "markersize", "markeredgecolor", "markeredgewidth")),
+    }
+    SeriesDrawAs: ClassVar[dict[str, str]] = {
+        "default": "Default", "both": "Box and outliers", "line": "Box without outliers"}
+    SeriesPreview: str = "box"
     RequiredRoles = ["value"]
     OptionalRoles = ["group", "color"]
     Name = "Box Plot"

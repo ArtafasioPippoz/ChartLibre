@@ -47,11 +47,14 @@ from app.styles.style import (
     create_action_button,
     keep_check_box_whole,
     mark_icon_only,
+    show_as_arrow,
     stdSizeAndlayout,
 )
 from app.utils.messages import ask
 from app.styles.style import field_label
-from app.widgets.inspector import InspectorForm, InspectorSection, SegmentedControl
+from app.widgets.axis_picker import AxisPicker
+from app.widgets.inspector import InspectorForm, InspectorSection
+from app.widgets.chart_properties.axis_background_form import AxisBackgroundForm
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.dictionary_editor import DictEditorPanel
 from app.widgets.drop_down_controls.color_combo import DEFAULT_COLOR_LABEL, MatplotlibColorCombo
@@ -146,7 +149,7 @@ class AxisPropertiesWidget(BaseProperties):
             self._coordinate_label,
             self._projection_combo,
             *self._share_checks.values(),
-            self._hide_axis_check,
+            self._show_axis_check,
             self._over_combo,
             self._own_y_check,
             self._max_points_combo,
@@ -157,15 +160,17 @@ class AxisPropertiesWidget(BaseProperties):
             self._font_scale,
             self._text_effect,
             *self._legend_widgets(),
+            *self._background.fields(),
         )
+        self._background.picture_changed.connect(self._queue_auto_apply)
 
     # ------------------------------------------------------------------
     # Setup helpers
     # ------------------------------------------------------------------
 
     def _build_ui(self) -> None:
-        """The axis selector, then sections: Title, Scales and limits (X / Y / Z segmented), Position,
-        Appearance and the closed Renderer options."""
+        """The axis selector, then the sections, all of one level: Title; the X / Y / Z pills over the two sections
+        that follow them, Scale and range and Ticks and grid; Position, Appearance, Legend, Renderer options."""
         outer = QVBoxLayout(self)
         outer.setContentsMargins(*MARGIN_PANEL)
         outer.setSpacing(12)
@@ -174,17 +179,15 @@ class AxisPropertiesWidget(BaseProperties):
         self._build_coordinate_controls()
         title_section, position_section, appearance_section = self._build_shared_properties_frame()
 
-        # One coordinate page, shown for the X, Y or Z chosen in the segmented control.
-        scales = self._new_section("", "scales", fixed=True)  # X / Y / Z is its title; it never folds
-        self._coordinate_choice = SegmentedControl(scales.body)
-        for axis in axis_options.AXES:
-            self._coordinate_choice.add_segment(axis.upper())
+        # One coordinate page, shown for the X, Y or Z chosen on the pills.
+        coordinate_row = QWidget(self)
+        coordinate_layout = QVBoxLayout(coordinate_row)
+        coordinate_layout.setContentsMargins(0, 8, 0, 6)
+        self._coordinate_choice = AxisPicker(coordinate_row)
+        coordinate_layout.addWidget(self._coordinate_choice)
+        self._projection_combo.currentIndexChanged.connect(self._sync_coordinate_choice)
         self._coordinate_choice.current_changed.connect(self._on_coordinate_chosen)
-        self._coordinate_page = self._build_coordinate_page()
-        scales_layout = cast(QVBoxLayout, scales.body.layout())
-        scales_layout.addWidget(self._coordinate_choice)
-        scales_layout.addWidget(self._coordinate_page)
-        self._scales_section = scales
+        self._build_coordinate_sections()
         self._title_section = title_section
         InspectorForm.align_all_labels(self)  # every section's fields in one column
 
@@ -194,7 +197,8 @@ class AxisPropertiesWidget(BaseProperties):
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        for section in (title_section, scales, self._ticks_section, position_section, appearance_section,
+        for section in (title_section, coordinate_row, self._scales_section, self._ticks_section,
+                        position_section, appearance_section, self._build_background_section(),
                         self._build_legend_section(), self._build_kwargs_section()):
             layout.addWidget(section)
         layout.addStretch(1)
@@ -237,6 +241,12 @@ class AxisPropertiesWidget(BaseProperties):
     def _legend_widgets(self) -> tuple[QWidget, ...]:
         return (self._legend_show_combo, self._legend_loc_combo, self._legend_columns_spin,
                 self._legend_title_edit, self._legend_frame_check, self._legend_size_spin, self._legend_extra_edit)
+
+    def _build_background_section(self) -> InspectorSection:
+        section = self._new_section(_("Background"), "background", collapsed=True)
+        self._background = AxisBackgroundForm(section.body)
+        section.body.layout().addWidget(self._background)
+        return section
 
     def _build_legend_section(self) -> InspectorSection:
         """The legend of this axis - shown or not, where, in how many columns, its title, frame and size - in a
@@ -296,19 +306,24 @@ class AxisPropertiesWidget(BaseProperties):
         }
 
     def _on_coordinate_chosen(self, index: int) -> None:
-        """The X, Y or Z segment shows the one coordinate page, filled with that coordinate's settings."""
+        """X, Y or Z chosen on the pills shows the coordinate's two sections, filled with that coordinate's settings."""
         axes = axis_options.AXES
         if not 0 <= index < len(axes):
             return
         self._coordinate_axis = axes[index]
-        self._ticks_section.set_title(f"{_('Ticks and grid')} - {axes[index].upper()}")
+        for section, title in ((self._scales_section, _("Scale and range")), (self._ticks_section, _("Ticks and grid"))):
+            section.set_title(f"{title} - {axes[index].upper()}")
         self._show_coordinates()
 
+    def _sync_coordinate_choice(self, _index: int = 0) -> None:
+        """Z is there to choose on a 3D axis only."""
+        self._coordinate_choice.set_three(self._projection_combo.currentData() == "3d")
+
     def _build_shared_properties_frame(self) -> tuple[InspectorSection, InspectorSection, InspectorSection]:
-        """The axis-wide properties as three sections: Title, Position, Appearance."""
+        """The axis-wide properties as three sections: Title, Position, Axes and borders."""
         title_section, title_form = self._new_form_section(_("Title"), "title")
         position_section, position_form = self._new_form_section(_("Position"), "position")
-        appearance_section, appearance_form = self._new_form_section(_("Appearance"), "appearance")
+        appearance_section, appearance_form = self._new_form_section(_("Axes and borders"), "appearance")
         host = self
 
         # Two lines tall: a title over two lines ("Time" / "(s)") is typed as two
@@ -324,7 +339,9 @@ class AxisPropertiesWidget(BaseProperties):
             ("3d", "3d"),
         ):
             self._projection_combo.addItem(label, value)
-        self._hide_axis_check = QCheckBox(_("Hide"), appearance_section.body)
+        self._show_axis_check = QCheckBox(_("Ticks, labels and borders"), appearance_section.body)
+        self._show_axis_check.setChecked(True)
+        self._show_axis_check.setToolTip(_("Off, only the data are drawn: a picture, a map, a pie."))
         self._font_scale = FontScaleControl(title_section.body)
         # The halo, outline or shadow of this axis' texts; "Figure's" takes the figure's (Figure properties).
         self._text_effect = PathEffectCombo(title_section.body, inherit=_("Figure's"))
@@ -332,8 +349,9 @@ class AxisPropertiesWidget(BaseProperties):
         self._lines_combo = QComboBox(title_section.body)
         for value, label in (("center", "Centred"), ("left", "Left"), ("right", "Right")):
             self._lines_combo.addItem(_(label), value)
-        self._lines_combo.setToolTip(_("Titles and labels over several lines - type \\n where a line ends, "
-                                       "as in Time\\n(s): how their lines line up with each other."))
+        self._lines_combo.setToolTip(_(
+            "How the lines of a title or a label written on several lines stand against each other: centred, or all "
+            "starting at the left, or all ending at the right. On one line it changes nothing."))
 
         self._title_loc_combo = QComboBox(title_section.body)
         for value, label in (("center", "Centred"), ("left", "Left"), ("right", "Right")):
@@ -342,11 +360,12 @@ class AxisPropertiesWidget(BaseProperties):
         self._title_pad_spin.setRange(0, 200)
         self._title_pad_spin.setSpecialValueText(_("Auto"))
         self._title_pad_spin.setSuffix(" pt")
+        self._title_pad_spin.setToolTip(_("The space between the title and the chart under it, in points. Auto is the style's."))
 
         title_form.add_row(_("Title"), self._axis_label_edit)
         title_form.add_row(_("Position"), self._title_loc_combo)
-        title_form.add_row(_("Distance"), self._title_pad_spin)
-        title_form.add_row(_("Lines"), self._lines_combo)
+        title_form.add_row(_("Distance from chart"), self._title_pad_spin, self._title_pad_spin.toolTip())
+        title_form.add_row(_("Line alignment"), self._lines_combo, self._lines_combo.toolTip())
         title_form.add_row(_("Font"), self._font_scale)
         title_form.add_row(_("Effect"), self._text_effect)
 
@@ -376,7 +395,7 @@ class AxisPropertiesWidget(BaseProperties):
         def check_row(checks: list[QCheckBox]) -> QWidget:
             # Each letter above its own box, centred: beside it, macOS' layout rectangle for a check box (smaller
             # than the box) let each letter fall under the next box.
-            holder = QWidget(appearance_section.body)
+            holder = QWidget(position_section.body)
             layout = QHBoxLayout(holder)
             stdSizeAndlayout(layout)
             layout.setSpacing(14)
@@ -396,14 +415,23 @@ class AxisPropertiesWidget(BaseProperties):
             layout.addStretch(1)
             return holder
 
-        names = {"top": _("Top"), "right": _("Right"), "bottom": _("Bottom"), "left": _("Left")}
-        short = {"top": "T", "right": "R", "bottom": "B", "left": "L"}
-        for name, check in self._spine_checks().items():
-            check.setText(short[name])
-            check.setToolTip(names[name])
-        appearance_form.add_row(_("Visible"), self._hide_axis_check)
-        appearance_form.add_row(_("Hide spines"), check_row(list(self._spine_checks().values())))
-        appearance_form.add_row(_("Share"), check_row(list(self._share_checks.values())))
+        position_form.add_row(_("Share scale"), check_row(list(self._share_checks.values())))
+
+        # Said as what is drawn, a tick for each border there: "Visible: Hide" and "Hide spines" had to be read twice.
+        appearance_form.add_row(_("Show"), self._show_axis_check)
+        borders = QWidget(appearance_section.body)
+        grid = QGridLayout(borders)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(22)  # a Mac box is laid out smaller than it is drawn
+        grid.setVerticalSpacing(10)
+        for place, check in zip(((0, 0), (0, 1), (1, 0), (1, 1)),
+                                (self._spine_top_check, self._spine_bottom_check,
+                                 self._spine_left_check, self._spine_right_check)):
+            check.setChecked(True)
+            grid.addWidget(check, *place)
+        grid.setColumnStretch(2, 1)
+        self._show_axis_check.toggled.connect(borders.setEnabled)  # none is drawn without the axes
+        appearance_form.add_row(_("Borders"), borders)
         del host
         return title_section, position_section, appearance_section
 
@@ -496,8 +524,8 @@ class AxisPropertiesWidget(BaseProperties):
         self._scale_formula_edit = QLineEdit(self)
         self._scale_formula_edit.setPlaceholderText("sqrt(x); x^2")
         self._scale_formula_edit.setToolTip(_("Two formulas of x: the scale, then its inverse, separated by ;"))
-        self._hide_spine_top_check = QCheckBox(_("Top"), self); self._hide_spine_right_check = QCheckBox(_("Right"), self)
-        self._hide_spine_bottom_check = QCheckBox(_("Bottom"), self); self._hide_spine_left_check = QCheckBox(_("Left"), self)
+        self._spine_top_check = QCheckBox(_("Top"), self); self._spine_right_check = QCheckBox(_("Right"), self)
+        self._spine_bottom_check = QCheckBox(_("Bottom"), self); self._spine_left_check = QCheckBox(_("Left"), self)
         # A change goes into every coordinate ticked - before the auto-apply
         # timer reads them for the payload.
         for field, signal in self._coordinate_signals().items():
@@ -638,18 +666,13 @@ class AxisPropertiesWidget(BaseProperties):
                 self._coordinates[axis][field] = source[field]
         self._queue_auto_apply()
 
-    def _build_coordinate_page(self) -> QWidget:
-        """One coordinate's settings - the X, Y and Z tabs show this one page, moved between them.
+    def _build_coordinate_sections(self) -> None:
+        """One coordinate's settings, in two sections: those of the X, Y or Z chosen on the pills.
 
         Two short captions and two fields a row, the fields sharing the width:
         a long caption would widen the whole first column and squeeze every
         field into an unreadable stub.
         """
-        page = QWidget(self)
-        page_layout = QVBoxLayout(page)
-        page_layout.setContentsMargins(0, 0, 0, 0)
-        page_layout.setSpacing(10)
-
         for widget in (self._scale_combo, *self._grid_combos.values(), *self._tick_combos.values(),
                        *self._colour_combos.values()):
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -661,23 +684,15 @@ class AxisPropertiesWidget(BaseProperties):
             spin.setMinimumWidth(70)
             spin.setMaximumWidth(120)
 
-        def card(title: str, name: str, *, collapsed: bool = False, own_card: bool = False,
-                 in_page: bool = True) -> tuple[QWidget, QGridLayout, QWidget]:
-            # own_card: a frame of its own with a caption that never folds; in_page False: placed by the caller.
-            section = InspectorSection(title, page, key="axis." + name, collapsed=collapsed, card=own_card,
-                                       foldable=not own_card)
-            QVBoxLayout(section.body).setContentsMargins(0, 0, 0, 0)
+        def card(title: str, name: str) -> tuple[InspectorSection, QGridLayout, QWidget]:
+            section = self._new_section(title, name)
             grid = QGridLayout()
             grid.setContentsMargins(0, 0, 0, 0)
             grid.setHorizontalSpacing(8)
             grid.setVerticalSpacing(6)
             grid.setColumnStretch(1, 1)
             grid.setColumnStretch(3, 1)
-            if own_card:
-                section.body.layout().setContentsMargins(0, 0, 0, 0)
-            section.body.layout().addLayout(grid)
-            if in_page:
-                page_layout.addWidget(section)
+            cast(QVBoxLayout, section.body.layout()).addLayout(grid)
             return section, grid, section.body
 
         def row(parent: QWidget, widgets: list[QWidget], *, fill: bool = False) -> QWidget:
@@ -693,7 +708,7 @@ class AxisPropertiesWidget(BaseProperties):
             return holder
 
         # Label, scale and range.
-        _section, grid, box = card(_("Scale and range"), "axisScaleCard")
+        self._scales_section, grid, box = card(_("Scale and range"), "axisScaleCard")
         grid.addWidget(QLabel(field_label(_("Label")), box), 0, 0)
         grid.addWidget(self._coordinate_label, 0, 1, 1, 3)
         grid.addWidget(QLabel(field_label(_("Scale")), box), 1, 0)
@@ -718,8 +733,7 @@ class AxisPropertiesWidget(BaseProperties):
         grid.addWidget(self._break_edit, 7, 1, 1, 3)
 
         # Ticks and grid: major and minor as columns.
-        # Its own frame, under the scale's: placed by _build_ui, with the X / Y / Z it follows named in its title.
-        self._ticks_section, grid, box = card(_("Ticks and grid"), "axisTicksCard", own_card=True, in_page=False)
+        self._ticks_section, grid, box = card(_("Ticks and grid"), "axisTicksCard")
         grid.addWidget(QLabel(_("Major"), box), 0, 1, Qt.AlignmentFlag.AlignHCenter)
         grid.addWidget(QLabel(_("Minor"), box), 0, 2, 1, 2, Qt.AlignmentFlag.AlignHCenter)
         rows = (
@@ -738,7 +752,6 @@ class AxisPropertiesWidget(BaseProperties):
         copy.setToolTip(_("Give X, Y and Z this coordinate's grid and ticks."))
         copy.clicked.connect(self._copy_ticks_and_grid)
         grid.addWidget(copy, len(rows) + 1, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
-        return page
 
     def _build_axis_selector_section(self) -> QWidget:
         """Create axis selector, axis actions and renderer display."""
@@ -798,11 +811,12 @@ class AxisPropertiesWidget(BaseProperties):
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
         mark_destructive_button(self._btn_delete)  # red, as every delete of the app
-        for _button in (self._btn_move_up, self._btn_move_down, self._btn_delete):
-            _button.setIconSize(QSize(14, 14))  # a small icon, so a short word keeps room beside it
-            _button.setMinimumWidth(78)
-            if sys.platform == "darwin":  # a Mac button is its word
-                _button.setIcon(QIcon())
+        show_as_arrow(self._btn_move_up)
+        show_as_arrow(self._btn_move_down, down=True)
+        self._btn_delete.setIconSize(QSize(14, 14))  # a small icon, so a short word keeps room beside it
+        self._btn_delete.setMinimumWidth(78)
+        if sys.platform == "darwin":  # a Mac button is its word
+            self._btn_delete.setIcon(QIcon())
         self._renderer_value.hide()
         return section
 
@@ -850,10 +864,10 @@ class AxisPropertiesWidget(BaseProperties):
             self._tick_rotation_spin,
             self._minor_tick_length_spin,
             self._minor_tick_rotation_spin,
-            self._hide_spine_top_check,
-            self._hide_spine_right_check,
-            self._hide_spine_bottom_check,
-            self._hide_spine_left_check,
+            self._spine_top_check,
+            self._spine_right_check,
+            self._spine_bottom_check,
+            self._spine_left_check,
             *self._limit_auto_checks.values(),
             *self._grid_combos.values(),
             *self._tick_combos.values(),
@@ -904,7 +918,7 @@ class AxisPropertiesWidget(BaseProperties):
                 values[edge] = axis_options.manual_limit(options, axis, edge)
             values["interval"] = axis_options.manual_interval(options, axis)
         for name, check in self._spine_checks().items():
-            check.setChecked(bool(options.get(f"hide_spine_{name}", False)))
+            check.setChecked(not options.get(f"hide_spine_{name}", False))
         self._show_coordinates()
 
     def _clear_extended_axis_options(self) -> None:
@@ -913,12 +927,12 @@ class AxisPropertiesWidget(BaseProperties):
         self._update_scale_control_state()
 
     def _spine_checks(self) -> dict[str, QCheckBox]:
-        """Return the spine visibility checkboxes keyed by spine name."""
+        """The boxes of the borders, ticked for one that is drawn, by spine name."""
         return {
-            "top": self._hide_spine_top_check,
-            "right": self._hide_spine_right_check,
-            "bottom": self._hide_spine_bottom_check,
-            "left": self._hide_spine_left_check,
+            "top": self._spine_top_check,
+            "right": self._spine_right_check,
+            "bottom": self._spine_bottom_check,
+            "left": self._spine_left_check,
         }
 
     def _extended_axis_options_payload(self) -> dict[str, Any]:
@@ -974,7 +988,7 @@ class AxisPropertiesWidget(BaseProperties):
         payload["limits_mode"] = getattr(axis_options, "LIMITS_MANUAL", "manual")
 
         for name, check in self._spine_checks().items():
-            payload[f"hide_spine_{name}"] = bool(check.isChecked())
+            payload[f"hide_spine_{name}"] = not check.isChecked()
 
         return payload
 
@@ -1045,11 +1059,12 @@ class AxisPropertiesWidget(BaseProperties):
         return True
 
     def show_coordinate(self, coordinate: str | None) -> None:
-        """The segment of *coordinate* ("x", "y", "z"), or the Title section for None (a click on the title)."""
+        """The pill of *coordinate* ("x", "y", "z"), or the Title section for None (a click on the title)."""
         axes = axis_options.AXES
         if coordinate in axes:
             self._scales_section.set_open(True)
             self._coordinate_choice.set_current_index(axes.index(coordinate))
+            self._pages.ensureWidgetVisible(self._coordinate_choice)
         else:
             self._title_section.set_open(True)
             self._pages.ensureWidgetVisible(self._title_section)
@@ -1269,11 +1284,12 @@ class AxisPropertiesWidget(BaseProperties):
             self._btn_delete,
             self._axis_label_edit,
             self._projection_combo,
-            self._hide_axis_check,
+            self._show_axis_check,
             self._over_combo,
             self._own_y_check,
             self._max_points_combo,
             *self._legend_widgets(),
+            self._background,
             self._renderer_value,
             self._pages,
         )
@@ -1429,8 +1445,9 @@ class AxisPropertiesWidget(BaseProperties):
             self._projection_combo.setCurrentIndex(
                 max(0, self._projection_combo.findData(projection))
             )
-            self._hide_axis_check.setChecked(
-                bool(options.get("hide_axis", options.get("hidden", False)))
+            self._sync_coordinate_choice()  # the combo's own signals are held here
+            self._show_axis_check.setChecked(
+                not options.get("hide_axis", options.get("hidden", False))
             )
             self._load_draw_over(int(axis_desc.id), options)
             index = self._max_points_combo.findData(options.get("downsample_threshold"))
@@ -1445,6 +1462,7 @@ class AxisPropertiesWidget(BaseProperties):
             if not self._text_effect.set_current_effect(str(options.get("text_effect") or "")):
                 self._text_effect.set_current_effect("")
             self._load_legend(options)
+            self._background.load(options)
             self._load_extended_axis_options(options)
 
         # Translated for reading; the raw chart_type is what the signal
@@ -1473,12 +1491,13 @@ class AxisPropertiesWidget(BaseProperties):
                 self._coordinate_label,
                 self._projection_combo,
                 *self._share_checks.values(),
-                self._hide_axis_check,
+                self._show_axis_check,
             self._over_combo,
             self._own_y_check,
             self._max_points_combo,
                 self._lines_combo,
             *self._legend_widgets(),
+            *self._background.fields(),
             )
             + self._extended_option_widgets()
         )
@@ -1491,7 +1510,8 @@ class AxisPropertiesWidget(BaseProperties):
             for axis in axis_options.AXES:
                 self._coordinates[axis] = dict(self._COORDINATE_DEFAULTS)
             self._projection_combo.setCurrentIndex(0)
-            self._hide_axis_check.setChecked(False)
+            self._sync_coordinate_choice()
+            self._show_axis_check.setChecked(True)
             self._over_combo.clear()
             self._own_y_check.setChecked(False)
             self._max_points_combo.setCurrentIndex(0)
@@ -1501,6 +1521,7 @@ class AxisPropertiesWidget(BaseProperties):
             self._font_scale.set_factor(1.0)
             self._text_effect.set_current_effect("")
             self._load_legend({})
+            self._background.load({})
             self._clear_extended_axis_options()
         self._renderer_key = ""
         self._renderer_value.clear()
@@ -1659,7 +1680,7 @@ class AxisPropertiesWidget(BaseProperties):
             "sharex": bool(self._share_checks["x"].isChecked()),
             "sharey": bool(self._share_checks["y"].isChecked()),
             "sharez": bool(self._share_checks["z"].isChecked()),
-            "hide_axis": bool(self._hide_axis_check.isChecked()),
+            "hide_axis": not self._show_axis_check.isChecked(),
             "twin_of": self._over_combo.currentData(),  # None: a cell of its own
             "overlay": (self._over_combo.currentData() is not None and not self._own_y_check.isChecked()) or None,
             "downsample_threshold": self._max_points_combo.currentData(),  # None: the figure's
@@ -1672,6 +1693,7 @@ class AxisPropertiesWidget(BaseProperties):
             "renderer": self._renderer_key,
         }
         payload.update(self._legend_payload())
+        payload.update(self._background.values())
         payload.update(self._extended_axis_options_payload())
         # No "annotations" key: they moved to OverlayPropertiesWidget, and
         # the window merges a payload into the stored options rather than

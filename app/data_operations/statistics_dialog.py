@@ -210,7 +210,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
     - correlation: paired correlation/association tests only.
     """
     Name: str = "Statistics"
-    Description = "Compute metrics"
+    Description = "Mean, spread and confidence intervals of each series, and tests to compare them"
 
     # Order-independent summaries, so only the universal checks apply. Two
     # points is the floor: a standard deviation of one value is not a number

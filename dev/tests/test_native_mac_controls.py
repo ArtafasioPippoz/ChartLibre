@@ -26,7 +26,7 @@ def test_the_sheets_rules_for_native_controls_go_and_the_others_stay() -> None:
 
 def test_each_letter_is_a_label_above_its_own_box(qapp) -> None:
     widget = AxisPropertiesWidget()
-    for check in [*widget._spine_checks().values(), *widget._share_checks.values()]:
+    for check in widget._share_checks.values():
         assert check.text() == ""
         letters = [label.text() for label in check.parentWidget().findChildren(QLabel)]
-        assert letters in (["T", "R", "B", "L"], ["X", "Y", "Z"])
+        assert letters == ["X", "Y", "Z"]

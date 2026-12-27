@@ -110,6 +110,17 @@ def unset_drawn_series_styles(name: str) -> frozenset[str]:
     return frozenset(getattr(import_class_from_file(entry), "SeriesStylesUnsetDrawn", ()))
 
 
+def series_style_words(name: str) -> tuple[dict[str, tuple[str, str, tuple[str, ...]]], dict[str, str], str]:
+    """The chart type *name*'s SeriesStyleParts, SeriesDrawAs and SeriesPreview: what a series' line and marker are
+    in it, in English, and what the preview draws ("" where it draws neither)."""
+    entry = get_renderer(name)
+    if entry is None:
+        return {}, {}, "line"
+    renderer = import_class_from_file(entry)
+    kind = str(getattr(renderer, "SeriesPreview", "line")) if ignored_series_styles(name) != {"line", "marker"} else ""
+    return dict(getattr(renderer, "SeriesStyleParts", {})), dict(getattr(renderer, "SeriesDrawAs", {})), kind
+
+
 def _shipped(entry: dict) -> bool:
     """Whether a discovery entry is the application's own chart, or one of a pack that came with it."""
     if not Path(entry["path"]).resolve().is_relative_to(FAMILY.builtin_root):

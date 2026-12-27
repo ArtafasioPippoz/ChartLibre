@@ -607,3 +607,22 @@ def test_without_lessons_the_panel_says_where_they_are(qapp):
         assert any("Settings &gt; Packages" in label.text() for label in panel.findChildren(QLabel))
     finally:
         panel.deleteLater()
+
+
+@pytest.mark.parametrize("width", [280, 320, 400, 600])
+def test_the_list_ends_with_its_last_line_at_any_width(qapp, width: int) -> None:
+    from PySide6.QtWidgets import QScrollArea
+
+    from app.widgets.lessons_panel import LessonsPanel
+
+    panel = LessonsPanel(repo=lambda: None, project=lambda: None)
+    try:
+        panel.resize(width, 700)
+        panel.show()
+        for _turn in range(5):
+            qapp.processEvents()
+        page = panel.findChild(QScrollArea).widget()
+        assert page.height() == max(page.heightForWidth(page.width()), page.parentWidget().height())
+    finally:
+        panel.close()
+        panel.deleteLater()

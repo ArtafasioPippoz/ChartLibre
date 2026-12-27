@@ -42,6 +42,8 @@ from app.widgets.drop_down_controls.icon_combo import ComboEntry, IconComboBox
 #: differs - see ``none_label``.
 _NONE_LABEL = "(none)"
 _NONE_VALUE = ""
+#: Matplotlib's "draw nothing": a choice of its own, next to "Default" (see ``transparent_label``).
+NO_COLOR = "none"
 
 #: The label for that entry where an empty value means "the style sheet
 #: decides" rather than "cleared". Spelled exactly like the first entry of
@@ -131,7 +133,7 @@ def _entry_icon(hex_color: str) -> QIcon:
     """
     if not hex_color:
         return cycle_swatch_icon(_cycle_colors())
-    return _swatch_icon(hex_color)
+    return _swatch_icon("transparent" if hex_color == NO_COLOR else hex_color)
 
 
 @cache
@@ -157,11 +159,14 @@ def _swatch_icon(hex_color: str) -> QIcon:
     return QIcon(pixmap)
 
 
-def _color_entries(include_none: bool, none_label: str = _NONE_LABEL) -> list[ComboEntry]:
+def _color_entries(include_none: bool, none_label: str = _NONE_LABEL,
+                   transparent_label: str = "") -> list[ComboEntry]:
     """Build the full, sorted (name, hex) entry list for the combo."""
     entries: list[ComboEntry] = []
     if include_none:
         entries.append((none_label, _NONE_VALUE))
+    if transparent_label:
+        entries.append((transparent_label, NO_COLOR))
     entries.extend(sorted(_iter_named_colors(), key=lambda item: item[0].lower()))
     return entries
 
@@ -196,6 +201,9 @@ class MatplotlibColorCombo(IconComboBox):
         empty value means "let the style sheet's colour cycle decide" -
         which is what a series does with it, and which "(none)" read as
         "this series has no colour".
+    transparent_label:
+        If set, a second entry with this label whose value is ``"none"``:
+        nothing is drawn. For a color whose empty value means "Default".
 
     Notes
     -----
@@ -209,10 +217,11 @@ class MatplotlibColorCombo(IconComboBox):
         *,
         include_none: bool = True,
         none_label: str = _NONE_LABEL,
+        transparent_label: str = "",
     ) -> None:
         super().__init__(
             parent,
-            entries=_color_entries(include_none, none_label),
+            entries=_color_entries(include_none, none_label, transparent_label),
             icon_for=_entry_icon,
             icon_size=QSize(_SWATCH_SIZE, _SWATCH_SIZE),
         )
@@ -226,7 +235,7 @@ class MatplotlibColorCombo(IconComboBox):
         raw = (hex_color or "").strip().lower()
         if not raw:
             return False
-        target = raw if raw.startswith("#") else f"#{raw}"
+        target = raw if raw.startswith("#") or raw == NO_COLOR else f"#{raw}"
         return self.set_current_value(target)
 
     def set_current_name(self, name: str) -> bool:

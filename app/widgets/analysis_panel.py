@@ -1,40 +1,34 @@
-"""The Analysis panel: every analysis and data operation, a titled frame per category, as JMP's Analyze menu.
+"""The Analysis panel: every analysis and data operation, a section per category, as JMP's Analyze menu.
 
 One panel for what were two: the data operations (on a chart's series or a
 table's columns) and the table analyses (Distribution, Fit Y by X, Fit
 Model...), with New chart and the design of experiments. Each plugin names
 its own category and its place (Category, Order on the plugin class), so the
 panel knows no operation: a plugin file added or removed changes the panel
-and nothing else. The categories follow JMP's where there is one - Basic
-Analysis, Fitting Linear Models, Predictive and Specialized Modeling,
-Multivariate Methods, Screening, Quality and Process, Design of Experiments -
-and are ordered by their lowest Order. The quick answers are the Guided
-analysis panel's.
+and nothing else. The categories are ordered by their lowest Order: a chart,
+the analyses, then what prepares the data and what generates it. The quick
+answers on a table's columns are the Guided analysis panel's.
 
-Each frame is a short list in the manner of a sidebar: the operation's icon
-and name, the row under the pointer tinted, a click (or Return) opening it,
-its sentence as the tooltip.
+The sections open one at a time, so every category stays in sight; inside, an
+operation is a card as in Guided analysis and Lessons: its icon, its name and
+the start of its description, the whole of it as the tooltip.
 """
 from __future__ import annotations
 
+import html
+import re
 from html import unescape
 
-from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (
-    QAbstractItemView,
-    QFrame,
-    QListWidget,
-    QListWidgetItem,
-    QSizePolicy,
-    QWidget,
-)
+from PySide6.QtCore import QTimer, Signal
+from PySide6.QtGui import QIcon, QPalette
+from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
 
 from app import SVG
 from app.dialogs.create_chart_dialog import NewPlotTabDialog
 from app.scanners.data_operation_scanner import data_operations, reads_roles
-from app.styles.style import icon_from_svg_source, load_icon
+from app.styles.style import TitledCard, icon_from_svg_source, load_icon
 from app.utils.i18n import _, tr
+from app.widgets.guided_panel import CARD_SPACING, PICTURE_SIZE, QuestionCard
 from app.widgets.nav_bar import NavPanel
 
 _ACCENT = "#2563EB"
@@ -43,14 +37,21 @@ _ACCENT = "#2563EB"
 DATA, TABLE, TOOL = "data", "table", "tool"
 #: The category of an entry that declares none. Translated where it is shown.
 _FALLBACK_SECTION = "Other"
-#: Item data roles: the entry a row opens.
-_ENTRY_ROLE = Qt.ItemDataRole.UserRole
-_ICON_SIZE = 18
-_ROW_HEIGHT = 28
+#: Where a description's first clause ends.
+_CLAUSE_END = re.compile(r"[.:;](?=\s|$)|(?<=\?)\s|\s[-–—]\s")
 
 #: The panel's own entries, placed among the plugins by the same Category and Order.
 _PLOT_CATEGORY, _PLOT_ORDER = "Graph", 0
-_DOE_CATEGORY, _DOE_ORDER = "Design of Experiments", 100
+_DOE_CATEGORY, _DOE_ORDER = "Generate Data", 100
+
+#: Categories a pack or a user's plugin may still name, and the section that took their place.
+_RENAMED = {
+    "Fitting Linear Models": "Models",
+    "Predictive and Specialized Modeling": "Models",
+    "Screening": "Prepare Data",
+    "Transform": "Prepare Data",
+    "Design of Experiments": "Generate Data",
+}
 
 
 def entry_name(entry: dict) -> str:
@@ -66,7 +67,8 @@ def group_by_category(entries: list[dict]) -> list[tuple[str, list[dict]]]:
     """(category, entries) in the order of each category's lowest Order; uncategorised last."""
     sections: dict[str, list[dict]] = {}
     for entry in entries:
-        sections.setdefault(str(entry.get("category") or ""), []).append(entry)
+        category = str(entry.get("category") or "")
+        sections.setdefault(_RENAMED.get(category, category), []).append(entry)
     known = sorted(
         ((title, sorted(items, key=lambda e: (_order(e), entry_name(e)))) for title, items in sections.items() if title),
         key=lambda section: (min(_order(e) for e in section[1]), section[0]),
@@ -81,7 +83,7 @@ def plot_operation() -> dict:
     return {
         "value": "New Chart", "name": NewPlotTabDialog.__name__, "kind": DATA, "builtin": True,
         "category": _PLOT_CATEGORY, "order": _PLOT_ORDER, "icon": NewPlotTabDialog.Icon,
-        "description": unescape(str(getattr(NewPlotTabDialog, "Description", "Create a new plot"))),
+        "description": unescape(str(getattr(NewPlotTabDialog, "Description", "Pick a chart type and the columns to draw"))),
     }
 
 
@@ -99,7 +101,7 @@ def predict_tool() -> dict:
     return {
         "value": "Predict with a saved model", "kind": TOOL, "tool": "predict_model",
         "icon": SVG.PREDICT,
-        "category": "Predictive and Specialized Modeling", "order": 900,
+        "category": "Models", "order": 900,
         "description": "Apply a model kept in the project to a table: its predictions in a new table.",
     }
 
@@ -116,7 +118,7 @@ def quality_charts() -> list[dict]:
          "icon": SVG.PARETO},
         {"value": "Ishikawa Diagram", "kind": TOOL, "tool": "chart:Fishbone Diagram",
          "category": "Quality and Process", "order": 62,
-         "description": "Cause and effect (fishbone): the causes of a problem, grouped by category.",
+         "description": "The causes of a problem, grouped by category, as a fishbone.",
          "icon": SVG.ISHIKAWA},
     ]
 
@@ -129,6 +131,19 @@ def plugin_icon(entry: dict) -> QIcon:
     if not source:
         return QIcon()
     return icon_from_svg_source(source, color=_ACCENT)
+
+
+def short_description(text: str) -> str:
+    """The first clause of a description: what fits on a card."""
+    return _CLAUSE_END.split(text.strip(), maxsplit=1)[0].strip()
+
+
+def card_picture(entry: dict, accent: str) -> QIcon:
+    """The entry's icon drawn at a card's picture size, in the accent of the style in use."""
+    source = unescape(str(entry.get("icon") or entry.get("Icon") or "")).strip()
+    if entry.get("action_icon") or not source:
+        return plugin_icon(entry)
+    return icon_from_svg_source(source, size=PICTURE_SIZE, color=accent)
 
 
 def panel_entries() -> list[dict]:
@@ -145,7 +160,7 @@ def panel_entries() -> list[dict]:
 
 
 class AnalysisPanel(NavPanel):
-    """A frame per category; a row per analysis or operation."""
+    """A section per category, one open at a time; a card per analysis or operation."""
 
     #: A data operation's discovery entry (New chart included), to open.
     data_operation_requested = Signal(dict)
@@ -156,71 +171,65 @@ class AnalysisPanel(NavPanel):
 
     def __init__(self, parent: QWidget | None = None, entries: list[dict] | None = None) -> None:
         super().__init__(parent)
-        self._lists: list[QListWidget] = []
+        #: The sections, in order, and every card with the entry it opens.
+        self.sections: list[TitledCard] = []
+        self.cards: list[tuple[dict, QuestionCard]] = []
         for category, items in group_by_category(panel_entries() if entries is None else entries):
-            view = self._section_list(items)
             object_name = "analysis" + "".join(word.capitalize() for word in category.split()) + "Frame"
-            self.add_frame(_(category), view, object_name=object_name)
+            section = TitledCard(self, _(category), object_name, collapsible=True, collapsed=bool(self.sections))
+            layout = section.card.layout()
+            assert layout is not None and section.disclosure is not None
+            layout.addWidget(self._section_cards(items))
+            section.disclosure.toggled.connect(lambda shown, opened=section: self._on_toggled(opened, shown))
+            self.add_widget(section)
+            self.sections.append(section)
 
-    def _section_list(self, entries: list[dict]) -> QListWidget:
-        view = QListWidget(self)
-        # The sidebar look the Data operations list had (the sheets' #dataOperationsList).
-        view.setObjectName("dataOperationsList")
-        view.setFrameShape(QFrame.Shape.NoFrame)
-        view.setIconSize(QSize(_ICON_SIZE, _ICON_SIZE))
-        view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        view.setTextElideMode(Qt.TextElideMode.ElideRight)
-        view.setMouseTracking(True)
+    def _section_cards(self, entries: list[dict]) -> QWidget:
+        box = QWidget(self)
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(CARD_SPACING)
+        accent = self.palette().color(QPalette.ColorRole.Highlight).name()
         for entry in entries:
             name = tr(entry_name(entry))
-            item = QListWidgetItem(plugin_icon(entry), name, view)
-            item.setData(_ENTRY_ROLE, entry)
-            item.setToolTip(tr(str(entry.get("description") or "")))
-            item.setSizeHint(QSize(0, _ROW_HEIGHT))
-        # As tall as its rows: the panel scrolls, not each frame.
-        view.setFixedHeight(len(entries) * _ROW_HEIGHT + 4)
-        view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        # A click opens - and only a click: itemActivated would open twice on a double-click.
-        view.itemClicked.connect(self._open_item)
-        view.installEventFilter(self)
-        self._lists.append(view)
-        return view
+            description = tr(str(entry.get("description") or ""))
+            card = QuestionCard(card_picture(entry, accent), html.escape(name),
+                                short_description(description), box)
+            card.setAccessibleName(name)
+            card.setToolTip(description)
+            card.clicked.connect(lambda _checked=False, chosen=entry: self._open_entry(chosen))
+            layout.addWidget(card)
+            self.cards.append((entry, card))
+        return box
 
     # ------------------------------------------------------------------
-    def items(self) -> list[QListWidgetItem]:
-        """Every row, frame by frame."""
-        return [view.item(i) for view in self._lists for i in range(view.count())]
-
     def categories(self) -> list[str]:
-        """The frames' titles, in order."""
-        return [self.frame_title(index) for index in range(len(self._lists))]
+        """The sections' titles, in order."""
+        return [section.title_label.text() for section in self.sections]
 
-    def frame_title(self, index: int) -> str:
-        frame = self._lists[index].parentWidget()
-        while frame is not None and not hasattr(frame, "title_label"):
-            frame = frame.parentWidget()
-        label = getattr(frame, "title_label", None) if frame is not None else None
-        return label.text() if label is not None else ""
+    def _on_toggled(self, section: TitledCard, shown: bool) -> None:
+        """A section opened closes the one that was open."""
+        if not shown:
+            return
+        for other in self.sections:
+            if other is not section:
+                other.set_collapsed(True)
+        # Once laid out: a section closed above moves this one up, out of sight.
+        QTimer.singleShot(0, self, lambda: self._reveal(section))
 
-    def _open_item(self, item: QListWidgetItem | None) -> None:
-        if item is None:
+    def _reveal(self, section: TitledCard) -> None:
+        """Scroll to the whole section, or from its title when it is taller than the panel."""
+        scroll = self.findChild(QScrollArea)
+        if scroll is None:
             return
-        entry = item.data(_ENTRY_ROLE)
-        item.listWidget().clearSelection()
-        if not isinstance(entry, dict):
-            return
+        bar, top = scroll.verticalScrollBar(), section.y()
+        lowest = top + section.height() - scroll.viewport().height()
+        bar.setValue(min(top, max(bar.value(), lowest)))
+
+    def _open_entry(self, entry: dict) -> None:
         if entry.get("kind") == TABLE:
             self.table_operation_requested.emit(entry)
         elif entry.get("kind") == TOOL:
             self.tool_requested.emit(str(entry.get("tool")))
         else:
             self.data_operation_requested.emit(entry)
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if (isinstance(watched, QListWidget) and event.type() == QEvent.Type.KeyPress
-                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)):  # type: ignore[attr-defined]
-            self._open_item(watched.currentItem())
-            return True
-        return super().eventFilter(watched, event)

@@ -446,6 +446,24 @@ def create_action_button(
     return button
 
 
+#: An Up or a Down button's width: one arrow, inside the 14 px a side the Windows theme pads a button with.
+ARROW_BUTTON_WIDTH = 44
+
+
+def show_as_arrow(button: QPushButton, down: bool = False) -> None:
+    """Make an Up or Down button its arrow: the word goes to the tooltip and to screen readers.
+
+    A character, not an icon, so it takes the button's own text colour in every theme and when it is off.
+    """
+    word = button.text()
+    button.setAccessibleName(word)
+    if word.lower() not in button.toolTip().lower():
+        button.setToolTip(f"{word}: {button.toolTip()}" if button.toolTip() else word)
+    button.setIcon(QIcon())
+    button.setText("\u2193" if down else "\u2191")
+    button.setFixedWidth(ARROW_BUTTON_WIDTH)
+
+
 def create_toolbar_button(
     parent: QWidget,
     action_id: str,

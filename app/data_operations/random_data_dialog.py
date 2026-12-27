@@ -259,8 +259,8 @@ class RandomDataDialog(DataOperationDialogBase):
     Keywords = ("random casuale numeri casuali distribuzione distribution simulate simula numpy generate genera "
                 "sample campione histogram istogramma seed noise rumore")
     Goals: ClassVar[list[str]] = ["prepare", "describe"]
-    Category = "Graph"
-    Order = 6
+    Category = "Generate Data"
+    Order = 94
     WINDOW_SIZE = (800, 700)
     #: Reads no series or table: analysis_api opens it on a scratch figure and sets only its parameters.
     GENERATES = True

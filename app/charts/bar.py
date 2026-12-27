@@ -54,6 +54,13 @@ class BarAxisRenderer(BaseAxisRenderer):
     FILLS_FROM_STYLE = True
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line",)
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "line": ("Bar border", "The line round each bar. Its colour and width are in Axis > Renderer options.",
+                 ("linestyle",)),
+    }
+    SeriesDrawAs: ClassVar[dict[str, str]] = {
+        "default": "Default", "line": "Bars with a border", "nothing": "Bars without a border"}
+    SeriesPreview: str = "bars"
     Name: str = "Bar Chart"
     WhenToUse: str = "Use it to compare a value between categories."
     Category: str = "Pairwise data"

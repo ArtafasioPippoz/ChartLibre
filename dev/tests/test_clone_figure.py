@@ -114,7 +114,7 @@ def test_clone_in_the_export_menu_adds_a_tab_right_after_the_chart(qapp, tmp_pat
         window._reload_tabs(select_figure_id=first)
         panel = window._current_chart_panel()
         menu = panel._export_button.menu()
-        clone = next(action for action in menu.actions() if action.text() == "Clone")
+        clone = next(action for action in menu.actions() if action.text() == "Clone figure")
         clone.trigger()
         names = [window._tabs.tabText(i) for i in range(window._tabs.count())]
         assert names == ["first", "first (copy)", "second"]
@@ -183,7 +183,8 @@ def test_a_subplot_is_a_zoomed_copy_with_a_rectangle_that_follows_its_limits(tmp
         sub_figure, sub_axis = repo.create_subplot(axis, (1.5, 2.5), (4.5, 5.5), in_new_figure=True)
         assert repo.axis_view(sub_axis) == ((1.5, 2.5), (4.5, 5.5))
         assert repo.axis_view(axis) is None  # the source keeps its automatic limits
-        assert repo.zoom_rectangles(axis) == [{"figure": sub_figure, "axis": sub_axis, "x": (1.5, 2.5), "y": (4.5, 5.5)}]
+        assert repo.zoom_rectangles(axis) == [{"figure": sub_figure, "axis": sub_axis, "x": (1.5, 2.5), "y": (4.5, 5.5), "name": "",
+                                               "kwargs": {}}]
         # Smaller than its source: 60% of the default size (the source has none of its own), the dpi kept.
         assert copy_options(repo, sub_figure) == {"figure_width_cm": 9.75, "figure_height_cm": 7.32, "figure_dpi": 200.0}
         # Whole figure copied: both axes; only the clicked one is zoomed and linked.
@@ -292,7 +293,37 @@ def test_clone_axis_here_and_to_a_new_figure_from_the_panel(qapp, tmp_path) -> N
         repo.close()
 
 
+def test_the_toolbar_menu_clones_the_one_axis_at_once_and_lists_them_when_there_are_more(qapp, tmp_path) -> None:
+    from PySide6.QtCore import QPoint
+
+    repo, window, panel, figure = _window(qapp, tmp_path)
+    try:
+        menu = panel._export_button.menu()
+
+        def item(text: str):
+            return next(action for action in menu.actions() if action.text() == text)
+
+        menu.aboutToShow.emit()
+        assert item("Clone axis to this figure").menu() is None
+        item("Clone axis to this figure").trigger()
+        assert len(repo.load_figure_descriptor(figure).axes) == 2
+        menu.aboutToShow.emit()
+        choices = item("Clone axis to this figure").menu().actions()
+        assert [action.text()[:3] for action in choices] == ["1. ", "2. "]
+        choices[1].trigger()
+        assert len(repo.load_figure_descriptor(figure).axes) == 3
+        middle = QPoint(panel.canvas.width() // 2, panel.canvas.height() // 2)
+        assert not any("Clone" in action.text() for action in panel.context_menu_for(middle).actions())
+        item("Clone axis to a new figure").menu().actions()[0].trigger()
+        assert window._tabs.count() == 2
+    finally:
+        window.close()
+        repo.close()
+
+
 def _axes_of(panel, axis_id):
+    # A window never shown may leave the canvas at its smallest, where an edge is as near as its corner.
+    panel._figure.set_size_inches(8, 6, forward=False)
     return next(a for a in panel._figure.axes if getattr(a, "_chartlibre_axis_id", None) == axis_id)
 
 

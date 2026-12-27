@@ -436,6 +436,10 @@ class Scatter3DAxisRenderer(BaseAxisRenderer):
     """
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("marker",)
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "marker": ("Points", "Their size and edge are in Axis > Renderer options.", ("marker",)),
+    }
+    SeriesPreview: str = "points"
     Name: str = "Scatter Plot (3D)"
     WhenToUse: str = "Use it to explore three numeric variables together."
     Category: str = "3D and volumetric data"
@@ -649,6 +653,9 @@ class Line3DAxisRenderer(BaseAxisRenderer):
     """
 
     SeriesStyles: ClassVar[tuple[str, ...]] = ("line", "marker")
+    SeriesStyleParts: ClassVar[dict[str, tuple[str, str, tuple[str, ...]]]] = {
+        "line": ("Line", "", ("linestyle", "linewidth")), "marker": ("Marker", "", ("marker", "markersize")),
+    }
     Name: str = "3D Line Plot"
     WhenToUse: str = "Use it for a path or a trajectory in space."
     Category: str = "3D and volumetric data"

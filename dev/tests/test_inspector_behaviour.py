@@ -42,7 +42,8 @@ def test_a_filter_with_no_match_says_so_and_clearing_brings_everything_back(qapp
         assert not any(section.isVisibleTo(page) for section in page.findChildren(InspectorSection))
         window._property_filter.setText("")
         assert window._no_property_label.isHidden()
-        assert all(section.isVisibleTo(page) for section in page.findChildren(InspectorSection))
+        # A sub-section shows with the section it is in, which may start closed.
+        assert all(section.isVisibleTo(section.parentWidget()) for section in page.findChildren(InspectorSection))
         window._property_filter.setText("dpi")
         assert window._no_property_label.isHidden()  # DPI is on the Figure page
         window._property_filter.setText("")

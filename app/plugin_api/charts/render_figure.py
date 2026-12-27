@@ -37,6 +37,7 @@ from app.data.series_frame import SeriesFrame
 from app.data.sqlite_repo import ROW_ID, SqliteRepo
 from app.utils.logger import applogger
 from app.plugin_api.charts import (
+    axis_background,
     axis_options,
     broken_axis,
     layout_edit,
@@ -349,6 +350,11 @@ def _render_figure_from_descriptor(
         _apply_sketch(figure, descriptor)
         _drop_ticks_without_axis(figure)
         _apply_tick_font(figure, descriptor)
+        _apply_backgrounds(figure, descriptor, ax_by_id.values())
+        for axis_desc in all_axes:  # an axis' own prevails on the figure's
+            ax = ax_by_id.get(int(axis_desc.id))
+            if ax is not None and isinstance(axis_desc.options, dict):
+                axis_background.apply(figure, ax, axis_desc.options)
 
 
 #: One colour for each subplot of an axis, in the order they were made: red first.
@@ -365,14 +371,28 @@ def _draw_zoom_rectangles(ax: Any, axis_desc: AxisDescriptor, repo: SqliteRepo) 
     options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
     if not options.get("zoom_links") or hasattr(ax, "get_zlim"):
         return
+    from matplotlib.colors import to_rgba
     from matplotlib.patches import Rectangle
+
+    from app.plugin_api.charts.dashes import to_matplotlib
 
     for number, found in enumerate(repo.zoom_rectangles(int(axis_desc.id))):
         (x0, x1), (y0, y1) = found["x"], found["y"]
         colour = ZOOM_RECTANGLE_COLOURS[number % len(ZOOM_RECTANGLE_COLOURS)]
-        rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, fill=True, facecolor=colour,
-                              alpha=0.12, edgecolor=colour, linewidth=1.3, linestyle="--", zorder=6,
-                              label="_zoom_rectangle")
+        kwargs = dict(found["kwargs"])  # its look, from the Overlays page
+        edge = kwargs.pop("edgecolor", colour)
+        alpha = kwargs.pop("alpha", 0.12)  # the fill's alone: the border is always read
+        face = kwargs.pop("facecolor", edge)
+        try:
+            look = {"linewidth": 1.3, "zorder": 6, **kwargs, "edgecolor": to_rgba(edge),
+                    "facecolor": to_rgba(face, alpha) if face != "none" else "none",
+                    "linestyle": to_matplotlib(kwargs.get("linestyle", "--")) or "--"}
+            rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, label="_zoom_rectangle", **look)
+        except (AttributeError, TypeError, ValueError) as exc:
+            applogger.warning("The rectangle of a subplot keeps its own look: %s", exc)
+            rectangle = Rectangle((x0, y0), x1 - x0, y1 - y0, transform=ax.transData, label="_zoom_rectangle",
+                                  edgecolor=colour, facecolor=to_rgba(colour, 0.12), linewidth=1.3, linestyle="--",
+                                  zorder=6)
         rectangle._chartlibre_zoom_link = {"figure": found["figure"], "axis": found["axis"]}  # type: ignore[attr-defined]
         ax.add_artist(rectangle)
 
@@ -1203,6 +1223,29 @@ def _apply_figure_options(figure: Figure, fig_desc: FigureDescriptor) -> None:
         figure.suptitle(display_text(suptitle.strip()), **({"multialignment": align} if align else {}))
 
     watermark.apply_watermark(figure, options)
+
+
+def _apply_backgrounds(figure: Figure, descriptor: FigureDescriptor, axes: Any) -> None:
+    """The figure's own colours behind everything ("background_color") and behind the data of every axis
+    ("axes_background_color"), or none at all ("transparent_background"); what is not set stays the style's.
+
+    ``figure._chartlibre_background`` is what a page that is white by itself - a report, an animation - puts behind it.
+    """
+    options = descriptor.options if isinstance(descriptor.options, dict) else {}
+
+    def colour(key: str) -> str:
+        chosen = str(options.get(key) or "")
+        return chosen if chosen and is_color_like(chosen) else ""
+
+    clear = bool(options.get("transparent_background"))
+    page = "none" if clear else colour("background_color")
+    behind_data = "none" if clear else colour("axes_background_color")
+    figure._chartlibre_background = page if page and not clear else "white"  # type: ignore[attr-defined]
+    if page:
+        figure.set_facecolor(page)
+    if behind_data:
+        for ax in axes:
+            ax.set_facecolor(behind_data)
 
 
 def _apply_border(figure: Figure, options: dict[str, Any]) -> None:

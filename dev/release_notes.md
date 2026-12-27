@@ -6,25 +6,19 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.5.0
+## New since 0.6.0
 
-- **Guided lessons** (Lessons, in the navigation rail): fourteen short lessons done on real charts, a step at a time - nine of statistics, from centre and spread to control charts, and five of calculus, from the derivative to Taylor's series. They come in a pack of their own, and any pack can bring more.
-- **Help in reading a report**: the statistics' words (p, R², Cpk...) are links to a short explanation with its pitfalls.
-- **Calculus and function study**: exact derivatives and antiderivatives of a stored function, limits, extrema, inflections, zeros and asymptotes, operators on surfaces, and functions of a complex variable drawn over the plane.
-- **Function list** with search and pictures, and 56 more library functions: 142 in all.
-- **Neural analysis**: a small neural network on a table's columns, with validation, importance and profiles, saved as a model.
-- **Filters**: a threshold and a strength say how much a filter does, and the analytic signal takes out the offset or the trend first and can keep one band.
-- **Advanced SPC**: EWMA and CUSUM charts, a weekday-by-hour heatmap, and saved limits that Control Chart can use.
-- **Charts**: clone a figure or an axis, make a zoomed subplot linked to its rectangle, one legend or colour bar for the whole figure, volume slices and voxels, shapes and images on 3D planes, and many more of the Matplotlib gallery's examples.
-- **Point labels**: a scatter plot can write the text of a column next to each point, with its own position, angle, size and colour. So can the time series, bar, strip and joint charts.
-- **Chart panel**: the crosshair, Reload and a "Zoom to fit" switch are on the toolbar, and a bar opens and closes the chart's analysis.
-- **Extension packs**: remove a pack, install its libraries, open its manual page; the packs' demos are in Load demo.
-- **Select points**: a click on a point always selects it; now and then it was taken for a drag and selected nothing.
-- **Accessibility**: buttons with only an icon and fields without a label have a name for screen readers.
-
-The lessons and the other new texts are translated into Italian, German, French and Spanish. Corrections from native speakers are welcome.
-
-**Results that change from 0.5.0**: at the cutoff, Bessel and FIR filters now halve the amplitude as Butterworth does, and a Chebyshev or elliptic filter has the ripple and attenuation you type, not twice as much. The instantaneous phase and frequency are measured around the signal's mean or trend. Run one of these again and its curve can differ from the one saved by 0.5.0.
+- **Zoom subplots**: Create subplot makes a zoom of the axis you drew on, as one more axis of the same figure, with its rectangle marked on the original. Drag its border to move it, or a corner to resize it.
+- **Clone axis** to a new figure or to this figure, from the same menu as Clone figure; each lets you choose which axis when there is more than one.
+- **Figure layout**: one legend for the whole figure (above, below or on the right), letters (a), (b), (c) on the panels, and a layout and spacing section in the figure properties.
+- **Standard publication**: sets a figure's width to the one a journal asks for, with fonts kept at their printed size.
+- **Style templates**: save a figure's look as a template and apply it to other figures.
+- **Axis background**: a colour, a gradient or a picture behind the data, kept in the project.
+- **Copy series**: copy a series with its query and style, and paste it into another chart.
+- **Overlay properties** list the annotations, reference lines, measurements and paths of an axis as editable tables.
+- **Series properties** show a preview of the series, its line and its markers together.
+- **Analysis window**: the analyses are grouped in sections, as in JMP's Analyze menu.
+- **Manual**: the chart, window, output and operations chapters are revised for the above.
 
 ## Download
 

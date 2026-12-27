@@ -94,7 +94,7 @@ class NormalityDialog(DataOperationDialogBase):
     Description = ("Does a series follow the normal (bell-shaped) distribution that t-tests, ANOVA and control "
                    "charts assume? The test is chosen for you, and the answer is given in words.")
     Category = "Quick answers"
-    Order = 20
+    Order = 15
     Icon = SVG.NORMALITY
     Keywords: str = (
         "è normale normalità normality normal gaussian gaussiana bell curve campana shapiro wilk "

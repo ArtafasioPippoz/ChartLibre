@@ -250,7 +250,7 @@ class SeriesRegressionDialog(DataOperationDialogBase):
         "theil-sen ml"
     )
     Goals: ClassVar[list[str]] = ["relate", "predict"]
-    Category: str = "Predictive and Specialized Modeling"
+    Category: str = "Models"
     Order: int = 33
 
     WINDOW_SIZE = (760, 640)

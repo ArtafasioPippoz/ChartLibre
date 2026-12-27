@@ -150,3 +150,100 @@ def test_the_filter_finds_a_row_of_the_detail(qapp) -> None:
     filter_page(page, "")
     page.close()
     assert QApplication.instance() is not None
+
+
+def test_a_subplot_s_rectangle_takes_its_look_from_the_subplots_tab(qapp, tmp_path) -> None:
+    from matplotlib.colors import to_hex
+
+    from dev.tests.test_clone_figure import _rectangles, _window
+
+    repo, window, panel, figure = _window(qapp, tmp_path)
+    try:
+        page = window._overlay_widget
+        axis = panel._figure.axes[0]._chartlibre_axis_id
+        page.set_axis(axis)
+        tab = page._choice.button(page._subplots_page)
+        assert tab.isHidden()  # none yet
+        panel._last_box = (axis, 1.0, 2.0, 4.0, 5.0)
+        panel.create_subplot(axis)
+        page.set_axis(axis)
+        table, detail = page._subplots_table, _detail(page._subplots_table)
+        assert not tab.isHidden() and table.rowCount() == 1 and _shown(table) == ["Name", "Position"]
+        assert table.item(0, 1).text() == "X 1 – 2\nY 4 – 5" and not table.item(0, 1).flags() & Qt.ItemFlag.ItemIsEditable
+        title = table.item(0, 0).text()
+        page._emit_overlay_options_requested()
+        assert "name" not in repo.get_axis_options(axis)["zoom_links"][0]  # the title is not a name of its own
+        table.item(0, 0).setText("The peak")
+        detail.editors["edgecolor"].set_current_hex("#0000ff")
+        detail.editors["linestyle"].set_current_linestyle(":")
+        detail.editors["linewidth"].setValue(3.0)
+        assert detail.editors["facecolor"].set_current_hex("none")  # not filled
+        page._emit_overlay_options_requested()
+        window._flush_properties_chart_redraw()
+        source = next(a for a in panel._figure.axes if a._chartlibre_axis_id == axis)
+        rectangle, = _rectangles(source)
+        assert to_hex(rectangle.get_edgecolor()) == "#0000ff" and rectangle.get_linewidth() == 3.0
+        assert rectangle.get_linestyle() == ":" and rectangle.get_facecolor()[3] == 0
+        link, = repo.get_axis_options(axis)["zoom_links"]
+        assert link["name"] == "The peak" and link["kwargs"]["facecolor"] == "none" and link["kwargs"]["linewidth"] == 3.0
+        found, = repo.zoom_rectangles(axis)
+        assert found["x"] == (1.0, 2.0)  # where it is stays the subplot's
+        page.set_axis(axis)  # read again: the same look
+        assert detail.editors["linewidth"].value() == 3.0 and detail.editors["facecolor"].current_hex() == "none"
+        assert table.item(0, 0).text() == "The peak"
+        table.item(0, 0).setText("")  # emptied: the title again
+        page._emit_overlay_options_requested()
+        page.set_axis(axis)
+        assert table.item(0, 0).text() == title
+    finally:
+        window.close()
+        repo.close()
+
+
+def test_a_click_on_a_subplot_s_border_opens_its_row(qapp, tmp_path) -> None:
+    from types import SimpleNamespace
+
+    from dev.tests.test_clone_figure import _rectangles, _window
+
+    repo, window, panel, _figure = _window(qapp, tmp_path)
+    try:
+        axis = panel._figure.axes[0]._chartlibre_axis_id
+        for box in ((1.0, 2.0, 4.0, 5.0), (2.5, 3.0, 5.5, 6.0)):
+            panel._last_box = (axis, *box)
+            panel.create_subplot(axis)
+        second = repo.zoom_rectangles(axis)[1]
+        source = next(a for a in panel._figure.axes if a._chartlibre_axis_id == axis)
+
+        def event(x: float, y: float, shift: float = 0.0) -> SimpleNamespace:
+            x_px, y_px = source.transData.transform((x, y))
+            x_data, y_data = source.transData.inverted().transform((x_px + shift, y_px))
+            return SimpleNamespace(inaxes=source, x=x_px + shift, y=y_px, xdata=x_data, ydata=y_data, button=1, key=None)
+
+        hits: list[dict] = []
+        panel.chart_object_clicked.connect(hits.append)
+        press, release = event(2.5, 5.75), event(2.5, 5.75, shift=2.0)  # a click that trembles
+        for handler in (panel._on_object_click_press, panel._on_zoom_rect_press):
+            handler(press)
+        panel._on_zoom_rect_motion(release)
+        for handler in (panel._on_object_click_release, panel._on_zoom_rect_release):
+            handler(release)
+        page = window._overlay_widget
+        assert hits[0]["subplot"] == second["axis"] and hits[0]["series"] is None
+        shown = window._properties_control.currentWidget()
+        assert shown is page or shown.widget() is page
+        assert page._choice.current_index() == page._subplots_page and page._subplots_table.currentRow() == 1
+        assert repo.zoom_rectangles(axis)[1]["x"] == second["x"]  # not moved
+        assert _rectangles(source)[1].get_bbox().x0 == 2.5
+        # Well inside the rectangle: the axis, as ever.
+        inside = event(1.5, 4.5)
+        panel._on_object_click_press(inside)
+        panel._on_object_click_release(inside)
+        assert hits[1]["subplot"] is None
+        # The pointer says so beforehand, on the border only.
+        for over, shape in ((press, Qt.CursorShape.PointingHandCursor), (inside, Qt.CursorShape.ArrowCursor)):
+            panel._hover_event = over
+            panel._update_hover_readout()
+            assert panel._canvas.cursor().shape() == shape
+    finally:
+        window.close()
+        repo.close()

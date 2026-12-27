@@ -1253,44 +1253,6 @@ QLabel[sectionTitle="true"] {
 }
 
 /* ----------------------------------------------------------
-   Operation list (sectioned, like the navigation rail's chart
-   list): section titles are disabled items, rows carry the
-   operation's icon and name, hover and selection are a rounded
-   neutral tint as in a Fluent NavigationView.
-   ---------------------------------------------------------- */
-
-QLineEdit#dataOperationsSearch {
-    margin: 10px 10px 4px 10px;
-}
-
-QListWidget#dataOperationsList {
-    background: palette(base);
-    border: none;
-    padding: 0 6px;
-    outline: 0;
-}
-
-QListWidget#dataOperationsList::item {
-    color: palette(window-text);
-    border-radius: 4px;
-    padding: 0 4px;
-}
-
-QListWidget#dataOperationsList::item:disabled {
-    background: transparent;
-    color: rgba(@NEUTRAL_RGB@, 0.9);
-}
-
-QListWidget#dataOperationsList::item:hover:enabled {
-    background: rgba(@SHADOW_RGB@, 0.05);
-}
-
-QListWidget#dataOperationsList::item:selected {
-    background: rgba(@SHADOW_RGB@, 0.09);
-    color: palette(window-text);
-}
-
-/* ----------------------------------------------------------
    Operation hint bar
    Fixed at the panel's bottom, outside the scroll area - see
    DataOperationWidget. A hairline top border marks it as its

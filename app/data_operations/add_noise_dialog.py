@@ -117,7 +117,7 @@ class AddNoiseDialog(DataOperationDialogBase):
     Keywords = ("noise rumore add aggiungi random casuale outliers anomalie missing mancanti snr "
                 "signal-to-noise heteroscedastic eteroschedastico random walk")
     Goals: ClassVar[list[str]] = ["prepare"]
-    Category = "Transform"
+    Category = "Generate Data"
     Order = 95
     WINDOW_SIZE = (760, 660)
 

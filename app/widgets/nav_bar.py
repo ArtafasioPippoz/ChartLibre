@@ -127,6 +127,18 @@ class NavButton:
     described: bool = False
 
 
+class _Page(QWidget):
+    """What a panel scrolls, as tall as its frames are at the panel's width.
+
+    A layout's minimum height is that of its narrowest width, where wrapped texts take the most lines: the scroll
+    area kept it at every width, and left the difference empty under the last frame.
+    """
+
+    def minimumSizeHint(self) -> QSize:
+        hint, layout = super().minimumSizeHint(), self.layout()
+        return QSize(hint.width(), 0) if layout is not None and layout.hasHeightForWidth() else hint
+
+
 class NavPanel(QWidget):
     """A navigation panel: titled frames, one under the other.
 
@@ -151,7 +163,7 @@ class NavPanel(QWidget):
             self._splitter.setChildrenCollapsible(False)
             layout.addWidget(self._splitter)
             return
-        body = QWidget(self)
+        body = _Page(self)
         # The white page the frames sit on: a plain QWidget paints no
         # stylesheet background without WA_StyledBackground.
         body.setProperty("toolboxPage", True)

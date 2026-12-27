@@ -186,7 +186,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
     Name: str = "Fit Curve"
     #: The fitted values and residuals are written to a curve's table: its name is on the Graphics page.
     SHOW_OUTPUT: ClassVar[bool] = True
-    Description = "Fit data models"
+    Description = "Find the curve that follows the points, with its parameters and their errors"
 
     # least_squares needs residuals that actually vary: a flat y makes the
     # Jacobian singular, and the optimiser returns the starting guess with a
@@ -236,7 +236,7 @@ class SeriesFitDialog(FitSetup, DataOperationDialogBase):
         "esponenziale gaussian gaussiana sine model modello nonlinear non lineare trend tendenza"
     )
     Goals: ClassVar[list[str]] = ["relate", "predict"]
-    Category: str = "Predictive and Specialized Modeling"
+    Category: str = "Models"
     Order: int = 34
     saved = Signal(str)
 

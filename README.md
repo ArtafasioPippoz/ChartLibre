@@ -41,6 +41,7 @@ Free, no account, nothing else to install. Installation steps are [below](#insta
 - **Data operations** — curve fitting, statistics and hypothesis tests, smoothing and filtering, spectral analysis, peaks, control charts, clustering, outliers and more, each previewed on the chart before it is applied.
 - **Calculus and function study** — derivatives, antiderivatives, extrema and asymptotes of a function, worked out exactly and drawn.
 - **Guided lessons** — statistics and calculus learnt by doing, a step at a time, on real charts.
+- **Layouts and publication** — zoomed subplots linked to their rectangle, clone an axis or a figure, one legend or letters for the whole figure, a background behind the data, style templates, and a *Standard publication* size for a journal's column width.
 - **Your file stays yours** — a project is one `.dhub` file (a SQLite database) holding the data and every chart built on it. Copy it, email it, commit it to git.
 - **Import and export** — CSV, Excel, JSON, XML, clipboard, web URLs, SQLite, PostgreSQL and MySQL. Export tables, charts and whole projects.
 - **No code required, but no black box** — every dialog has a *Copy as Python* equivalent, and *Project > History* can save an analysis as a function or script.

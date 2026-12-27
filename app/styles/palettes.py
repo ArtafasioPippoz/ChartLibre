@@ -68,6 +68,8 @@ class Palette:
             "BASE": self.base,
             "TEXT": self.text,
             "HIGHLIGHT": self.highlight,
+            # The chosen part of a segmented control: lighter than its track on either ground.
+            "RAISED": "rgba(255, 255, 255, 0.22)" if self.dark else self.base,
             **self.extra_tokens,
         }
 

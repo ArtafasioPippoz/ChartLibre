@@ -77,7 +77,10 @@ class HatchStyleCombo(IconComboBox):
         self.setEditable(True)
 
     def current_hatch(self) -> str:
-        return self.currentText().strip()
+        """The pattern: the entry's own ("Diagonal /" is "/"), or the one typed."""
+        text = self.currentText().strip()
+        index = self.findText(text)
+        return str(self.itemData(index) or "") if index >= 0 else text
 
     def set_current_hatch(self, hatch: str | None) -> None:
         text = str(hatch or "")

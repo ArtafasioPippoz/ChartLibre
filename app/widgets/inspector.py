@@ -122,7 +122,7 @@ class _Segment(QToolButton):
         super().__init__(parent)
         self._icon_kind = icon
         if icon:  # an icon, the word in the tooltip and in the heading under the bar
-            self.setMinimumHeight(34)
+            self.setMinimumHeight(30)
         self._full_text = text
         self.setText(text)
         self.setCheckable(True)
@@ -163,14 +163,15 @@ class _Segment(QToolButton):
         painter = QStylePainter(self)
         painter.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option)
         if self._icon_kind:
-            side = 20.0
-            box = QRectF((self.width() - side) / 2, (self.height() - side) / 2, side, side)
-            colour = self.palette().color(QPalette.ColorRole.ButtonText)
-            if self.isChecked():
-                colour = QColor("#0a84ff")  # the chosen icon itself is blue
-            else:
-                colour.setAlphaF(0.75)
-            _draw_page_icon(painter, self._icon_kind, box, colour)
+            self.paint_icon(painter)
+
+    def paint_icon(self, painter: QPainter) -> None:
+        side = 20.0
+        box = QRectF((self.width() - side) / 2, (self.height() - side) / 2, side, side)
+        colour = self.palette().color(QPalette.ColorRole.ButtonText)
+        if not self.isChecked():
+            colour.setAlphaF(0.75)
+        _draw_page_icon(painter, self._icon_kind, box, colour)
 
 
 class SegmentedControl(QFrame):
@@ -197,12 +198,14 @@ class SegmentedControl(QFrame):
         for button in self._group.buttons():
             button.setFixedWidth(width)
 
-    def add_segment(self, text: str, tooltip: str = "", icon: str = "") -> int:
+    def add_segment(self, text: str, tooltip: str = "", icon: str = "", segment: _Segment | None = None) -> int:
+        """A word, or an icon; *segment* is one that draws itself."""
         index = len(self._group.buttons())
-        button = _Segment(text, self, icon)
+        button = _Segment(text, self, icon) if segment is None else segment
         button.setObjectName("segment")
-        if icon:
-            button.setProperty("iconSegment", True)  # the icon row: no pill, the chosen icon is blue
+        if icon or segment is not None:
+            button.setProperty("iconSegment", True)  # taller than words; the sheet rounds both rows alike
+            self.setProperty("iconSegments", True)
         button.setToolTip(tooltip or text)
         self._group.addButton(button, index)
         cast(QBoxLayout, self.layout()).addWidget(button, 1)
