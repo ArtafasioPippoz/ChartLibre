@@ -108,6 +108,12 @@ The range is typed as *xmin* and *xmax* (and *ymin* and *ymax* for a surface). I
 === Statistics — tests and summaries
 Reports descriptive statistics and hypothesis tests on the ticked series, and can add a chart of what was tested. It is described fully in @statistics.
 
+=== Sample size and power — planning a study
+Of the effect size, the number of observations and the power, give two and get the third, for the t tests, one-way ANOVA, one and two proportions and a correlation. It reads no data: the report states the answer, and OK draws power against the number of observations. _Smallest detectable effect_ answers "what can I see with the runs I have". Effect sizes are Cohen's: _d_ (difference over standard deviation) for t tests, _f_ for ANOVA, _h_ for proportions (computed from the two proportions), _r_ for a correlation.
+
+#refs("statsmodels.stats.power.TTestIndPower", "statsmodels.stats.power.FTestAnovaPower", "statsmodels.stats.power.NormalIndPower")
+#use[How many patients or samples a comparison needs, before collecting them.]
+
 // ======================================================================
 == Models
 

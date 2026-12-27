@@ -444,6 +444,12 @@ EQUIVALENTS: tuple[tuple[str, str, str, dict[str, str]], ...] = (
         "JMP": "Analyze > Quality and Process > Diagram",
         "Minitab": "Stat > Quality Tools > Cause-and-Effect",
     }),
+    ("Sample size and power", "Analysis > Sample size and power", "series:Sample size and power", {
+        "JMP": "DOE > Design Diagnostics > Sample Size and Power",
+        "SPSS": "Analyze > Power Analysis",
+        "Minitab": "Stat > Power and Sample Size",
+        "Origin / Excel": "Origin: Statistics > Power and Sample Size",
+    }),
     ("Survival analysis", "Analysis > Statistics > Survival; Chart: Kaplan-Meier", "chart:Kaplan-Meier", {
         "JMP": "Analyze > Reliability and Survival > Survival",
         "SPSS": "Analyze > Survival > Kaplan-Meier",
