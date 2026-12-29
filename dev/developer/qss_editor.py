@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
-    QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -37,16 +36,17 @@ from app.styles.palettes import PALETTES, themed_qss
 from app.styles.style import TitledCard, apply_platform_style, load_icon
 from app.styles.icons import _substitute_qss_symbols, substitute_ui_font
 
+from libreui.dialogs.card_dialog import CardDialog  # after app.styles, which connects the package
+
 STYLES_DIR = Path(app_themes.__file__).resolve().parent  # the libreui package's: LibreUi's own folder when it is installed from there
 TOKEN = re.compile(r"@([A-Z][A-Z0-9_]*)@")
 
 
-class QssEditorDialog(QDialog):
+class QssEditorDialog(CardDialog):
     """Pick a sheet, edit it, Apply to see it, Save to keep it."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setWindowTitle("Qt style editor")
+        super().__init__(parent, "Qt style editor", QSize(1100, 680))
         self._path: Path | None = None
         self._applied = False
 
@@ -84,20 +84,15 @@ class QssEditorDialog(QDialog):
         split.addWidget(self._sample())
         split.setSizes([620, 380])
 
-        buttons = QHBoxLayout()
         self._note = QLabel("", self)
         self._note.setProperty("muted", True)
-        buttons.addWidget(self._note, 1)
-        for text, slot in (("Apply", self._apply), ("Restore the app's style", self._restore), ("Save", self._save)):
-            button = QPushButton(text, self)
-            button.clicked.connect(slot)
-            buttons.addWidget(button)
+        self.add_left(self._note)
+        self.add_button("Restore the app's style", self._restore)
+        self.add_button("Apply", self._apply)
+        self.add_button("Save", self._save, primary=True).setDefault(False)  # Return finds the next, in the field
 
-        layout = QVBoxLayout(self)
-        layout.addLayout(top)
-        layout.addWidget(split, 1)
-        layout.addLayout(buttons)
-        self.resize(1100, 720)
+        self.body.addLayout(top)
+        self.body.addWidget(split, 1)
         self._load()
 
     def _sample(self) -> QWidget:

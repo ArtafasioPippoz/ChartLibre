@@ -57,9 +57,9 @@ from app.utils.logger import applogger
 from app.styles.style import (
     create_action_button,
     load_icon,
-    mark_editor_panel,
     stdSizeAndlayout,
 )
+from app.widgets.sf_widgets import mark_banded
 from app.utils import i18n, machine_translation
 from app.utils.background import BackgroundTask, run_in_background
 from app.utils.config import get_value
@@ -276,7 +276,7 @@ class EditLocalizationDialog(SettingsTableDialog):
         self._table.verticalHeader().setVisible(False)
         self._table.setAlternatingRowColors(True)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        mark_editor_panel(self._table)
+        mark_banded(self._table)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._show_table_menu)
         self.content_layout.addWidget(self._table, 1)

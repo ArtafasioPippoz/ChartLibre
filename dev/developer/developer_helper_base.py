@@ -11,7 +11,6 @@ lives here once rather than three times with three chances to drift.
 """
 from __future__ import annotations
 
-from app.styles.style import field_label
 import importlib.util
 import re
 import sys
@@ -21,24 +20,16 @@ from typing import ClassVar
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QDialog,
     QFormLayout,
-    QHBoxLayout,
     QLabel,
     QLineEdit,
-    QVBoxLayout,
     QWidget,
 )
 
 from app.utils.logger import applogger
 from app.scanners.class_discovery import discover_classes_merged
-from app.styles.style import (
-    TitledCard,
-    apply_dialog_shell,
-    create_action_button,
-    load_icon,
-    stdSizeAndlayout,
-)
+from app.dialogs.two_panels_dialog_base import PanelDialog
+from app.styles.style import field_label, load_icon, stdSizeAndlayout
 from app.utils.i18n import _
 from app.utils.messages import show_message
 
@@ -120,7 +111,7 @@ def import_check(path: Path, expected_class_name: str) -> str:
     return ""
 
 
-class DeveloperDialogBase(QDialog):
+class DeveloperDialogBase(PanelDialog):
     """The form all three tools share: Name, File name, Description, Create.
 
     A subclass names its folders, scanner base class and texts as class
@@ -169,22 +160,10 @@ class DeveloperDialogBase(QDialog):
     NOT_DISCOVERED: ClassVar[str] = ""
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(_(self.TITLE))
-        self.setWindowIcon(load_icon(self.ICON))
+        # No size: a hint and a few fields, as tall as they are.
+        super().__init__(parent, title=_(self.TITLE), icon=load_icon(self.ICON), size=None)
         self.setModal(True)
-
-        root = QVBoxLayout(self)
-        # None, not "medium": a title, a hint and a few fields are far short
-        # of the 900x640 every "medium" dialog gets, and with every child of
-        # the card at stretch 0, Qt spreads the surplus evenly between them
-        # rather than leaving it at the bottom - a forced oversize read as
-        # loose gaps between every row. Sized to the layout's own sizeHint,
-        # there is no surplus.
-        apply_dialog_shell(self, root, size=None)
-
-        titled = TitledCard(self, _(self.TITLE), self.CARD_NAME)
-        card = titled.card
+        card = self.add_card(_(self.TITLE), self.CARD_NAME)
         card_layout = card.layout()
         hint = QLabel(_(self.HINT), card)
         hint.setWordWrap(True)
@@ -205,17 +184,9 @@ class DeveloperDialogBase(QDialog):
         self.add_fields(form, card)
         card_layout.addLayout(form)
 
-        action_row = QHBoxLayout()
-        stdSizeAndlayout(action_row)
-        action_row.addStretch(1)
-        create_action_button(parent=self, action_id="close", action=self.reject, layout=action_row)
-        create_action_button(parent=self, action_id=self.CREATE_ACTION, action=self._on_create, layout=action_row)
-        card_layout.addLayout(action_row)
-        # Should the window be dragged larger, the surplus collects here
-        # rather than spreading back out between the rows above.
-        card_layout.addStretch(1)
-        root.addWidget(titled, 1)
-        titled.layout().setStretchFactor(card, 1)
+        self.body_layout.addStretch(1)  # a window dragged larger: the room goes under the card
+        self.add_action("close", self.reject)
+        self.add_action(self.CREATE_ACTION, self._on_create, default=True)
 
         self._file_edited_by_user = False
 

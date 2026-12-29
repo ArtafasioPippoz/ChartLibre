@@ -28,34 +28,34 @@ from PySide6.QtCore import QProcess, QProcessEnvironment, QSize, Qt, QUrl  # noq
 from PySide6.QtGui import QDesktopServices, QFont, QTextCursor  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
-    QDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
-    QPushButton,
     QSplitter,
-    QStackedWidget,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
 from app.styles.style import (  # noqa: E402
-    CardFrame,
-    TitledCard,
+    action_presentation,
     apply_platform_style,
+    create_action_button,
     ensure_icon_theme,
     load_icon,
     tile_icon,
 )
 from app.utils.config import get_value, set_value  # noqa: E402
+from app.styles.icons import mac_look  # noqa: E402
 from app.utils.machine_translation import DEEPL_KEY_SETTING, MYMEMORY_EMAIL_SETTING  # noqa: E402
-from app.widgets.nav_bar import NavButton, NavPanel  # noqa: E402
+from app.widgets.nav_bar import NavBarItem, NavButton, NavigationBar, NavPanel  # noqa: E402
+from app.utils.screen_fit import fit_on_show  # noqa: E402
+
+from libreui.dialogs.card_dialog import CardDialog  # noqa: E402 - after app.styles, which connects the package
+from libreui.widgets.tool_card import CARD_PICTURE, ToolCard  # noqa: E402
 
 #: The one environment: .python, a link to python.nosync (out of iCloud), as the launchers use it.
 PYTHON = str(ROOT / "python.nosync" / "bin" / "python3") if (ROOT / "python.nosync").exists() else sys.executable
@@ -65,7 +65,7 @@ JUNIT = RESULTS / "junit.xml"
 BUILD_WORK = Path.home() / "Library" / "Caches" / "ChartLibre-build"
 
 
-#: The sections, as Preferences draws its own: (title, icon, tile colour, sentence).
+#: The sections: (title, icon, tile colour, sentence).
 SECTIONS: tuple[tuple[str, str, str, str], ...] = (
     ("Write code", "function_creator", "#3b82f6", "Helpers that write code for you, the workpads and the Qt style."),
     ("Localization", "edit_localization", "#8b5cf6", "Edit the translation catalogue and set the keys of the online translators."),
@@ -75,7 +75,7 @@ SECTIONS: tuple[tuple[str, str, str, str], ...] = (
 
 
 class DeveloperWindow(QMainWindow):
-    """The tools in sections beside a sidebar; the log of the one running below them."""
+    """The tools in sections of a navigation bar; at their right the log of the one running."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -84,36 +84,15 @@ class DeveloperWindow(QMainWindow):
         self._finished: Callable[[int], None] | None = None
         self._result: Path | None = None
 
-        columns = QWidget(self)
-        row = QHBoxLayout(columns)
-        row.setContentsMargins(12, 12, 12, 0)
-        row.setSpacing(16)
-        sidebar = QListWidget(columns)
-        sidebar.setObjectName("settingsSidebar")
-        sidebar.setIconSize(QSize(24, 24))
-        sidebar.setFixedWidth(200)
-        sidebar.setSpacing(2)
-        sidebar.setFrameShape(QListWidget.Shape.NoFrame)
-        # The same sidebar as Preferences: a light grey column, the chosen row a rounded accent.
-        sidebar.setStyleSheet(
-            "QListWidget#settingsSidebar { background: rgba(127, 127, 127, 0.08); border-radius: 10px;"
-            " padding: 6px; }"
-            "QListWidget#settingsSidebar::item { padding: 4px 6px; border-radius: 7px; }"
-            "QListWidget#settingsSidebar::item:selected { background: palette(highlight);"
-            " color: palette(highlighted-text); }")
-        stack = QStackedWidget(columns)
-        builders = {"Write code": self._code_column, "Localization": self._localization_column,
-                    "Check": self._check_column, "Ship": self._ship_column}
-        for title, icon_id, colour, sentence in SECTIONS:
-            item = QListWidgetItem(tile_icon(load_icon(icon_id), colour, 24), title)
-            item.setSizeHint(QSize(180, 36))
-            sidebar.addItem(item)
-            stack.addWidget(self._section_page(title, icon_id, colour, sentence, builders[title]()))
-        sidebar.currentRowChanged.connect(stack.setCurrentIndex)
-        sidebar.setCurrentRow(0)
-        self._sidebar = sidebar
-        row.addWidget(sidebar)
-        row.addWidget(stack, 1)
+        builders = {"Write code": self._code_page, "Localization": self._localization_page,
+                    "Check": self._check_page, "Ship": self._ship_page}
+        #: The bar's keys, in its order: the sections' titles.
+        self.PAGES = [section[0] for section in SECTIONS]
+        self.navigation = NavigationBar({"Developer": {
+            title: NavBarItem(title, load_icon(icon_id), builders[title](sentence, colour), sentence)
+            for title, icon_id, colour, sentence in SECTIONS
+        }}, self, bar_width=170, panel_margins=(12, 12, 12, 12), panel_min_width=360, mac_rows=mac_look())
+        self.navigation.select(self.PAGES[0])
 
         # The log as a titled card of the app's pages, its buttons in the title's row.
         log_page = NavPanel(self)
@@ -124,14 +103,14 @@ class DeveloperWindow(QMainWindow):
         self._status = QLabel("Ready.", log_box)
         self._status.setProperty("muted", True)
         bar.addWidget(self._status, 1)
-        self._open_button = QPushButton("Open result", log_box)
-        self._open_button.setEnabled(False)
-        self._open_button.clicked.connect(self._open_result)
-        bar.addWidget(self._open_button)
-        self._stop_button = QPushButton("Stop", log_box)
-        self._stop_button.setEnabled(False)
-        self._stop_button.clicked.connect(self._stop)
-        bar.addWidget(self._stop_button)
+        self._open_button = create_action_button(
+            parent=log_box, action_id="open", action=self._open_result, layout=bar,
+            presentation=(load_icon("open"), "Open result", "Open what the last job wrote"))
+        self._stop_button = create_action_button(
+            parent=log_box, action_id="operation_stop", action=self._stop, layout=bar,
+            presentation=(load_icon("operation_stop"), "Stop", "Stop the job that is running"))
+        for button in (self._open_button, self._stop_button):
+            button.setEnabled(False)
         log_layout.addLayout(bar)
         self._log = QPlainTextEdit(log_box)
         self._log.setReadOnly(True)
@@ -142,83 +121,65 @@ class DeveloperWindow(QMainWindow):
         log_page.add_frame("Log", log_box, stretch=1)
 
         split = QSplitter(Qt.Orientation.Horizontal, self)
-        split.addWidget(columns)
+        split.addWidget(self.navigation)
         split.addWidget(log_page)
-        # The page the app's panels sit on (the toolboxPage rule of each style sheet).
-        for page in (split, columns, log_page):
+        for page in (split, log_page):  # the page the app's panels sit on (the toolboxPage rule of each style sheet)
             page.setProperty("toolboxPage", True)
             page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        log_page.layout().setContentsMargins(0, 12, 12, 12)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
         self.setCentralWidget(split)
-        self.resize(1180, 820)
-        split.setSizes([680, 500])  # the page whole, without a scroll bar
+        self.resize(1180, 700)
+        split.setSizes([640, 540])
+        fit_on_show(self)
 
     # ------------------------------------------------------------------
     # The sections
     # ------------------------------------------------------------------
 
-    def _section_page(self, title: str, icon_id: str, colour: str, sentence: str, panel: NavPanel) -> QWidget:
-        """A section's page: its heading (icon, title, sentence), then its buttons."""
-        page = QWidget(self)
-        column = QVBoxLayout(page)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(12)
-        heading = CardFrame(page, f"developer{title.replace(' ', '')}Heading")
-        layout = heading.layout()
-        picture = QLabel(heading)
-        picture.setPixmap(tile_icon(load_icon(icon_id), colour, 44).pixmap(44, 44))
-        picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(picture)
-        caption = QLabel(title, heading)
-        caption.setProperty("role", "title")
-        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(caption)
-        words = QLabel(sentence, heading)
+    def _page(self, sentence: str, colour: str, tools: list[NavButton]) -> NavPanel:
+        """A section's page: its sentence, then a card per tool."""
+        page = NavPanel(self)
+        words = QLabel(sentence, page)
         words.setProperty("muted", True)
         words.setWordWrap(True)
-        words.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(words)
-        column.addWidget(heading)
-        for card in panel.findChildren(TitledCard):  # the heading says it already
-            if card.title_label.text() == title:
-                card.title_label.hide()
-        column.addWidget(panel, 1)
+        page.add_widget(words)
+        for tool in tools:
+            _icon, text, tooltip = action_presentation(tool.action_id)
+            picture = tile_icon(load_icon(tool.action_id), colour, CARD_PICTURE).pixmap(CARD_PICTURE, CARD_PICTURE)
+            card = ToolCard(picture, tool.text or text, tool.tooltip or tooltip, page)
+            card.clicked.connect(lambda _checked=False, run=tool.handler: run())
+            page.add_widget(card)
         return page
 
-    def _code_column(self) -> NavPanel:
+    def _code_page(self, sentence: str, colour: str) -> NavPanel:
         from dev.developer.data_operation_helper import DataOperationBuilderDialog
         from dev.developer.function_creator_helper import FunctionCreatorDialog
         from dev.developer.renderer_helper import RendererHelperDialog
 
-        page = NavPanel(self)
-        page.add_buttons("Write code", [
-            NavButton("data_operation_builder", lambda: DataOperationBuilderDialog(self).exec(), described=True),
-            NavButton("function_creator", lambda: FunctionCreatorDialog(self).exec(), described=True),
-            NavButton("renderer_helper", lambda: RendererHelperDialog(self).exec(), described=True),
+        page = self._page(sentence, colour, [
+            NavButton("data_operation_builder", lambda: DataOperationBuilderDialog(self).exec()),
+            NavButton("function_creator", lambda: FunctionCreatorDialog(self).exec()),
+            NavButton("renderer_helper", lambda: RendererHelperDialog(self).exec()),
             NavButton("database_info", self._tables_inventory, text="Project tables",
-                      tooltip="Every table of a project file, the app's own included, with a preview of its rows.",
-                      described=True),
+                      tooltip="Every table of a project file, the app's own included, with a preview of its rows."),
             NavButton("packs", self._build_pack, text="Build a pack",
                       tooltip="Check a pack's folder (pack.json, charts/, data_operations/, importers/...) and "
-                              "write its .clpack file.",
-                      described=True),
+                              "write its .clpack file."),
             NavButton("nav_sql_workpad", self._sql_workpad, text="SQL workpad",
-                      tooltip="SQL on a project file; changes are made on a copy and kept only with Apply.",
-                      described=True),
+                      tooltip="SQL on a project file; changes are made on a copy and kept only with Apply."),
             NavButton("settings", self._qss_editor, text="Qt style editor",
-                      tooltip="Edit one of app/styles/*.qss and try it live on the app's widgets, light or dark.",
-                      described=True),
-        ], separated=True)
+                      tooltip="Edit one of LibreUi's styles (.qss) and try it live on the app's widgets, light or dark."),
+        ])
         return page
 
-    def _localization_column(self) -> NavPanel:
+    def _localization_page(self, sentence: str, colour: str) -> NavPanel:
         from dev.developer.localization_helper import EditLocalizationDialog
 
-        page = NavPanel(self)
-        page.add_buttons("Localization", [
-            NavButton("edit_localization", lambda: EditLocalizationDialog(self).exec(), described=True),
-        ], separated=True)
+        page = self._page(sentence, colour, [
+            NavButton("edit_localization", lambda: EditLocalizationDialog(self).exec()),
+        ])
         # The one secret here: kept in user.json on this computer, sent to nobody but DeepL.
         key = QLineEdit(str(get_value(DEEPL_KEY_SETTING, "") or ""), self)
         key.setEchoMode(QLineEdit.EchoMode.PasswordEchoOnEdit)
@@ -267,48 +228,45 @@ class DeveloperWindow(QMainWindow):
 
         QssEditorDialog(self).exec()
 
-    def _check_column(self) -> NavPanel:
-        page = NavPanel(self)
-        page.add_buttons("Check", [
+    def _check_page(self, sentence: str, colour: str) -> NavPanel:
+        page = self._page(sentence, colour, [
             NavButton("run", lambda: self._run_tests(changed_only=False), text="Run the tests",
-                      tooltip="The whole suite, 6 at a time; a report of what failed at the end.", described=True),
+                      tooltip="The whole suite, 6 at a time; a report of what failed at the end."),
             NavButton("run", lambda: self._run_tests(changed_only=True), text="Run the changed tests",
-                      tooltip="Only the test files changed since the last commit.", described=True),
+                      tooltip="Only the test files changed since the last commit."),
             NavButton("column_stats", lambda: self._script("NIST report", ["dev/tools/nist_report.py"],
                                                           result=ROOT / "dev" / "test_results" / "nist_report.html"),
                       text="NIST report",
-                      tooltip="The correct digits ChartLibre gets on NIST's reference datasets.", described=True),
+                      tooltip="The correct digits ChartLibre gets on NIST's reference datasets."),
             NavButton("export_rows", lambda: self._script("Compare with JMP", ["dev/tools/jmp_compare.py", "run"],
                                                           result=ROOT / "dev" / "test_results" / "comparison.html"),
                       text="Compare with JMP",
                       tooltip="Write the cases and run_all.jsl, open it in JMP (any version from 17, any "
                               "language; it runs itself, else run it "
-                              "yourself), wait for it, then compare JMP's numbers with ChartLibre's.",
-                      described=True),
+                              "yourself), wait for it, then compare JMP's numbers with ChartLibre's."),
             NavButton("database_info", self._project_size, text="Project size",
-                      tooltip="Lines of code and files now, and at each commit (dev/appsize.csv).", described=True),
+                      tooltip="Lines of code and files now, and at each commit (dev/appsize.csv)."),
             NavButton("reload", lambda: self._script("Chart previews", ["dev/tools/make_chart_previews.py"],
                                                      result=ROOT / "app" / "charts" / "previews"),
                       text="Make chart previews",
-                      tooltip="Draw again the example of every chart type that New plot shows.", described=True),
-        ], separated=True)
+                      tooltip="Draw again the example of every chart type that New plot shows."),
+        ])
         return page
 
-    def _ship_column(self) -> NavPanel:
-        page = NavPanel(self)
-        page.add_buttons("Ship", [
+    def _ship_page(self, sentence: str, colour: str) -> NavPanel:
+        page = self._page(sentence, colour, [
             NavButton("export_rows", self._build_bundle, text="Build the bundle",
-                      tooltip="The installable package for this computer (.dmg on a Mac), in dist/.", described=True),
+                      tooltip="The installable package for this computer (.dmg on a Mac), in dist/."),
             NavButton("reload", lambda: self._dependencies(apply=False), text="Check library updates",
-                      tooltip="What a library update would change; nothing is installed.", described=True),
+                      tooltip="What a library update would change; nothing is installed."),
             NavButton("reload", lambda: self._dependencies(apply=True), text="Update Python libraries",
                       tooltip="Install the latest releases and write them into requirements.txt; then run the "
-                              "tests.", described=True),
+                              "tests."),
             NavButton("project_report", self._compile_manual, text="Compile the user manual",
-                      tooltip="app/docs/manual/user_manual.typ to PDF with Typst.", described=True),
+                      tooltip="app/docs/manual/user_manual.typ to PDF with Typst."),
             NavButton("operation_history", self._developer_manual, text="Developer manual",
-                      tooltip="dev/DEVELOPMENT.md: how the code is laid out and how to extend it.", described=True),
-        ], separated=True)
+                      tooltip="dev/DEVELOPMENT.md: how the code is laid out and how to extend it."),
+        ])
         return page
 
     # ------------------------------------------------------------------
@@ -468,11 +426,9 @@ class DeveloperWindow(QMainWindow):
         axes.grid(alpha=0.3)
         axes.legend()
         figure.autofmt_xdate()
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Project size")
-        layout = QVBoxLayout(dialog)
-        layout.addWidget(FigureCanvasQTAgg(figure))
-        dialog.resize(900, 520)
+        dialog = CardDialog(self, "Project size", QSize(900, 560))
+        dialog.body.addWidget(FigureCanvasQTAgg(figure), 1)
+        dialog.add_close()
         dialog.show()  # not modal: the log stays usable
 
     def _build_bundle(self) -> None:
@@ -504,17 +460,14 @@ class DeveloperWindow(QMainWindow):
 
     def _developer_manual(self) -> None:
         path = ROOT / "dev" / "DEVELOPMENT.md"
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Developer manual")
-        layout = QVBoxLayout(dialog)
+        dialog = CardDialog(self, "Developer manual", QSize(900, 680))
         view = QTextBrowser(dialog)
         view.setOpenExternalLinks(True)
         view.setMarkdown(path.read_text(encoding="utf-8"))
-        layout.addWidget(view)
-        edit = QPushButton("Open in the editor", dialog)
-        edit.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))))
-        layout.addWidget(edit, 0, Qt.AlignmentFlag.AlignRight)
-        dialog.resize(900, 700)
+        dialog.body.addWidget(view, 1)
+        dialog.add_button("Open in the editor", lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))),
+                          left=True)
+        dialog.add_close()
         dialog.exec()
 
 

@@ -1,6 +1,6 @@
 """Tests of developer, one section per former file:
 
-* developer_window: ChartLibre Developer's window: a sidebar page per section, as Preferences.
+* developer_window: ChartLibre Developer's window: a page of the navigation bar per section.
 * developer_app: dev/ChartLibreDeveloper.py: the launcher builds, and its quick jobs answer without running anything long.
 * developer_launchers: ChartLibre Developer's launchers: the .app, the .bat, and the macros of the C sources.
 * sql_workpad_developer: The SQL workpad is a ChartLibre Developer tool: a project file is opened, a statement runs on it.
@@ -18,7 +18,7 @@ from dev.developer.sql_workpad_dialog import SqlWorkpadDialog
 from dev.tools import make_launcher as ml
 
 
-# --- developer_window: ChartLibre Developer's window: a sidebar page per section, as Preferences.
+# --- developer_window: ChartLibre Developer's window: a page of the navigation bar per section.
 SCRIPT = Path(__file__).resolve().parents[1] / "ChartLibreDeveloper.py"
 
 
@@ -27,8 +27,11 @@ def test_developer_window_has_a_sidebar_page_per_section(qapp):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     window = module.DeveloperWindow()
-    names = [window._sidebar.item(i).text() for i in range(window._sidebar.count())]
-    assert names == [section[0] for section in module.SECTIONS]
+    (rows,) = window.navigation.sections().values()
+    assert list(rows) == [section[0] for section in module.SECTIONS]
+    for name, row in rows.items():
+        window.navigation.select(name)
+        assert row.panel.isVisibleTo(window)
     window.close()
 
 
