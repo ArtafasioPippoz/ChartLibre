@@ -11573,13 +11573,13 @@ msgid "Hide the navigation labels"
 msgstr "Nascondi le etichette di navigazione"
 
 msgid "New table: blank, from a file, the clipboard, the web or a database"
-msgstr "Nuova tabella: vuota, da un file, il clipboard, il web o un database"
+msgstr "Nuova tabella: vuota, da un file, dagli appunti, dal web o da un database"
 
 msgid "Show the navigation labels"
 msgstr "Mostra le etichette di navigazione"
 
 msgid "Workspace: hide the panel, or show it again"
-msgstr "Spazio di lavoro: nascondere il pannello, o mostrarlo di nuovo"
+msgstr "Spazio di lavoro: nascondi il pannello, o mostralo di nuovo"
 
 msgid "Annotations"
 msgstr "Annotazioni"
