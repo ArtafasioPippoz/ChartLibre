@@ -40,8 +40,8 @@ def test_the_cache_and_new_projects_stay_in_the_folder(portable: Path) -> None:
     from app.utils.startup import _new_database_path
 
     assert config.user_cache_dir() == portable / ".cache"
-    assert config.projects_dir() == portable / "projects" and (portable / "projects").is_dir()
-    assert _new_database_path().parent == portable / "projects"
+    assert config.projects_dir() == portable / "user" / "projects" and (portable / "user" / "projects").is_dir()
+    assert _new_database_path().parent == portable / "user" / "projects"
 
 
 def test_projects_inside_are_remembered_relative_to_the_folder(portable: Path, tmp_path: Path,
@@ -53,7 +53,7 @@ def test_projects_inside_are_remembered_relative_to_the_folder(portable: Path, t
     config.set_last_database(outside)
     config.set_last_database(project)
     config.remember_untitled_database(project)
-    assert config.get_value("last_database") == str(Path("projects") / "Birds.dhub")
+    assert config.get_value("last_database") == str(Path("user") / "projects" / "Birds.dhub")
     assert config.get_value(config.CONFIG_RECENT_DATABASES)[1] == str(outside)
 
     # The stick on another computer, another letter: the same folder elsewhere.
@@ -62,8 +62,8 @@ def test_projects_inside_are_remembered_relative_to_the_folder(portable: Path, t
     portable.rename(moved)
     monkeypatch.setattr(config, "APP_ROOT", moved)
     monkeypatch.setattr(config, "USER_CONFIG_PATH", moved / "user.json")
-    assert config.get_last_database() == moved / "projects" / "Birds.dhub"
-    assert config.get_recent_databases()[0] == moved / "projects" / "Birds.dhub"
-    assert config.is_untitled_database(moved / "projects" / "Birds.dhub")
-    config.forget_database(moved / "projects" / "Birds.dhub")
-    assert config.get_last_database() is None and not config.is_untitled_database(moved / "projects" / "Birds.dhub")
+    assert config.get_last_database() == moved / "user" / "projects" / "Birds.dhub"
+    assert config.get_recent_databases()[0] == moved / "user" / "projects" / "Birds.dhub"
+    assert config.is_untitled_database(moved / "user" / "projects" / "Birds.dhub")
+    config.forget_database(moved / "user" / "projects" / "Birds.dhub")
+    assert config.get_last_database() is None and not config.is_untitled_database(moved / "user" / "projects" / "Birds.dhub")

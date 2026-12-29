@@ -1,6 +1,6 @@
 """Machine translation of catalogue strings, through ``deep_translator``.
 
-Edit Localization's "Translate missing (auto)" fills empty translations
+Edit Localization's "Translate this catalogue" fills empty translations
 with a first draft to review. ``deep_translator`` is a soft dependency:
 the editor works fully without it, just without that one button.
 
@@ -423,6 +423,9 @@ class TranslationRun:
     #: Services that refused for their request limit - Google's "too many
     #: requests", MyMemory's free daily quota - by name, in order.
     limited: list[str] = field(default_factory=list)
+    #: The services, by key, that left strings undone for their request limit:
+    #: asking them again for another catalogue would only be refused again.
+    exhausted: list[str] = field(default_factory=list)
 
 
 def make_blocks(texts: list[str], limit: int) -> list[list[str]]:
@@ -514,6 +517,8 @@ def translate_all(
             run.error = str(exc)
             continue
         todo = _translate_with(service, name, todo, run, cancelled, advance, on_result)
+        if todo and not cancelled() and names.get(name, name) in run.limited:
+            run.exhausted.append(name)
 
     run.failed += len(todo)
     run.stopped = cancelled()

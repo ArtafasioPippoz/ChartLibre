@@ -10,6 +10,9 @@ msgstr "%"
 msgid "-Z'' (positive on the arc)"
 msgstr "-Z'' (positivo en el arco)"
 
+msgid "0 when it is not known: the sheet density alone."
+msgstr "0 cuando no se conoce: solo la densidad de la hoja."
+
 msgid "0.162 for nitrogen at 77 K."
 msgstr "0,162 para el nitrógeno a 77 K."
 
@@ -51,6 +54,9 @@ msgstr "Ánodo"
 
 msgid "Area coefficient"
 msgstr "Coeficiente de área"
+
+msgid "Automatic"
+msgstr "Automático"
 
 msgid "BET Surface Area"
 msgstr "Área superficial BET"
@@ -181,6 +187,12 @@ msgstr "En teslas."
 msgid "In volt."
 msgstr "En voltios."
 
+msgid "Inductive points left out"
+msgstr "Puntos inductivos omitidos"
+
+msgid "Instrumental FWHM"
+msgstr "FWHM instrumental"
+
 msgid "Instrumental width"
 msgstr "Anchura instrumental"
 
@@ -199,6 +211,9 @@ msgstr "K-alfa2 eliminada"
 msgid "Kissinger Analysis"
 msgstr "Análisis de Kissinger"
 
+msgid "Leave out inductive points"
+msgstr "Omitir puntos inductivos"
+
 msgid "Load"
 msgstr "Carga"
 
@@ -207,6 +222,9 @@ msgstr "Carga (mN)"
 
 msgid "Load-depth"
 msgstr "Carga-profundidad"
+
+msgid "Lower yield strength"
+msgstr "Límite elástico inferior"
 
 msgid "Magnetic field"
 msgstr "Campo magnético"
@@ -243,6 +261,9 @@ msgstr "Capacidad de monocapa"
 
 msgid "Nanoindentation"
 msgstr "Nanoindentación"
+
+msgid "Not determined by these data (at the edge of the allowed values): {names}. Try another circuit."
+msgstr "No determinado por estos datos (al límite de los valores permitidos): {names}. Pruebe con otro circuito."
 
 msgid "Offset line"
 msgstr "Recta desplazada"
@@ -312,6 +333,9 @@ msgstr "Sección"
 
 msgid "Shape factor K"
 msgstr "Factor de forma K"
+
+msgid "Sheet carrier density"
+msgstr "Densidad del portachapas"
 
 msgid "Sheet resistance"
 msgstr "Resistencia de la lámina"
@@ -400,8 +424,17 @@ msgstr "La banda prohibida óptica a partir de un espectro de absorbancia, trans
 msgid "The pattern's counts: K-alpha2 stripping."
 msgstr "Las cuentas del difractograma: eliminación de K-alfa2."
 
+msgid "The points with Z'' above zero, at high frequency: the cables' inductance, which no circuit here has."
+msgstr "Los puntos con Z'' por encima de cero, a alta frecuencia: la inductancia de los cables, que ningún circuito tiene aquí."
+
+msgid "The range goes past where v (1 - p/p0) stops rising: the BET model does not hold there (Rouquerol). Lower its upper end."
+msgstr "El rango va más allá del punto en el que v (1 - p/p0) deja de aumentar: el modelo BET no se mantiene ahí (Rouquerol). Bajar su extremo superior."
+
 msgid "The real part, in ohm."
 msgstr "La parte real, en ohmios."
+
+msgid "The same peaks' widths on a standard, in degrees: size and strain. It takes the place of the single instrumental width."
+msgstr "Las mismas anchuras de los picos en un patrón, en grados: tamaño y deformación. Ocupa el lugar de la anchura instrumental única."
 
 msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
 msgstr "El área superficial específica, la capacidad de monocapa y la constante C de una isoterma de adsorción."
@@ -430,11 +463,14 @@ msgstr "Real"
 msgid "Two photon energies in eV around the straight part."
 msgstr "Dos energías de fotón en eV en torno a la parte recta."
 
-msgid "Two strains, as fractions, between which the modulus is read."
-msgstr "Dos deformaciones, como fracciones, entre las que se lee el módulo."
+msgid "Two strains, in the unit of the column, between which the modulus is read."
+msgstr "Dos deformaciones, en la unidad de la columna, entre las cuales se lee el módulo."
 
 msgid "Unloading fit"
 msgstr "Ajuste de descarga"
+
+msgid "Upper yield strength"
+msgstr "Límite elástico superior"
 
 msgid "Values"
 msgstr "Valores"
@@ -523,8 +559,14 @@ msgstr "p/p0 de la rama de adsorción."
 msgid "q (1/Å)"
 msgstr "q (1/Å)"
 
+msgid "v (1 - p/p0) rises up to"
+msgstr "v (1 - p/p0) aumenta hasta"
+
 msgid "°C"
 msgstr "°C"
+
+msgid "Two strains, as fractions, between which the modulus is read."
+msgstr "Dos deformaciones, como fracciones, entre las que se lee el módulo."
 
 msgid "auto, or from, to"
 msgstr "automático, o desde, hasta"

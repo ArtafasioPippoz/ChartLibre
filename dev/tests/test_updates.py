@@ -101,18 +101,19 @@ def _tree(root: Path, files: dict[str, str]) -> Path:
 def _installed(tmp_path: Path) -> Path:
     return _tree(tmp_path / "ChartLibre", {
         "app/__init__.py": "old", "app/gone.py": "old", "app/logs/chartlibre.log": "the log",
-        "config.json": "old", "user.json": '{"language": "it"}', "user/functions/mine.py": "mine",
-        "mplstyles/ChartLibreDefault.mplstyle": "old", "mplstyles/Mine.mplstyle": "mine",
-        "Templates/Mine.json": "mine", "dev/tools/mine.py": "developer tools",
+        "config.json": "old", "user/user.json": '{"language": "it"}', "user/functions/mine.py": "mine",
+        "app/mplstyles/ChartLibreDefault.mplstyle": "old", "app/mplstyles/journals/Mine.mplstyle": "mine",
+        "app/templates/Mine.json": "mine", "user/Sample Files/a.csv": "old", "user/Sample Files/mine.csv": "mine",
+        "user/projects/Birds.dhub": "a project", "dev/tools/mine.py": "developer tools",
         ".python/bin/python3": "old python", ".venv/keep": "venv",
     })
 
 
 def _new_version(tmp_path: Path) -> Path:
     return _tree(tmp_path / "new", {
-        "app/__init__.py": "new", "app/logs/logger.py": "new", "config.json": "new", "user.json": "{}",
-        "user/functions/mine.py": "theirs", "mplstyles/ChartLibreDefault.mplstyle": "new",
-        "Templates/Slide.json": "new", "dev/tools/launcher/chartlibre.png": "icon", ".python/bin/python3": "new",
+        "app/__init__.py": "new", "app/logs/logger.py": "new", "config.json": "new", "user/user.json": "{}",
+        "user/functions/mine.py": "theirs", "app/mplstyles/ChartLibreDefault.mplstyle": "new",
+        "app/templates/Slide.json": "new", "user/Sample Files/a.csv": "new", "dev/tools/launcher/chartlibre.png": "icon", ".python/bin/python3": "new",
     })
 
 
@@ -120,16 +121,19 @@ def test_an_update_replaces_the_application_and_keeps_the_users_files(tmp_path: 
     target = _installed(tmp_path)
     done = update_helper.apply_update(_new_version(tmp_path), target, target / ".update" / "backup")
     read = lambda name: (target / name).read_text(encoding="utf-8")  # noqa: E731
-    assert set(done) >= {"app", "config.json", ".python", "mplstyles", "Templates", "dev"}
+    assert set(done) >= {"app", "config.json", ".python", "dev"}
     # The application's own files are the new version's; a file it no longer has is gone.
     assert read("app/__init__.py") == "new" and read("config.json") == "new" and read(".python/bin/python3") == "new"
     assert not (target / "app/gone.py").exists()
     # The user's own: settings, plugins, environments, untouched; the log carried over.
-    assert read("user.json") == '{"language": "it"}' and read("user/functions/mine.py") == "mine"
+    assert read("user/user.json") == '{"language": "it"}' and read("user/functions/mine.py") == "mine"
     assert read(".venv/keep") == "venv" and read("app/logs/chartlibre.log") == "the log"
-    # Merged: the shipped style refreshed, the user's style and template and the developer tools kept.
-    assert read("mplstyles/ChartLibreDefault.mplstyle") == "new" and read("mplstyles/Mine.mplstyle") == "mine"
-    assert read("Templates/Mine.json") == "mine" and read("Templates/Slide.json") == "new"
+    assert read("user/projects/Birds.dhub") == "a project"
+    # The shipped style and sample refreshed; the user's style, template and sample and the developer tools kept.
+    assert read("app/mplstyles/ChartLibreDefault.mplstyle") == "new"
+    assert read("app/mplstyles/journals/Mine.mplstyle") == "mine"
+    assert read("app/templates/Mine.json") == "mine" and read("app/templates/Slide.json") == "new"
+    assert read("user/Sample Files/a.csv") == "new" and read("user/Sample Files/mine.csv") == "mine"
     assert read("dev/tools/mine.py") == "developer tools"
 
 

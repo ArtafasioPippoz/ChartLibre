@@ -4,14 +4,32 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "1 for a die the tester passed, 0 for a failed one."
+msgstr "1 pour une puce que le testeur a validée, 0 pour une puce qui a échoué."
+
+msgid "A KLARF 1.2 file: one row per defect, its position in mm from the wafer's centre, size and class."
+msgstr "Un fichier KLARF 1.2 : une ligne par défaut, sa position en mm par rapport au centre de la plaquette, sa taille et sa classe."
+
+msgid "A bin number"
+msgstr "Un numéro de bin"
+
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Une puce mesurée au-dessus est classée dans la catégorie « Élevé » ; vide : pas de limite supérieure."
 
 msgid "A measured die below it is binned Low; empty: no lower limit."
 msgstr "Une puce mesurée en dessous est classée dans la catégorie Bas ; vide : pas de limite inférieure."
 
+msgid "A measurement"
+msgstr "Une mesure"
+
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Une encoche sur les plaquettes de 200 mm et plus, un méplat sur les plus petites."
+
+msgid "A semiconductor tester's STDF V4 file: one row per die with its bins and test results."
+msgstr "Fichier STDF V4 d’un testeur de semi-conducteurs : une ligne par puce avec ses bins et ses résultats de test."
+
+msgid "A table with Number, Name, Low limit, High limit (an STDF file's Tests): PAT limits are never wider."
+msgstr "Un tableau avec Numéro, Nom, Limite inférieure, Limite supérieure (les tests d’un fichier STDF) : les limites PAT ne sont jamais plus larges."
 
 msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
 msgstr "Une plaquette à l’échelle : son encoche ou son méplat, son exclusion de bord et sa grille de puces ; avec des points, un contour ou des puces colorées par une valeur : cartes d’épaisseur, catégories de puces, cartes de défauts."
@@ -19,8 +37,23 @@ msgstr "Une plaquette à l’échelle : son encoche ou son méplat, son exclusi
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Mesures d’une plaquette ou défauts sur la plaquette et par puce : carte de contour, catégories de puces et rendement, densité de défauts - encoche ou méplat, tout diamètre, rotation."
 
+msgid "All wafers"
+msgstr "Toutes les plaquettes"
+
+msgid "Bad neighbours (GDBN)"
+msgstr "Mauvais voisins (GDBN)"
+
+msgid "Centre column"
+msgstr "Colonne centrale"
+
+msgid "Centre row"
+msgstr "Rangée centrale"
+
 msgid "Centre to edge"
 msgstr "Du centre au bord"
+
+msgid "Columns grow"
+msgstr "Les colonnes augmentent"
 
 msgid "Contour grid"
 msgstr "Grille de contour"
@@ -31,8 +64,11 @@ msgstr "Diamètre"
 msgid "Die bins"
 msgstr "Classes de puces"
 
-msgid "Die bins (with limits)"
-msgstr "Catégories de puces (avec limites)"
+msgid "Die bins (with limits, or bin numbers)"
+msgstr "Classes de matrices (avec limites ou numéros de classe)"
+
+msgid "Die column"
+msgstr "Colonne de matrice"
 
 msgid "Die grid shift x"
 msgstr "Décalage de la grille de matrice x"
@@ -43,17 +79,53 @@ msgstr "Décalage de la grille de la matrice y"
 msgid "Die height"
 msgstr "Hauteur de la matrice"
 
+msgid "Die indices"
+msgstr "Indices de matrice"
+
+msgid "Die indices are the tester's column and row of each die; they need the die's size. Used with bin numbers."
+msgstr "Les indices de matrice sont la colonne et la ligne du testeur de chaque matrice ; ils ont besoin de la taille de la matrice. Utilisés avec les numéros de cases."
+
+msgid "Die row"
+msgstr "Rangée de matrices"
+
 msgid "Die width"
 msgstr "Largeur de la matrice"
+
+msgid "Dies"
+msgstr "Matrices"
 
 msgid "Dies (means, or defects per die)"
 msgstr "Matrices (moyenne ou défauts par matrice)"
 
+msgid "Downwards"
+msgstr "Vers le bas"
+
+msgid "Each wafer's own (dynamic)"
+msgstr "Propre à chaque wafer (dynamique)"
+
 msgid "Edge exclusion"
 msgstr "Exclusion des bords"
 
+msgid "Failing bins"
+msgstr "Bacs de rebut"
+
 msgid "Flat"
 msgstr "Plat"
+
+msgid "For the map."
+msgstr "Pour la carte."
+
+msgid "KLARF defect inspection"
+msgstr "Inspection des défauts KLARF"
+
+msgid "Lab instruments"
+msgstr "Instruments de laboratoire"
+
+msgid "Limits"
+msgstr "Limites"
+
+msgid "Limits and neighbours are taken wafer by wafer."
+msgstr "Les limites et les voisins sont pris plaquette par plaquette."
 
 msgid "Lower limit"
 msgstr "Limite inférieure"
@@ -64,6 +136,12 @@ msgstr "Carte (contour ou défauts)"
 msgid "Mark at"
 msgstr "Marquer à"
 
+msgid "Mean"
+msgstr "Moyenne"
+
+msgid "No die place fails more often than chance explains."
+msgstr "Aucun emplacement de puce n’échoue plus souvent que ce que le hasard explique."
+
 msgid "None"
 msgstr "Aucun"
 
@@ -72,6 +150,21 @@ msgstr "Encoche"
 
 msgid "Orientation mark"
 msgstr "Repère d’orientation"
+
+msgid "PAT"
+msgstr "PAT"
+
+msgid "Pareto of the failing bins (all wafers)"
+msgstr "Diagramme de Pareto des bacs défaillants (toutes les plaquettes)"
+
+msgid "Part Average Testing"
+msgstr "Test de la moyenne des pièces"
+
+msgid "Pass"
+msgstr "Réussite"
+
+msgid "Passing bins"
+msgstr "Bacs de réussite"
 
 msgid "Points across the wafer the measurements are interpolated on."
 msgstr "Points sur la plaquette sur lesquels les mesures sont interpolées."
@@ -82,23 +175,113 @@ msgstr "Qualité et processus"
 msgid "Quality and process"
 msgstr "Qualité et processus"
 
+msgid "Reject a good die with at least this many tester fails among its 8 neighbours; 0: off."
+msgstr "Rejeter une puce correcte avec au moins ce nombre d’échecs au testeur parmi ses 8 voisines ; 0 : désactivé."
+
+msgid "Reticle columns"
+msgstr "Colonnes du réticule"
+
+msgid "Reticle rows"
+msgstr "Rangées du réticule"
+
 msgid "Rotation"
 msgstr "Rotation"
+
+msgid "Rows grow"
+msgstr "Les lignes s’allongent"
+
+msgid "STDF tester data"
+msgstr "Données du testeur STDF"
+
+msgid "STDF's POS_X."
+msgstr "POS_X du STDF."
+
+msgid "STDF's POS_Y."
+msgstr "POS_Y du STDF."
+
+msgid "Screen good dies far from their population (AEC-Q001 robust limits, per wafer or saved) and good dies in a bad neighbourhood; yield before and after, and the map."
+msgstr "Afficher les puces correctes éloignées de leur population (limites robustes AEC-Q001, par wafer ou enregistrées) et les puces correctes dans un mauvais voisinage ; rendement avant et après, et carte."
 
 msgid "Semiconductor analysis"
 msgstr "Analyse des semi-conducteurs"
 
+msgid "Share (%)"
+msgstr "Part (%)"
+
+msgid "Specification table"
+msgstr "Tableau des spécifications"
+
+msgid "Stack bin"
+msgstr "Bac d’empilage"
+
+msgid "Stacked wafers"
+msgstr "Wafers empilés"
+
+msgid "Stacked wafers (two or more)"
+msgstr "Wafers empilés (deux ou plus)"
+
+msgid "Stacked: failing share (outlined: more than chance)"
+msgstr "Empilées : proportion de défaillance (en surbrillance : plus que le hasard)"
+
+msgid "Stacked: mean"
+msgstr "Empilées : moyenne"
+
+msgid "Stacked: std dev"
+msgstr "Empilées : écart-type"
+
+msgid "Std Dev"
+msgstr "Écart-type"
+
 msgid "Summary"
 msgstr "Résumé"
+
+msgid "Tests"
+msgstr "Tests"
+
+msgid "The die index at the wafer's centre, such as 12 or 12.5."
+msgstr "L’indice de la puce au centre de la plaquette, par exemple 12 ou 12,5."
+
+msgid "The die index at the wafer's centre."
+msgstr "L’indice de la puce au centre de la plaquette."
+
+msgid "The die's column index: for the map and the neighbourhood."
+msgstr "L’indice de colonne de la puce : pour la carte et le voisinage."
+
+msgid "The die's row index."
+msgstr "L'indice de ligne de la puce."
 
 msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
 msgstr "Décalage de la grille par rapport au centre, en mm : un demi-dé place un coin du dé au centre."
 
+msgid "The limits are the median +/- k robust sigma (IQR / 1.35)."
+msgstr "Les limites sont la médiane +/- k sigma robuste (EIQ / 1,35)."
+
+msgid "The parametric results to screen."
+msgstr "Les résultats paramétriques à afficher."
+
+msgid "The project's saved ones (static)"
+msgstr "Ceux enregistrés du projet (statiques)"
+
+msgid "The reticle field's height in dies."
+msgstr "La hauteur du champ du réticule en puces."
+
+msgid "The reticle field's width in dies, for the zones of the stacked wafers; 0: none."
+msgstr "La largeur du champ du réticule en puces, pour les zones des wafers empilés ; 0 : aucun."
+
 msgid "The ring at the edge left out, mm: its points count nowhere."
 msgstr "L'anneau au bord laissé de côté, mm : ses points ne comptent nulle part."
 
+msgid "The series' z: a measured value, or the bin the tester gave the die."
+msgstr "Le z de la série : une valeur mesurée, ou le bac que le testeur a attribué à la puce."
+
 msgid "The wafer's diameter."
 msgstr "Le diamètre de la plaquette."
+
+msgid "To the left"
+msgstr "Vers la gauche"
+
+msgid "To the right"
+msgstr "Vers la droite"
 
 msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
 msgstr "Fait pivoter les données dans le sens inverse des aiguilles d’une montre autour du centre, degrés : une carte lue avec l’encoche ailleurs amenée au repère."
@@ -106,23 +289,59 @@ msgstr "Fait pivoter les données dans le sens inverse des aiguilles d’une mon
 msgid "Upper limit"
 msgstr "Limite supérieure"
 
+msgid "Upwards"
+msgstr "Vers le haut"
+
+msgid "Value is"
+msgstr "La valeur est"
+
 msgid "Wafer"
 msgstr "Plaquette"
 
 msgid "Wafer Map"
 msgstr "Carte de plaquette"
 
-msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
-msgstr "Cartes de plaquettes : sites, puces et défauts sur une plaquette, catégories de puces par rapport aux limites et au rendement."
+msgid "Wafer diameter"
+msgstr "Diamètre de la plaquette"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield; STDF tester and KLARF inspection files."
+msgstr "Cartes de plaquettes : sites, puces et défauts sur une plaquette, bacs de puces par rapport aux limites et au rendement ; testeur STDF et fichiers d’inspection KLARF."
 
 msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
 msgstr "Où l’encoche ou le méplat est dessiné : les données sont dans le cadre propre de la plaquette, le repère où la carte l’indique."
+
+msgid "With bin numbers: the good ones, such as 1 or 1, 2."
+msgstr "Avec les numéros de bac : les bons, comme 1 ou 1, 2."
+
+msgid "With several wafers and bin numbers: the bin counted die by die."
+msgstr "Avec plusieurs wafers et numéros de bac : le bac est compté puce par puce."
+
+msgid "Yield before and after"
+msgstr "Rendement avant et après"
+
+msgid "Yield by wafer"
+msgstr "Rendement par plaquette"
+
+msgid "k (robust sigmas)"
+msgstr "k (sigmas robustes)"
+
+msgid "mm from the centre"
+msgstr "mm du centre"
+
+msgid "mm, for the map; 0: sized so that the tested dies fill the wafer."
+msgstr "mm, pour la carte ; 0 : dimensionné de sorte que les puces testées remplissent la plaquette."
 
 msgid "mm."
 msgstr "mm."
 
 msgid "mm. The dies are the whole ones on the usable wafer."
 msgstr "mm. Les puces sont celles entières sur la plaquette utilisable."
+
+msgid "mm; 0: as the width, or sized to the wafer."
+msgstr "mm ; 0 : comme la largeur, ou dimensionné selon la plaquette."
+
+msgid "x and y are"
+msgstr "x et y sont"
 
 msgid "{name}: defects"
 msgstr "{name} : défauts"
@@ -138,3 +357,12 @@ msgstr "{name} : moyens de découpe"
 
 msgid "{name}: map"
 msgstr "{name} : carte"
+
+msgid "{name}: screening"
+msgstr "{name} : criblage"
+
+msgid "Die bins (with limits)"
+msgstr "Catégories de puces (avec limites)"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Cartes de plaquettes : sites, puces et défauts sur une plaquette, catégories de puces par rapport aux limites et au rendement."

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-DEMO = ROOT / "demo" / "Penguins - species compared across four chart types.dhub"
+DEMO = ROOT / "app" / "demo" / "Penguins - species compared across four chart types.dhub"
 OUT = ROOT / "dev" / "test_results" / "assistant_eval"
 #: The steps one request may take (the panel allows 25; a small model that loops is stopped sooner).
 MAX_TURNS = 8

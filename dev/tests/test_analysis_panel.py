@@ -44,7 +44,8 @@ def test_every_operation_and_analysis_is_a_card(panel: AnalysisPanel) -> None:
 
 def test_the_sections_follow_the_plugins_own_categories_in_order(panel: AnalysisPanel) -> None:
     titles = panel.categories()
-    assert titles[:4] == ["Graph", "Basic Analysis", "Quick answers", "Models"]
+    assert titles[:3] == ["Basic Analysis", "Quick answers", "Models"]
+    assert "Graph" not in titles  # its entries are the pills at the top
     assert titles[-2:] == ["Prepare Data", "Generate Data"]
     assert "Analysis" not in titles  # Peaks, Roots and Calculus are under Curves now
 
@@ -76,8 +77,10 @@ def test_a_click_opens_the_right_kind_of_entry(panel: AnalysisPanel) -> None:
     cards = {entry["value"]: card for entry, card in panel.cards}
     for name in ("Fit Curve", "Fit Model", "Create a table from a DOE"):
         QTest.mouseClick(cards[name], Qt.MouseButton.LeftButton)
-    QTest.keyClick(cards["New Chart"], Qt.Key.Key_Return)
-    assert opened == [("data", "Fit Curve"), ("table", "Fit Model"), ("tool", "doe"), ("data", "New Chart")]
+    QTest.mouseClick(cards["New Chart"], Qt.MouseButton.LeftButton)
+    QTest.mouseClick(cards["Function"], Qt.MouseButton.LeftButton)
+    assert opened == [("data", "Fit Curve"), ("table", "Fit Model"), ("tool", "doe"), ("data", "New Chart"),
+                      ("data", "Function")]
 
 
 def test_one_section_is_open_at_a_time(panel: AnalysisPanel) -> None:
@@ -101,7 +104,7 @@ def test_a_card_shows_the_first_clause_of_the_description() -> None:
 
 
 def test_a_card_shows_apostrophes_and_signs_as_written(qapp) -> None:
-    entry = {"value": "Probe", "Category": "Graph", "kind": "table", "description": "L'analisi con p < 0.05 & altro. Poi"}
+    entry = {"value": "Probe", "category": "Models", "kind": "table", "description": "L'analisi con p < 0.05 & altro. Poi"}
     probe = AnalysisPanel(entries=[entry])
     _entry, card = probe.cards[0]
     hint = next(label for label in card.findChildren(QLabel) if label.property("muted"))

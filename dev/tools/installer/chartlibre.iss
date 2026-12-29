@@ -93,6 +93,8 @@ Filename: "{app}\ChartLibre.exe"; Description: "{cm:LaunchProgram,ChartLibre}"; 
 ; (app.utils.config.USER_CONTENT_DIR): their own code, which uninstalling to
 ; reinstall must not lose. The folder stays when it holds anything.
 Type: files; Name: "{app}\user.json"
+Type: files; Name: "{app}\user\user.json"
+Type: dirifempty; Name: "{app}\user"
 Type: filesandordirs; Name: "{app}\app\logs"
 Type: filesandordirs; Name: "{app}\.python"
 Type: dirifempty; Name: "{app}"

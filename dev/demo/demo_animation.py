@@ -26,7 +26,7 @@ from app.data_operations import sympy_store
 from app.plugin_api.charts import animation as anim
 from dev.demo.build_demos import demo_style
 
-SAMPLE_DATA = Path(__file__).resolve().parents[2] / "Sample Files"
+SAMPLE_DATA = Path(__file__).resolve().parents[2] / "user" / "Sample Files"
 
 #: Declared with the others in app.data.demos (the application lists them); found here by its builder.
 ANIMATION_DEMO: DemoProject = next(demo for demo in DEMO_PROJECTS if demo.builder.endswith(":build_animation_demo"))

@@ -13,6 +13,9 @@ msgstr "1 para una serie que fluctúa o tiene una tendencia; 0 para una que vuel
 msgid "1 takes away last season's value: for a season that repeats steadily."
 msgstr "1 elimina el valor de la temporada anterior: para una temporada que se repite de forma constante."
 
+msgid "A longer season on top of the first, such as 168 for hours of a week: MSTL splits the series into both. 0 for none."
+msgstr "Una temporada más larga además de la primera, como 168 para las horas de una semana: MSTL divide la serie en ambas. 0 para ninguna."
+
 msgid "A measure in time order: its autocorrelation (ACF, PACF, Ljung-Box), its trend and season (STL), and an ARIMA or exponential-smoothing forecast with its prediction interval."
 msgstr "Una medida en orden temporal: su autocorrelación (ACF, PACF, Ljung-Box), su tendencia y su estacionalidad (STL), y una predicción ARIMA o de suavizado exponencial con su intervalo de predicción."
 
@@ -375,6 +378,9 @@ msgstr "P estacional"
 
 msgid "Seasonal Q"
 msgstr "Q estacional"
+
+msgid "Second season length"
+msgstr "Duración de la segunda temporada"
 
 msgid "Show residual Durbin-Watson statistic"
 msgstr "Mostrar la estadística residual de Durbin-Watson"

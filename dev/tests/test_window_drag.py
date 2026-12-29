@@ -41,7 +41,7 @@ def _press(widget: QWidget, at: QPoint) -> None:
 
 def _empty_points(window) -> list[tuple[QWidget, QPoint]]:
     """The segments bar's margin on the properties pages: what a hand takes hold of."""
-    window._left_panel.select("chart_properties")
+    window.show_chart_properties()
     bar = window.findChild(QWidget, "inspectorSegmentsBar")
     assert bar is not None and bar.isVisible()
     return [(bar, QPoint(3, 3)), (bar, QPoint(bar.width() - 3, bar.height() - 2)),
@@ -60,6 +60,12 @@ def test_a_title_on_another_page_moves_it_too(qapp, window, moves) -> None:
     window._left_panel.select("tables")
     qapp.processEvents()
     panels = window._left_panel.panels
+    if window._mac_rail():  # the table's capsule is at the top there: the room around it is the handle
+        _press(panels, QPoint(3, 3))
+        assert len(moves) == 1
+        _press(window._rail_search.field, QPoint(40, 8))
+        assert len(moves) == 1  # the field keeps its click
+        return
     titles = [label for label in panels.findChildren(QLabel)
               if label.isVisible() and label.mapTo(panels, QPoint(2, 2)).y() < DRAG_STRIP_HEIGHT]
     assert titles
@@ -68,7 +74,7 @@ def test_a_title_on_another_page_moves_it_too(qapp, window, moves) -> None:
 
 
 def test_a_segment_keeps_its_click(qapp, window, moves) -> None:
-    window._left_panel.select("chart_properties")
+    window.show_chart_properties()
     qapp.processEvents()
     segments = [button for button in window.findChildren(QWidget, "segment") if button.isVisible()]
     assert len(segments) > 1
@@ -78,7 +84,7 @@ def test_a_segment_keeps_its_click(qapp, window, moves) -> None:
 
 
 def test_lower_down_nothing_moves(qapp, window, moves) -> None:
-    window._left_panel.select("chart_properties")
+    window.show_chart_properties()
     panels = window._left_panel.panels
     _press(panels, QPoint(3, DRAG_STRIP_HEIGHT + 20))
     QTest.mousePress(panels, Qt.MouseButton.RightButton, pos=QPoint(3, 3))

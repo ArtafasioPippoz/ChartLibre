@@ -18,7 +18,6 @@ from matplotlib import rcParams
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -38,6 +37,7 @@ from app.widgets.drop_down_controls.color_combo import (
 )
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.marker_combo import MarkerStyleCombo
+from app.widgets.sf_widgets import PanelCheck, PanelCombo, RuledRows, place_control
 from app.widgets.drop_down_controls.style_chooser import SYMBOLS, StyleChooser
 
 
@@ -90,7 +90,7 @@ def _set_colour(combo: MatplotlibColorCombo, value: str) -> None:
 DRAWN, NONE = "drawn", "none"
 
 
-class _StyleEditor(QWidget):
+class _StyleEditor(RuledRows):
     """The shared part: how the block draws (DEFAULT, DRAWN or NONE, set by Draw as), a form whose rows show for
     it, the stored-while-untouched values."""
 
@@ -130,6 +130,8 @@ class _StyleEditor(QWidget):
         if isinstance(widget, (QDoubleSpinBox, QSpinBox)) or hasattr(widget, "setCurrentIndex"):
             widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.form.addRow(label, widget) if label else self.form.addRow(widget)
+        place_control(self.form, widget)
+        widget.setProperty("beside", bool(label))  # a switch's words against it, the row having a name
         self._fields.append(widget)
         self._key_of[widget] = key
 
@@ -251,7 +253,7 @@ class LineStyleEditor(_StyleEditor):
         # Joined by steps: where each step rises, before, in the middle of or after the interval.
         self.step_combo = self._choice((_("Before"), "steps-pre"), (_("In the middle"), "steps-mid"),
                                        (_("After"), "steps-post"))
-        self.fill_check = QCheckBox(_("Closed and filled"), self)
+        self.fill_check = PanelCheck(_("Closed and filled"), self)
         self.fill_check.setToolTip(_("Fill the shape the points draw, in the order of the rows, closed."))
         self._row(_("Style"), self.chooser, "linestyle")
         self._shape_row = self.chooser
@@ -269,7 +271,7 @@ class LineStyleEditor(_StyleEditor):
         self.fill_check.toggled.connect(self._emit)
 
     def _choice(self, *entries: tuple[str, str]) -> QComboBox:
-        combo = QComboBox(self)
+        combo = PanelCombo(self)
         combo.addItem(_("Default"), "")
         for label, value in entries:
             combo.addItem(label, value)
@@ -357,12 +359,12 @@ class MarkerStyleEditor(_StyleEditor):
         self.angle_spin.setSingleStep(15.0)
         self.angle_spin.setToolTip(_("Turn every marker by this angle; a column in the \"rotation\" role takes its "
                                      "place."))
-        self.units_combo = QComboBox(self)
+        self.units_combo = PanelCombo(self)
         for key, label in (("", _("Degrees")), (RADIANS, _("Radians")), (SCALED, _("Scaled"))):
             self.units_combo.addItem(label, key)
         self.units_combo.setToolTip(_("How the angles read. Scaled: the column's lowest to highest value over one "
                                       "full turn."))
-        self.zero_combo = QComboBox(self)
+        self.zero_combo = PanelCombo(self)
         for key, label in (("", _("Right ↺")), (UP, _("Up ↻"))):
             self.zero_combo.addItem(label, key)
         self.zero_combo.setToolTip(_("Where an angle of 0 points: right, counting counterclockwise, or up, counting "
@@ -444,7 +446,7 @@ class MarkerStyleEditor(_StyleEditor):
         }
 
 
-class BarPictureEditor(QWidget):
+class BarPictureEditor(RuledRows):
     """A bar series drawn as a picture of the project: which one, and the unit of a pictogram.
 
     "None" keeps the plain bars. With a picture and a unit of 0 it is stretched over each bar; a unit N makes a
@@ -460,7 +462,8 @@ class BarPictureEditor(QWidget):
         form = QFormLayout(self)
         form.setContentsMargins(0, 4, 0, 4)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        self.picture = QComboBox(self)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.picture = PanelCombo(self)
         self.picture.setToolTip(_("A picture of the project (Project > Pictures) drawn instead of the plain bars."))
         self.unit = QDoubleSpinBox(self)
         self.unit.setRange(0.0, 1e12)

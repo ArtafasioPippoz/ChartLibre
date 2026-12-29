@@ -62,7 +62,7 @@ def window(qapp, repo, tmp_path):
     main = MainWindow(repo, tmp_path / "layout.dhub")
     main.resize(1200, 700)
     main.show()
-    main._left_panel.select("chart_properties")
+    main.show_chart_properties()
     _spin(qapp, 0.6)
     yield main
     main.close()

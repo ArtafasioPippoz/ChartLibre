@@ -18,17 +18,19 @@ from collections.abc import Callable
 import pandas as pd
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QKeyEvent, QPalette, QShowEvent
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from app import SVG
 
 from app.analysis import catalog
 from app.analysis.catalog import CatalogEntry
 from app.styles.icons import colored_icon, icon_from_svg_source, load_icon
+from app.styles.style import TitledCard
 from app.utils.logger import applogger
 from app.plugin_api.data_operations import table_profile
 from app.plugin_api.data_operations.table_profile import TableProfile
 from app.utils.i18n import N_, _
+from app.widgets.capsule import pill_button
 from app.widgets.catalog_search import entry_icon
 from app.widgets.nav_bar import NavPanel
 
@@ -55,6 +57,9 @@ CARD_SPACING = 8
 #: The picture on a question card.
 PICTURE_SIZE = 32
 
+#: Where a description's first clause ends.
+_CLAUSE_END = re.compile(r"[.:;](?=\s|$)|(?<=\?)\s|\s[-–—]\s")
+
 #: A column name in a question, with the quotes round it.
 _QUOTED = re.compile(r"[“«\"]\s?\{(\w+)\}\s?[”»\"]")
 
@@ -73,14 +78,19 @@ def question_html(template: str, values: dict[str, str], accent: str) -> str:
     return "".join(parts).format(**{key: html.escape(value) for key, value in values.items()})
 
 
-def entry_picture(entry: CatalogEntry) -> QIcon:
-    """The entry's icon drawn at a card's picture size: its own SVG rasterised there, not a list's small one
-    scaled up (blurred)."""
+def entry_picture(entry: CatalogEntry, accent: str) -> QIcon:
+    """The entry's icon at a card's picture size, in the accent as every card's: its own SVG rasterised there, not a
+    list's small one scaled up (blurred)."""
     if entry.kind in (catalog.ANALYSIS, catalog.SERIES) and isinstance(entry.payload, dict):
         source = str(entry.payload.get("icon") or "")
         if source:
-            return icon_from_svg_source(source, size=PICTURE_SIZE)
+            return icon_from_svg_source(source, size=PICTURE_SIZE, color=accent)
     return entry_icon(entry)
+
+
+def short_description(text: str) -> str:
+    """The first clause of a description: what fits on a card."""
+    return _CLAUSE_END.split(text.strip(), maxsplit=1)[0].strip()
 
 
 class QuestionCard(QPushButton):
@@ -147,7 +157,7 @@ class QuestionCard(QPushButton):
 
 
 class GuidedAnalysisPanel(NavPanel):
-    """The table in one line, its quick answers, and Help me choose."""
+    """Help me choose, the table, its own questions, the quick answers and the common charts."""
 
     #: A catalogue entry to open (app.analysis.catalog.CatalogEntry).
     entry_requested = Signal(object)
@@ -164,45 +174,49 @@ class GuidedAnalysisPanel(NavPanel):
         self._loader: Callable[[str], tuple[pd.DataFrame, dict[str, str]]] | None = None
         self._stale = False
 
-        self._table_label = QLabel(_("No table selected."), self)
-        self._table_label.setWordWrap(True)
-        self._table_label.setProperty("muted", True)
-        self.add_frame(_("Table"), self._table_label, object_name="guidedTableFrame")
+        # As in the Analysis panel: what is wanted first is a pill at the top.
+        accent = self.palette().color(QPalette.ColorRole.Highlight).name()
+        self.help_button = pill_button(
+            self, _("Help me choose…"),
+            _("Pick the columns: see the charts and the questions they allow. "
+              "Or start from what you want to find out."),
+            lambda: self.wizard_requested.emit(self._table), colored_icon(load_icon("nav_guided"), self.palette().color(QPalette.ColorRole.Highlight), 18))
+        self.add_widget(self.help_button)
 
-        # The questions a non-statistician asks, each a button that opens its quick answer.
+        facts = QWidget(self)
+        facts_layout = QVBoxLayout(facts)
+        facts_layout.setContentsMargins(0, 0, 0, 0)
+        facts_layout.setSpacing(1)
+        self._table_label = QLabel(facts)
+        self._table_label.setWordWrap(True)
+        self._counts_label = QLabel(facts)
+        self._counts_label.setWordWrap(True)
+        self._counts_label.setProperty("muted", True)
+        facts_layout.addWidget(self._table_label)
+        facts_layout.addWidget(self._counts_label)
+        self.add_frame(_("Table"), facts, object_name="guidedTableFrame")
+
+        # The table's own questions first, with its columns; then the general ones, whose columns are to be chosen.
+        self._questions = TitledCard(self, "", "guidedQuestionsCard", spacing=CARD_SPACING)
+        self._questions_heading = self._questions.title_label
+        self._questions.hide()
+        self.add_widget(self._questions)
+
         quick = [entry for entry in self._entries if entry.kind == catalog.ANALYSIS
                  and isinstance(entry.payload, dict) and entry.payload.get("category") == "Quick answers"]
-        box = QWidget(self)
-        box_layout = QVBoxLayout(box)
-        box_layout.setContentsMargins(0, 0, 0, 0)
-        box_layout.setSpacing(CARD_SPACING)
-        # The table's own questions first, under its name; then the general ones, two to a row.
-        self._questions = QWidget(box)
-        self._questions_layout = QVBoxLayout(self._questions)
-        self._questions_layout.setContentsMargins(0, 0, 0, 0)
-        self._questions_layout.setSpacing(CARD_SPACING)
-        self._questions_heading = QLabel(self._questions)
-        self._questions_heading.setObjectName("guidedQuestionsHeading")
-        self._questions_layout.addWidget(self._questions_heading)
-        self._questions.hide()
-        box_layout.addWidget(self._questions)
-        general = QLabel(_("Choose the columns yourself"), box)
-        general.setObjectName("guidedQuestionsHeading")
-        box_layout.addWidget(general)
-        grid = QGridLayout()
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(CARD_SPACING)
-        for index, entry in enumerate(quick):
-            card = QuestionCard(entry_picture(entry), html.escape(_(entry.name)), "", box)
+        answers = TitledCard(self, _("Quick answers"), "guidedAnalysisCard", spacing=CARD_SPACING)
+        for entry in quick:
+            card = QuestionCard(entry_picture(entry, accent), html.escape(_(entry.name)),
+                                short_description(_(entry.description)), answers.card)
+            card.setAccessibleName(_(entry.name))
             card.setToolTip(_(entry.description))
             card.clicked.connect(lambda _checked=False, e=entry: self.entry_requested.emit(e))
-            grid.addWidget(card, index // 2, index % 2)
-        box_layout.addLayout(grid)
-        safe = QLabel(_("No answer changes your data: each opens a summary you can close."), box)
+            answers.card.layout().addWidget(card)
+        safe = QLabel(_("No answer changes your data: each opens a summary you can close."), answers.card)
         safe.setWordWrap(True)
         safe.setProperty("muted", True)
-        box_layout.addWidget(safe)
-        self.add_frame(_("Quick answers"), box, object_name="guidedAnalysisCard")
+        answers.card.layout().addWidget(safe)
+        self.add_widget(answers)
 
         # The everyday charts, by what they show: each opens New chart on its type.
         by_key = {entry.key: entry for entry in self._entries}
@@ -210,39 +224,18 @@ class GuidedAnalysisPanel(NavPanel):
         charts_layout = QVBoxLayout(charts)
         charts_layout.setContentsMargins(0, 0, 0, 0)
         charts_layout.setSpacing(CARD_SPACING)
-        accent = self.palette().color(QPalette.ColorRole.Highlight).name()
         for chart, label, hint in COMMON_CHARTS:
             entry = by_key.get(f"chart:{chart}")
             if entry is None:  # a chart type removed (they are plugins)
                 continue
             drawing = SVG.COMMON_CHARTS.get(chart)
-            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry)
+            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry, accent)
             card = QuestionCard(icon, html.escape(_(label)), _(hint), charts)
             card.setAccessibleName(_(label))
             card.setToolTip(_(entry.description))
             card.clicked.connect(lambda _checked=False, e=entry: self.entry_requested.emit(e))
             charts_layout.addWidget(card)
         self.add_frame(_("Common charts"), charts, object_name="guidedChartsCard")
-
-        choose = QWidget(self)
-        choose_layout = QVBoxLayout(choose)
-        choose_layout.setContentsMargins(0, 0, 0, 0)
-        self.help_button = QPushButton(_("Help me choose…"), choose)
-        self.help_button.setObjectName("guidedHelpButton")
-        self.help_button.setProperty("primary", True)
-        text = self.palette().color(QPalette.ColorRole.HighlightedText)
-        self.help_button.setIcon(colored_icon(load_icon("nav_guided"), text, 16))
-        self.help_button.setIconSize(QSize(16, 16))
-        self.help_button.setToolTip(_("Pick the columns: see the charts and the questions they allow. "
-                                      "Or start from what you want to find out."))
-        self.help_button.clicked.connect(lambda _checked=False: self.wizard_requested.emit(self._table))
-        choose_layout.addWidget(self.help_button)
-        sentence = QLabel(_("Columns first: the charts that show them and the analyses that answer "
-                            "questions about them."), choose)
-        sentence.setWordWrap(True)
-        sentence.setProperty("muted", True)
-        choose_layout.addWidget(sentence)
-        self.add_frame(_("Not sure which analysis?"), choose, object_name="guidedChooseFrame")
 
     # ------------------------------------------------------------------
     # The selected table
@@ -284,19 +277,15 @@ class GuidedAnalysisPanel(NavPanel):
 
     def _show_table(self) -> None:
         table = self._profile
-        self._table_label.setProperty("muted", table is None)
-        self._table_label.style().unpolish(self._table_label)
-        self._table_label.style().polish(self._table_label)
-        if table is None:
-            self._table_label.setText(_("No table selected."))
-        else:
-            counts = table.counts()
-            self._table_label.setText(
-                f"<b>{table.table}</b> · " + _("{rows} rows").format(rows=table.rows) + " · "
-                + _("{measures} numbers, {groups} categories, {times} dates").format(**counts)
-            )
-        while self._questions_layout.count() > 1:  # the heading stays
-            child = self._questions_layout.takeAt(1).widget()
+        self._table_label.setText(_("No table selected.") if table is None else f"<b>{html.escape(table.table)}</b>")
+        self._counts_label.setVisible(table is not None)
+        if table is not None:
+            self._counts_label.setText(
+                _("{rows} rows").format(rows=f"{table.rows:,}") + " · "
+                + _("{measures} numbers, {groups} categories, {times} dates").format(**table.counts()))
+        layout = self._questions.card.layout()
+        while layout.count():
+            child = layout.takeAt(0).widget()
             if child is not None:
                 child.hide()
                 child.deleteLater()
@@ -310,12 +299,12 @@ class GuidedAnalysisPanel(NavPanel):
             if entry is None:
                 continue
             drawing = SVG.QUESTIONS.get(question.key)
-            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry)
+            icon = icon_from_svg_source(drawing, size=PICTURE_SIZE, color=accent) if drawing else entry_picture(entry, accent)
             hint = QUESTION_HINTS.get(question.key, "")
             card = QuestionCard(icon, question_html(question.template, question.values, accent),
-                                _(hint) if hint else "", self._questions)
+                                _(hint) if hint else "", self._questions.card)
             card.setToolTip(_(entry.description))
             card.clicked.connect(
                 lambda _checked=False, e=entry, q=question: self.question_requested.emit(e, q.roles, q.kinds))
-            self._questions_layout.addWidget(card)
+            layout.addWidget(card)
         self._questions.setVisible(bool(found))

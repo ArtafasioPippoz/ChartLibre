@@ -214,25 +214,19 @@ def test_a_loaded_demo_brings_its_preview(tmp_path: Path) -> None:
     assert not (tmp_path / f"{demo.file_name}.preview.png").exists()
 
 
-def test_demo_tab_shows_the_selected_demos_picture(qapp) -> None:
-    from PySide6.QtCore import Qt
-
-    from app.widgets.recent_projects import PREVIEW_SIZE, DemoProjectsView
-
-    view = DemoProjectsView()
-    rows = [row for row in range(view._list.count())
-            if view._list.item(row).data(Qt.ItemDataRole.UserRole) is not None]
-    # Every demo, each category under its heading.
+def test_the_file_page_lists_every_demo_with_its_picture(qapp) -> None:
     from app.data.demos import demo_projects
+    from app.widgets.recent_projects import ProjectsPanel
 
-    assert len(rows) == len(demo_projects()) and view._list.count() > len(rows)
-    for row in (rows[0], rows[-1]):
-        view._list.setCurrentRow(row)
-        picture = view._preview.pixmap()
-        assert not picture.isNull() and picture.width() / picture.devicePixelRatio() <= PREVIEW_SIZE.width()
+    view = ProjectsPanel(new=lambda: None, open_file=lambda: None, export=lambda: None)
+    demos = [row.data for row in view.list.rows() if row.kind == "project" and not isinstance(row.data, Path)]
+    assert len(demos) == len(demo_projects())
     opened = []
-    view.open_requested.connect(opened.append)
-    view._open_selected()
-    assert opened == [view._list.item(rows[-1]).data(Qt.ItemDataRole.UserRole)]
-    assert view._clear_button.isHidden()
+    view.demo_requested.connect(opened.append)
+    for demo in (demos[0], demos[-1]):
+        view.list.select(demo)
+        assert not view.list.big_picture(300).isNull() and not view.list.thumbnail(demo).isNull()
+        assert view.list.details.notes
+    view.open_selected()
+    assert opened == [demos[-1]]
     view.close()

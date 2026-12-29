@@ -1,6 +1,6 @@
 {
   "analysis": "Distribution",
-  "table": "Sample Files/penguins.csv",
+  "table": "user/Sample Files/penguins.csv",
   "complete_rows": true,
   "roles": {
     "y": "body_mass_g"

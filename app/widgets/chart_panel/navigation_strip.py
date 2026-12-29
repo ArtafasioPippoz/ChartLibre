@@ -69,11 +69,12 @@ class NavigationStrip(QWidget):
         return button
 
     def sizeHint(self) -> QSize:
-        return self._pill.sizeHint()
+        # A height set on the pill counts: its hint alone does not know it.
+        return self._pill.sizeHint().expandedTo(self._pill.minimumSize())
 
     def minimumSizeHint(self) -> QSize:
         # The two arrows and two buttons.
-        return QSize(88, self._pill.sizeHint().height())
+        return QSize(88, self.sizeHint().height())
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

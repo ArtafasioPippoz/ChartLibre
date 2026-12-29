@@ -587,11 +587,11 @@ def report_html(path: Path, programs: list[str] | None = None) -> Path:
 #: Where the comparison table is written as a page, to open.
 HTML_REPORT = PROJECT_DIR / "dev" / "test_results" / "comparison.html"
 #: The copy the README and the manual link to: written with JMP in it, kept with the sources.
-DOCS_REPORT = PROJECT_DIR / "docs" / "validation" / "jmp_comparison.html"
+DOCS_REPORT = PROJECT_DIR / "app" / "docs" / "validation" / "jmp_comparison.html"
 
 
 def write_pages(programs: list[str] | None = None) -> Path:
-    """The page to open, and the copy in docs/validation when JMP is among the programs; returns the first."""
+    """The page to open, and the copy in app/docs/validation when JMP is among the programs; returns the first."""
     programs = programs or programs_with_values()
     written = report_html(HTML_REPORT, programs)
     if "jmp" in programs:

@@ -16,6 +16,9 @@ msgstr " Rahmen/s"
 msgid " points"
 msgstr " Punkte"
 
+msgid "%"
+msgstr "%"
+
 msgid "'{key}' back to Matplotlib's default."
 msgstr "'{key}' zurück zu Matplotlibs Standard."
 
@@ -64,6 +67,9 @@ msgstr "**Demo** - ein festes Skript, keine KI: Es zeigt, was der Assistent mit 
 msgid "-999, NA, n/a"
 msgstr "-999, NA, k.A."
 
+msgid "-Z'' (positive on the arc)"
+msgstr "-Z'' (positiv am Lichtbogen)"
+
 msgid "... and {count} more"
 msgstr "... und {count} mehr"
 
@@ -85,8 +91,17 @@ msgstr "0 interpoliert jeden Punkt genau; größere Werte ermöglichen es dem Sp
 msgid "0 takes as many as the correlations have eigenvalues above 1 (see the scree plot)."
 msgstr "0 nimmt so viele, wie die Korrelationen Eigenwerte über 1 haben (siehe das Gerüstdiagramm)."
 
+msgid "0 when it is not known: the sheet density alone."
+msgstr "0, wenn nicht bekannt: nur die Blechdichte."
+
+msgid "0.162 for nitrogen at 77 K."
+msgstr "0,162 für Stickstoff bei 77 K."
+
 msgid "1 and 2 sigma lines"
 msgstr "1 und 2 Sigma-Linien"
+
+msgid "1 for a die the tester passed, 0 for a failed one."
+msgstr "1 für eine Matrize, die der Tester bestanden hat, 0 für eine, die er nicht bestanden hat."
 
 msgid "1 for a series that wanders or has a trend; 0 for one that comes back to its mean."
 msgstr "1 für eine Serie, die wandert oder einen Trend hat; 0 für eine, die zu ihrem Mittelwert zurückkehrt."
@@ -109,6 +124,9 @@ msgstr "1 lässt z allein; 2 verdoppelt es um die Mitte darunter."
 msgid "1 takes away last season's value: for a season that repeats steadily."
 msgstr "1 nimmt den Wert der letzten Saison weg: für eine Saison, die sich ständig wiederholt."
 
+msgid "1 where the event was seen, 0 where the row is censored: Y is then the time to the event. With none, every row is an event."
+msgstr "1, wenn das Ereignis beobachtet wurde, 0, wenn die Zeile zensiert ist: Y ist dann die Zeit bis zum Ereignis. Wenn keine angegeben ist, ist jede Zeile ein Ereignis."
+
 msgid "10*log10 of a power, 20*log10 of an amplitude (Magnitude and Laplace)."
 msgstr "10*log10 einer Leistung, 20*log10 einer Amplitude (Betrag und Laplace)."
 
@@ -120,6 +138,18 @@ msgstr "2D-Histogramm"
 
 msgid "2D density of x/y pairs binned into hexagons - where a scatter with too many points to read individually actually piles up."
 msgstr "2D-Dichte von x/y-Paaren in Sechsecken - wo sich eine Streuung mit zu vielen Punkten, um sie einzeln zu lesen, tatsächlich häuft."
+
+msgid "2theta"
+msgstr "2Theta"
+
+msgid "2theta in degrees (or d, or q, when converting)."
+msgstr "2Theta in Grad (oder d oder q bei der Umrechnung)."
+
+msgid "2theta, d, q"
+msgstr "2Theta, d, q"
+
+msgid "2theta, intensity and, in .xye, its error, separated by blanks."
+msgstr "2Theta, Intensität und, in .xye, der zugehörige Fehler, durch Leerzeichen getrennt."
 
 msgid "3 is the Shewhart convention: on a stable normal process it gives about one false alarm per 370 points, which balances missed signals against chasing noise."
 msgstr "3 ist die Shewhart-Konvention: Bei einem stabilen normalen Prozess gibt es etwa einen Fehlalarm pro 370 Punkte, der verpasste Signale gegen Jagdgeräusche abgleicht."
@@ -163,8 +193,14 @@ msgstr "Ein Kästchen \"Wie man das liest\" in jedem Bericht"
 msgid "A \"What next?\" section at the end of every table analysis"
 msgstr "Ein Abschnitt \"Was kommt als Nächstes?\" am Ende jeder Tabellenanalyse"
 
+msgid "A = C hc²; 24.5 for a perfect Berkovich tip."
+msgstr "A = C hc²; 24,5 für eine perfekte Berkovich-Spitze."
+
 msgid "A GPX file's track, route and waypoints: latitude, longitude, elevation, time."
 msgstr "Spur, Route und Wegpunkte einer GPX-Datei: Breitengrad, Längengrad, Höhe, Zeit."
+
+msgid "A KLARF 1.2 file: one row per defect, its position in mm from the wafer's centre, size and class."
+msgstr "Eine KLARF 1.2-Datei: eine Zeile pro Defekt, seine Position in mm vom Zentrum des Wafers, Größe und Klasse."
 
 msgid "A LabVIEW Write To Measurement File text file: each segment a dataset."
 msgstr "Eine LabVIEW-Textdatei zum Schreiben in die Messdatei: Jedes Segment enthält einen Datensatz."
@@ -196,6 +232,9 @@ msgstr "Eine WAV-Aufzeichnung: Zeit und eine Spalte pro Kanal."
 msgid "A barb per point showing the direction and strength of a vector field, read from u and v components. Barbs encode speed in flags, so they stay readable where a field of arrows does not."
 msgstr "Eine Windfieder pro Punkt für Richtung und Stärke eines Vektorfelds, aus den Komponenten u und v. Die Fiedern zeigen die Geschwindigkeit durch Fähnchen und bleiben lesbar, wo ein Feld von Pfeilen es nicht ist."
 
+msgid "A bin number"
+msgstr "Eine Bin-Nummer"
+
 msgid "A block for each row of a three-dimensional grid."
 msgstr "Ein Block für jede Zeile eines dreidimensionalen Gitters."
 
@@ -219,6 +258,9 @@ msgstr "Eine Spalte muss mindestens {minimum} Werte enthalten, die überprüft 
 
 msgid "A complex function drawn over the complex plane: the colour is the argument of f(z), the lightness its modulus. Zeros and poles are where all the colours meet."
 msgstr "Eine komplexe Funktion über der komplexen Ebene: Die Farbe ist das Argument von f(z), die Helligkeit der Betrag. Nullstellen und Pole liegen dort, wo alle Farben zusammentreffen."
+
+msgid "A continuous factor of the model whose slope also varies from group to group."
+msgstr "Ein kontinuierlicher Faktor des Modells, dessen Steigung ebenfalls von Gruppe zu Gruppe variiert."
 
 msgid "A copy of this chart zoomed to the selected rectangle, which is marked on this one. Move the rectangle, or zoom the copy, and the other follows."
 msgstr "Eine Kopie dieses Diagramms, vergrößert auf das ausgewählte Rechteck, das hier markiert bleibt. Verschieben Sie das Rechteck oder zoomen Sie in der Kopie, und das andere folgt."
@@ -283,6 +325,9 @@ msgstr "Ein Raster hat höchstens {count} Zeilen oder Spalten."
 msgid "A grid of heights shaded by a light from a chosen direction: ridges and hollows stand out."
 msgstr "Ein Höhengitter, schattiert durch ein Licht aus wählbarer Richtung: Grate und Mulden treten hervor."
 
+msgid "A hazard ratio above 1 means the event comes sooner, below 1 later; concordance is the share of pairs the model orders rightly (0.5 is chance)."
+msgstr "Ein Hazard Ratio über 1 bedeutet, dass das Ereignis früher eintritt, unter 1 später; Konkordanz ist der Anteil der Paare, die das Modell richtig ordnet (0,5 ist Zufall)."
+
 msgid "A lesson opens in a project of its own: yours is closed first, and not changed."
 msgstr "Eine Lektion öffnet sich in einem eigenen Projekt: Ihres wird vorher geschlossen und nicht verändert."
 
@@ -291,6 +336,9 @@ msgstr "Ein Protokoll der Ereignisse (Wartung, neue Charge, geänderte Einstellu
 
 msgid "A logic analyser's or a digital simulation's signals: a row per change, every signal's value."
 msgstr "Signale eines Logikanalysators oder einer digitalen Simulation: eine Zeile pro Änderung, der Wert jedes Signals."
+
+msgid "A longer season on top of the first, such as 168 for hours of a week: MSTL splits the series into both. 0 for none."
+msgstr "Eine längere Saison zusätzlich zur ersten, z. B. 168 für die Stunden einer Woche: MSTL teilt die Reihe in beide auf. 0 für keine."
 
 msgid "A matrix as squares: the area is the size of the value, white is positive and black negative."
 msgstr "Eine Matrix als Quadrate: Die Fläche ist die Größe des Werts, Weiß ist positiv und Schwarz negativ."
@@ -306,6 +354,9 @@ msgstr "Ein gemessener Würfel darüber ist hoch; leer: keine Obergrenze."
 
 msgid "A measured die below it is binned Low; empty: no lower limit."
 msgstr "Ein gemessener Würfel darunter wird niedrig gebündelt; leer: keine untere Grenze."
+
+msgid "A measurement"
+msgstr "Eine Messung"
 
 msgid "A model called {name} exists. Replace it?"
 msgstr "Es existiert ein Modell namens {name}. Soll es ersetzt werden?"
@@ -370,6 +421,9 @@ msgstr "Ein Bild des Projekts (Projekt > Bilder), das anstelle der einfachen Bal
 msgid "A polygon or a polyline through points in data coordinates, written as \"x,y; x,y; ...\" (at least two). Closed joins the last point to the first; Edge and Fill are colors; anything else goes in Kwargs JSON, for example: {\"linewidth\": 2}."
 msgstr "Ein Polygon oder eine Polylinie durch Punkte in Datenkoordinaten, geschrieben als „x,y; x,y; ...“ (mindestens zwei). „Geschlossen“ verbindet den letzten Punkt mit dem ersten; „Rand“ und „Füllung“ sind Farben; alles andere wird in Kwargs JSON eingetragen, zum Beispiel: {\"linewidth\": 2}."
 
+msgid "A powder diffraction scan: 2theta and intensity."
+msgstr "Ein Pulverdiffraktionsscan: 2Theta und Intensität."
+
 msgid "A preset arranges two axes or more."
 msgstr "Eine Voreinstellung ordnet zwei oder mehr Achsen an."
 
@@ -378,6 +432,12 @@ msgstr "Eine Eigenschaft, die die Reihen nacheinander annehmen"
 
 msgid "A query's or a function's column: named and typed by its SQL or its formula."
 msgstr "Spalte einer Abfrage oder einer Funktion: benannt und eingegeben durch ihre SQL oder ihre Formel."
+
+msgid "A random slope needs a continuous main effect of the model; {column} is not one."
+msgstr "Eine zufällige Steigung erfordert einen kontinuierlichen Haupteffekt des Modells; {column} ist keiner."
+
+msgid "A report (HTML, PDF), the data in Excel, or a copy of the project"
+msgstr "Ein Bericht (HTML, PDF), die Daten in Excel oder eine Kopie des Projekts"
 
 msgid "A row of tick marks per series at each x where an event happened - a digital signal's edges, an error log, a spike train."
 msgstr "Eine Reihe von Strichen pro Serie an jedem x, an dem etwas geschah - die Flanken eines digitalen Signals, ein Fehlerprotokoll, eine Folge von Impulsen."
@@ -397,6 +457,9 @@ msgstr "Eine Streuung von x gegen y mit der Verteilung beider - Histogramm oder 
 msgid "A second scale along the top (x) or the right (y): this axis in other units."
 msgstr "Eine zweite Skala entlang der oberen (x) oder der rechten (y): diese Achse in anderen Einheiten."
 
+msgid "A semiconductor tester's STDF V4 file: one row per die with its bins and test results."
+msgstr "Die STDF-V4-Datei eines Halbleitertesters: eine Zeile pro Chip mit seinen Bins und Testergebnissen."
+
 msgid "A series drawn from a stored SymPy function is integrated, or differentiated, as a formula rather than from its points. Off: as any series."
 msgstr "Eine Reihe, die aus einer gespeicherten SymPy-Funktion gezeichnet ist, wird als Formel integriert oder abgeleitet statt aus ihren Punkten. Aus: wie jede Reihe."
 
@@ -405,6 +468,9 @@ msgstr "Eine Reihe für jede Zeile, in der Reihenfolge"
 
 msgid "A skewed noise is centred on 0 so the signal does not drift; tick to leave its mean where the distribution has it."
 msgstr "Ein verzerrtes Rauschen ist auf 0 zentriert, damit das Signal nicht abdriftet; aktivieren Sie diese Option, um seinen Mittelwert dort zu belassen, wo die Verteilung ihn hat."
+
+msgid "A small p-value says the effect moves the response beyond what the variation between and within subjects would give by chance."
+msgstr "Ein kleiner p-Wert besagt, dass der Effekt die Reaktion über das hinaus verschiebt, was die Variation zwischen und innerhalb der Probanden zufällig ergeben würde."
 
 msgid "A spectrum (IR, UV-Vis, Raman, NMR, MS) in JCAMP-DX: x and y with their units; each block a dataset."
 msgstr "Ein Spektrum (IR, UV-Vis, Raman, NMR, MS) in JCAMP-DX: x und y mit ihren Einheiten; jedes blockiert einen Datensatz."
@@ -435,6 +501,9 @@ msgstr "Eine Zahlentabelle als Bild - jede Zeile eine Zeile, jede numerische Spa
 
 msgid "A table or query named '{name}' already exists."
 msgstr "Eine Tabelle oder Abfrage mit dem Namen '{name}' ist bereits vorhanden."
+
+msgid "A table with Number, Name, Low limit, High limit (an STDF file's Tests): PAT limits are never wider."
+msgstr "Eine Tabelle mit Nummer, Name, Untergrenze, Obergrenze (Tests einer STDF-Datei): PAT-Grenzwerte sind nie weiter gefasst."
 
 msgid "A table's columns, each in the role the operation reads it as (X, Y)."
 msgstr "Die Spalten einer Tabelle, jeweils in der Rolle, in der die Operation sie liest, als (X, Y)."
@@ -514,11 +583,23 @@ msgstr "Oberhalb von 1,33 das übliche Minimum: Der Prozess wird als fähig beze
 msgid "Above {alpha}, the usual line: these data do not show that {shown}, which is not proof that {null}."
 msgstr "Über {alpha}, die übliche Zeile: Diese Daten zeigen nicht, dass {shown}, was kein Beweis dafür ist, dass {null}."
 
+msgid "Absorbance"
+msgstr "Absorption"
+
+msgid "Absorbance, T %, R % or the absorption coefficient."
+msgstr "Absorption, T %, R % oder der Absorptionskoeffizient."
+
+msgid "Absorption coefficient"
+msgstr "Absorptionskoeffizient"
+
 msgid "Act on the cause, then watch the next points. Do not adjust a process that shows no signal."
 msgstr "Gehen Sie die Ursache an und beachten Sie dann die nächsten Punkte. Passen Sie keinen Prozess an, der kein Signal anzeigt."
 
 msgid "Activation"
 msgstr "Aktivierung"
+
+msgid "Activation energy"
+msgstr "Aktivierungsenergie"
 
 msgid "Activity"
 msgstr "Aktivität"
@@ -561,6 +642,9 @@ msgstr "Fügen Sie eine neue Serie hinzu, die nur die ausgewählten Punkte enth�
 
 msgid "Add a pack"
 msgstr "Ein Paket hinzufügen"
+
+msgid "Add a reference"
+msgstr "Eine Referenz hinzufügen"
 
 msgid "Add a row"
 msgstr "Eine Zeile hinzufügen"
@@ -691,6 +775,9 @@ msgstr "Hinzufügen..."
 msgid "Adjust to the data"
 msgstr "An die Daten anpassen"
 
+msgid "Adsorbed volume"
+msgstr "Adsorbiertes Volumen"
+
 msgid "Advanced"
 msgstr "Erweitert"
 
@@ -702,6 +789,9 @@ msgstr "Nach"
 
 msgid "Against the correlation asked for ({requested:g}):"
 msgstr "Gegenüber der gewünschten Korrelation ({requested:g}):"
+
+msgid "Agreement"
+msgstr "Übereinstimmung"
 
 msgid "Akaike's criterion: how well a model fits, minus a price for each parameter. Only the differences between models of the same rows count; the value alone says nothing."
 msgstr "Das Akaike-Kriterium: wie gut ein Modell passt, abzüglich eines Preises für jeden Parameter. Nur die Unterschiede zwischen Modellen derselben Zeilen zählen; der Wert allein sagt nichts."
@@ -756,6 +846,9 @@ msgstr "Alle Reihen dieser Achse"
 
 msgid "All the values of z^(p/q) or log z drawn as one surface over the complex plane: one part of w as height, the other as colour. Going around 0 climbs from sheet to sheet."
 msgstr "Alle Werte von z^(p/q) oder log z als eine Fläche über der komplexen Ebene: ein Teil von w als Höhe, der andere als Farbe. Ein Umlauf um 0 steigt von Blatt zu Blatt."
+
+msgid "All wafers"
+msgstr "Alle Wafer"
 
 msgid "All, in one table (Dataset column)"
 msgstr "Alle in einer Tabelle (Datensatzspalte)"
@@ -922,11 +1015,11 @@ msgstr "Anmerkung"
 msgid "Annotation text"
 msgstr "Anmerkungstext"
 
-msgid "Annotations"
-msgstr "Anmerkungen"
-
 msgid "Annotations are stored in axis options. Color, font and size have their own columns; anything else goes in Kwargs JSON, for example: {\"xytext\": [10, 10], \"textcoords\": \"offset points\"}."
 msgstr "Anmerkungen werden in Achsenoptionen gespeichert. Farbe, Schriftart und Größe haben ihre eigenen Spalten; alles andere geht in Kwargs json, zum Beispiel: {\"xytext\": [10, 10], \"textcoords\": \"offset points\"}."
+
+msgid "Anode"
+msgstr "Anode"
 
 msgid "Another ChartLibre project (.dhub)"
 msgstr "Ein weiteres ChartLibre-Projekt (.dhub)"
@@ -999,6 +1092,12 @@ msgstr "Gibt es Unterschiede?"
 
 msgid "Area (filled shape)"
 msgstr "Fläche (gefüllte Form)"
+
+msgid "Area coefficient"
+msgstr "Flächenkoeffizient"
+
+msgid "Area under the ROC curve"
+msgstr "Fläche unter der ROC-Kurve"
 
 msgid "Arrange only my axes"
 msgstr "Nur meine Achsen anordnen"
@@ -1117,6 +1216,9 @@ msgstr "Achse: {action}"
 msgid "Axis: {name}"
 msgstr "Achse: {name}"
 
+msgid "BET Surface Area"
+msgstr "BET-Oberfläche"
+
 msgid "BIC (penalises them harder)"
 msgstr "BIC (bestraft sie härter)"
 
@@ -1138,8 +1240,14 @@ msgstr "Hintergrund"
 msgid "Backward drops terms from the full model; forward adds them to the mean."
 msgstr "Rückwärts lässt Begriffe aus dem vollständigen Modell fallen; Vorwärts fügt sie dem Mittelwert hinzu."
 
+msgid "Bad neighbours (GDBN)"
+msgstr "Schlechte Nachbarn (GDBN)"
+
 msgid "Band (± sigma)"
 msgstr "Band (± Sigma)"
+
+msgid "Band gap"
+msgstr "Bandlücke"
 
 msgid "Bandpass"
 msgstr "Bandpass"
@@ -1201,6 +1309,9 @@ msgstr "Bessel"
 msgid "Best fit (AIC)"
 msgstr "Beste Passform (AIC)"
 
+msgid "Beta"
+msgstr "Beta"
+
 msgid "Between 0 and 1."
 msgstr "Zwischen 0 und 1."
 
@@ -1236,6 +1347,12 @@ msgstr "Behälter"
 
 msgid "Biplot"
 msgstr "Biplot"
+
+msgid "Bisquare (Tukey)"
+msgstr "Bisquare (Tukey)"
+
+msgid "Bisquare gives a far point no weight at all; Huber only less."
+msgstr "Bisquare gibt einem entfernten Punkt überhaupt kein Gewicht; Huber nur weniger."
 
 msgid "Bland-Altman"
 msgstr "Bland-Altman"
@@ -1327,6 +1444,9 @@ msgstr "Butterworth"
 msgid "By"
 msgstr "Von"
 
+msgid "By distance"
+msgstr "Nach Entfernung"
+
 msgid "CSV (*.csv);;Excel (*.xlsx)"
 msgstr "CSV (*.csv);;Excel (*.xlsx)"
 
@@ -1378,11 +1498,23 @@ msgstr "Kanonische Noten von {response}"
 msgid "Capability is only a description for {machines}: their charts still signal, and an unstable process has no capability to predict."
 msgstr "Die Fähigkeit ist nur eine Beschreibung für {machines}: Ihre Diagramme signalisieren immer noch, und ein instabiler Prozess hat keine Fähigkeit zur Vorhersage."
 
+msgid "Carrier density"
+msgstr "Ladungsträgerdichte"
+
 msgid "Carrier from"
 msgstr "Träger von"
 
 msgid "Carrier to"
 msgstr "Träger bis"
+
+msgid "Carrier type, density, mobility and resistivity from Hall voltages against the magnetic field."
+msgstr "Ladungsträgertyp, -dichte, -mobilität und -widerstand aus Hall-Spannungen gegenüber dem Magnetfeld."
+
+msgid "Carriers"
+msgstr "Ladungsträger"
+
+msgid "Cast a column into the role {role}."
+msgstr "Eine Spalte in die Rolle {role} einfügen."
 
 msgid "Categories"
 msgstr "Kategorien"
@@ -1392,6 +1524,9 @@ msgstr "Kategorien, absteigend nach Größe sortiert, mit einer Linie der kumuli
 
 msgid "Cell Plot"
 msgstr "Zellendiagramm"
+
+msgid "Cell parameters"
+msgstr "Zellparameter"
 
 msgid "Center points"
 msgstr "Mittelpunkte"
@@ -1420,6 +1555,9 @@ msgstr "Zentrum"
 msgid "Centre and limits"
 msgstr "Mittelwert und Grenzen"
 
+msgid "Centre column"
+msgstr "Mittlere Spalte"
+
 msgid "Centre line"
 msgstr "Mittellinie"
 
@@ -1428,6 +1566,9 @@ msgstr "Zentrum auf den Daten"
 
 msgid "Centre on the median"
 msgstr "Zentrum auf dem Median"
+
+msgid "Centre row"
+msgstr "Mittlere Zeile"
 
 msgid "Centre to edge"
 msgstr "Von der Mitte bis zur Kante"
@@ -1459,6 +1600,9 @@ msgstr "Art der Änderung"
 msgid "Changed parameters"
 msgstr "Geänderte Parameter"
 
+msgid "Changes: {count}"
+msgstr "Änderungen: {count}"
+
 msgid "Chart"
 msgstr "Diagramm"
 
@@ -1488,6 +1632,9 @@ msgstr "ChartLibre-Pakete (*{suffix})"
 
 msgid "ChartLibre project (*.dhub);;All files (*.*)"
 msgstr "ChartLibre-Projekt (* .dhub);;Alle Dateien (*.*)"
+
+msgid "ChartLibre project - a copy of everything"
+msgstr "ChartLibre-Projekt – eine Kopie von allem"
 
 msgid "ChartLibre version"
 msgstr "ChartLibre-Version"
@@ -1570,6 +1717,9 @@ msgstr "Wählen Sie eine Tabelle."
 msgid "Choose before looking: the more rules, the more false alarms on a stable process."
 msgstr "Wählen Sie, bevor Sie suchen: Je mehr Regeln, desto mehr Fehlalarme bei einem stabilen Prozess."
 
+msgid "Choose by cross-validation"
+msgstr "Durch Kreuzvalidierung auswählen"
+
 msgid "Choose how Anderson-Darling p-values are calculated when supported by SciPy."
 msgstr "Wählen Sie, wie Anderson-Darling p-Werte berechnet werden, wenn sie von SciPy unterstützt werden."
 
@@ -1588,8 +1738,11 @@ msgstr "Wählen Sie die Berechnung aus."
 msgid "Choose the clustering algorithm family."
 msgstr "Wählen Sie die Clustering-Algorithmus-Familie."
 
-msgid "Choose the columns yourself"
-msgstr "Wählen Sie die Spalten selbst aus"
+msgid "Choose the column of the random effect."
+msgstr "Wählen Sie die Spalte des Zufallseffekts aus."
+
+msgid "Choose the column that names the subjects or groups."
+msgstr "Wählen Sie die Spalte aus, in der die Probanden oder Gruppen benannt sind."
 
 msgid "Choose the exact scipy.cluster function/workflow to use."
 msgstr "Wählen Sie die genaue scipy.cluster-Funktion/den Workflow aus, die/der verwendet werden soll."
@@ -1627,8 +1780,8 @@ msgstr "Wählen Sie den Spektral- oder Korrelationsschätzer."
 msgid "Choose the transform."
 msgstr "Wählen Sie die Transformation."
 
-msgid "Choose where to save the report"
-msgstr "Wählen Sie aus, wo der Bericht gespeichert werden soll"
+msgid "Choose where to save the file"
+msgstr "Wählen Sie aus, wo die Datei gespeichert werden soll"
 
 msgid "Choose whether clusters are rendered as one point-colored series or as separate series."
 msgstr "Wählen Sie aus, ob Cluster als eine punktfarbige Serie oder als separate Serie gerendert werden."
@@ -1648,11 +1801,11 @@ msgstr "Auswählen …"
 msgid "Choosing k"
 msgstr "Auswahl von k"
 
+msgid "Circuit"
+msgstr "Kreislauf"
+
 msgid "Circuit simulation"
 msgstr "Schaltungssimulation"
-
-msgid "Citation"
-msgstr "Bezugsvermerk"
 
 msgid "Claude"
 msgstr "Claude"
@@ -1759,6 +1912,15 @@ msgstr "Der Code wird ausgeführt, wenn er angepasst oder gezeichnet wird, nicht
 msgid "Coefficients"
 msgstr "Koeffizienten"
 
+msgid "Cohen's d for the t tests (difference / standard deviation; 0.2 small, 0.5 medium, 0.8 large), f for ANOVA (0.1, 0.25, 0.4), r for a correlation."
+msgstr "Cohens d für die t-Tests (Differenz/Standardabweichung; 0,2 klein, 0,5 mittel, 0,8 groß), f für ANOVA (0,1, 0,25, 0,4), r für eine Korrelation."
+
+msgid "Cohen's kappa"
+msgstr "Cohens Kappa"
+
+msgid "Cohen's kappa: how much two raters agree beyond what chance alone would give, 0 for chance and 1 for full agreement."
+msgstr "Cohens Kappa: Inwieweit zwei Bewerter übereinstimmen, über das hinaus, was allein der Zufall ergeben würde; 0 für Zufall und 1 für vollständige Übereinstimmung."
+
 msgid "Color"
 msgstr "Farbe"
 
@@ -1825,8 +1987,8 @@ msgstr "Kolumnar und wissenschaftlich"
 msgid "Columns"
 msgstr "Spalten"
 
-msgid "Columns first: the charts that show them and the analyses that answer questions about them."
-msgstr "Spalten zuerst: die Diagramme, die sie zeigen, und die Analysen, die Fragen zu ihnen beantworten."
+msgid "Columns grow"
+msgstr "Spalten werden größer"
 
 msgid "Columns standardized"
 msgstr "Spalten standardisiert"
@@ -1917,6 +2079,9 @@ msgstr "Konstante"
 
 msgid "Construct Model Effects"
 msgstr "Modelleffekte konstruieren"
+
+msgid "Contact depth"
+msgstr "Kontakttiefe"
 
 msgid "Contamination"
 msgstr "Kontamination"
@@ -2071,6 +2236,9 @@ msgstr "Der lateinische Hyperwürfel konnte nicht generiert werden."
 msgid "Could not group by {column}: {reason}"
 msgstr "Gruppierung nach {column} nicht möglich: {reason}"
 
+msgid "Could not write the file: {reason}"
+msgstr "Die Datei konnte nicht geschrieben werden: {reason}"
+
 msgid "Could not write the report: {reason}"
 msgstr "Bericht konnte nicht geschrieben werden: {reason}"
 
@@ -2149,6 +2317,9 @@ msgstr "Kreuzvalidierungsfalten"
 msgid "Crosshair"
 msgstr "Fadenkreuz"
 
+msgid "Crystal system"
+msgstr "Kristallsystem"
+
 msgid "Ctrl+Return"
 msgstr "Strg+Eingabetaste"
 
@@ -2163,6 +2334,9 @@ msgstr "Curl"
 
 msgid "Curl of (f, v)"
 msgstr "Rotation von (f, v)"
+
+msgid "Current"
+msgstr "Strom"
 
 msgid "Curve"
 msgstr "Kurve"
@@ -2191,9 +2365,6 @@ msgstr "DOE-Tabelle"
 msgid "DOE test matrix"
 msgstr "DOE-Testmatrix"
 
-msgid "DOI"
-msgstr "DOI"
-
 msgid "DPI"
 msgstr "DPI"
 
@@ -2205,6 +2376,9 @@ msgstr "Dämpfendes Sigma der Laplace-Variablen s = Sigma + i*Omega. Zero reduzi
 
 msgid "Data"
 msgstr "Daten"
+
+msgid "Data analysis"
+msgstr "Datenanalyse"
 
 msgid "Data area"
 msgstr "Datenbereich"
@@ -2223,9 +2397,6 @@ msgstr "Datentyp"
 
 msgid "Database"
 msgstr "Datenbank"
-
-msgid "Database saved."
-msgstr "Datenbank gespeichert."
 
 msgid "Dataset"
 msgstr "Datensatz"
@@ -2323,6 +2494,9 @@ msgstr "Serie löschen"
 msgid "Delete the extra axes"
 msgstr "Die zusätzlichen Achsen löschen"
 
+msgid "Delete the open reference"
+msgstr "Offene Referenz löschen"
+
 msgid "Delete the selected tables, saved queries and stored functions, after confirmation"
 msgstr "Löschen Sie die ausgewählten Tabellen, gespeicherten Abfragen und gespeicherten Funktionen nach der Bestätigung"
 
@@ -2353,9 +2527,6 @@ msgstr "Demo"
 msgid "Demo data"
 msgstr "Demo-Daten"
 
-msgid "Demo project"
-msgstr "Demoprojekt"
-
 msgid "Dendrogram"
 msgstr "Dendrogramm"
 
@@ -2364,6 +2535,12 @@ msgstr "Dichte"
 
 msgid "Density of the pairs"
 msgstr "Dichte der Paare"
+
+msgid "Depth"
+msgstr "Tiefe"
+
+msgid "Depth (nm)"
+msgstr "Tiefe (nm)"
 
 msgid "Derivative and integral of a series, or the full study of a function"
 msgstr "Ableitung und Integral einer Reihe oder die vollständige Untersuchung einer Funktion"
@@ -2407,8 +2584,11 @@ msgstr "Durchmesser"
 msgid "Die bins"
 msgstr "Matrizenkästen"
 
-msgid "Die bins (with limits)"
-msgstr "Matrizenkästen (mit Begrenzungen)"
+msgid "Die bins (with limits, or bin numbers)"
+msgstr "Chip-Bins (mit Grenzwerten oder Bin-Nummern)"
+
+msgid "Die column"
+msgstr "Chip-Spalte"
 
 msgid "Die grid shift x"
 msgstr "Matrizenrasterverschiebung x"
@@ -2419,8 +2599,20 @@ msgstr "Matrizenrasterverschiebung y"
 msgid "Die height"
 msgstr "Matrizenhöhe"
 
+msgid "Die indices"
+msgstr "Chip-Indizes"
+
+msgid "Die indices are the tester's column and row of each die; they need the die's size. Used with bin numbers."
+msgstr "Die Matrizenindizes sind die Spalte und Zeile des Prüfgeräts für jede Matrize; sie benötigen die Größe der Matrize. Wird mit Behälternummern verwendet."
+
+msgid "Die row"
+msgstr "Werkzeugreihe"
+
 msgid "Die width"
 msgstr "Matrizenbreite"
+
+msgid "Dies"
+msgstr "Werkzeuge"
 
 msgid "Dies (means, or defects per die)"
 msgstr "Matrizen (Mittel oder Defekte pro Matrize)"
@@ -2448,6 +2640,9 @@ msgstr "Diskriminant"
 
 msgid "Dismiss"
 msgstr "Ausblenden"
+
+msgid "Displacement (mm) and force (N)"
+msgstr "Verschiebung (mm) und Kraft (N)"
 
 msgid "Distance correlation"
 msgstr "Entfernungs-Korrelation"
@@ -2535,6 +2730,9 @@ msgstr "Abwärts"
 
 msgid "Downloading ChartLibre {version}…"
 msgstr "ChartLibre {version} wird heruntergeladen …"
+
+msgid "Downwards"
+msgstr "Nach unten"
 
 msgid "Drag a rectangle over the chart to select points, for hiding or splitting into a new series."
 msgstr "Ziehen Sie ein Rechteck über das Diagramm, um Punkte auszuwählen, auszublenden oder in eine neue Reihe aufzuteilen."
@@ -2698,6 +2896,9 @@ msgstr "Jede Zeile eine Linie über eine senkrechte Achse pro Spalte, jede auf e
 msgid "Each row across the features as a parallel plot, coloured by its cluster."
 msgstr "Jede Reihe über die Merkmale als parallele Darstellung, farbig durch ihren Cluster."
 
+msgid "Each row's number, at its left"
+msgstr "Die Nummer jeder Zeile, links davon"
+
 msgid "Each row's origin: Both, Left only or Right only."
 msgstr "Ursprung jeder Zeile: Beide, nur links oder nur rechts."
 
@@ -2721,6 +2922,15 @@ msgstr "Jeder Zeitwert"
 
 msgid "Each value by an outer factor and an inner one, with the cell means joined and each group's mean: where the variation is - within, between cells, between groups."
 msgstr "Jeder Wert nach einem äußeren und einem inneren Faktor, mit verbundenen Zellmittelwerten und dem Mittelwert jeder Gruppe: wo die Streuung liegt - innerhalb, zwischen Zellen, zwischen Gruppen."
+
+msgid "Each value of this column has its own baseline hazard."
+msgstr "Jeder Wert in dieser Spalte hat sein eigenes Basisrisiko."
+
+msgid "Each value of this column has its own random intercept: subjects, batches, sites."
+msgstr "Jeder Wert in dieser Spalte hat seinen eigenen zufälligen Achsenabschnitt: Probanden, Chargen, Standorte."
+
+msgid "Each wafer's own (dynamic)"
+msgstr "Eigene (dynamische) Werte jedes Wafers"
 
 msgid "Early stopping"
 msgstr "Frühes Stoppen"
@@ -2779,6 +2989,12 @@ msgstr "Effekt"
 msgid "Effect measures"
 msgstr "Wirkungsmaße"
 
+msgid "Effect size"
+msgstr "Effektgröße"
+
+msgid "Effect size ({measure})"
+msgstr "Effektgröße ({measure})"
+
 msgid "Effect summary"
 msgstr "Zusammenfassung der Wirkung"
 
@@ -2803,11 +3019,20 @@ msgstr "Eigenwerte"
 msgid "Eigenvectors"
 msgstr "Eigenvektoren"
 
+msgid "Elastic modulus"
+msgstr "Elastizitätsmodul"
+
+msgid "Elastic range"
+msgstr "Elastischer Bereich"
+
 msgid "Ellipse"
 msgstr "Ellipse"
 
 msgid "Elliptic"
 msgstr "Elliptisch"
+
+msgid "Elongation after break"
+msgstr "Dehnung nach Bruch"
 
 msgid "Emphasis"
 msgstr "Schwerpunkt"
@@ -2848,8 +3073,14 @@ msgstr "Ende des y-Bereichs für z = f(x, y)."
 msgid "Ends"
 msgstr "Enden"
 
+msgid "Energy (eV)"
+msgstr "Energie (eV)"
+
 msgid "Engine"
 msgstr "Motor"
+
+msgid "Engineering"
+msgstr "Technik"
 
 msgid "Enter a table name and at least one column."
 msgstr "Geben Sie einen Tabellennamen und mindestens eine Spalte ein."
@@ -2862,6 +3093,9 @@ msgstr "Eigene Einträge, getrennt durch ;. Jeder Eintrag besteht aus: Name, Far
 
 msgid "Epsilon"
 msgstr "Epsilon"
+
+msgid "Equal"
+msgstr "Gleich"
 
 msgid "Equal counts (quantiles)"
 msgstr "Gleiche Anzahlen (Quantile)"
@@ -2886,6 +3120,15 @@ msgstr "Gleichung …"
 
 msgid "Equations"
 msgstr "Gleichungen"
+
+msgid "Equivalence (TOST)"
+msgstr "Äquivalenz (TOST)"
+
+msgid "Equivalence (TOST), paired"
+msgstr "Äquivalenz (TOST), gepaart"
+
+msgid "Equivalence margin"
+msgstr "Äquivalenzspanne"
 
 msgid "Error variance ratio"
 msgstr "Fehlerabweichungsverhältnis"
@@ -2986,8 +3229,14 @@ msgstr "Genaues Integral (SymPy)"
 msgid "Exact values"
 msgstr "Genaue Werte"
 
+msgid "Excel - the tables' data, a sheet each"
+msgstr "Excel – die Daten der Tabellen, jeweils ein Blatt"
+
 msgid "Excel binary workbook"
 msgstr "Excel-Binärarbeitsmappe"
+
+msgid "Excel workbook (*.xlsx)"
+msgstr "Excel-Arbeitsmappe (*.xlsx)"
 
 msgid "Excess kurtosis"
 msgstr "Übermäßige Kurtosis"
@@ -3000,6 +3249,9 @@ msgstr "Beenden"
 
 msgid "Expected fraction of points that are outliers."
 msgstr "Erwarteter Bruchteil der Punkte, die Ausreißer sind."
+
+msgid "Expected proportion"
+msgstr "Erwarteter Anteil"
 
 msgid "Experiment settings"
 msgstr "Versuchseinstellungen"
@@ -3031,6 +3283,9 @@ msgstr "Export abgebrochen."
 msgid "Export function"
 msgstr "Exportfunktion"
 
+msgid "Export project"
+msgstr "Projekt exportieren"
+
 msgid "Export report"
 msgstr "Bericht exportieren"
 
@@ -3061,6 +3316,9 @@ msgstr "Exportieren..."
 msgid "Exported {count} rows to {name}."
 msgstr "{count} Zeilen nach {name} exportiert."
 
+msgid "Exported: {path}"
+msgstr "Exportiert: {path}"
+
 msgid "Export…"
 msgstr "Exportieren…"
 
@@ -3075,6 +3333,12 @@ msgstr "Erweitern Sie den automatischen Datenbereich auf beiden Seiten um diesen
 
 msgid "Extra entries"
 msgstr "Zusätzliche Einträge"
+
+msgid "FWHM"
+msgstr "FWHM"
+
+msgid "FWHM of a standard, taken off each width in quadrature."
+msgstr "FWHM eines Standards, von jeder Breite in Quadratur abgezogen."
 
 msgid "Factor"
 msgstr "Faktor"
@@ -3111,6 +3375,9 @@ msgstr "Faktoren"
 
 msgid "Failed to load renderer kwargs schema."
 msgstr "Fehler beim Laden des Renderer-kwargs-Schemas."
+
+msgid "Failing bins"
+msgstr "Fehlerhafte Bins"
 
 msgid "False positive rate"
 msgstr "Falsch-Positiv-Rate"
@@ -3181,6 +3448,9 @@ msgstr "Fehlende Werte ausfüllen"
 msgid "Fill the Initial column from the data: the function's own estimator when it has one, a Monte Carlo search of the parameter space when it does not."
 msgstr "Füllen Sie die Spalte Initial aus den Daten: Der eigene Schätzer der Funktion, wenn er einen hat, eine Monte-Carlo-Suche des Parameterraums, wenn dies nicht der Fall ist."
 
+msgid "Fill the gaps of numeric columns by the mean, the median, the nearest rows or chained equations (MICE), into a new table that marks each filled value."
+msgstr "Füllen Sie die Lücken in numerischen Spalten mit dem Mittelwert, dem Median, den nächstgelegenen Zeilen oder verketteten Gleichungen (MICE) in einer neuen Tabelle, in der jeder ausgefüllte Wert markiert wird."
+
 msgid "Fill the shape the points draw, in the order of the rows, closed."
 msgstr "Füllt die Form, die die Punkte in der Reihenfolge der Zeilen zeichnen, geschlossen."
 
@@ -3195,6 +3465,9 @@ msgstr "Gefüllte oder Linienkonturen für verstreute x/y/z-Daten (ohne Gitter).
 
 msgid "Filled or line contours of z over a regular x/y grid."
 msgstr "Gefüllte oder Linienkonturen von z über einem regelmäßigen x/y-Gitter."
+
+msgid "Filled values"
+msgstr "Ausgefüllte Werte"
 
 msgid "Filter by"
 msgstr "Filtern nach"
@@ -3274,6 +3547,9 @@ msgstr "Fischgrätendiagramm"
 msgid "Fisher exact"
 msgstr "Fisher exact"
 
+msgid "Fit"
+msgstr "Passform"
+
 msgid "Fit Curve"
 msgstr "Kurve anpassen"
 
@@ -3289,11 +3565,17 @@ msgstr "Y um X anpassen"
 msgid "Fit all ~100 continuous distributions instead of the 15 common ones. Considerably slower - seconds per refresh - and many of the extra candidates fit no real measurement."
 msgstr "Passen Sie alle ~100 kontinuierlichen Verteilungen anstelle der 15 üblichen an. Deutlich langsamer - Sekunden pro Auffrischung - und viele der zusätzlichen Kandidaten passen zu keiner echten Messung."
 
+msgid "Fit an equivalent circuit to an impedance spectrum and draw its Nyquist plot."
+msgstr "Anpassen einer Ersatzschaltung an ein Impedanzspektrum und Zeichnen ihres Nyquist-Diagramms."
+
 msgid "Fit by number of trees"
 msgstr "Nach Anzahl der Bäume anpassen"
 
 msgid "Fit mode"
 msgstr "Anpassungsmodus"
+
+msgid "Fitted range"
+msgstr "Angepasster Bereich"
 
 msgid "Fitted to each series: its curve on the histogram, the Q-Q plot against it, its parameters and goodness of fit in the report. Best fit: the one of these with the lowest AIC."
 msgstr "Angepasst an jede Serie: seine Kurve auf dem Histogramm, das Q-Q-Diagramm dagegen, seine Parameter und die Güte der Anpassung im Bericht. Beste Passform: die mit dem niedrigsten AIC."
@@ -3303,6 +3585,9 @@ msgstr "Fitted {distribution}"
 
 msgid "Fix"
 msgstr "Fix"
+
+msgid "Fixed effects (coded units)"
+msgstr "Fixeffekte (codierte Einheiten)"
 
 msgid "Fixed: {what}"
 msgstr "Behoben: {what}"
@@ -3345,6 +3630,9 @@ msgstr "Für X in verschiedenen Einheiten. Aus für ein Spektrum: Skalierung gib
 
 msgid "For data copied one series per row: the clipboard is read with rows and columns exchanged."
 msgstr "Bei kopierten Daten eine Reihe pro Zeile: Die Zwischenablage wird mit ausgetauschten Zeilen und Spalten gelesen."
+
+msgid "For the map."
+msgstr "Für die Karte."
 
 msgid "Forecast"
 msgstr "Prognose"
@@ -3403,6 +3691,9 @@ msgstr "Gezeigte Rahmen"
 msgid "Frequencies weaker than this share of the strongest are left empty: their phase is only noise."
 msgstr "Frequenzen, die schwächer sind als dieser Anteil der stärksten, bleiben leer: Ihre Phase ist nur Rauschen."
 
+msgid "Frequency"
+msgstr "Frequenz"
+
 msgid "Frequency content of a signal over time, as colour - when a frequency appears, not only whether it does."
 msgstr "Frequenzgehalt eines Signals über die Zeit, als Farbe - wann eine Frequenz auftritt, nicht nur ob."
 
@@ -3420,6 +3711,9 @@ msgstr "Aus einer Formel die dazu passenden Analysen und Diagramme"
 
 msgid "From equations, a system, an inequality or a differential equation: ways to solve and draw"
 msgstr "Aus Gleichungen, einem System, einer Ungleichung oder einer Differentialgleichung: Möglichkeiten zum Lösen und Zeichnen"
+
+msgid "From p/p0"
+msgstr "Von p/p0"
 
 msgid "From x"
 msgstr "Von x"
@@ -3484,6 +3778,9 @@ msgstr "Lücke zwischen gemeinsamen Achsen nebeneinander. 0 zeichnet sie bündig
 msgid "Gap between shared axes stacked one above the other. 0 draws them flush."
 msgstr "Lücke zwischen gemeinsamen Achsen, die übereinander gestapelt sind. 0 zieht sie bündig."
 
+msgid "Gauge length"
+msgstr "Messlänge"
+
 msgid "Gaussian Process"
 msgstr "Gauß-Prozess"
 
@@ -3525,6 +3822,9 @@ msgstr "Globale Anpassung der {count} -Serie"
 
 msgid "Global: one fit of all the checked series, with the parameters picked in Shared having one value for all. Separately: every series gets its own parameters and result."
 msgstr "Global: eine Anpassung aller geprüften Serien, wobei die in Shared ausgewählten Parameter einen Wert für alle haben. Separat: Jede Serie erhält ihre eigenen Parameter und Ergebnisse."
+
+msgid "Go on working in the copy"
+msgstr "Weiter in der Kopie arbeiten"
 
 msgid "Goodness of fit"
 msgstr "Passformgüte"
@@ -3622,8 +3922,23 @@ msgstr "HALBPROMINENZGRENZEN"
 msgid "Half-wave"
 msgstr "Halbwelle"
 
+msgid "Half-width of the tube around the curve where errors cost nothing, in standard deviations of y."
+msgstr "Halbe Breite des Rohrs um die Kurve, wo Fehler nichts kosten, in Standardabweichungen von y."
+
+msgid "Hall coefficient"
+msgstr "Hall-Koeffizient"
+
+msgid "Hall voltage"
+msgstr "Hall-Spannung"
+
 msgid "Hand-drawn"
 msgstr "Handgezeichnet"
+
+msgid "Hardness"
+msgstr "Härte"
+
+msgid "Hardness and elastic modulus from a load-depth curve, by the Oliver-Pharr method."
+msgstr "Härte und Elastizitätsmodul aus einer Last-Tiefen-Kurve nach der Oliver-Pharr-Methode."
 
 msgid "Has a measure moved - a steady trend or a sudden change? The tests are chosen for you, and the answer is given in words."
 msgstr "Hat sich eine Maßnahme bewegt - ein stetiger Trend oder eine plötzliche Veränderung? Die Tests werden für Sie ausgewählt, und die Antwort wird in Worten gegeben."
@@ -3639,6 +3954,15 @@ msgstr "Schraffur"
 
 msgid "Hatch color"
 msgstr "Schraffurfarbe"
+
+msgid "Hazard ratio"
+msgstr "Hazard Ratio"
+
+msgid "Hazard ratios"
+msgstr "Hazard Ratios"
+
+msgid "Heating rate"
+msgstr "Aufheizrate"
 
 msgid "Heatmap"
 msgstr "Heatmap"
@@ -3667,17 +3991,29 @@ msgstr "Hier folgt {measure} ein Schritt dahinter: Das Modell prognostiziert wen
 msgid "Hessian determinant"
 msgstr "Hesse-Determinante"
 
+msgid "Heterogeneity"
+msgstr "Heterogenität"
+
 msgid "Hexbin"
 msgstr "Hexbin"
 
+msgid "Hidden and selected"
+msgstr "Ausgeblendet und ausgewählt"
+
 msgid "Hidden layers"
 msgstr "Verborgene Schichten"
+
+msgid "Hide"
+msgstr "Ausblenden"
 
 msgid "Hide NULL / empty values"
 msgstr "NULL- / Leerwerte ausblenden"
 
 msgid "Hide analysis"
 msgstr "Analyse ausblenden"
+
+msgid "Hide or select rows"
+msgstr "Zeilen ausblenden oder auswählen"
 
 msgid "Hide rows"
 msgstr "Zeilen ausblenden"
@@ -3703,6 +4039,9 @@ msgstr "Navigationsbeschriftungen ausblenden"
 msgid "Hide the panel"
 msgstr "Blende ausblenden"
 
+msgid "Hide the sidebar"
+msgstr "Seitenleiste ausblenden"
+
 msgid "Hide them"
 msgstr "Ausblenden"
 
@@ -3711,9 +4050,6 @@ msgstr "Blenden Sie diese Punkte aus dieser Serie aus, ohne ihre Daten zu änder
 
 msgid "Hide {count} selected point(s)"
 msgstr "{count} ausgewählte (n) Punkt(e) ausblenden"
-
-msgid "Hide, Selected, ClusterId"
-msgstr "Ausblenden, Ausgewählt, ClusterId"
 
 msgid "High"
 msgstr "Hoch"
@@ -3817,6 +4153,12 @@ msgstr "Wie fein das Mapping geschätzt wird. Auf die Anzahl der Punkte in der S
 msgid "How likely each group is before the measures are seen: its share of the rows, or the same for every group."
 msgstr "Wie wahrscheinlich ist jede Gruppe, bevor die Maßnahmen gesehen werden: ihr Anteil an den Zeilen oder derselbe für jede Gruppe."
 
+msgid "How local the radial basis kernel is. More follows each row more closely; Auto is one over the number of covariates."
+msgstr "Wie lokal der Radialbasiskernel ist. „Mehr“ folgt jeder Zeile genauer; „Automatisch“ ist eins geteilt durch die Anzahl der Kovariablen."
+
+msgid "How local the radial basis kernel is. More gives a wigglier curve."
+msgstr "Wie lokal der Radialbasiskernel ist. Ein höherer Wert ergibt eine unregelmäßigere Kurve."
+
 msgid "How long each kind of event acts: a while (maintenance, a stop) or until the next one of its kind (a new lot, a new setting)."
 msgstr "Wie lange jede Art von Ereignis wirkt: eine Weile (Wartung, ein Stopp) oder bis zum nächsten Ereignis derselben Art (eine neue Charge, eine neue Einstellung)."
 
@@ -3841,11 +4183,26 @@ msgstr "Wie viele Faktoren die Wechselwirkungen des faktoriellen Makros höchste
 msgid "How many frames stay on screen, the current one included"
 msgstr "Wie viele Frames auf dem Bildschirm bleiben, der aktuelle ist enthalten"
 
+msgid "How many groups the ANOVA compares."
+msgstr "Wie viele Gruppen die ANOVA vergleicht."
+
 msgid "How many nearby points each one is connected to. Lowered automatically if it does not fit the sample count."
 msgstr "Mit wie vielen nahegelegenen Punkten jeder verbunden ist. Wird automatisch abgesenkt, wenn es nicht zur Probenanzahl passt."
 
+msgid "How many observations a test needs, or what it can detect"
+msgstr "Wie viele Beobachtungen ein Test benötigt oder was er erkennen kann"
+
 msgid "How many of the analyses opened last the navigation bar lists under Recent; 0 hides the section."
 msgstr "Wie viele der geöffneten Analysen zuletzt in der Navigationsleistenliste unter Zuletzt; 0 verbirgt den Abschnitt."
+
+msgid "How many of the closest points are averaged. More gives a smoother curve."
+msgstr "Wie viele der nächstgelegenen Punkte gemittelt werden. Mehr ergibt eine glattere Kurve."
+
+msgid "How many of the most similar rows are averaged."
+msgstr "Wie viele der ähnlichsten Zeilen gemittelt werden."
+
+msgid "How many of the nearest rows vote."
+msgstr "Wie viele der nächstgelegenen Zeilen abstimmen."
 
 msgid "How many past errors the next value depends on: the lags where the ACF stands out."
 msgstr "Von wie vielen vergangenen Fehlern der nächste Wert abhängt: von den Verzögerungen, bei denen der ACF hervorsticht."
@@ -3877,11 +4234,17 @@ msgstr "Wie viele Standardabweichungen das Band zu jeder Seite des Mittelwerts r
 msgid "How many times ahead to forecast."
 msgstr "Wie oft im Voraus zu prognostizieren."
 
+msgid "How many times more (above 1) or less (below 1) often the event happens, at any moment, for one unit more of a factor or for one level against another. It is not a ratio of times."
+msgstr "Wie oft (über 1) oder weniger oft (unter 1) das Ereignis zu irgendeinem Zeitpunkt für eine Einheit mehr eines Faktors oder für eine Stufe gegenüber einer anderen eintritt. Es handelt sich nicht um ein Verhältnis von Häufigkeiten."
+
 msgid "How many times the rows are split: one fewer than the leaves. For a Boosted Tree, the splits of each tree."
 msgstr "Wie oft die Reihen geteilt sind: eine weniger als die Blätter. Für einen geboosterten Baum die Spalten jedes Baumes."
 
 msgid "How many trees a Bootstrap Forest or a Boosted Tree grows."
 msgstr "Wie viele Bäume ein Bootstrap Forest oder ein Boosted Tree wächst."
+
+msgid "How much a point outside the tube costs. More follows the data more closely."
+msgstr "Wie viel ein Punkt außerhalb des Schlauchs kostet. „Mehr“ folgt den Daten genauer."
 
 msgid "How much each boosting stage corrects the previous one."
 msgstr "Wie viel jede Boosting-Stufe die vorherige korrigiert."
@@ -3994,8 +4357,14 @@ msgstr "Wie man den Code schreibt"
 msgid "How two rows for the same group and label are combined."
 msgstr "Wie zwei Zeilen für die gleiche Gruppe und das gleiche Etikett kombiniert werden."
 
+msgid "Huber"
+msgstr "Huber"
+
 msgid "I = {moran:.4f}, expected {expected:.4f}"
 msgstr "I = {moran:.4f}, erwartet {expected:.4f}"
+
+msgid "ICC is the share of the variance that lies between groups rather than within them: near 0 the grouping hardly matters, near 1 the rows of a group are almost alike."
+msgstr "ICC ist der Anteil der Varianz, der zwischen den Gruppen und nicht innerhalb der Gruppen liegt: Bei einem Wert nahe 0 spielt die Gruppierung kaum eine Rolle, bei einem Wert nahe 1 sind die Zeilen einer Gruppe fast gleich."
 
 msgid "IQR multiplier"
 msgstr "IQR-Multiplikator"
@@ -4009,11 +4378,17 @@ msgstr "Symbole, die mit ChartLibre geliefert werden"
 msgid "Identity"
 msgstr "Identität"
 
+msgid "If the effect is as large as stated, {percent:.0f}% of studies of this size find it at α = {alpha:g}; the others miss it."
+msgstr "Wenn der Effekt so groß ist, wie angegeben, finden {percent:.0f} % der Studien dieser Größe ihn bei α = {alpha:g}; die anderen übersehen ihn."
+
 msgid "Image Plot"
 msgstr "Bilddiagramm"
 
 msgid "Impact %"
 msgstr "Auswirkung %"
+
+msgid "Impedance Fit"
+msgstr "Impedanzanpassung"
 
 msgid "Import Database Table"
 msgstr "Datenbank-Tabelle importieren"
@@ -4048,8 +4423,32 @@ msgstr "Importiert: Durch das Speichern im Projekt wird die Funktion {name} erse
 msgid "In"
 msgstr "In"
 
+msgid "In Hz."
+msgstr "In Hz."
+
+msgid "In K/min."
+msgstr "In K/min."
+
+msgid "In a meta-analysis, the share of the spread between studies that is more than their sampling noise. High values mean the studies do not measure the same thing."
+msgstr "In einer Metaanalyse der Anteil der Streuung zwischen den Studien, der größer ist als ihr Stichprobenrauschen. Hohe Werte bedeuten, dass die Studien nicht dasselbe messen."
+
+msgid "In cm³/g at STP."
+msgstr "In cm³/g bei STP."
+
+msgid "In mN."
+msgstr "In mN."
+
+msgid "In nm, in the order recorded."
+msgstr "In nm, in der aufgezeichneten Reihenfolge."
+
+msgid "In tesla."
+msgstr "In Tesla."
+
 msgid "In the middle"
 msgstr "In der Mitte"
+
+msgid "In volt."
+msgstr "In Volt."
 
 msgid "Include hidden rows"
 msgstr "Ausgeblendete Zeilen einschließen"
@@ -4062,6 +4461,9 @@ msgstr "Zunehmende"
 
 msgid "Independent-sample tests"
 msgstr "Unabhängige Stichprobenprüfungen"
+
+msgid "Inductive points left out"
+msgstr "Induktive Punkte ausgelassen"
 
 msgid "Inflection"
 msgstr "Wendepunkt"
@@ -4108,11 +4510,20 @@ msgstr "Momentanfrequenz"
 msgid "Instantaneous phase"
 msgstr "Momentanphase"
 
+msgid "Instrumental FWHM"
+msgstr "Instrumentelle FWHM"
+
+msgid "Instrumental width"
+msgstr "Instrumentelle Breite"
+
 msgid "Integral order"
 msgstr "Ordnung des Integrals"
 
 msgid "Integrate over"
 msgstr "Integrieren über"
+
+msgid "Intensity"
+msgstr "Intensität"
 
 msgid "Interaction Plot"
 msgstr "Wechselwirkungsdiagramm"
@@ -4240,6 +4651,15 @@ msgstr "Beurteilt anhand von Grenzwerten, die aus denselben Daten berechnet wurd
 msgid "Judged against the limits saved in the project."
 msgstr "Gegen die im Projekt gespeicherten Grenzwerte bewertet."
 
+msgid "K"
+msgstr "K"
+
+msgid "K-alpha2 / K-alpha1"
+msgstr "K-alpha2 / K-alpha1"
+
+msgid "K-alpha2 stripped"
+msgstr "K-Alpha2 gestrippt"
+
 msgid "K-fold"
 msgstr "K Teile"
 
@@ -4255,11 +4675,17 @@ msgstr "K-Mittel Iterationen"
 msgid "K-means threshold"
 msgstr "K-Mittel-Schwelle"
 
+msgid "KLARF defect inspection"
+msgstr "KLARF-Fehlerprüfung"
+
 msgid "KS statistic (closest curve)"
 msgstr "KS-Statistik (engste Kurve)"
 
 msgid "Kaplan-Meier"
 msgstr "Kaplan-Meier"
+
+msgid "Kappa reads the rows and columns as two ratings of the same subjects: 0 is the agreement chance would give, 1 full agreement."
+msgstr "Kappa liest die Zeilen und Spalten als zwei Bewertungen derselben Probanden: 0 ist die Übereinstimmung, die der Zufall ergeben würde, 1 ist die vollständige Übereinstimmung."
 
 msgid "Keep"
 msgstr "Bewahren Sie Folgendes auf"
@@ -4317,6 +4743,9 @@ msgstr "Kernel"
 
 msgid "Kind"
 msgstr "Art"
+
+msgid "Kissinger Analysis"
+msgstr "Kissinger-Analyse"
 
 msgid "Kolmogorov-Smirnov D"
 msgstr "Kolmogorov-Smirnov D"
@@ -4381,6 +4810,9 @@ msgstr "Sprache"
 msgid "Laplacian"
 msgstr "Laplace-Operator"
 
+msgid "Larger follows the training rows more closely, smaller draws a smoother boundary."
+msgstr "Größer folgt den Trainingszeilen genauer, kleiner zeichnet eine glattere Grenze."
+
 msgid "Largest k"
 msgstr "Größtes k"
 
@@ -4425,6 +4857,9 @@ msgstr "Least-Squares-Modell einer oder mehrerer Antworten auf kontinuierliche u
 
 msgid "Leave out empty values"
 msgstr "Leere Werte weglassen"
+
+msgid "Leave out inductive points"
+msgstr "Induktive Punkte auslassen"
 
 msgid "Leave out the values between two ends - 10, 90 - so the two sides fill the axis: a few points far from the rest. Linear scale only; x and y."
 msgstr "Lassen Sie die Werte zwischen zwei Enden - 10, 90 - weg, damit die beiden Seiten die Achse füllen: ein paar Punkte weit vom Rest entfernt. Nur lineare Skala; x und y."
@@ -4516,6 +4951,9 @@ msgstr "Wahrscheinlichkeitsverhältnis G"
 msgid "Limits"
 msgstr "Limits"
 
+msgid "Limits and neighbours are taken wafer by wafer."
+msgstr "Grenzen und Nachbarn werden Wafer für Wafer berücksichtigt."
+
 msgid "Limits at (sigmas)"
 msgstr "Grenzwerte bei (Sigmas)"
 
@@ -4570,17 +5008,11 @@ msgstr "Linearer Trend"
 msgid "Linear zone"
 msgstr "Linearer Bereich"
 
-msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows."
-msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene, die Grenzkurve; sie braucht mehr Zeilen."
-
-msgid "Lines"
-msgstr "Linien"
+msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows. Support vector machine, nearest neighbours and naive Bayes work on standardised measures and are checked by cross-validation."
+msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene, die Grenzen sind gekrümmt; es werden mehr Zeilen benötigt. Support Vector Machine, Nearest Neighbors und Naive Bayes arbeiten mit standardisierten Maßen und werden durch Kreuzvalidierung überprüft."
 
 msgid "Lines or dots over the background: / \\ | - + x o O . *, repeated for denser."
 msgstr "Linien oder Punkte über dem Hintergrund: / \\ | - + x o O . *, wiederholt für eine höhere Dichte."
-
-msgid "Link"
-msgstr "Link"
 
 msgid "Link zoom/pan across axes"
 msgstr "Verknüpfung Zoom/Schwenken über Achsen"
@@ -4599,6 +5031,15 @@ msgstr "Links, die die Analyse öffnen, die normalerweise als nächstes kommt, i
 
 msgid "Live updates"
 msgstr "Live-Updates"
+
+msgid "Load"
+msgstr "Belastung"
+
+msgid "Load (mN)"
+msgstr "Last (mN)"
+
+msgid "Load-depth"
+msgstr "Last-Tiefe"
 
 msgid "Loaded current style into editor."
 msgstr "Aktuellen Stil in den Editor geladen."
@@ -4681,11 +5122,17 @@ msgstr "Untere Spezifikation (LSL)"
 msgid "Lower than..."
 msgstr "Niedriger als..."
 
+msgid "Lower yield strength"
+msgstr "Untere Streckgrenze"
+
 msgid "Lowest frequency kept before measuring (same units as fs). Amplitude, phase and frequency are of one oscillation: with noise or several tones, set a band around the one you want."
 msgstr "Niedrigste Frequenz, die vor dem Messen behalten wird (gleiche Einheiten wie fs). Amplitude, Phase und Frequenz gelten für eine einzige Schwingung: Bei Rauschen oder mehreren Tönen setzen Sie ein Band um den gewünschten."
 
 msgid "Lowpass"
 msgstr "Tiefpass"
+
+msgid "MANOVA needs at least two Y columns."
+msgstr "MANOVA benötigt mindestens zwei Y-Spalten."
 
 msgid "MATLAB"
 msgstr "MATLAB"
@@ -4714,6 +5161,9 @@ msgstr "Maschinen innerhalb jedes Zeitraums"
 msgid "Macro"
 msgstr "Makro"
 
+msgid "Magnetic field"
+msgstr "Magnetfeld"
+
 msgid "Main effects"
 msgstr "Haupteffekte"
 
@@ -4728,9 +5178,6 @@ msgstr "Weisen Sie der Farbspalte diese Farben zu, so viele Zeilen wie Farben"
 
 msgid "Make the colour column this style's colours"
 msgstr "Die Farbspalte in den Farben dieses Stils gestalten"
-
-msgid "Managed columns"
-msgstr "Verwaltete Spalten"
 
 msgid "Mann-Whitney U"
 msgstr "Mann-Whitney U"
@@ -4750,14 +5197,14 @@ msgstr "Viele Punkte"
 msgid "Map (contour, or the defects)"
 msgstr "Karte (Kontur, bzw. die Defekte)"
 
+msgid "Mark as Selected"
+msgstr "Als ausgewählt markieren"
+
 msgid "Mark at"
 msgstr "Markieren bei"
 
 msgid "Mark every"
 msgstr "Jeden markieren"
-
-msgid "Mark the selected rows as Selected"
-msgstr "Die ausgewählten Zeilen als „Ausgewählt“ markieren"
 
 msgid "Marker"
 msgstr "Markierstift"
@@ -4770,6 +5217,9 @@ msgstr "Markierungen"
 
 msgid "Match"
 msgstr "Übereinstimmung"
+
+msgid "Materials science"
+msgstr "Materialwissenschaft"
 
 msgid "Matplotlib"
 msgstr "Matplotlib"
@@ -4831,11 +5281,17 @@ msgstr "Maximum"
 msgid "Maximum Likelihood: JMP's default, for columns roughly normal. Principal Axis: no assumption of normality, steadier with few rows."
 msgstr "Maximale Wahrscheinlichkeit: JMP-Standard, für Spalten ungefähr normal. Hauptachse: keine Normalitätsannahme, stabiler mit wenigen Zeilen."
 
+msgid "Maximum depth"
+msgstr "Maximale Tiefe"
+
 msgid "Maximum iterations"
 msgstr "Maximale Iterationen"
 
 msgid "Maximum k-means iterations."
 msgstr "Maximale k-means-Iterationen."
+
+msgid "Maximum load"
+msgstr "Maximale Belastung"
 
 msgid "Maximum number of function evaluations for the optimizer."
 msgstr "Maximale Anzahl von Funktionsauswertungen für den Optimierer."
@@ -4854,6 +5310,12 @@ msgstr "Mittelwert"
 
 msgid "Mean (target)"
 msgstr "Mittelwert (Soll)"
+
+msgid "Mean Scherrer size"
+msgstr "Mittlere Scherrer-Größe"
+
+msgid "Mean and median put one number in every gap. Nearest rows and chained equations use what the other columns of the row say."
+msgstr "Mittelwert und Median setzen eine Zahl in jede Lücke. Die nächsten Zeilen und verketteten Gleichungen verwenden das, was in den anderen Spalten der Zeile steht."
 
 msgid "Mean lower limit"
 msgstr "Mittlere Untergrenze"
@@ -4882,17 +5344,20 @@ msgstr "Mittelwert von {measure} nach Wochentag und Stunde"
 msgid "Mean, spread and confidence intervals of each series, and tests to compare them"
 msgstr "Mittelwert, Streuung und Konfidenzintervalle jeder Reihe sowie Tests zum Vergleich"
 
+msgid "Means"
+msgstr "Mittelwerte"
+
 msgid "Measure"
 msgstr "Maßnahme"
+
+msgid "Measured"
+msgstr "Gemessen"
 
 msgid "Measured vs. fit"
 msgstr "Gemessen vs. Passform"
 
 msgid "Measurement"
 msgstr "Messung"
-
-msgid "Measurements"
-msgstr "Messungen"
 
 msgid "Measurements above the line, counts below it."
 msgstr "Messungen über der Linie, zählt darunter."
@@ -4906,8 +5371,14 @@ msgstr "Maßnahmen"
 msgid "Median"
 msgstr "Median"
 
+msgid "Mediation"
+msgstr "Mediation"
+
 msgid "Message"
 msgstr "Nachricht"
+
+msgid "Meta-analysis"
+msgstr "Metaanalyse"
 
 msgid "Metadata"
 msgstr "Metadaten"
@@ -4918,11 +5389,17 @@ msgstr "Methode"
 msgid "Method Comparison"
 msgstr "Methodenvergleich"
 
+msgid "Microstrain"
+msgstr "Mikro-Dehnung"
+
 msgid "Middle share"
 msgstr "Mittlerer Anteil"
 
 msgid "Midpoints"
 msgstr "Mittelpunkte"
+
+msgid "Miller index: cell parameters."
+msgstr "Miller-Indizes: Zellparameter."
 
 msgid "Min"
 msgstr "Min"
@@ -4975,6 +5452,9 @@ msgstr "Fehlende Werte"
 msgid "Mixed derivative"
 msgstr "Gemischte Ableitung"
 
+msgid "Mobility"
+msgstr "Mobilität"
+
 msgid "Model"
 msgstr "Modell"
 
@@ -4993,11 +5473,17 @@ msgstr "Modelle"
 msgid "Models tried, best AIC first"
 msgstr "Modelle ausprobiert, bester AIC zuerst"
 
+msgid "Molecular cross section"
+msgstr "Molekularer Wirkungsquerschnitt"
+
 msgid "Moments"
 msgstr "Momente"
 
 msgid "Monitor process stability (I-MR, X-bar, p, np, c, u)"
 msgstr "Überwachung der Prozessstabilität (I-MR, X-bar, p, np, c, u)"
+
+msgid "Monolayer capacity"
+msgstr "Monolayer-Kapazität"
 
 msgid "Monotone cubic (PCHIP)"
 msgstr "Monoton kubisch (PCHIP)"
@@ -5107,6 +5593,9 @@ msgstr "Name dieser Abbildung. Auch der Titel des Diagrammregisters."
 msgid "Names"
 msgstr "Namen"
 
+msgid "Nanoindentation"
+msgstr "Nanoindentation"
+
 msgid "Narrow where there are points, wide between and beyond them: there the mean line is a guess, and the band says how loose."
 msgstr "Eng, wo es Punkte gibt, breit zwischen und darüber hinaus: Dort ist die mittlere Linie eine Vermutung, und die Band sagt, wie locker."
 
@@ -5191,6 +5680,9 @@ msgstr "Neuer Name für '{name}'"
 msgid "New query, not saved yet."
 msgstr "Neue Abfrage, noch nicht gespeichert."
 
+msgid "New reference"
+msgstr "Neue Referenz"
+
 msgid "New series from selection"
 msgstr "Neue Serie aus der Auswahl"
 
@@ -5202,6 +5694,9 @@ msgstr "Neue Tabelle"
 
 msgid "New table: blank, from a file, the clipboard, the web or a database"
 msgstr "Neue Tabelle: leer, aus einer Datei, der Zwischenablage, dem Web oder einer Datenbank"
+
+msgid "New table: blank, from the clipboard, the web or a database"
+msgstr "Neue Tabelle: leer, aus der Zwischenablage, aus dem Web oder aus einer Datenbank"
 
 msgid "New type for '{column}'"
 msgstr "Neuer Typ für '{column}'"
@@ -5223,6 +5718,9 @@ msgstr "Nächste Achse"
 
 msgid "Next opens when this is done."
 msgstr "Weiter wird verfügbar, wenn dies erledigt ist."
+
+msgid "Next table"
+msgstr "Nächste Tabelle"
 
 msgid "No"
 msgstr "Nein"
@@ -5260,8 +5758,8 @@ msgstr "Keine Korrelationsmatrix vorhanden."
 msgid "No current figure selected."
 msgstr "Keine aktuelle Zahl ausgewählt."
 
-msgid "No demo matches the search"
-msgstr "Keine Demo entspricht der Suche"
+msgid "No die place fails more often than chance explains."
+msgstr "Keine Chipstelle fällt häufiger aus, als es durch Zufall erklärt werden kann."
 
 msgid "No effect"
 msgstr "Kein Effekt"
@@ -5311,14 +5809,17 @@ msgstr "Keine Punkte in der Auswahl."
 msgid "No points signal. The process is in statistical control - which says it is stable, not that it meets any specification."
 msgstr "Kein Punktesignal. Der Prozess befindet sich in der statistischen Kontrolle - was bedeutet, dass er stabil ist, nicht, dass er irgendeiner Spezifikation entspricht."
 
-msgid "No preview"
-msgstr "Keine Vorschau"
+msgid "No project matches the search"
+msgstr "Kein Projekt entspricht der Suche"
 
 msgid "No property found"
 msgstr "Keine Eigenschaft gefunden"
 
 msgid "No recent projects"
 msgstr "Keine aktuellen Projekte"
+
+msgid "No references yet: add the sources of the data with +."
+msgstr "Noch keine Referenzen: Fügen Sie die Datenquellen mit + hinzu."
 
 msgid "No release notes."
 msgstr "Keine Versionshinweise."
@@ -5401,6 +5902,9 @@ msgstr "Kein Effekt, der bereits dargestellt werden kann."
 msgid "Not analysed: this model needs {needs}."
 msgstr "Nicht analysiert: Dieses Modell benötigt {needs}."
 
+msgid "Not determined by these data (at the edge of the allowed values): {names}. Try another circuit."
+msgstr "Nicht durch diese Daten bestimmt (am Rand der zulässigen Werte): {names}. Versuchen Sie es mit einem anderen Schaltkreis."
+
 msgid "Not drawn"
 msgstr "Nicht gezeichnet"
 
@@ -5424,9 +5928,6 @@ msgstr "Nicht untersucht - {reason}."
 
 msgid "Not sure where to start? Start from what you want to find out"
 msgstr "Sie sind sich nicht sicher, wo Sie anfangen sollen? Beginnen Sie mit dem, was Sie herausfinden möchten"
-
-msgid "Not sure which analysis?"
-msgstr "Nicht sicher, welche Analyse?"
 
 msgid "Not tested: a discrete column has ties that change the relation between the copula and the coefficients"
 msgstr "Nicht getestet: Eine diskrete Spalte weist Bindungen auf, die die Beziehung zwischen der Kopula und den Koeffizienten verändern."
@@ -5463,6 +5964,9 @@ msgstr "Allein für diese Spalten gibt es nichts zu bieten: fügen Sie eine Zahl
 
 msgid "Nothing to play along: the series read no table with row ids, and draw no function."
 msgstr "Nichts zum Mitspielen: Die Serie liest keine Tabelle mit Zeilen-IDs und zeichnet keine Funktion."
+
+msgid "Nothing to reclaim"
+msgstr "Nichts zum Zurückfordern vorhanden"
 
 msgid "Nothing was drawn."
 msgstr "Es wurde nichts gezeichnet."
@@ -5521,6 +6025,15 @@ msgstr "OK"
 msgid "Oblique"
 msgstr "Schräg"
 
+msgid "Observations"
+msgstr "Beobachtungen"
+
+msgid "Observations in total"
+msgstr "Beobachtungen insgesamt"
+
+msgid "Observations per group"
+msgstr "Beobachtungen pro Gruppe"
+
 msgid "Odd: f(-x) = -f(x)"
 msgstr "Ungerade: f(-x) = -f(x)"
 
@@ -5529,6 +6042,9 @@ msgstr "Odds Ratio"
 
 msgid "Of"
 msgstr "Von"
+
+msgid "Of two subjects, how often the one the model puts at higher risk has the event first: 0.5 is chance, 1 is always right."
+msgstr "Wie oft tritt bei zwei Probanden das Ereignis zuerst bei demjenigen ein, den das Modell einem höheren Risiko aussetzt: 0,5 ist Zufall, 1 ist immer richtig."
 
 msgid "Off, only the data are drawn: a picture, a map, a pie."
 msgstr "Aus, es werden nur die Daten gezeichnet: ein Bild, eine Karte, ein Kreisdiagramm."
@@ -5541,6 +6057,9 @@ msgstr "Aus: Die Untersuchung läuft über den eigenen x-Bereich der Reihe."
 
 msgid "Offset"
 msgstr "Versatz"
+
+msgid "Offset line"
+msgstr "Offset-Linie"
 
 msgid "Ollama"
 msgstr "Ollama"
@@ -5562,6 +6081,9 @@ msgstr "Ein Diagramm pro Maschine"
 
 msgid "One colour bar for every chart coloured by value, all on the same scale."
 msgstr "Eine Farbleiste für alle nach Wert gefärbten Diagramme, alle auf derselben Skala."
+
+msgid "One for each rate."
+msgstr "Eine für jede Rate."
 
 msgid "One for the figure"
 msgstr "Eine für die Abbildung"
@@ -5605,6 +6127,12 @@ msgstr "Ein-Proben-t-Test"
 msgid "One-sample tests"
 msgstr "Ein-Muster-Tests"
 
+msgid "One-sided"
+msgstr "Einseitig"
+
+msgid "One-sided only when the effect can go one way alone."
+msgstr "Einseitig nur, wenn die Auswirkung nur in eine Richtung gehen kann."
+
 msgid "One-sided spectrum"
 msgstr "Einseitiges Spektrum"
 
@@ -5616,6 +6144,9 @@ msgstr "Nur Zellen, die genau übereinstimmen"
 
 msgid "Only the Selected rows of '{table}': {count} of {total}."
 msgstr "Nur die ausgewählten Zeilen von '{table}': {count} von {total}."
+
+msgid "Only the data, without charts: hidden rows too, formulas and formats not."
+msgstr "Nur die Daten, ohne Diagramme: Auch ausgeblendete Zeilen, aber keine Formeln und Formate."
 
 msgid "Opacity"
 msgstr "Deckkraft"
@@ -5656,6 +6187,9 @@ msgstr "Einstellungen öffnen …"
 msgid "Open the Query Builder on the selected columns and rows of this table"
 msgstr "Öffnen Sie den Query Builder in den ausgewählten Spalten und Zeilen dieser Tabelle"
 
+msgid "Open this project"
+msgstr "Dieses Projekt öffnen"
+
 msgid "Open this saved query in the Query Builder"
 msgstr "Öffnen Sie diese gespeicherte Abfrage im Abfrage-Generator"
 
@@ -5674,8 +6208,8 @@ msgstr "Bediener"
 msgid "Operators"
 msgstr "Bediener"
 
-msgid "Optimize the project's database..."
-msgstr "Die Projektdatenbank optimieren …"
+msgid "Optimize…"
+msgstr "Optimieren …"
 
 msgid "Optional description"
 msgstr "Optionale Beschreibung"
@@ -5758,6 +6292,12 @@ msgstr "Eigene Y-Skala"
 msgid "P-P Plot"
 msgstr "P-P-Diagramm"
 
+msgid "PANalytical XRDML"
+msgstr "PANalytical XRDML"
+
+msgid "PAT"
+msgstr "PAT"
+
 msgid "PDF - A4 pages"
 msgstr "PDF - A4 Seiten"
 
@@ -5824,6 +6364,9 @@ msgstr "Parameter"
 msgid "Pareto Chart"
 msgstr "Pareto-Diagramm"
 
+msgid "Pareto of the failing bins (all wafers)"
+msgstr "Pareto der fehlerhaften Behälter (alle Wafer)"
+
 msgid "Parity"
 msgstr "Parität"
 
@@ -5832,6 +6375,9 @@ msgstr "Parkett"
 
 msgid "Part"
 msgstr "Teil"
+
+msgid "Part Average Testing"
+msgstr "Teil-Durchschnittstest"
 
 msgid "Partial Least Squares"
 msgstr "Teilweise kleinste Quadrate"
@@ -5863,8 +6409,14 @@ msgstr "Teile"
 msgid "Parts of a whole as tiles whose areas are their values, grouped by colour: a breakdown with too many parts for a pie."
 msgstr "Teile eines Ganzen als Kacheln, deren Flächen ihre Werte sind, nach Farbe gruppiert: eine Aufteilung mit zu vielen Teilen für ein Kreisdiagramm."
 
+msgid "Pass"
+msgstr "Bestanden"
+
 msgid "Passband ripple, in dB (Chebyshev I / Elliptic)."
 msgstr "Durchlassbandwelligkeit in dB (Chebyshev I / Elliptic)."
+
+msgid "Passing bins"
+msgstr "Bestandene Behälter"
 
 msgid "Password"
 msgstr "Passwort"
@@ -5890,9 +6442,6 @@ msgstr "Pfad (Linie und Kurve)"
 msgid "Path of a .ttf or .otf file: every text of the figure in that font."
 msgstr "Pfad einer .ttf- oder .otf-Datei: jeder Text der Abbildung in dieser Schrift."
 
-msgid "Paths"
-msgstr "Pfade"
-
 msgid "Paths and shapes are drawn on 2D axes only."
 msgstr "Pfade und Formen werden nur auf 2D-Achsen gezeichnet."
 
@@ -5910,6 +6459,12 @@ msgstr "Pause"
 
 msgid "Peak ({x} &rarr; {y})"
 msgstr "Spitze ({x} &rarr; {y})"
+
+msgid "Peak temperature"
+msgstr "Spitzentemperatur"
+
+msgid "Peak widths in degrees of 2theta: size and strain."
+msgstr "Peakbreiten in Grad von 2Theta: Größe und Dehnung."
 
 msgid "Peaks"
 msgstr "Spitzen"
@@ -5932,8 +6487,14 @@ msgstr "Pearson-Korrelation: wie nahe die Punkte an einer Geraden liegen, von -1
 msgid "Penalty"
 msgstr "Strafterm"
 
+msgid "Penalty C"
+msgstr "Abzug C"
+
 msgid "Per crossing. Brent and TOMS 748 rarely need ten; the limit is what stops a pathological bracket from hanging the dialog."
 msgstr "Pro Kreuzung. Brent und TOMS 748 brauchen selten zehn; die Grenze ist das, was eine pathologische Klammer davon abhält, den Dialog aufzuhängen."
+
+msgid "Per group for two samples and two proportions, in total for ANOVA, pairs for a paired test."
+msgstr "Pro Gruppe für zwei Stichproben und zwei Anteile, insgesamt für ANOVA, Paare für einen gepaarten Test."
 
 msgid "Percentile method (ISO 22514-4): the fitted distribution's 0.135% and 99.865% points stand for -/+3 sigma, its median for the mean."
 msgstr "Perzentilmethode (ISO 22514-4): Die 0,135% - und 99,865% -Punkte der angepassten Verteilung stehen für -/+3 Sigma, ihren Median für den Mittelwert."
@@ -5961,6 +6522,9 @@ msgstr "Ratlosigkeit"
 
 msgid "Personality"
 msgstr "Persönlichkeit"
+
+msgid "Photon energy (eV)"
+msgstr "Photonenenergie (eV)"
 
 msgid "Pick Role Variables"
 msgstr "Wählen Sie Rollenvariablen"
@@ -6061,6 +6625,9 @@ msgstr "Punkte. Von zwei beliebigen Peaks, die näher liegen, wird der prominent
 msgid "Poisson yield {value}%: the share of dies expected free of defects at this defect density and die area. Defects in clusters spoil fewer dies than this predicts."
 msgstr "Poisson-Ausbeute {value}%: der Anteil der fehlerfrei erwarteten Würfel an diesem Defektdichte- und Würfelbereich; Defekte in Clustern verderben weniger Würfel, als dies voraussagt."
 
+msgid "Poisson's ratio"
+msgstr "Poissonzahl"
+
 msgid "Pole"
 msgstr "Pol"
 
@@ -6093,6 +6660,18 @@ msgstr "Anteil"
 
 msgid "Position"
 msgstr "Position"
+
+msgid "Positions are"
+msgstr "Die Positionen sind"
+
+msgid "Power"
+msgstr "Leistung"
+
+msgid "Power against sample size"
+msgstr "Leistung im Verhältnis zur Stichprobengröße"
+
+msgid "Pre-exponential factor"
+msgstr "Präexponentieller Faktor"
 
 msgid "Predict with a saved model"
 msgstr "Mit einem gespeicherten Modell vorhersagen"
@@ -6166,6 +6745,9 @@ msgstr "Vorschau: Die Ausreißer der Serie {count} sind ausgeblendet."
 msgid "Previous axis"
 msgstr "Vorherige Achse"
 
+msgid "Previous table"
+msgstr "Vorherige Tabelle"
+
 msgid "Prewhitened CCF"
 msgstr "Voraufgehellter CCF"
 
@@ -6211,9 +6793,6 @@ msgstr "Projektion"
 msgid "Projection"
 msgstr "Projektion"
 
-msgid "Projects"
-msgstr "Projekte"
-
 msgid "Prominence"
 msgstr "Prominenz"
 
@@ -6223,6 +6802,12 @@ msgstr "Prominenz (relativ)"
 msgid "Prominence measures a peak against its own surroundings and survives a sloping baseline. Height compares it to zero, which only means something when the baseline is at zero."
 msgstr "Prominenz misst einen Peak gegenüber der eigenen Umgebung und überlebt eine abfallende Grundlinie. Höhe vergleicht es mit Null, was nur etwas bedeutet, wenn die Grundlinie bei Null ist."
 
+msgid "Proof offset"
+msgstr "Dehngrenze"
+
+msgid "Proof stress"
+msgstr "Dehngrenze"
+
 msgid "Properties"
 msgstr "Eigenschaften"
 
@@ -6231,6 +6816,15 @@ msgstr "Eigenschaft"
 
 msgid "Property cycle"
 msgstr "Immobilienzyklus"
+
+msgid "Proportion of ones"
+msgstr "Anteil der Einsen"
+
+msgid "Proportional hazards test"
+msgstr "Proportionaler-Risiken-Test"
+
+msgid "Proportions"
+msgstr "Anteile"
 
 msgid "Provider"
 msgstr "Anbieter"
@@ -6261,6 +6855,9 @@ msgstr "Qualität und Prozess"
 
 msgid "Quality and process"
 msgstr "Qualität und Prozess"
+
+msgid "Quantile"
+msgstr "Quantil"
 
 msgid "Quantile plot"
 msgstr "Quantil-Diagramm"
@@ -6322,11 +6919,20 @@ msgstr "Zufällig"
 msgid "Random data"
 msgstr "Zufallsdaten"
 
+msgid "Random intercepts Q-Q"
+msgstr "Zufällige Achsenabschnitte Q-Q"
+
 msgid "Random order"
 msgstr "Zufällige Reihenfolge"
 
 msgid "Random seed"
 msgstr "Zufallssaatgut"
+
+msgid "Random slope"
+msgstr "Zufällige Steigung"
+
+msgid "Random slopes Q-Q"
+msgstr "Zufällige Steigungen Q-Q"
 
 msgid "Random within strata"
 msgstr "Zufällig innerhalb der Schichten"
@@ -6403,8 +7009,14 @@ msgstr "Zeichne dieses Diagramm alle {seconds:g} s neu. Für eine Quelltabelle f
 msgid "Reduce noise"
 msgstr "Geräuschreduzierung"
 
+msgid "Reduced modulus"
+msgstr "Reduzierter Modul"
+
 msgid "Reference"
 msgstr "Referenz"
+
+msgid "Reference proportion"
+msgstr "Referenzanteil"
 
 msgid "Reference value"
 msgstr "Referenzwert"
@@ -6414,6 +7026,9 @@ msgstr "Referenzwert für Ein-Muster-Lokationstests."
 
 msgid "References"
 msgstr "Referenzen"
+
+msgid "Reflectance (%)"
+msgstr "Reflexionsgrad (%)"
 
 msgid "Refuse SQL that would change the database"
 msgstr "SQL ablehnen, das die Datenbank ändern würde"
@@ -6429,6 +7044,15 @@ msgstr "Regression"
 
 msgid "Regularization"
 msgstr "Regularisierung"
+
+msgid "Reject a good die with at least this many tester fails among its 8 neighbours; 0: off."
+msgstr "Einen guten Chip ablehnen, wenn mindestens so viele Testerfehler unter seinen 8 Nachbarn auftreten; 0: aus."
+
+msgid "Relative deviation"
+msgstr "Relative Abweichung"
+
+msgid "Relative pressure"
+msgstr "Relativer Druck"
 
 msgid "Relative risk"
 msgstr "Relatives Risiko"
@@ -6465,6 +7089,9 @@ msgstr "Knoten entfernen"
 
 msgid "Remove row"
 msgstr "Zeile entfernen"
+
+msgid "Remove the cluster numbers"
+msgstr "Cluster-Nummern entfernen"
 
 msgid "Remove the effect"
 msgstr "Effekt entfernen"
@@ -6550,9 +7177,6 @@ msgstr "Bericht"
 msgid "Report at most"
 msgstr "Bericht höchstens"
 
-msgid "Report written: {path}"
-msgstr "Bericht verfasst: {path}"
-
 msgid "Reports"
 msgstr "Berichte"
 
@@ -6595,6 +7219,15 @@ msgstr "Residuen vs. x"
 msgid "Residue"
 msgstr "Residuum"
 
+msgid "Resistance A"
+msgstr "Widerstand A"
+
+msgid "Resistance B"
+msgstr "Widerstand B"
+
+msgid "Resistivity"
+msgstr "Spezifischer Widerstand"
+
 msgid "Resolution"
 msgstr "Auflösung"
 
@@ -6636,6 +7269,12 @@ msgstr "Ergebnisse"
 
 msgid "Results ({count})"
 msgstr "Ergebnisse ({count})"
+
+msgid "Reticle columns"
+msgstr "Retikelspalten"
+
+msgid "Reticle rows"
+msgstr "Retikelzeilen"
 
 msgid "Ridgeline Plot"
 msgstr "Ridgeline-Diagramm"
@@ -6723,6 +7362,9 @@ msgstr "Zeilen und Spalten vertauscht (transponiert)"
 
 msgid "Rows are the groups and the first column the outcome: the risk of a row is its first column's share."
 msgstr "Zeilen sind die Gruppen und die erste Spalte das Ergebnis: Das Risiko einer Zeile ist der Anteil der ersten Spalte."
+
+msgid "Rows grow"
+msgstr "Zeilen wachsen"
 
 msgid "Rows hidden on OK"
 msgstr "Zeilen bei OK ausgeblendet"
@@ -6814,6 +7456,15 @@ msgstr "SQLite-Typ"
 msgid "SS residual"
 msgstr "SS Rest"
 
+msgid "STDF tester data"
+msgstr "STDF-Testerdaten"
+
+msgid "STDF's POS_X."
+msgstr "STDFs POS_X."
+
+msgid "STDF's POS_Y."
+msgstr "POS_Y von STDF."
+
 msgid "SVG - sharp at any zoom"
 msgstr "SVG - scharf bei jedem Zoom"
 
@@ -6853,6 +7504,12 @@ msgstr "Quantile der Stichprobe gegen die einer angepassten Verteilung: Eine Ger
 msgid "Sample rows"
 msgstr "Probenzeilen"
 
+msgid "Sample size"
+msgstr "Stichprobengröße"
+
+msgid "Sample size and power"
+msgstr "Stichprobengröße und Aussagekraft"
+
 msgid "Sample size column"
 msgstr "Spalte Stichprobengröße"
 
@@ -6873,9 +7530,6 @@ msgstr "Abtastrate ab x"
 
 msgid "Sankey Diagram"
 msgstr "Sankey-Diagramm"
-
-msgid "Save"
-msgstr "Speichern"
 
 msgid "Save Matplotlib Style"
 msgstr "Matplotlib-Stil speichern"
@@ -7063,6 +7717,9 @@ msgstr "Punktzahlen"
 msgid "Scree plot"
 msgstr "Scree-Plot"
 
+msgid "Screen good dies far from their population (AEC-Q001 robust limits, per wafer or saved) and good dies in a bad neighbourhood; yield before and after, and the map."
+msgstr "Aussondern von guten Chips, die weit von ihrer Population entfernt sind (AEC-Q001 robuste Grenzwerte, pro Wafer oder gespeichert) und von guten Chips in einer schlechten Umgebung; Ausbeute vor und nach sowie die Karte."
+
 msgid "Scroll left"
 msgstr "Nach links scrollen"
 
@@ -7123,6 +7780,12 @@ msgstr "Zweite Ableitung nach x"
 msgid "Second derivative in y"
 msgstr "Zweite Ableitung nach y"
 
+msgid "Second season length"
+msgstr "Länge der zweiten Saison"
+
+msgid "Section"
+msgstr "Abschnitt"
+
 msgid "See it"
 msgstr "Sehen Sie es sich an"
 
@@ -7137,6 +7800,9 @@ msgstr "Segmentlänge"
 
 msgid "Segment overlap"
 msgstr "Segmentüberlappung"
+
+msgid "Select"
+msgstr "Auswählen"
 
 msgid "Select Columns"
 msgstr "Spalten auswählen"
@@ -7243,12 +7909,6 @@ msgstr "Reihe {number}: {needs}"
 msgid "Session"
 msgstr "Sitzung"
 
-msgid "Set Selected = 0 on the selected rows; the other rows keep their Selected value."
-msgstr "Setzen Sie „Ausgewählt“ = 0 in den ausgewählten Zeilen; die anderen Zeilen behalten ihren Wert „Ausgewählt“."
-
-msgid "Set Selected = 1 on the selected rows: with Show only the Selected rows on, the charts of '{table}' draw them."
-msgstr "Setzen Sie „Ausgewählt = 1“ für die ausgewählten Zeilen: Wenn „Nur die ausgewählten Zeilen anzeigen“ aktiviert ist, werden sie in den Diagrammen von „{table}“ dargestellt."
-
 msgid "Set the width a journal's column asks for; the height keeps the proportions."
 msgstr "Legen Sie die Breite fest, nach der die Spalte eines Journals verlangt. Die Höhe behält die Proportionen bei."
 
@@ -7270,6 +7930,9 @@ msgstr "Schattiert, wo die wahre Kurve liegt, auf dem Niveau unten, angesichts d
 msgid "Shape"
 msgstr "Form"
 
+msgid "Shape factor K"
+msgstr "Formfaktor K"
+
 msgid "Shape k"
 msgstr "Form k"
 
@@ -7281,6 +7944,9 @@ msgstr "Shapiro-Wilk Normalität"
 
 msgid "Share"
 msgstr "Teilen"
+
+msgid "Share (%)"
+msgstr "Anteil (%)"
 
 msgid "Share of values up to"
 msgstr "Anteil der Werte bis zu"
@@ -7318,6 +7984,12 @@ msgstr "Scherung y pro x"
 msgid "Sheet"
 msgstr "Blatt"
 
+msgid "Sheet carrier density"
+msgstr "Schichtträgerdichte"
+
+msgid "Sheet resistance"
+msgstr "Schichtwiderstand"
+
 msgid "Shift of 8 hours"
 msgstr "Schicht von 8 Stunden"
 
@@ -7335,6 +8007,9 @@ msgstr "Analyse anzeigen"
 
 msgid "Show data tables"
 msgstr "Datentabellen anzeigen"
+
+msgid "Show every row"
+msgstr "Jede Zeile anzeigen"
 
 msgid "Show generated tables"
 msgstr "Generierte Tabellen anzeigen"
@@ -7369,8 +8044,14 @@ msgstr "Restlaufprüfung anzeigen"
 msgid "Show residual turning-point test"
 msgstr "Restdrehpunkttest anzeigen"
 
+msgid "Show row numbers"
+msgstr "Zeilennummern anzeigen"
+
 msgid "Show selected rows"
 msgstr "Ausgewählte Zeilen anzeigen"
+
+msgid "Show service columns"
+msgstr "Service-Spalten anzeigen"
 
 msgid "Show the Assistant in the navigation bar"
 msgstr "Den Assistenten in der Navigationsleiste anzeigen"
@@ -7386,6 +8067,9 @@ msgstr "Zeigen Sie den Frame-Wert an"
 
 msgid "Show the navigation labels"
 msgstr "Navigationsbeschriftungen anzeigen"
+
+msgid "Show the sidebar"
+msgstr "Seitenleiste anzeigen"
 
 msgid "Show the tables written by fits, smoothing, outlier and spectral operations. Their names start with an underscore."
 msgstr "Zeigen Sie die Tabellen, die durch Anpassungen, Glättung, Ausreißer und Spektraloperationen geschrieben wurden. Ihre Namen beginnen mit einem Unterstrich."
@@ -7447,8 +8131,8 @@ msgstr "Singularitäten"
 msgid "Size"
 msgstr "Größe"
 
-msgid "Size on disk"
-msgstr "Größe auf dem Datenträger"
+msgid "Size and strain"
+msgstr "Größe und Dehnung"
 
 msgid "Sketch: {sketch}. {needs}."
 msgstr "Skizze: {sketch}. {needs}."
@@ -7477,6 +8161,9 @@ msgstr "Steigung {value}: {y} ändert sich um etwa {value} für jede Einheit von
 msgid "Smaller with more axes"
 msgstr "Kleiner mit mehr Achsen"
 
+msgid "Smallest detectable effect"
+msgstr "Kleinster nachweisbarer Effekt"
+
 msgid "Smooth s"
 msgstr "Glatte s"
 
@@ -7501,6 +8188,9 @@ msgstr "Sortieren nach X aufsteigend (ORDER BY in der Abfrage)"
 msgid "Source"
 msgstr "Source"
 
+msgid "Source and notes"
+msgstr "Quelle und Anmerkungen"
+
 msgid "Source table"
 msgstr "Quelltabelle"
 
@@ -7516,6 +8206,9 @@ msgstr "Spearman-Korrelation"
 msgid "Specialized charts"
 msgstr "Spezielle Diagramme"
 
+msgid "Specification table"
+msgstr "Spezifikationstabelle"
+
 msgid "Spectral Analysis"
 msgstr "Spektralanalyse"
 
@@ -7524,6 +8217,9 @@ msgstr "Spektrogramm"
 
 msgid "Spectroscopy and XRD"
 msgstr "Spektroskopie und XRD"
+
+msgid "Spectrum"
+msgstr "Spektrum"
 
 msgid "Speed"
 msgstr "Drehzahl"
@@ -7585,8 +8281,26 @@ msgstr "Stapel"
 msgid "Stack Plot"
 msgstr "Gestapeltes Flächendiagramm"
 
+msgid "Stack bin"
+msgstr "Stapelbehälter"
+
 msgid "Stacked Traces"
 msgstr "Gestapelte Spuren"
+
+msgid "Stacked wafers"
+msgstr "Gestapelte Wafer"
+
+msgid "Stacked wafers (two or more)"
+msgstr "Gestapelte Wafer (zwei oder mehr)"
+
+msgid "Stacked: failing share (outlined: more than chance)"
+msgstr "Gestapelt: Anteil der fehlerhaften Wafer (umrandet: mehr als zufällig)"
+
+msgid "Stacked: mean"
+msgstr "Gestapelt: Mittelwert"
+
+msgid "Stacked: std dev"
+msgstr "Gestapelt: Standardabweichung"
 
 msgid "Stairs"
 msgstr "Stufen"
@@ -7657,6 +8371,9 @@ msgstr "Statistik-Software"
 msgid "Status"
 msgstr "Status"
 
+msgid "Std Dev"
+msgstr "Standardabweichung"
+
 msgid "Std Dev {sd}: a typical value of {column} lies about {sd} from its mean, {mean}. If the shape is normal, about two thirds of the values lie within one Std Dev of it, 95% within two."
 msgstr "Std Dev {sd}: ein typischer Wert von {column} liegt etwa {sd} von seinem Mittelwert, {mean}. Wenn die Form normal ist, liegen etwa zwei Drittel der Werte innerhalb einer Std Dev davon, 95 % innerhalb von zwei."
 
@@ -7680,6 +8397,9 @@ msgstr "Schritt {step} von {steps}"
 
 msgid "Steps"
 msgstr "Schritte"
+
+msgid "Stiffness"
+msgstr "Steifigkeit"
 
 msgid "Stop"
 msgstr "Stopp"
@@ -7705,6 +8425,27 @@ msgstr "Gerade Linie"
 msgid "Straight line between endpoints"
 msgstr "Gerade Linie zwischen Endpunkten"
 
+msgid "Strain"
+msgstr "Dehnung"
+
+msgid "Strain and stress (MPa)"
+msgstr "Dehnung und Spannung (MPa)"
+
+msgid "Strain at tensile strength"
+msgstr "Dehnung bei Zugfestigkeit"
+
+msgid "Strain or displacement"
+msgstr "Dehnung oder Verschiebung"
+
+msgid "Strain unit"
+msgstr "Dehnungseinheit"
+
+msgid "Strain, or the crosshead's displacement in mm."
+msgstr "Dehnung oder Verschiebung des Prüfkopfs in mm."
+
+msgid "Strata"
+msgstr "Schichten"
+
 msgid "Stream Plot"
 msgstr "Stromliniendiagramm"
 
@@ -7714,14 +8455,35 @@ msgstr "Stromlinien durch ein Vektorfeld, um zu sehen, wohin ein Fluss geht, sta
 msgid "Strength"
 msgstr "Stärke"
 
+msgid "Stress (MPa)"
+msgstr "Spannung (MPa)"
+
+msgid "Stress at break"
+msgstr "Bruchspannung"
+
+msgid "Stress in MPa, or force in N."
+msgstr "Spannung in MPa oder Kraft in N."
+
+msgid "Stress or force"
+msgstr "Spannung oder Kraft"
+
+msgid "Stress-strain"
+msgstr "Spannung-Dehnung"
+
 msgid "Stretched"
 msgstr "Gestreckt"
 
 msgid "Stretched: one picture over each bar. A number N: a pictogram, one picture stands for N and the last is cut to the fraction."
 msgstr "Gestreckt: Ein Bild über jedem Balken. Eine Zahl N: ein Piktogramm, ein Bild steht für N und das letzte wird auf den Bruchteil gekürzt."
 
+msgid "Strip K-alpha2"
+msgstr "K-Alpha2 entfernen"
+
 msgid "Strip Plot"
 msgstr "Strip-Plot"
+
+msgid "Stripping needs a listed anode: its two wavelengths are used."
+msgstr "Zum Abziehen ist eine aufgeführte Anode erforderlich: Es werden ihre beiden Wellenlängen verwendet."
 
 msgid "Student t-test (equal variances)"
 msgstr "Student t-Test (gleiche Varianzen)"
@@ -7743,6 +8505,9 @@ msgstr "Untergruppe"
 
 msgid "Subgroup size"
 msgstr "Untergruppengröße"
+
+msgid "Subject or group"
+msgstr "Proband oder Gruppe"
 
 msgid "Subplot: click to edit its rectangle, drag to move it"
 msgstr "Unterdiagramm: Klicken Sie, um das Rechteck zu bearbeiten, ziehen Sie, um es zu verschieben"
@@ -7780,11 +8545,26 @@ msgstr "Oberflächenplot"
 msgid "Surface Plot (Scattered)"
 msgstr "Flächendiagramm (verstreute Punkte)"
 
+msgid "Surface area"
+msgstr "Oberfläche"
+
 msgid "Survival (Kaplan-Meier, log-rank)"
 msgstr "Überleben (Kaplan-Meier, Log-Rank)"
 
+msgid "Survival curves"
+msgstr "Überlebenskurven"
+
 msgid "Survival curves from time-to-event data with censored rows, their confidence bands, and the log-rank test between groups."
 msgstr "Überlebenskurven aus Zeitdaten mit zensierten Zeilen, ihre Konfidenzbänder und der Log-Rank-Test zwischen Gruppen."
+
+msgid "Survival probability"
+msgstr "Überlebenswahrscheinlichkeit"
+
+msgid "Swap hidden and shown"
+msgstr "Ausgeblendete und angezeigte Elemente tauschen"
+
+msgid "Swap selected and unselected"
+msgstr "Ausgewählte und nicht ausgewählte tauschen"
 
 msgid "SymPy cannot follow execute ({error})."
 msgstr "SymPy kann die Ausführung nicht verfolgen ({error})."
@@ -7846,8 +8626,17 @@ msgstr "Target"
 msgid "Target shape"
 msgstr "Sollform"
 
+msgid "Tauc Plot"
+msgstr "Tauc-Diagramm"
+
+msgid "Tauc plot"
+msgstr "Tauc-Diagramm"
+
 msgid "Temperature and dew point of a sounding against pressure, on a skewed temperature axis, over the isotherms, dry adiabats and mixing-ratio lines."
 msgstr "Temperatur und Taupunkt eines Aufstiegs gegen den Druck, auf einer schrägen Temperaturachse, über Isothermen, Trockenadiabaten und Linien gleichen Mischungsverhältnisses."
+
+msgid "Temperatures are in"
+msgstr "Temperaturen sind in"
 
 msgid "Template"
 msgstr "Vorlage"
@@ -7861,6 +8650,12 @@ msgstr "Vorlagenname (ein vorhandener Name wird ersetzt):"
 msgid "Template saved: {path}"
 msgstr "Vorlage gespeichert: {path}"
 
+msgid "Tensile Test"
+msgstr "Zugversuch"
+
+msgid "Tensile strength"
+msgstr "Zugfestigkeit"
+
 msgid "Ternary Plot"
 msgstr "Dreiecksdiagramm"
 
@@ -7872,6 +8667,9 @@ msgstr "Testmatrix-Vorschau"
 
 msgid "Test whether the numbers are what they were drawn to be: the fit, the moments, normality, the order, the correlation. Skipped above 100,000 rows."
 msgstr "Testen Sie, ob die Zahlen dem entsprechen, wofür sie eingezeichnet wurden: die Anpassung, die Momente, die Normalität, die Reihenfolge, die Korrelation. Über 100.000 Zeilen übersprungen."
+
+msgid "Tests"
+msgstr "Tests"
 
 msgid "Tests whether residual autocorrelations through the selected lags are jointly zero."
 msgstr "Prüft, ob Restautokorrelationen durch die ausgewählten Lags gemeinsam Null sind."
@@ -7911,6 +8709,9 @@ msgstr "Die polare AHA-Karte des Herzmuskels mit 17 Segmenten, jedes nach seinem
 
 msgid "The R² measured on rows left out of the fit, one part at a time. Much lower than R² means that the model learnt the noise of its own rows."
 msgstr "Das R², gemessen an Zeilen, die bei der Anpassung ausgelassen wurden, Teil für Teil. Ist es viel niedriger als R², hat das Modell das Rauschen seiner eigenen Zeilen gelernt."
+
+msgid "The activation energy from the peak temperatures of DSC or DTA scans at several heating rates."
+msgstr "Die Aktivierungsenergie aus den Spitzentemperaturen von DSC- oder DTA-Scans bei mehreren Aufheizraten."
 
 msgid "The amount of noise cannot be negative."
 msgstr "Der Rauschwert darf nicht negativ sein."
@@ -8014,6 +8815,9 @@ msgstr "Die Spalte, in deren Gruppen die Zeilen klassifiziert sind."
 msgid "The column whose values name the groups of rows that may be correlated."
 msgstr "Die Spalte, deren Werte die Gruppen von Zeilen benennen, die korreliert werden können."
 
+msgid "The columns are"
+msgstr "Die Spalten sind"
+
 msgid "The columns are drawn as a chart of their own, which the operation then runs on."
 msgstr "Die Spalten werden als eigenes Diagramm gezeichnet, auf dem der Vorgang dann abläuft."
 
@@ -8025,6 +8829,9 @@ msgstr "Die Spalten, geordnet nach ihrer Bedeutung"
 
 msgid "The columns that might drive it."
 msgstr "Die Spalten, die ihn antreiben könnten."
+
+msgid "The columns the application adds to a table: Hide, Selected and ClusterId."
+msgstr "Die Spalten, die die Anwendung zu einer Tabelle hinzufügt: Ausblenden, Ausgewählt und ClusterId."
 
 msgid "The columns the network reads."
 msgstr "Die Spalten, die das Netz liest."
@@ -8107,11 +8914,23 @@ msgstr "Die Definition hat keine Parameter, die die Anpassung finden kann: def n
 msgid "The def's parameters, each with its value: a=1, b=2."
 msgstr "Die DEF-Parameter, jeweils mit ihrem Wert: a=1, b=2."
 
-msgid "The demo projects are built from these datasets, saved under dev/demo/sample data/. Thanks to their authors for making them freely available."
-msgstr "Die Demoprojekte werden aus diesen Datensätzen erstellt und unter dev/demo/sample data/gespeichert. Vielen Dank an ihre Autoren, dass sie sie frei verfügbar gemacht haben."
+msgid "The demo projects are built from these datasets, saved under Sample Files/. Thanks to their authors for making them freely available."
+msgstr "Die Demoprojekte werden aus diesen Datensätzen erstellt und unter Sample Files/ gespeichert. Vielen Dank an die Autoren, dass sie diese kostenlos zur Verfügung gestellt haben."
 
 msgid "The dependency list is not available in this build."
 msgstr "Die Abhängigkeitsliste ist in diesem Build nicht verfügbar."
+
+msgid "The die index at the wafer's centre, such as 12 or 12.5."
+msgstr "Der Chipindex in der Mitte des Wafers, z. B. 12 oder 12,5."
+
+msgid "The die index at the wafer's centre."
+msgstr "Der Chipindex in der Mitte des Wafers."
+
+msgid "The die's column index: for the map and the neighbourhood."
+msgstr "Der Spaltenindex des Chips: für die Karte und die Umgebung."
+
+msgid "The die's row index."
+msgstr "Der Zeilenindex des Chips."
 
 msgid "The difference between two means, counted in standard deviations. It says how large a difference is, whatever the units and the number of rows."
 msgstr "Der Unterschied zweier Mittelwerte, gezählt in Standardabweichungen. Er sagt, wie groß ein Unterschied ist, unabhängig von den Einheiten und der Zahl der Zeilen."
@@ -8245,6 +9064,12 @@ msgstr "Die Verschiebung des Gitters von der Mitte, mm: Ein halber Stempel setzt
 msgid "The groups"
 msgstr "Die Gruppen"
 
+msgid "The groups a cluster analysis wrote in this table, all set back to 0."
+msgstr "Die Gruppen, die eine Clusteranalyse in diese Tabelle geschrieben hat, werden alle wieder auf 0 gesetzt."
+
+msgid "The imaginary part, in ohm."
+msgstr "Der imaginäre Teil, in Ohm."
+
 msgid "The inputs changed: press Preview to compute again."
 msgstr "Die Eingaben haben sich geändert: Drücken Sie auf Vorschau, um erneut zu berechnen."
 
@@ -8257,11 +9082,17 @@ msgstr "Das Intervall lässt 0 aus, daher wird die Änderung als real bezeichnet
 msgid "The interval must start before it ends."
 msgstr "Das Intervall muss beginnen, bevor es endet."
 
+msgid "The intraclass correlation: the share of the variance that lies between groups. Near 0 the grouping hardly matters; near 1 the rows of one group are almost alike."
+msgstr "Die Intrakorrelation: der Anteil der Varianz, der zwischen den Gruppen liegt. Bei Werten nahe 0 spielt die Gruppierung kaum eine Rolle; bei Werten nahe 1 sind die Zeilen einer Gruppe nahezu identisch."
+
 msgid "The key works: {provider} answered."
 msgstr "Der Schlüssel funktioniert: {provider} hat geantwortet."
 
 msgid "The kind of noise."
 msgstr "Die Art des Rauschens."
+
+msgid "The largest difference of means that does not matter, in the data's units: the paired and independent tests then add the equivalence test (TOST). 0 leaves it out."
+msgstr "Die größte Differenz der Mittelwerte, die keine Rolle spielt, in den Einheiten der Daten: Die gepaarten und unabhängigen Tests fügen dann den Äquivalenztest (TOST) hinzu. 0 lässt ihn weg."
 
 msgid "The largest number of clusters tried."
 msgstr "Die größte Anzahl von Clustern wurde ausprobiert."
@@ -8272,8 +9103,14 @@ msgstr "Die Lektion ab dem ersten Schritt, auf einer neuen Kopie ihrer Daten"
 msgid "The level of every interval."
 msgstr "Die Höhe jedes Intervalls."
 
+msgid "The limits are the median +/- k robust sigma (IQR / 1.35)."
+msgstr "Die Grenzen sind der Median +/- k robustes Sigma (IQR / 1,35)."
+
 msgid "The limits move with the sample size, so the zone rules (Nelson 5-8) do not apply and were not run."
 msgstr "Die Grenzen bewegen sich mit der Stichprobengröße, so dass die Zonenregeln (Nelson 5-8) nicht gelten und nicht ausgeführt wurden."
+
+msgid "The line meets the axis below zero: no size can be read from it."
+msgstr "Die Linie trifft auf die Achse unterhalb von Null: Daraus lässt sich keine Größe ablesen."
 
 msgid "The line to reflect in, through the centre below. In 3D, z is left alone."
 msgstr "Die Linie, die durch die Mitte unten reflektiert werden soll. In 3D wird z in Ruhe gelassen."
@@ -8338,6 +9175,9 @@ msgstr "Der Name: Buchstaben, Ziffern und _, darf nicht mit einer Ziffer beginne
 msgid "The new chart could not be made."
 msgstr "Das neue Diagramm konnte nicht erstellt werden."
 
+msgid "The new table holds each column filled beside a mark, 1 where the value was missing: colour or filter by it to see how much of a picture rests on guesses."
+msgstr "In der neuen Tabelle ist jede Spalte neben einer Markierung ausgefüllt, 1 wo der Wert fehlte: Färben oder filtern Sie danach, um zu sehen, wie viel von einem Bild auf Vermutungen beruht."
+
 msgid "The newest value's weight: 0.05-0.25 for small shifts (smaller, smaller shifts); 1 is an individuals chart. Limits at the sigma above (2.7-3 with 0.1-0.2)."
 msgstr "Das Gewicht des neuesten Werts: 0,05-0,25 für kleine Schichten (kleinere, kleinere Schichten); 1 ist ein Personendiagramm. Grenzwerte beim Sigma oben (2,7-3 mit 0,1-0,2)."
 
@@ -8365,6 +9205,9 @@ msgstr "Das Rauschen wächst als X mit dieser Potenz: 1 linear, 2 quadratisch. E
 msgid "The noise is added to one column at a time."
 msgstr "Das Rauschen wird jeweils einer Spalte hinzugefügt."
 
+msgid "The numeric columns to fill, and to fill from."
+msgstr "Die numerischen Spalten, die ausgefüllt werden sollen, und die Spalten, aus denen ausgefüllt werden soll."
+
 msgid "The numeric columns to run on, one series each."
 msgstr "Die numerischen Spalten, auf denen jeweils eine Reihe ausgeführt werden soll."
 
@@ -8376,6 +9219,9 @@ msgstr "Die Operation läuft auf der Figur ab, von der aus sie geöffnet wurde."
 
 msgid "The operations applied to or from this table"
 msgstr "Die auf oder aus dieser Tabelle angewendeten Operationen"
+
+msgid "The optical band gap from an absorbance, transmittance, reflectance or absorption spectrum."
+msgstr "Die optische Bandlücke aus einem Absorptions-, Transmissions-, Reflexions- oder Absorptionsspektrum."
 
 msgid "The original series are left as they are; the noisy ones are new. The signal-to-noise ratio is the variance of the original over the mean square of the noise actually added, in dB: 20 dB is noise a tenth of the signal."
 msgstr "Die ursprünglichen Reihen bleiben unverändert; die verrauschten sind neu. Das Signal-Rausch-Verhältnis ist die Varianz des ursprünglichen Signals im Verhältnis zum mittleren Quadrat des tatsächlich hinzugefügten Rauschens, in dB: 20 dB bedeutet, dass das Rauschen ein Zehntel des Signals beträgt."
@@ -8395,11 +9241,17 @@ msgstr "Der p-Wert: wie oft der Zufall allein ein mindestens so starkes Ergebnis
 msgid "The parameter of the figure's function that changes from frame to frame"
 msgstr "Der Parameter der Funktion der Figur, der sich von Rahmen zu Rahmen ändert"
 
+msgid "The parametric results to screen."
+msgstr "Die zu filternden parametrischen Ergebnisse."
+
 msgid "The part of the values, around the median, whose width is the scale. 50% is the interquartile range; more counts the tails in, less resists more outliers."
 msgstr "Der Teil der Werte um den Median, dessen Breite die Skala ist. 50% ist der Interquartilsabstand; mehr zählt die Enden mit, weniger widersteht mehr Ausreißern."
 
 msgid "The part of the variation that comes from measuring - the instrument (repeatability) and who uses it (reproducibility) - and not from the parts."
 msgstr "Der Teil der Streuung, der vom Messen kommt - vom Gerät (Wiederholbarkeit) und davon, wer es benutzt (Reproduzierbarkeit) - und nicht von den Teilen."
+
+msgid "The pattern's counts: K-alpha2 stripping."
+msgstr "Die Zählungen des Musters: K-Alpha2-Stripping."
 
 msgid "The phase is in radians and grows by 6.28 every cycle: a straight line is a steady frequency, a bend a change of it."
 msgstr "Die Phase ist in Radiant und wächst mit jedem Zyklus um 6.28: Eine Gerade ist eine gleichbleibende Frequenz, ein Knick eine Änderung davon."
@@ -8410,11 +9262,20 @@ msgstr "Die Breite des Bildes als Anteil der Breite der Abbildung."
 msgid "The pictures kept in this project"
 msgstr "Die Bilder, die in diesem Projekt bleiben"
 
+msgid "The points with Z'' above zero, at high frequency: the cables' inductance, which no circuit here has."
+msgstr "Die Punkte mit Z'' über Null, bei hoher Frequenz: die Induktivität der Kabel, die hier keine Schaltung aufweist."
+
 msgid "The preview shows here when the formula is right."
 msgstr "Die Vorschau wird hier angezeigt, wenn die Formel richtig ist."
 
 msgid "The previous column - the changes to this one are saved first"
 msgstr "Die vorherige Spalte - die Änderungen an dieser werden zuerst gespeichert"
+
+msgid "The probability of detecting an effect that is not there."
+msgstr "Die Wahrscheinlichkeit, einen Effekt zu erkennen, der nicht vorhanden ist."
+
+msgid "The probability of detecting the effect when it is there."
+msgstr "Die Wahrscheinlichkeit, den Effekt zu erkennen, wenn er vorhanden ist."
 
 msgid "The process"
 msgstr "Der Prozess"
@@ -8446,6 +9307,24 @@ msgstr "Die Funktionen des Projekts"
 msgid "The project's information, history, database and log"
 msgstr "Die Informationen, der Verlauf, die Datenbank und das Protokoll des Projekts"
 
+msgid "The project's saved ones (static)"
+msgstr "Die gespeicherten des Projekts (statisch)"
+
+msgid "The proportion expected in the group studied."
+msgstr "Der im untersuchten Kollektiv erwartete Anteil."
+
+msgid "The proportion of the control group, or the value one proportion is tested against."
+msgstr "Der Anteil der Kontrollgruppe oder der Wert, mit dem ein Anteil verglichen wird."
+
+msgid "The quantity to compute from the other two."
+msgstr "Die Größe, die aus den beiden anderen zu berechnen ist."
+
+msgid "The range goes past where v (1 - p/p0) stops rising: the BET model does not hold there (Rouquerol). Lower its upper end."
+msgstr "Der Bereich reicht über den Punkt hinaus, an dem v (1 - p/p0) nicht mehr ansteigt: Das BET-Modell gilt dort nicht (Rouquerol). Senken Sie das obere Ende ab."
+
+msgid "The real part, in ohm."
+msgstr "Der Realteil, in Ohm."
+
 msgid "The rectangles that mark this axis' subplots, with the x and y ranges each covers. Name is for this list only. Each follows its subplot's limits: move it on the chart, or zoom the subplot. Anything the fields do not cover goes in Kwargs JSON, for example: {\"alpha\": 0.3}."
 msgstr "Die Rechtecke, die die Teilplots dieser Achse markieren, mit den jeweils abgedeckten x- und y-Bereichen. Der Name gilt nur für diese Liste. Jedes Element hält sich an die Grenzen seines Teildiagramms: Verschieben Sie es im Diagramm oder zoomen Sie das Teildiagramm. Alles, was die Felder nicht abdecken, wird in Kwargs JSON aufgenommen, zum Beispiel: {\"alpha\": 0.3}."
 
@@ -8467,6 +9346,15 @@ msgstr "Die Antwort: sein Typ und X's wählen die Analyse."
 msgid "The results of the method being tested."
 msgstr "Die Ergebnisse der zu testenden Methode."
 
+msgid "The results of the saved queries"
+msgstr "Die Ergebnisse der gespeicherten Abfragen"
+
+msgid "The reticle field's height in dies."
+msgstr "Die Höhe des Retikelfelds in Dies."
+
+msgid "The reticle field's width in dies, for the zones of the stacked wafers; 0: none."
+msgstr "Die Breite des Retikelfeldes in Dies für die Zonen der gestapelten Wafer; 0: keine."
+
 msgid "The ring at the edge left out, mm: its points count nowhere."
 msgstr "Der Ring am Rand links, mm: seine Punkte zählen nirgends."
 
@@ -8478,6 +9366,9 @@ msgstr "Dieselben Gruppen ({group}), eine weitere Maßnahme"
 
 msgid "The same noise term added to every series (they need the same number of points): for testing correlated errors. Unticked: independent."
 msgstr "Der gleiche Rauschbegriff, der jeder Serie hinzugefügt wird (sie benötigen die gleiche Anzahl von Punkten): zum Testen korrelierter Fehler."
+
+msgid "The same peaks' widths on a standard, in degrees: size and strain. It takes the place of the single instrumental width."
+msgstr "Die Breiten derselben Peaks auf einem Standard, in Grad: Größe und Dehnung. Es ersetzt die einzelne instrumentelle Breite."
 
 msgid "The same samples' results by the reference method."
 msgstr "Die Ergebnisse der gleichen Proben nach der Referenzmethode."
@@ -8518,6 +9409,12 @@ msgstr "Die Reihe erreicht niemals {level} in ihrem Bereich: keine Kreuzung. Ein
 msgid "The series' colour, of its line and its markers. Default takes the palette's colour of its place."
 msgstr "Die Farbe der Reihe, ihrer Linie und ihrer Markierungen. Standardmäßig wird die Farbe der Palette an ihrer Position übernommen."
 
+msgid "The series' z: a measured value, or the bin the tester gave the die."
+msgstr "Das z der Serie: ein Messwert oder das Bin, das der Tester dem Die zugewiesen hat."
+
+msgid "The share of the points that lies under the line: 0.5 is the median line, 0.9 the upper edge."
+msgstr "Der Anteil der Punkte, die unter der Linie liegen: 0,5 ist die Medianlinie, 0,9 der obere Rand."
+
 msgid "The share of the variation of Y that lies between the groups, from 0 to 1. It is the R² of a comparison of groups."
 msgstr "Der Anteil der Streuung von Y, der zwischen den Gruppen liegt, von 0 bis 1. Er ist das R² eines Gruppenvergleichs."
 
@@ -8532,6 +9429,9 @@ msgstr "Die Quellen der Daten und Methoden: ein Zitat und, falls vorhanden, ein 
 
 msgid "The space between the title and the chart under it, in points. Auto is the style's."
 msgstr "Der Abstand zwischen dem Titel und dem darunter liegenden Diagramm, in Punkten. „Auto“ ist der Stil von ."
+
+msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
+msgstr "Die spezifische Oberfläche, die Monolayer-Kapazität und die C-Konstante einer Adsorptionsisotherme."
 
 msgid "The standard deviation: how far the values typically lie from their mean, in the same units. One value far from the others is enough to raise it."
 msgstr "Die Standardabweichung: wie weit die Werte typischerweise von ihrem Mittelwert entfernt liegen, in denselben Einheiten. Ein einziger weit entfernter Wert genügt, um sie zu erhöhen."
@@ -8569,11 +9469,20 @@ msgstr "Der Tisch benötigt mindestens 1 Zeile"
 msgid "The table's columns, types and cells; a function's formula; a query's SQL"
 msgstr "Spalten, Typen und Zellen der Tabelle; Formel einer Funktion; SQL einer Abfrage"
 
+msgid "The tables written by the analyses"
+msgstr "Die von den Analysen geschriebenen Tabellen"
+
+msgid "The tables, the charts and the history, to open in ChartLibre again."
+msgstr "Die Tabellen, die Diagramme und der Verlauf, die erneut in ChartLibre geöffnet werden sollen."
+
 msgid "The tables, their size and notes"
 msgstr "Die Tabellen, ihre Größe und Notizen"
 
 msgid "The template could not be applied; see the log."
 msgstr "Die Vorlage konnte nicht angewendet werden; siehe Protokoll."
+
+msgid "The test the study will use."
+msgstr "Der Test, der in der Studie verwendet wird."
 
 msgid "The tree of a hierarchical clustering: which rows join first, at what distance, and where a cut gives a sensible number of groups."
 msgstr "Der Baum einer hierarchischen Clusteranalyse: welche Zeilen sich zuerst verbinden, bei welchem Abstand, und wo ein Schnitt eine sinnvolle Zahl von Gruppen ergibt."
@@ -8632,6 +9541,12 @@ msgstr "Die {parameter} der {distribution} Verteilung muss eine ganze Zahl sein.
 msgid "The {parameter} of the {distribution} distribution must be {sign} {bound:g}"
 msgstr "Die Verteilung {parameter} der Verteilung {distribution} muss {sign} {bound:g} sein."
 
+msgid "Their points go back to the others' look (Selected = 0); the other rows keep theirs."
+msgstr "Ihre Punkte kehren zum Erscheinungsbild der anderen zurück (Ausgewählt = 0); die anderen Zeilen behalten ihre Punkte bei."
+
+msgid "Their points stand out on every chart of '{table}' (Selected = 1); Show only the Selected rows on the charts draws them alone."
+msgstr "Ihre Punkte heben sich in jedem Diagramm von „{table}“ hervor (Ausgewählt = 1); Wenn Sie nur die ausgewählten Zeilen in den Diagrammen anzeigen, werden nur diese dargestellt."
+
 msgid "Theme"
 msgstr "Thema"
 
@@ -8644,8 +9559,17 @@ msgstr "Theoretische Quantile"
 msgid "There are no lessons: the pack they come in is off. Switch on Lessons, or another pack that has some, in Settings > Packages, then start ChartLibre again."
 msgstr "Es gibt keine Lektionen: Das Paket, das sie enthält, ist ausgeschaltet. Schalten Sie Lektionen oder ein anderes Paket mit Lektionen unter Einstellungen > Pakete ein und starten Sie ChartLibre neu."
 
+msgid "There are no numeric rows to use."
+msgstr "Es sind keine numerischen Zeilen vorhanden, die verwendet werden können."
+
+msgid "There are no tables to export."
+msgstr "Es sind keine Tabellen zum Exportieren vorhanden."
+
 msgid "These tests read the values in the order they are in. A small p-value says the order is not random: a trend, a cycle or a memory from one value to the next."
 msgstr "Diese Tests lesen die Werte in der Reihenfolge, in der sie sich befinden. Ein kleiner p-Wert sagt, dass die Reihenfolge nicht zufällig ist: ein Trend, ein Zyklus oder ein Speicher von einem Wert zum nächsten."
+
+msgid "Thickness"
+msgstr "Dicke"
 
 msgid "Think about it"
 msgstr "Denken Sie nach"
@@ -8688,6 +9612,9 @@ msgstr "Diese Funktion nimmt keine Parameter an."
 
 msgid "This is a copy of the repository: Update runs git pull."
 msgstr "Dies ist eine Kopie des Repositorys: Update führt git pull aus."
+
+msgid "This is the project that is open: choose another name."
+msgstr "Dies ist das geöffnete Projekt: Wählen Sie einen anderen Namen."
 
 msgid "This layout has {expected} random column(s); {given} were given"
 msgstr "Dieses Layout hat {expected} zufällige Spalte(n); {given} wurden gegeben"
@@ -8782,6 +9709,15 @@ msgstr "Zu tun"
 msgid "To find the parameters that match measured points, use Fit Curve with this function."
 msgstr "Um die Parameter zu finden, die den gemessenen Punkten entsprechen, verwenden Sie Fit Curve mit dieser Funktion."
 
+msgid "To p/p0"
+msgstr "Zu p/p0"
+
+msgid "To the left"
+msgstr "Nach links"
+
+msgid "To the right"
+msgstr "Nach rechts"
+
 msgid "To x"
 msgstr "Bis x"
 
@@ -8815,6 +9751,9 @@ msgstr "Summe"
 msgid "Touchstone S-parameters"
 msgstr "Prüfstein S-Parameter"
 
+msgid "Toughness"
+msgstr "Zähigkeit"
+
 msgid "Traced on the surface's own exact x/y grid."
 msgstr "Verfolgt auf dem exakten x/y-Raster der Oberfläche."
 
@@ -8826,6 +9765,12 @@ msgstr "Trainingsverlauf: {name}"
 
 msgid "Transform"
 msgstr "Transformieren"
+
+msgid "Transition"
+msgstr "Übergang"
+
+msgid "Transmittance (%)"
+msgstr "Durchlässigkeit (%)"
 
 msgid "Transparent"
 msgstr "Transparent"
@@ -8857,6 +9802,12 @@ msgstr "Farbiges Dreiecksnetz"
 msgid "Triangular Mesh"
 msgstr "Dreiecksnetz"
 
+msgid "Tries several values of C and gamma, or of the number of neighbors, and keeps those that best predict points left out of the fit."
+msgstr "Versucht mehrere Werte von C und Gamma oder der Anzahl der Nachbarn und behält diejenigen bei, die die von der Anpassung ausgeschlossenen Punkte am besten vorhersagen."
+
+msgid "Tries several values of C and gamma, or of the number of neighbours, and keeps those that best classify rows left out of the fit."
+msgstr "Versucht mehrere Werte von C und Gamma oder der Anzahl der Nachbarn und behält diejenigen bei, die die von der Anpassung ausgeschlossenen Zeilen am besten klassifizieren."
+
 msgid "Tries the assistant without a key or a connection: a fixed script that uses the real tools. Nothing leaves the computer."
 msgstr "Testet den Assistenten ohne Schlüssel oder Verbindung: ein festes Skript, das die echten Werkzeuge verwendet. Nichts verlässt den Computer."
 
@@ -8868,6 +9819,9 @@ msgstr "Beschnittener Mittelwert"
 
 msgid "Troubleshoot the machines"
 msgstr "Fehlerbehebung an den Maschinen"
+
+msgid "True"
+msgstr "Wahr"
 
 msgid "True positive rate"
 msgstr "True-Positive-Rate"
@@ -8907,6 +9861,12 @@ msgstr "Zwei kategoriale Variablen als Kacheln, deren Flächen der Anteil der Ze
 
 msgid "Two formulas of x: the scale, then its inverse, separated by ;"
 msgstr "Zwei Formeln von x: die Skala, dann ihre Umkehrung, getrennt durch ;"
+
+msgid "Two photon energies in eV around the straight part."
+msgstr "Zwei Photonenenergien in eV um den geraden Teil herum."
+
+msgid "Two strains, in the unit of the column, between which the modulus is read."
+msgstr "Zwei Dehnungen in der Einheit der Spalte, zwischen denen der Modul abgelesen wird."
 
 msgid "Two values per category - before and after, two methods, two years - as two dots joined by a line: how far and which way each one moved."
 msgstr "Zwei Werte pro Kategorie - vorher und nachher, zwei Methoden, zwei Jahre - als zwei durch eine Linie verbundene Punkte: wie weit und in welche Richtung sich jeder bewegte."
@@ -8968,6 +9928,9 @@ msgstr "Rückgängig: {what}"
 msgid "Uniform"
 msgstr "Uniform"
 
+msgid "Uniform counts every neighbor alike; by distance, the closer ones count more - and the curve then passes through the points, so R² says nothing."
+msgstr "Bei der gleichmäßigen Methode werden alle Nachbarn gleich gewichtet; bei der Gewichtung nach Entfernung werden die näheren Nachbarn stärker gewichtet – und die Kurve verläuft dann durch die Punkte, sodass R² nichts aussagt."
+
 msgid "Uniformity of F(x) chi-square"
 msgstr "Einheitlichkeit von F(x) chi-Quadrat"
 
@@ -8992,8 +9955,14 @@ msgstr "Unbekanntes Layout '{layout}' verfügbar: {names}"
 msgid "Unknown way to give the amount of noise: {mode}"
 msgstr "Unbekannter Weg, um die Menge an Rauschen zu geben: {mode}"
 
-msgid "Unmark the selected rows"
-msgstr "Markierung der ausgewählten Zeilen aufheben"
+msgid "Unloading fit"
+msgstr "Entlastungspassung"
+
+msgid "Unselect"
+msgstr "Auswahl aufheben"
+
+msgid "Unselect every row"
+msgstr "Auswahl aller Zeilen aufheben"
 
 msgid "Unselect every selected point and row, in this chart and in the table."
 msgstr "Heben Sie die Auswahl aller ausgewählten Punkte und Zeilen in diesem Diagramm und in der Tabelle auf."
@@ -9052,6 +10021,12 @@ msgstr "Obere Spezifikation (USL)"
 msgid "Upper specification (USL)"
 msgstr "Obere Spezifikation (USL)"
 
+msgid "Upper yield strength"
+msgstr "Obere Streckgrenze"
+
+msgid "Upwards"
+msgstr "Nach oben"
+
 msgid "Use"
 msgstr "Verwenden"
 
@@ -9106,6 +10081,9 @@ msgstr "Validierungsanteil"
 msgid "Value"
 msgstr "Wert"
 
+msgid "Value is"
+msgstr "Der Wert ist"
+
 msgid "Values"
 msgstr "Werte"
 
@@ -9117,6 +10095,12 @@ msgstr "Werte, die \"kein Wert\" bedeuten, durch Kommas getrennt: Sie werden als
 
 msgid "Values that stand for \"no value\", separated by commas: filled like the empty cells. Text is matched whatever its case (na is NA); a number by its value (-999 is -999.0). Empty cells - NULL and blank text - are always filled."
 msgstr "Werte, die für „kein Wert“ stehen, getrennt durch Kommas: gefüllt wie die leeren Zellen. Text wird unabhängig von seinem Fall abgeglichen (na ist NA); eine Zahl nach ihrem Wert (-999 ist -999,0). Leere Zellen - NULL und leerer Text - werden immer gefüllt."
+
+msgid "Van der Pauw and Hall"
+msgstr "Van der Pauw und Hall"
+
+msgid "Van der Pauw's two resistances; 0 to leave resistivity and mobility out."
+msgstr "Die beiden Widerstände nach Van der Pauw; 0, um spezifischen Widerstand und Beweglichkeit unberücksichtigt zu lassen."
 
 msgid "Variable"
 msgstr "Variable"
@@ -9190,6 +10174,9 @@ msgstr "Wafer"
 msgid "Wafer Map"
 msgstr "Wafer-Map"
 
+msgid "Wafer diameter"
+msgstr "Waferdurchmesser"
+
 msgid "Wald-Wolfowitz test of whether positive and negative residuals occur in a random order around zero. Ties at zero are omitted."
 msgstr "Wald-Wolfowitz-Test, ob positive und negative Residuen in zufälliger Reihenfolge um Null herum auftreten. Krawatten bei Null entfallen."
 
@@ -9198,6 +10185,18 @@ msgstr "Wasserfalldiagramm"
 
 msgid "Watermark"
 msgstr "Wasserzeichen"
+
+msgid "Wavelength"
+msgstr "Wellenlänge"
+
+msgid "Wavelength (nm)"
+msgstr "Wellenlänge (nm)"
+
+msgid "Wavelength in nm, or photon energy in eV."
+msgstr "Wellenlänge in nm oder Photonenenergie in eV."
+
+msgid "Wavelength or energy"
+msgstr "Wellenlänge oder Energie"
 
 msgid "Web"
 msgstr "Web"
@@ -9213,6 +10212,15 @@ msgstr "Wochentag (1 = Montag)"
 
 msgid "Weibull"
 msgstr "Weibull"
+
+msgid "Weight function"
+msgstr "Gewichtungsfunktion"
+
+msgid "Weighted kappa (linear)"
+msgstr "Gewichtetes Kappa (linear)"
+
+msgid "Weighted kappa (quadratic)"
+msgstr "Gewichtetes Kappa (quadratisch)"
 
 msgid "Weights"
 msgstr "Gewichte"
@@ -9331,6 +10339,9 @@ msgstr "Woher die Zufallszahlen dieser Spalte kommen."
 msgid "Where to look first"
 msgstr "Wo man zuerst suchen sollte"
 
+msgid "Whether every neighbour counts the same, or the nearer ones more."
+msgstr "Ob jeder Nachbar gleich zählt oder die näheren mehr."
+
 msgid "Whether the axis selected on the map shares its scales."
 msgstr "Ob die auf der Karte ausgewählte Achse ihre Skalen teilt."
 
@@ -9352,8 +10363,8 @@ msgstr "Welche Erweiterungspakete sollen aktiviert werden? Jedes fügt Analysen,
 msgid "Which fitted distribution the histogram draws. Best fit follows whichever candidate ranks first for the series."
 msgstr "Welche angepasste Verteilung zeichnet das Histogramm? Die beste Passform folgt dem Kandidaten, der in der Serie an erster Stelle steht."
 
-msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, canonical plot, Wilks' lambda and the misclassified rows."
-msgstr "Zu welcher Gruppe gehört eine Zeile, ausgehend von kontinuierlichen Messungen: lineare oder quadratische Diskriminanzanalyse, kanonisches Diagramm, Wilks-Lambda und die falsch klassifizierten Zeilen."
+msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, support vector machine, nearest neighbours or naive Bayes; ROC and canonical plot."
+msgstr "Zu welcher Gruppe eine Zeile gehört, ausgehend von kontinuierlichen Messwerten: lineare oder quadratische Diskriminanzanalyse, Support-Vektor-Maschine, nächste Nachbarn oder naiver Bayes-Klassifikator; ROC- und kanonische Darstellung."
 
 msgid "Which of many columns matters most for a result? The factors are ranked for you, and the answer is given in words."
 msgstr "Welche von vielen Spalten ist für ein Ergebnis am wichtigsten? Die Faktoren werden für Sie geordnet, und die Antwort wird in Worten gegeben."
@@ -9391,6 +10402,9 @@ msgstr "Wilcoxon Vorzeichen-Rang"
 msgid "Wilcoxon signed-rank paired test"
 msgstr "Wilcoxon-Paartest mit Vorzeichen"
 
+msgid "Williamson-Hall size"
+msgstr "Williamson-Hall-Größe"
+
 msgid "Wind Barbs"
 msgstr "Windfiedern"
 
@@ -9409,8 +10423,14 @@ msgstr "Mit einer Spezifikationsgrenze gibt der Bericht die Prozessfähigkeit an
 msgid "With automatic k: the mean silhouette of each k tried."
 msgstr "Mit automatischem k: die mittlere Silhouette jedes k versucht."
 
+msgid "With bin numbers: the good ones, such as 1 or 1, 2."
+msgstr "Mit Bin-Nummern: die guten, wie 1 oder 1, 2."
+
 msgid "With no validation column: this share of rows, at random, judges the tree. 0 for none."
 msgstr "Ohne Validierungsspalte: Dieser Anteil an Zeilen beurteilt nach dem Zufallsprinzip den Baum. 0 für keine."
+
+msgid "With several wafers and bin numbers: the bin counted die by die."
+msgstr "Mit mehreren Wafern und Bin-Nummern: Das Bin wurde Chip für Chip gezählt."
 
 msgid "With the period as the subgroup, the spread inside a subgroup includes the difference between the machines: its limits do not see a machine that is always off."
 msgstr "Mit dem Zeitraum als Untergruppe umfasst die Spanne innerhalb einer Untergruppe den Unterschied zwischen den Maschinen: Ihre Grenzen sehen keine Maschine, die immer ausgeschaltet ist."
@@ -9460,6 +10480,12 @@ msgstr "Im Workpad schreiben"
 msgid "Write the code: def name(a, b): ... return ..."
 msgstr "Schreiben Sie den Code: def name(a, b): ... return ..."
 
+msgid "Write the elastic range as two numbers: from, to."
+msgstr "Geben Sie den elastischen Bereich als zwei Zahlen an: von, bis."
+
+msgid "Write the fitted range as two numbers: from, to."
+msgstr "Geben Sie den angepassten Bereich als zwei Zahlen an: von, bis."
+
 msgid "Write the formula, y as a function of x."
 msgstr "Schreiben Sie die Formel, y als Funktion von x."
 
@@ -9471,6 +10497,9 @@ msgstr "Schreiben Sie, was die Anweisung als neue Tabelle zurückgibt: feste Zei
 
 msgid "Write what was checked, the cause and the action in the SPC signal log."
 msgstr "Schreiben Sie, was überprüft wurde, die Ursache und die Maßnahme in das SPC-Signalprotokoll."
+
+msgid "Writing the tables…"
+msgstr "Tabellen werden geschrieben …"
 
 msgid "Written by"
 msgstr "Verfasst von"
@@ -9492,6 +10521,9 @@ msgstr "X-Achse: Klicken, um sie zu bearbeiten"
 
 msgid "X from"
 msgstr "X von"
+
+msgid "X is"
+msgstr "X ist"
 
 msgid "X points"
 msgstr "X-Punkte"
@@ -9517,6 +10549,15 @@ msgstr "X, Eingabe im Modell (Übertragungsfunktion)"
 msgid "X, reference"
 msgstr "X, Referenz"
 
+msgid "X-ray diffraction: crystallite size and microstrain (Scherrer, Williamson-Hall), 2theta, d and q, cell parameters from indexed peaks, K-alpha2 stripping."
+msgstr "Röntgenbeugung: Kristallitgröße und Mikroverspannung (Scherrer, Williamson-Hall), 2Theta, d und q, Zellparameter aus indizierten Peaks, K-Alpha2-Stripping."
+
+msgid "XRD"
+msgstr "XRD"
+
+msgid "XY diffraction pattern"
+msgstr "XY-Beugungsdiagramm"
+
 msgid "Y"
 msgstr "J"
 
@@ -9531,6 +10572,9 @@ msgstr "Y von"
 
 msgid "Y from many X that move together - a spectrum's wavelengths: a few latent components, their number chosen by cross-validation; variable importance (VIP), loadings, scores, predictions."
 msgstr "Y von vielen X, die sich zusammen bewegen - die Wellenlängen eines Spektrums: einige latente Komponenten, deren Anzahl durch Kreuzvalidierung ausgewählt wird; Variable Wichtigkeit (VIP), Belastungen, Werte, Vorhersagen."
+
+msgid "Y is"
+msgstr "Y ist"
 
 msgid "Y is a + b X plus the random numbers: a."
 msgstr "Y ist a + b X plus die Zufallszahlen: a."
@@ -9565,11 +10609,23 @@ msgstr "Yeo-Johnson akzeptiert alle Daten; Box-Cox passt oft besser, erfordert a
 msgid "Yes"
 msgstr "Ja"
 
+msgid "Yield before and after"
+msgstr "Ausbeute vor und nach"
+
+msgid "Yield by wafer"
+msgstr "Ausbeute nach Wafer"
+
 msgid "Yield {value}%: the share of the {dies} measured dies inside the limits. Look at the map for where the failures sit - an edge ring, a scratch, a corner - which says more about the cause than the number."
 msgstr "Yield {value}%: Der Anteil der gemessenen {dies} stirbt innerhalb der Grenzen. Schauen Sie sich die Karte an, wo die Ausfälle sitzen - ein Kantenring, ein Kratzer, eine Ecke - was mehr über die Ursache als über die Zahl aussagt."
 
 msgid "You"
 msgstr "Sie"
+
+msgid "Young's modulus"
+msgstr "Elastizitätsmodul"
+
+msgid "Young's modulus, proof stress, tensile strength, elongation, toughness and the true stress-strain curve from a tensile record."
+msgstr "Elastizitätsmodul, Streckgrenze, Zugfestigkeit, Dehnung, Zähigkeit und die tatsächliche Spannungs-Dehnungs-Kurve aus einer Zugprüfung."
 
 msgid "Your functions"
 msgstr "Ihre Funktionen"
@@ -9585,6 +10641,18 @@ msgstr "ZZ"
 
 msgid "Z axis: click to edit it"
 msgstr "Z-Achse: Klicken Sie, um es zu bearbeiten"
+
+msgid "Z'"
+msgstr "Z'"
+
+msgid "Z''"
+msgstr "Z''"
+
+msgid "Z'' (negative on the arc)"
+msgstr "Z'' (negativ auf dem Bogen)"
+
+msgid "Z'' column holds"
+msgstr "Z''-Spalte enthält"
 
 msgid "Zero"
 msgstr "Null"
@@ -9652,6 +10720,9 @@ msgstr "Wählen Sie einen Tisch"
 msgid "curve"
 msgstr "Kurvenverlauf"
 
+msgid "d (Å)"
+msgstr "d (Å)"
+
 msgid "density: power per unit frequency. spectrum: power per segment."
 msgstr "dichte: Leistung pro Frequenzeinheit. Spektrum: Leistung pro Segment."
 
@@ -9694,6 +10765,9 @@ msgstr "fällt bei steigendem"
 msgid "fit"
 msgstr "passform"
 
+msgid "fraction"
+msgstr "Bruchteil"
+
 msgid "from"
 msgstr "von"
 
@@ -9709,6 +10783,9 @@ msgstr "get(table, column) eine Spalte · tables() · columns(table)"
 msgid "give the value to compare {column} with"
 msgstr "Geben Sie den Wert zum Vergleichen {column} mit"
 
+msgid "h"
+msgstr "h"
+
 msgid "highest at {level}"
 msgstr "am höchsten bei {level}"
 
@@ -9717,6 +10794,15 @@ msgstr "https://example.com/data.csv"
 
 msgid "it has no real values here"
 msgstr "hat hier keine reellen Werte"
+
+msgid "k"
+msgstr "k"
+
+msgid "k (robust sigmas)"
+msgstr "k (robuste Sigmas)"
+
+msgid "l"
+msgstr "l"
 
 msgid "large effect"
 msgstr "Großer Effekt"
@@ -9769,6 +10855,12 @@ msgstr "mittlere Wirkung"
 msgid "minimum"
 msgstr "minimum"
 
+msgid "mm from the centre"
+msgstr "mm von der Mitte entfernt"
+
+msgid "mm, for the map; 0: sized so that the tested dies fill the wafer."
+msgstr "mm, für die Karte; 0: so bemessen, dass die getesteten Chips den Wafer ausfüllen."
+
 msgid "mm, °C, mV..."
 msgstr "mm, °C, mV..."
 
@@ -9777,6 +10869,9 @@ msgstr "mm."
 
 msgid "mm. The dies are the whole ones on the usable wafer."
 msgstr "mm. Die Dies sind die ganzen auf dem nutzbaren Wafer."
+
+msgid "mm; 0: as the width, or sized to the wafer."
+msgstr "mm; 0: als Breite oder auf die Größe des Wafers angepasst."
 
 msgid "modified {date}"
 msgstr "{date} geändert"
@@ -9841,8 +10936,14 @@ msgstr "p"
 msgid "p-value"
 msgstr "p-Wert"
 
+msgid "p-value of Q"
+msgstr "p-Wert von Q"
+
 msgid "p-values of all the tests"
 msgstr "p-Werte aller Tests"
+
+msgid "p/p0 of the adsorption branch."
+msgstr "p/p0 des Adsorptionsastes."
 
 msgid "packs"
 msgstr "Packungen"
@@ -9852,6 +10953,9 @@ msgstr "Pip installieren Keyring, um es hier zu halten"
 
 msgid "practically never"
 msgstr "praktisch nie"
+
+msgid "q (1/Å)"
+msgstr "q (1/Å)"
 
 msgid "r = {r}: {y} tends to fall as {x} rises; 1 or -1 would be a straight line, 0 no straight-line link. They share {percent}% of their variation (r²) - a link, not proof that one causes the other."
 msgstr "r = {r}: {y} neigt dazu zu fallen, wenn {x} steigt; 1 oder -1 wäre eine gerade Linie, 0 keine geradlinige Verbindung. Sie teilen {percent}% ihrer Variation (r2) - eine Verbindung, nicht den Beweis, dass eine die andere verursacht."
@@ -9964,6 +11068,9 @@ msgstr "unbekannt"
 msgid "up"
 msgstr "bis"
 
+msgid "v (1 - p/p0) rises up to"
+msgstr "v (1 – p/p0) steigt bis auf"
+
 msgid "v(x, y)"
 msgstr "v(x, y)"
 
@@ -9981,6 +11088,9 @@ msgstr "x"
 
 msgid "x and y"
 msgstr "x und y"
+
+msgid "x and y are"
+msgstr "x und y sind"
 
 msgid "x, y and z are the coordinates, never parameters."
 msgstr "x, y und z sind die Koordinaten, niemals Parameter."
@@ -10000,8 +11110,8 @@ msgstr "y-Bereich"
 msgid "z range"
 msgstr "z-Bereich"
 
-msgid "{amount} could be reclaimed (Preferences > Advanced)"
-msgstr "{amount} könnte zurückgewonnen werden (Einstellungen > Erweitert)"
+msgid "{amount} could be reclaimed"
+msgstr "{amount} könnte zurückgewonnen werden"
 
 msgid "{bins} equal bins"
 msgstr "{bins} gleiche Bunker"
@@ -10023,6 +11133,9 @@ msgstr "{chart} benötigt {roles}"
 
 msgid "{column} has more than {limit} values: too many to group by."
 msgstr "{column} hat mehr als {limit} Werte: zu viele, um danach zu gruppieren."
+
+msgid "{column} is the random effect: it cannot be a response or a factor too."
+msgstr "{column} ist der Zufallseffekt: Er kann nicht auch eine Antwort oder ein Faktor sein."
 
 msgid "{count} cell(s) changed."
 msgstr "{count} Zelle(n) geändert."
@@ -10309,6 +11422,9 @@ msgstr "{name}: Die Mittel"
 msgid "{name}: map"
 msgstr "{name}: Karte"
 
+msgid "{name}: screening"
+msgstr "{name}: Screening"
+
 msgid "{ndc} distinct categories: the system tells that many groups of parts apart - 5 or more is the usual minimum."
 msgstr "{ndc} verschiedene Kategorien: Das System sagt, dass viele Gruppen von Teilen auseinander - 5 oder mehr ist das übliche Minimum."
 
@@ -10420,6 +11536,9 @@ msgstr "{title} {version}, Lizenz {license} {shown}"
 msgid "{what} of {element}"
 msgstr "{what} von {element}"
 
+msgid "{x} acting on {y} through {mediator}. An indirect effect whose interval leaves out zero passes through the mediator; that it is a cause needs a design that says so."
+msgstr "{x} wirkt auf {y} über {mediator}. Ein indirekter Effekt, dessen Intervall die Null auslässt, geht durch den Mediator; dass er eine Ursache ist, erfordert ein Design, das dies bestätigt."
+
 msgid "{x} and {y} are correlated"
 msgstr "{x} und {y} sind korreliert"
 
@@ -10444,11 +11563,107 @@ msgstr "{y} hängt von {x} ab"
 msgid "{y} did not depend on {x}"
 msgstr "{y} war nicht abhängig von {x}"
 
+msgid "°C"
+msgstr "°C"
+
 msgid "▲ number · ● category · ◐ ordered category · ◷ date"
 msgstr "▲ Nummer · ● Kategorie · ◐ bestellte Kategorie · ◷ Datum"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ In Entwicklung – nicht getestet"
+
+msgid "Annotations"
+msgstr "Anmerkungen"
+
+msgid "Choose the columns yourself"
+msgstr "Wählen Sie die Spalten selbst aus"
+
+msgid "Choose where to save the report"
+msgstr "Wählen Sie aus, wo der Bericht gespeichert werden soll"
+
+msgid "Citation"
+msgstr "Bezugsvermerk"
+
+msgid "Columns first: the charts that show them and the analyses that answer questions about them."
+msgstr "Spalten zuerst: die Diagramme, die sie zeigen, und die Analysen, die Fragen zu ihnen beantworten."
+
+msgid "DOI"
+msgstr "DOI"
+
+msgid "Database saved."
+msgstr "Datenbank gespeichert."
+
+msgid "Demo project"
+msgstr "Demoprojekt"
+
+msgid "Hide, Selected, ClusterId"
+msgstr "Ausblenden, Ausgewählt, ClusterId"
+
+msgid "Lines"
+msgstr "Linien"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Managed columns"
+msgstr "Verwaltete Spalten"
+
+msgid "Mark the selected rows as Selected"
+msgstr "Die ausgewählten Zeilen als „Ausgewählt“ markieren"
+
+msgid "Measurements"
+msgstr "Messungen"
+
+msgid "No demo matches the search"
+msgstr "Keine Demo entspricht der Suche"
+
+msgid "No preview"
+msgstr "Keine Vorschau"
+
+msgid "Not sure which analysis?"
+msgstr "Nicht sicher, welche Analyse?"
+
+msgid "Optimize the project's database..."
+msgstr "Die Projektdatenbank optimieren …"
+
+msgid "Paths"
+msgstr "Pfade"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Report written: {path}"
+msgstr "Bericht verfasst: {path}"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Set Selected = 0 on the selected rows; the other rows keep their Selected value."
+msgstr "Setzen Sie „Ausgewählt“ = 0 in den ausgewählten Zeilen; die anderen Zeilen behalten ihren Wert „Ausgewählt“."
+
+msgid "Set Selected = 1 on the selected rows: with Show only the Selected rows on, the charts of '{table}' draw them."
+msgstr "Setzen Sie „Ausgewählt = 1“ für die ausgewählten Zeilen: Wenn „Nur die ausgewählten Zeilen anzeigen“ aktiviert ist, werden sie in den Diagrammen von „{table}“ dargestellt."
+
+msgid "Size on disk"
+msgstr "Größe auf dem Datenträger"
+
+msgid "Unmark the selected rows"
+msgstr "Markierung der ausgewählten Zeilen aufheben"
+
+msgid "{amount} could be reclaimed (Preferences > Advanced)"
+msgstr "{amount} könnte zurückgewonnen werden (Einstellungen > Erweitert)"
+
+msgid "Die bins (with limits)"
+msgstr "Matrizenkästen (mit Begrenzungen)"
+
+msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows."
+msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene, die Grenzkurve; sie braucht mehr Zeilen."
+
+msgid "The demo projects are built from these datasets, saved under dev/demo/sample data/. Thanks to their authors for making them freely available."
+msgstr "Die Demoprojekte werden aus diesen Datensätzen erstellt und unter dev/demo/sample data/gespeichert. Vielen Dank an ihre Autoren, dass sie sie frei verfügbar gemacht haben."
+
+msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, canonical plot, Wilks' lambda and the misclassified rows."
+msgstr "Zu welcher Gruppe gehört eine Zeile, ausgehend von kontinuierlichen Messungen: lineare oder quadratische Diskriminanzanalyse, kanonisches Diagramm, Wilks-Lambda und die falsch klassifizierten Zeilen."
 
 msgid " cm"
 msgstr " cm"
@@ -10467,9 +11682,6 @@ msgstr "Anpassen von linearen Modellen"
 
 msgid "Give this figure the look of a saved template - style, axes and series colours and markers; its data, titles and labels stay."
 msgstr "Verleihen Sie dieser Abbildung das Erscheinungsbild einer gespeicherten Vorlage – Stil, Achsen sowie Farben und Markierungen der Reihen; ihre Daten, Titel und Beschriftungen bleiben erhalten."
-
-msgid "Hide"
-msgstr "Ausblenden"
 
 msgid "Hide spines"
 msgstr "Stacheln ausblenden"
@@ -10525,9 +11737,6 @@ msgstr "Filtern Sie den Modellkatalog nach Namen."
 msgid "Function for the fit"
 msgstr "Funktion für die Anpassung"
 
-msgid "Hide the sidebar"
-msgstr "Seitenleiste ausblenden"
-
 msgid "Made in this project (SymPy panel)"
 msgstr "In diesem Projekt erstellt (SymPy-Panel)"
 
@@ -10551,9 +11760,6 @@ msgstr "Schattieren Sie, wo eine neue Messung mit 95 % Wahrscheinlichkeit fallen
 
 msgid "Shade where the true curve lies with 95% confidence, given the parameters' uncertainty. Narrow where the data pin the curve down, wide where they do not."
 msgstr "Schattieren Sie, wo die wahre Kurve liegt, mit 95 % c Wahrscheinlichkeit, angesichts der Unsicherheit der Parameter. Schmal, wo die Daten die Kurve nach unten anheften, breit, wo sie es nicht tun."
-
-msgid "Show the sidebar"
-msgstr "Seitenleiste anzeigen"
 
 msgid "Starting guess for how quickly the fit can vary with x. Re-optimized automatically while fitting - a starting point, not a fixed choice."
 msgstr "Raten Sie, wie schnell die Passform mit x variieren kann. Automatisch während der Montage neu optimiert - ein Ausgangspunkt, keine feste Wahl."
@@ -11338,9 +12544,6 @@ msgstr "Beitrittsfeld"
 msgid "First table"
 msgstr "Erste Tabelle"
 
-msgid "Fit"
-msgstr "Passform"
-
 msgid "Fitted kernel"
 msgstr "Eingebauter Kern"
 
@@ -11757,12 +12960,6 @@ msgstr "Zweite Ableitung"
 
 msgid "Antiderivative"
 msgstr "Stammfunktion"
-
-msgid "Means"
-msgstr "Mittelwerte"
-
-msgid "Tests"
-msgstr "Tests"
 
 msgid "Time"
 msgstr "Zeit"

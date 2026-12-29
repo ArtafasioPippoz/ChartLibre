@@ -55,15 +55,15 @@ def _repo_root() -> Path:
 
 
 CONFIG_PATH = _repo_root().parent / "config.json"
-USER_CONFIG_PATH = _repo_root().parent / "user.json"
-MPLSTYLES_DIR = _repo_root().parent / "mplstyles"
+USER_CONFIG_PATH = _repo_root().parent / "user" / "user.json"
+MPLSTYLES_DIR = _repo_root() / "mplstyles"
 #: Figure templates (app.data.figure_templates), beside mplstyles.
-TEMPLATES_DIR = _repo_root().parent / "Templates"
+TEMPLATES_DIR = _repo_root() / "templates"
 
 #: Where a user-authored plugin (a renderer, a data operation, a fit
 #: function) lives, one subfolder per kind, mirroring the shipped folder it
 #: extends - see dev/developer/renderer_helper.py and its
-#: siblings. Kept beside config.json/user.json/mplstyles/ rather than inside
+#: siblings. Kept in user/, beside app/, with user.json and the sample files, rather than inside
 #: app/ itself: a packaged build's own app/ tree may be read-only, and
 #: user-authored code has no business living alongside the app's own shipped
 #: source anyway. Each scanner (axis_renderer_scanner.py,
@@ -75,7 +75,7 @@ USER_DATA_OPERATIONS_DIR = USER_CONTENT_DIR / "data_operations"
 USER_FUNCTIONS_DIR = USER_CONTENT_DIR / "functions"
 
 
-#: The ChartLibre folder: the one that holds app/, user.json and, packaged, .python.
+#: The ChartLibre folder: the one that holds app/, user/ and, packaged, .python.
 APP_ROOT: Path = _repo_root().parent
 
 
@@ -91,9 +91,9 @@ def is_portable(root: Path | None = None, system: str = sys.platform) -> bool:
 
 
 def projects_dir() -> Path:
-    """Where a new project goes by default: the home folder, or the portable version's own projects/."""
+    """Where a new project goes by default: the home folder, or the portable version's own user/projects/."""
     if is_portable():
-        folder = APP_ROOT / "projects"
+        folder = APP_ROOT / "user" / "projects"
         folder.mkdir(parents=True, exist_ok=True)
         return folder
     return Path.home()
@@ -197,6 +197,14 @@ def _read(path: Path) -> dict[str, Any]:
     return _cache[path]
 
 
+def forget_read_files() -> None:
+    """Read the files again at the next call: one of them was put in place by something else."""
+    global _merged
+    for remembered in (_cache, _cache_stamp, _checked_at):
+        remembered.clear()
+    _merged = None
+
+
 def _write(path: Path, data: dict[str, Any]) -> bool:
     """Write one file, pretty-printed.  True when it reached the disk.
 
@@ -206,6 +214,7 @@ def _write(path: Path, data: dict[str, Any]) -> bool:
     """
     global _merged
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)  # user/ may not be there yet
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     except (OSError, TypeError, ValueError):  # unwritable, or a value JSON cannot hold
         applogger.exception("Failed to save config: %s", path)

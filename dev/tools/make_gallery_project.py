@@ -23,7 +23,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy as np
 import pandas as pd
 
-PROJECT = ROOT / "projects" / "Matplotlib examples.dhub"
+PROJECT = ROOT / "user" / "projects" / "Matplotlib examples.dhub"
 COVERAGE = ROOT / "dev" / "plans" / "matplotlib_gallery_coverage.csv"
 rng = np.random.default_rng(1)
 

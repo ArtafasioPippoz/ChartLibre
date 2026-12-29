@@ -37,7 +37,7 @@ from app.utils.logger import applogger
 from app.styles.style import stdSizeAndlayout
 from app.utils.i18n import _
 from app.utils.messages import show_message
-from app.widgets.chart_jump_bar import jump_arrow
+from app.widgets.chart_jump_bar import arrow_pill, jump_arrow
 
 #: The modelling types offered, "" first: the values decide.
 MODELLING_TYPES: tuple[tuple[str, str], ...] = (
@@ -79,7 +79,7 @@ class ColumnInfoDialog(ColumnsDialog):
             "The next column - the changes to this one are saved first"))
         self.position = QLabel("", self)
         self.position.setProperty("muted", True)
-        for position, widget in enumerate((self.previous_button, self.next_button, self.position)):
+        for position, widget in enumerate((arrow_pill(self, self.previous_button, self.next_button), self.position)):
             self.action_row.insertWidget(position, widget)
 
         # -- The column: name and types.

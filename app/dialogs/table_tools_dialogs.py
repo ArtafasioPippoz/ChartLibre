@@ -41,6 +41,7 @@ from app.styles.style import (
     stdSizeAndlayout,
 )
 from app.utils.i18n import _
+from app.widgets.sf_widgets import mark_banded
 from app.utils.import_cleaning import DATE_ORDERS, DEFAULT_MISSING, FORMAT, convert_dates, date_kind, parse_missing
 from app.widgets.table_preview import DataFrameTableModel
 
@@ -70,6 +71,7 @@ def _preview_view(parent: QWidget) -> QTableView:
     view.setAlternatingRowColors(True)
     view.verticalHeader().setVisible(False)
     apply_fusion_for_item_view_styling(view)
+    mark_banded(view)
     return view
 
 

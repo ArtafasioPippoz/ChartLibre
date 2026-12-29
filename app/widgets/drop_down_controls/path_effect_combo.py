@@ -13,6 +13,7 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
+from app.styles.icons import mac_look
 from app.plugin_api.charts.path_effects import is_valid, parse
 from app.utils.i18n import _
 
@@ -87,8 +88,9 @@ class PathEffectCombo(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         self._preview = QLabel(self)
         self._preview.setMinimumHeight(_PREVIEW_SIZE[1] + 4)
-        self._preview.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)  # level with the row's label
-        self._preview.setToolTip(_("The effect on a piece of text, over a dark line"))
+        side = Qt.AlignmentFlag.AlignRight if mac_look() else Qt.AlignmentFlag.AlignLeft
+        self._preview.setAlignment(side | Qt.AlignmentFlag.AlignVCenter)  # level with the row's label
+        self._preview_tip = _("The effect on a piece of text, over a dark line")
         layout.addWidget(self._preview, 1)
         # The app's icon button, as the style's folder beside its field: a push button 34 wide with a line icon drawn
         # in its own text colour (the catalogue's icons draw blank on a macOS push button).
@@ -147,8 +149,12 @@ class PathEffectCombo(QWidget):
         icon = path_effect_preview_icon(self._effect, _PREVIEW_SIZE, self._artist)
         if icon.isNull():
             self._preview.setPixmap(QPixmap())
-            self._preview.setText(self._inherit if (self._inherit and not self._effect) else _("No effect"))
+            # No effect shows nothing: the words were too long for a panel's row. They are the empty place's tooltip.
+            inherited = bool(self._inherit) and not self._effect
+            self._preview.setText(self._inherit if inherited else "")
+            self._preview.setToolTip(self._preview_tip if inherited else _("No effect"))
         else:
+            self._preview.setToolTip(self._preview_tip)
             self._preview.setText("")
             self._preview.setPixmap(icon.pixmap(*_PREVIEW_SIZE))
         self._reset.setVisible(bool(self._effect))

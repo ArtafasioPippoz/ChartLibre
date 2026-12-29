@@ -15,7 +15,7 @@ def _window(qapp, tmp_path):
     window = MainWindow(repo, tmp_path / "i.dhub")
     window.resize(1200, 760)
     window.show()
-    window._left_panel.select("chart_properties")
+    window.show_chart_properties()
     qapp.processEvents()
     return window
 

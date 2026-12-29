@@ -59,6 +59,7 @@ from app.plugin_api.data_operations.roles_base import RolesOperationDialogBase
 from app.styles.style import TitledCard
 from app.utils import report_html
 from app.utils.i18n import _
+from app.widgets.sf_widgets import mark_list
 
 #: The macro a DOE model is analysed with by default.
 _DOE_MACROS: dict[str, str] = {
@@ -330,6 +331,7 @@ class FitModelDialog(RolesOperationDialogBase):
         # As tall as the page allows, and no less than a few effects.
         term_rows = max(self._term_list.fontMetrics().height() + 4, 18)
         self._term_list.setMinimumHeight(4 * term_rows)
+        mark_list(self._term_list, rows=4)
         self._term_list.setMinimumWidth(140)
         self._term_list.itemDoubleClicked.connect(lambda _item: self._remove_selected())
         effects.addWidget(self._term_list, 1)

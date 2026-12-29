@@ -4,14 +4,32 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "1 for a die the tester passed, 0 for a failed one."
+msgstr "1 für einen Chip, den der Tester bestanden hat, 0 für einen, der durchgefallen ist."
+
+msgid "A KLARF 1.2 file: one row per defect, its position in mm from the wafer's centre, size and class."
+msgstr "Eine KLARF-1.2-Datei: eine Zeile pro Fehler, seine Position in mm vom Mittelpunkt des Wafers, Größe und Klasse."
+
+msgid "A bin number"
+msgstr "Eine Bin-Nummer"
+
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Ein darüber liegender gemessener Chip wird als „Hoch“ eingestuft; leer: keine Obergrenze."
 
 msgid "A measured die below it is binned Low; empty: no lower limit."
 msgstr "Ein darunter gemessener Chip wird als „Niedrig“ eingestuft; leer: keine Untergrenze."
 
+msgid "A measurement"
+msgstr "Eine Messung"
+
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Eine Kerbe bei Wafern ab 200 mm, eine Abflachung bei kleineren Wafern."
+
+msgid "A semiconductor tester's STDF V4 file: one row per die with its bins and test results."
+msgstr "Eine STDF-V4-Datei eines Halbleitertesters: eine Zeile pro Chip mit seinen Bins und Testergebnissen."
+
+msgid "A table with Number, Name, Low limit, High limit (an STDF file's Tests): PAT limits are never wider."
+msgstr "Eine Tabelle mit Nummer, Name, Untergrenze, Obergrenze (Tests einer STDF-Datei): PAT-Grenzwerte sind niemals breiter."
 
 msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
 msgstr "Ein Wafer zum Skalieren – seine Kerbe oder Abflachung, der Randabstand und das Die-Raster – mit Punkten, einer Kontur oder nach einem Wert gefärbten Dies: Dickenkarten, Die-Bins, Fehlerkarten."
@@ -19,8 +37,23 @@ msgstr "Ein Wafer zum Skalieren – seine Kerbe oder Abflachung, der Randabstan
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Messungen eines Wafers oder Defekte auf dem Wafer und pro Chip: Konturkarte, Chip-Bins und Ausbeute, Defektdichte – Kerbe oder Abflachung, beliebiger Durchmesser, Drehung."
 
+msgid "All wafers"
+msgstr "Alle Wafer"
+
+msgid "Bad neighbours (GDBN)"
+msgstr "Schlechte Nachbarn (GDBN)"
+
+msgid "Centre column"
+msgstr "Mittlere Spalte"
+
+msgid "Centre row"
+msgstr "Mittlere Zeile"
+
 msgid "Centre to edge"
 msgstr "Mitte bis Rand"
+
+msgid "Columns grow"
+msgstr "Spalten wachsen"
 
 msgid "Contour grid"
 msgstr "Konturgitter"
@@ -31,8 +64,11 @@ msgstr "Durchmesser"
 msgid "Die bins"
 msgstr "Chip-Bins"
 
-msgid "Die bins (with limits)"
-msgstr "Chip-Bins (mit Grenzwerten)"
+msgid "Die bins (with limits, or bin numbers)"
+msgstr "Matrizenfächer (mit Grenzwerten oder Fachnummern)"
+
+msgid "Die column"
+msgstr "Chip-Spalte"
 
 msgid "Die grid shift x"
 msgstr "Matrizenrasterverschiebung x"
@@ -43,17 +79,53 @@ msgstr "Matrizenrasterverschiebung y"
 msgid "Die height"
 msgstr "Matrizenhöhe"
 
+msgid "Die indices"
+msgstr "Matrizenindizes"
+
+msgid "Die indices are the tester's column and row of each die; they need the die's size. Used with bin numbers."
+msgstr "Die Stempelindizes sind die Spalte und Zeile des Prüfgeräts für jeden Stempel; sie benötigen die Größe des Stempels. Wird mit Bin-Nummern verwendet."
+
+msgid "Die row"
+msgstr "Stempelreihe"
+
 msgid "Die width"
 msgstr "Breite der Matrize"
+
+msgid "Dies"
+msgstr "Chips"
 
 msgid "Dies (means, or defects per die)"
 msgstr "Wafer (Mittelwert oder Fehler pro Wafer)"
 
+msgid "Downwards"
+msgstr "Nach unten"
+
+msgid "Each wafer's own (dynamic)"
+msgstr "Jedes Wafer hat seine eigenen (dynamischen)"
+
 msgid "Edge exclusion"
 msgstr "Rand-Ausschluss"
 
+msgid "Failing bins"
+msgstr "Fehlerhafte Behälter"
+
 msgid "Flat"
 msgstr "Flach"
+
+msgid "For the map."
+msgstr "Für die Karte."
+
+msgid "KLARF defect inspection"
+msgstr "KLARF-Fehlerprüfung"
+
+msgid "Lab instruments"
+msgstr "Laborinstrumente"
+
+msgid "Limits"
+msgstr "Grenzwerte"
+
+msgid "Limits and neighbours are taken wafer by wafer."
+msgstr "Grenzwerte und Nachbarn werden Wafer für Wafer erfasst."
 
 msgid "Lower limit"
 msgstr "Untergrenze"
@@ -64,6 +136,12 @@ msgstr "Karte (Kontur oder die Fehler)"
 msgid "Mark at"
 msgstr "Markieren bei"
 
+msgid "Mean"
+msgstr "Mittelwert"
+
+msgid "No die place fails more often than chance explains."
+msgstr "Keine Chip-Position weist häufiger Fehler auf, als durch Zufall zu erklären ist."
+
 msgid "None"
 msgstr "Keine"
 
@@ -72,6 +150,21 @@ msgstr "Kerbe"
 
 msgid "Orientation mark"
 msgstr "Orientierungsmarkierung"
+
+msgid "PAT"
+msgstr "PAT"
+
+msgid "Pareto of the failing bins (all wafers)"
+msgstr "Pareto der fehlerhaften Behälter (alle Wafer)"
+
+msgid "Part Average Testing"
+msgstr "Prüfung des Teiledurchschnitts"
+
+msgid "Pass"
+msgstr "Bestanden"
+
+msgid "Passing bins"
+msgstr "Bestandene Behälter"
 
 msgid "Points across the wafer the measurements are interpolated on."
 msgstr "Punkte auf dem Wafer, auf denen die Messungen interpoliert werden."
@@ -82,23 +175,113 @@ msgstr "Qualität und Prozess"
 msgid "Quality and process"
 msgstr "Qualität und Prozess"
 
+msgid "Reject a good die with at least this many tester fails among its 8 neighbours; 0: off."
+msgstr "Einen guten Chip ablehnen, wenn mindestens so viele Testerfehler unter seinen 8 Nachbarn auftreten; 0: aus."
+
+msgid "Reticle columns"
+msgstr "Retikelspalten"
+
+msgid "Reticle rows"
+msgstr "Retikelzeilen"
+
 msgid "Rotation"
 msgstr "Drehung"
+
+msgid "Rows grow"
+msgstr "Zeilen wachsen"
+
+msgid "STDF tester data"
+msgstr "STDF-Testerdaten"
+
+msgid "STDF's POS_X."
+msgstr "POS_X von STDF."
+
+msgid "STDF's POS_Y."
+msgstr "STDFs POS_Y."
+
+msgid "Screen good dies far from their population (AEC-Q001 robust limits, per wafer or saved) and good dies in a bad neighbourhood; yield before and after, and the map."
+msgstr "Aussonderung guter Chips, die weit von ihrer Population entfernt sind (AEC-Q001 robuste Grenzwerte, pro Wafer oder gespeichert) und guter Chips in einer schlechten Umgebung; Ausbeute vor und nach sowie die Karte."
 
 msgid "Semiconductor analysis"
 msgstr "Halbleiteranalyse"
 
+msgid "Share (%)"
+msgstr "Anteil (%)"
+
+msgid "Specification table"
+msgstr "Spezifikationstabelle"
+
+msgid "Stack bin"
+msgstr "Stapel-Bin"
+
+msgid "Stacked wafers"
+msgstr "Gestapelte Wafer"
+
+msgid "Stacked wafers (two or more)"
+msgstr "Gestapelte Wafer (zwei oder mehr)"
+
+msgid "Stacked: failing share (outlined: more than chance)"
+msgstr "Gestapelt: Anteil der Fehler (umrandet: mehr als zufällig)"
+
+msgid "Stacked: mean"
+msgstr "Gestapelt: Mittelwert"
+
+msgid "Stacked: std dev"
+msgstr "Gestapelt: Standardabweichung"
+
+msgid "Std Dev"
+msgstr "Standardabweichung"
+
 msgid "Summary"
 msgstr "Zusammenfassung"
+
+msgid "Tests"
+msgstr "Tests"
+
+msgid "The die index at the wafer's centre, such as 12 or 12.5."
+msgstr "Der Chip-Index in der Mitte des Wafers, z. B. 12 oder 12,5."
+
+msgid "The die index at the wafer's centre."
+msgstr "Der Chipindex in der Mitte des Wafers."
+
+msgid "The die's column index: for the map and the neighbourhood."
+msgstr "Der Spaltenindex des Chips: für die Karte und die Umgebung."
+
+msgid "The die's row index."
+msgstr "Der Zeilenindex des Chips."
 
 msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
 msgstr "Verschiebung des Rasters von der Mitte, mm: Eine halbe Matrize platziert eine Ecke der Matrize in der Mitte."
 
+msgid "The limits are the median +/- k robust sigma (IQR / 1.35)."
+msgstr "Die Grenzwerte sind der Median +/- k robustes Sigma (IQR / 1,35)."
+
+msgid "The parametric results to screen."
+msgstr "Die parametrischen Ergebnisse, die angezeigt werden sollen."
+
+msgid "The project's saved ones (static)"
+msgstr "Die gespeicherten des Projekts (statisch)"
+
+msgid "The reticle field's height in dies."
+msgstr "Die Höhe des Retikelfelds in Chips."
+
+msgid "The reticle field's width in dies, for the zones of the stacked wafers; 0: none."
+msgstr "Die Breite des Retikelfeldes in Chips für die Zonen der gestapelten Wafer; 0: keine."
+
 msgid "The ring at the edge left out, mm: its points count nowhere."
 msgstr "Der Ring am Rand wird ausgelassen, mm: Seine Punkte zählen nirgendwo."
 
+msgid "The series' z: a measured value, or the bin the tester gave the die."
+msgstr "Das z der Serie: ein Messwert oder der Bin, den der Tester dem Chip zugewiesen hat."
+
 msgid "The wafer's diameter."
 msgstr "Der Durchmesser des Wafers."
+
+msgid "To the left"
+msgstr "Nach links"
+
+msgid "To the right"
+msgstr "Nach rechts"
 
 msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
 msgstr "Dreht die Daten gegen den Uhrzeigersinn um den Mittelpunkt, Grad: Eine Karte, die mit der Kerbe an einer anderen Stelle auf die Markierung ausgerichtet ist."
@@ -106,23 +289,59 @@ msgstr "Dreht die Daten gegen den Uhrzeigersinn um den Mittelpunkt, Grad: Eine K
 msgid "Upper limit"
 msgstr "Obergrenze"
 
+msgid "Upwards"
+msgstr "Nach oben"
+
+msgid "Value is"
+msgstr "Der Wert ist"
+
 msgid "Wafer"
 msgstr "Wafer"
 
 msgid "Wafer Map"
 msgstr "Wafer-Karte"
 
-msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
-msgstr "Waferkarten: Stellen, Chips und Fehler auf einem Wafer, Chip-Bins im Vergleich zu Grenzwerten und Ausbeute."
+msgid "Wafer diameter"
+msgstr "Waferdurchmesser"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield; STDF tester and KLARF inspection files."
+msgstr "Waferkarten: Stellen, Chips und Fehler auf einem Wafer, Chip-Bins im Vergleich zu Grenzwerten und Ausbeute; STDF-Tester- und KLARF-Inspektionsdateien."
 
 msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
 msgstr "Wo die Kerbe oder Abflachung eingezeichnet ist: Die Daten befinden sich im eigenen Rahmen des Wafers, die Markierung dort, wo sie auf der Karte angezeigt wird."
+
+msgid "With bin numbers: the good ones, such as 1 or 1, 2."
+msgstr "Mit Bin-Nummern: die guten, wie 1 oder 1, 2."
+
+msgid "With several wafers and bin numbers: the bin counted die by die."
+msgstr "Mit mehreren Wafern und Bin-Nummern: Der Bin wurde Chip für Chip gezählt."
+
+msgid "Yield before and after"
+msgstr "Ausbeute vor und nach"
+
+msgid "Yield by wafer"
+msgstr "Ausbeute nach Wafer"
+
+msgid "k (robust sigmas)"
+msgstr "k (robuste Sigmas)"
+
+msgid "mm from the centre"
+msgstr "mm von der Mitte entfernt"
+
+msgid "mm, for the map; 0: sized so that the tested dies fill the wafer."
+msgstr "mm, für die Karte; 0: so bemessen, dass die getesteten Chips den Wafer ausfüllen."
 
 msgid "mm."
 msgstr "mm."
 
 msgid "mm. The dies are the whole ones on the usable wafer."
 msgstr "mm. Die Chips sind die vollständigen Chips auf dem verwendbaren Wafer."
+
+msgid "mm; 0: as the width, or sized to the wafer."
+msgstr "mm; 0: als Breite oder auf die Größe des Wafers angepasst."
+
+msgid "x and y are"
+msgstr "x und y sind"
 
 msgid "{name}: defects"
 msgstr "{name}: Fehler"
@@ -138,3 +357,12 @@ msgstr "{name}: Werkzeugmittel"
 
 msgid "{name}: map"
 msgstr "{name}: Karte"
+
+msgid "{name}: screening"
+msgstr "{name}: Screening"
+
+msgid "Die bins (with limits)"
+msgstr "Chip-Bins (mit Grenzwerten)"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Waferkarten: Stellen, Chips und Fehler auf einem Wafer, Chip-Bins im Vergleich zu Grenzwerten und Ausbeute."

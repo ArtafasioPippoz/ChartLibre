@@ -1,6 +1,6 @@
 """Make the README's demo animation: import, a few striking charts, two analyses, a fit, export.
 
-    python dev/manual/make_demo_gif.py        # writes docs/images/demo.gif
+    python dev/manual/make_demo_gif.py        # writes app/docs/images/demo.gif
 
 The real application, driven through its own entry points on a new project in a temporary folder, with a
 settings file of its own; its windows are rendered without being shown on screen. Pillow joins the frames.
@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QWidget
 import make_screenshots as shots  # sets the macOS look before the main window is imported
 from app.utils import config
 
-OUTPUT = ROOT / "docs" / "images" / "demo.gif"
+OUTPUT = ROOT / "app" / "docs" / "images" / "demo.gif"
 SIZE = (1280, 800)
 WIDTH = 1100  # of the GIF, in pixels
 
@@ -82,7 +82,7 @@ def main() -> int:
     from app.data.sqlite_repo import SqliteRepo
     from app.dialogs.import_data_dialog import ImportDataDialog
 
-    samples = ROOT / "Sample Files"
+    samples = ROOT / "user" / "Sample Files"
     path = scratch / "Demo.dhub"
     SqliteRepo.create_empty(path)
     repo = SqliteRepo(db_path=path)

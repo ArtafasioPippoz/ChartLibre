@@ -189,7 +189,7 @@ def test_a_handle_dragged_in_the_window_is_one_undo_step_and_moves_the_chart(qap
     try:
         window.resize(1200, 700)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.8)
         window._properties_control.setCurrentIndex(0)
         layout_map = window._figure_widget._layout_map

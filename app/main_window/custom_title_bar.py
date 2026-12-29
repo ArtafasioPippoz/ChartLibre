@@ -1,4 +1,4 @@
-"""Title strips: a full caption bar on Windows, the sidebar toggle on macOS."""
+"""Title strips: a full caption bar on Windows, the sidebar toggle at the top of the rail elsewhere."""
 from __future__ import annotations
 
 import weakref
@@ -26,6 +26,9 @@ from PySide6.QtWidgets import (
 )
 
 from app import SVG
+from app.main_window.full_screen_lights import LIGHT_SIZE, LIGHTS_LEFT, FullScreenLights
+from app.styles.icons import symbol_icon
+from app.widgets.sf_widgets import CAPSULE_HEIGHT, TOOLBAR_HEIGHT
 from app.styles.style import action_presentation, svg_icon_document
 from app.utils.i18n import _
 
@@ -41,17 +44,11 @@ CAPTION_BUTTON_WIDTH: int = 40
 #: The glyph inside a caption button.
 CAPTION_GLYPH_SIZE: int = 12
 
-#: macOS: the strip at the top of the rail, level with the native traffic
-#: lights. The window is a real NSWindow with a transparent title bar
-#: (MainWindow.__init__), so AppKit draws the lights at its standard place:
-#: a 32pt title bar, the three buttons ending at x=69.
-MAC_TITLE_BAR_HEIGHT: int = 32
-#: Where the native lights end, measured from the window's left edge, plus
-#: the gap macOS apps leave before the sidebar button.
-MAC_TRAFFIC_LIGHTS_END: int = 69
+#: macOS: where the traffic lights end, measured from the window's left edge, once they are lowered to the line of
+#: the toolbars (mac_toolbar_line).
+MAC_TOOLBAR_LIGHTS_END: int = 79
+#: The gap macOS apps leave after the lights, before the sidebar button.
 _MAC_SIDEBAR_BUTTON_GAP: int = 12
-#: The rail collapsed to icons: wide enough to keep the lights inside it.
-MAC_COLLAPSED_RAIL_WIDTH: int = MAC_TRAFFIC_LIGHTS_END + 15
 
 #: The four caption glyphs, as SVG body (24 x 24 box, drawn with the stroke
 #: svg_icon_document gives them).
@@ -91,9 +88,9 @@ class CustomTitleBar(QFrame):
 
     macOS keeps its native window chrome instead: this strip only
     leaves room for AppKit's own traffic lights and puts the sidebar
-    toggle beside them, where Claude, Finder and Music have it. The toggle
-    collapses the rail to icons, and the strip's buttons then go on a line
-    under the lights (set_stacked), as the narrow rail has no room beside them.
+    toggle beside them, where Claude, Finder and Music have it. On Linux the
+    same strip is at the top of the rail with no lights in it, under the
+    desktop's own title bar. The toggle hides the whole left side.
     """
 
     def __init__(
@@ -101,6 +98,7 @@ class CustomTitleBar(QFrame):
         window: MainWindow,
         *,
         is_macos: bool,
+        in_rail: bool = False,
         parent: QWidget | None = None,
     ) -> None:
         # *window* is what the buttons act on (close, minimise, zoom,
@@ -130,18 +128,20 @@ class CustomTitleBar(QFrame):
         # it itself.
         self._is_macos = is_macos
         self.setObjectName("customTitleBar")
-        self.setFixedHeight(MAC_TITLE_BAR_HEIGHT if self._is_macos else CUSTOM_TITLE_BAR_HEIGHT)
+        #: At the top of the rail (macOS, Linux) the strip is on the toolbars' line - on macOS the lights are lowered
+        #: to it (mac_toolbar_line); on Windows it is the caption across the whole window.
+        self._in_rail = in_rail or is_macos
+        self.setFixedHeight(TOOLBAR_HEIGHT if self._in_rail else CUSTOM_TITLE_BAR_HEIGHT)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.title_label: QLabel | None = None
         self.sidebar_button: QToolButton | None = None
-        #: The house beside the sidebar button: Workspace - the panels hidden, the charts alone.
-        self.workspace_button: QToolButton | None = None
+        self.search_button: QToolButton | None = None
         self._caption_ink = "#000000"
         self._lights_spacer: QSpacerItem | None = None
-        self._stacked = False
+        self._full_screen_lights: FullScreenLights | None = None
 
-        if self._is_macos:
-            self._build_mac_controls()
+        if self._in_rail:
+            self._build_rail_controls()
         else:
             layout = QHBoxLayout(self)
             layout.setSpacing(4)
@@ -157,7 +157,7 @@ class CustomTitleBar(QFrame):
         icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         layout.addWidget(icon_label)
         layout.addWidget(self._build_sidebar_button())
-        layout.addWidget(self._build_workspace_button())
+        layout.addWidget(self._build_search_button())
         self.title_label = QLabel(self._window.windowTitle(), self)
         self.title_label.setObjectName("titleBarTitle")
         self.title_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
@@ -200,32 +200,31 @@ class CustomTitleBar(QFrame):
         return button
 
     # ------------------------------------------------------------------
-    # macOS: room for the native traffic lights, then the sidebar toggle
+    # In the rail: on macOS room for the native traffic lights, then the sidebar toggle
     # ------------------------------------------------------------------
-    def _build_mac_controls(self) -> None:
+    def _build_rail_controls(self) -> None:
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
-        self._lights_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
-        row.addSpacerItem(self._lights_spacer)
-        row.addStretch(0)  # takes a share only while stacked, to centre the buttons
+        if self._is_macos:
+            self._lights_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum)
+            row.addSpacerItem(self._lights_spacer)
         row.addWidget(self._build_sidebar_button(), 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addSpacing(2)
-        row.addWidget(self._build_workspace_button(), 0, Qt.AlignmentFlag.AlignVCenter)
+        # The rail's search, within reach while the whole left side is hidden.
+        row.addSpacing(6)
+        row.addWidget(self._build_search_button(), 0, Qt.AlignmentFlag.AlignVCenter)
         row.addStretch(1)
+        if self._is_macos:
+            self._full_screen_lights = FullScreenLights(self, lambda: self._window.close(), self._leave_full_screen)
         self.refresh_lights_inset()
 
-    def set_stacked(self, stacked: bool) -> None:
-        """macOS: the buttons on a line of their own under the traffic lights, centred - for the rail
-        collapsed to icons."""
-        row = self.layout()
-        if not self._is_macos or not isinstance(row, QHBoxLayout) or stacked == self._stacked:
-            return
-        self._stacked = stacked
-        row.setContentsMargins(0, MAC_TITLE_BAR_HEIGHT if stacked else 0, 0, 0)
-        row.setStretch(1, 1 if stacked else 0)
-        self.setFixedHeight(MAC_TITLE_BAR_HEIGHT * (2 if stacked else 1))
-        self.refresh_lights_inset()
+    def show_full_screen_lights(self, shown: bool) -> None:
+        """Our own three buttons where macOS' were: it hides those in full screen."""
+        if self._full_screen_lights is not None:
+            self._full_screen_lights.setVisible(shown)
+
+    def _leave_full_screen(self) -> None:
+        self._window.setWindowState(self._window.windowState() & ~Qt.WindowState.WindowFullScreen)
 
     def refresh_lights_inset(self) -> None:
         """Leave room on the left so the toggle clears the traffic lights.
@@ -242,7 +241,9 @@ class CustomTitleBar(QFrame):
             return
         window = self.window()
         left = self.mapTo(window, QPoint(0, 0)).x() if window is not self else 0
-        inset = 0 if self._stacked else max(MAC_TRAFFIC_LIGHTS_END + _MAC_SIDEBAR_BUTTON_GAP - left, 0)
+        if self._full_screen_lights is not None:
+            self._full_screen_lights.move(LIGHTS_LEFT - left, (TOOLBAR_HEIGHT - LIGHT_SIZE) // 2)
+        inset = max(MAC_TOOLBAR_LIGHTS_END + _MAC_SIDEBAR_BUTTON_GAP - left, 0)
         self._lights_spacer.changeSize(
             inset, 0,
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Minimum,
@@ -279,35 +280,38 @@ class CustomTitleBar(QFrame):
         # centres it on their line (y = 16).
         button.setIconSize(QSize(21, 21))
         button.setFixedSize(30, 26)
+        if self._in_rail:  # a round capsule, as Chart properties' at the other end
+            button.setIconSize(QSize(18, 18))
+            button.setFixedSize(CAPSULE_HEIGHT, CAPSULE_HEIGHT)
         button.setCursor(Qt.CursorShape.ArrowCursor)
         button.setToolTip(self._sidebar_tooltip(False))
         button.toggled.connect(self._on_sidebar_toggled)
         self.sidebar_button = button
         return button
 
-    def _build_workspace_button(self) -> QToolButton:
-        """Workspace, as a plain house beside the sidebar button: hides the panels, the charts alone; again,
-        and they are back. Checked while they are hidden (the window keeps it so: set_workspace_shown)."""
+    def _build_search_button(self) -> QToolButton:
+        """A lens beside the sidebar button: brings the sidebar back, the cursor in its search."""
         button = QToolButton(self)
-        button.setObjectName("titleBarSidebarButton")  # the same quiet square as its neighbour
+        button.setObjectName("titleBarSidebarButton")
         button.setAutoRaise(True)
-        button.setCheckable(True)
-        button.setIcon(action_presentation("nav_workspace")[0])
-        button.setIconSize(QSize(19, 19))
-        button.setFixedSize(30, 26)
+        button.setIcon(symbol_icon("magnifyingglass", "system-search"))
+        button.setIconSize(QSize(18, 18))
+        button.setFixedSize(*((CAPSULE_HEIGHT, CAPSULE_HEIGHT) if self._in_rail else (30, 26)))
         button.setCursor(Qt.CursorShape.ArrowCursor)
-        button.setToolTip(_("Workspace: hide the panel, or show it again"))
-        button.clicked.connect(lambda _checked=False: self._window.toggle_workspace())
-        self.workspace_button = button
+        button.setToolTip(_("Search"))
+        button.setAccessibleName(_("Search"))
+        button.clicked.connect(lambda _checked=False: self._window.focus_search())
+        button.hide()
+        self.search_button = button
         return button
 
-    def set_workspace_shown(self, shown: bool) -> None:
-        """The house pressed while the workspace is shown - the panels hidden."""
-        if self.workspace_button is not None and self.workspace_button.isChecked() != bool(shown):
-            self.workspace_button.setChecked(bool(shown))
+    def show_search_button(self, shown: bool) -> None:
+        """The lens on view, or not: with the sidebar its search is."""
+        if self.search_button is not None:
+            self.search_button.setVisible(shown)
 
     def _sidebar_tooltip(self, collapsed: bool) -> str:
-        return _("Show the navigation labels") if collapsed else _("Hide the navigation labels")
+        return _("Show the sidebar") if collapsed else _("Hide the sidebar")
 
     def _on_sidebar_toggled(self, collapsed: bool) -> None:
         if self.sidebar_button is not None:

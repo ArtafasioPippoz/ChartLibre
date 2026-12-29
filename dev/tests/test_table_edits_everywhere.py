@@ -209,3 +209,55 @@ def test_a_reload_keeps_the_selected_row_not_the_first(panel: TableListPanel) ->
     panel.tableSelected.connect(shown.append)
     panel.reload()
     assert panel.selected_sources() == [("big", "query")] and shown == ["big"]
+
+
+# ----------------------------------------------------------------------
+# New rows: put on view without reading the table again
+# ----------------------------------------------------------------------
+def test_a_new_row_is_on_view_and_the_table_is_not_read_again(qapp, repo: SqliteRepo, monkeypatch) -> None:
+    """Each one measured the text of a thousand rows, twice: four seconds."""
+    editor = TableEditorDialog(repo, "people")
+    model = editor.view.model()
+    monkeypatch.setattr(editor, "reload", lambda: pytest.fail("the table was read again"))
+    editor.view.setCurrentIndex(model.index(1, 1))
+    editor._add_row()
+    assert editor.view.model() is model and model.rowCount() == 5
+    assert (editor.view.currentIndex().row(), editor.view.currentIndex().column()) == (4, 1)
+    editor.view.setCurrentIndex(model.index(2, 0))
+    editor._insert_row()
+    assert editor.view.currentIndex().row() == 2 and model.rowCount() == 6
+    shown = [model.index(row, 0).data() for row in range(6)]
+    assert shown == ["alpha", "beta", "", "gamma", "delta", ""]
+    assert model.setData(model.index(2, 0), "new")  # written in the row it is shown at
+    assert list(repo.query_df('SELECT name FROM "people" ORDER BY rowid')["name"][:4]) == ["alpha", "beta", "new", "gamma"]
+    editor.close()
+
+
+def test_a_jump_to_the_end_of_a_long_table_shows_its_end(qapp, repo: SqliteRepo) -> None:
+    """A block read with none before it started from the first row."""
+    from app.widgets.table_preview import LazyTableModel
+
+    repo.import_dataframe(pd.DataFrame({"n": range(12_000)}), table_name="long", normalize_columns=False)
+    repo.delete_table_rows("long", [3, 4])
+    model = LazyTableModel(repo, "long")
+    assert model.index(11_997, 0).data() == "11999" and model.row_id(11_997) == 12_000
+    assert model.index(5_001, 0).data() == "5003"
+
+
+def test_the_rows_are_numbered_when_asked(qapp, repo: SqliteRepo) -> None:
+    from app.widgets.table_edit_bar import TableEditBar
+    from app.widgets.table_preview import TablePreviewPanel
+
+    preview = TablePreviewPanel(None, repo)
+    preview.set_context(repo, "people")
+    assert preview.view.verticalHeader().isHidden()
+    bar = TableEditBar(preview.view)
+    bar.start(repo, "people")
+    items = [item for item in bar._items("Rows") if item is not None]
+    choice = next(item for item in items if item.text == "Show row numbers")
+    assert choice.checkable and not choice.checked and items[-1].destructive  # Delete stays the last
+    choice.callback(True)
+    assert not preview.view.verticalHeader().isHidden()
+    assert not TablePreviewPanel(None, repo).view.verticalHeader().isHidden()  # kept
+    choice.callback(False)
+    assert preview.view.verticalHeader().isHidden()

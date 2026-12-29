@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.styles.style import (
+    dress_search_field,
     apply_fusion_for_item_view_styling,
     mark_editor_panel,
     stdSizeAndlayout,
@@ -490,7 +491,7 @@ class DictEditorPanel(QWidget):
         search_lay.setContentsMargins(0, 0, 0, 0)
         search_lay.setSpacing(8)
         self.search_edit = QLineEdit(self._search_row)
-        self.search_edit.setPlaceholderText(_("Search properties..."))
+        dress_search_field(self.search_edit, _("Search properties..."))
         stdSizeAndlayout(self.search_edit)
         self.search_edit.textChanged.connect(self._apply_filter)
         search_lay.addWidget(self.search_edit, 1)

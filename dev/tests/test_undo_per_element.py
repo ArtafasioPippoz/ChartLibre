@@ -35,7 +35,7 @@ def test_each_element_and_property_is_its_own_step_and_a_colour_comes_back_live(
     try:
         window.resize(1200, 760)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.6)
         panel = window._current_chart_panel()
 

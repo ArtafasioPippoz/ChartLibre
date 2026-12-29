@@ -118,7 +118,7 @@ def _default_database(parent: QWidget | None) -> Path | None:
 
 
 def _new_database_path(folder: Path | None = None) -> Path:
-    """The first free "Untitled" name in *folder* (the home directory, or the portable version's projects/):
+    """The first free "Untitled" name in *folder* (the home directory, or the portable version's user/projects/):
     Untitled.dhub, Untitled 2.dhub..."""
     from app.utils.config import projects_dir
 

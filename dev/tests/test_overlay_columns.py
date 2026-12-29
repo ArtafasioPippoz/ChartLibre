@@ -1,5 +1,5 @@
-"""The Overlays page: a table of values, and under it the look of the rows selected - one row of choices, never a
-horizontal scroll bar (dev/plans/chart_properties_ui_plan.txt, step J)."""
+"""The Overlays page: one list of an axis' annotations, lines, measurements, paths and subplots, and under it the
+properties of the ones chosen."""
 from __future__ import annotations
 
 import json
@@ -16,10 +16,6 @@ from app.widgets.chart_properties.overlay_properties import (
 from app.widgets.inspector import InspectorSection, SegmentedControl, filter_page
 
 
-def _shown(table) -> list[str]:
-    return [table.horizontalHeaderItem(i).text() for i in range(table.columnCount()) if not table.isColumnHidden(i)]
-
-
 def _page(qapp, rows: list[dict] | None = None) -> OverlayPropertiesWidget:
     page = OverlayPropertiesWidget()
     page._current_axis_id = 1
@@ -33,18 +29,44 @@ def _page(qapp, rows: list[dict] | None = None) -> OverlayPropertiesWidget:
     return page
 
 
+def _keys(page) -> list[tuple[str, int]]:
+    return [page.objects._key(row) for row in range(page.objects.view.count())]
+
+
 def _detail(table):
     return table.row_detail
 
 
-def test_the_table_shows_the_values_and_there_is_one_row_of_choices(qapp) -> None:
+def test_one_list_holds_every_kind_and_the_properties_follow_it(qapp) -> None:
     page = _page(qapp)
-    table = page._annotations_table
-    assert _shown(table) == ["X", "Y", "Type", "Text"]
-    assert _shown(page._paths_table) == ["Points", "Closed"]
-    assert table.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-    assert page.findChildren(SegmentedControl) == [page._choice]  # the kind of overlay, and nothing under it
-    assert sum(table.columnWidth(i) for i in range(table.columnCount()) if not table.isColumnHidden(i)) <= table.width()
+    page._add_row(page._lines_table, _LINE_COLS, {"orientation": "horizontal", "value": 3.5})
+    page._add_row(page._paths_table, _PATH_COLS, {"points": "0,0; 1,1"})
+    assert page.objects.names() == ["peak", "dip", "Horizontal 3.5", "Path 1"]
+    assert page.findChildren(SegmentedControl) == []
+    page.objects.view.setCurrentRow(2)
+    line, note = _detail(page._lines_table), _detail(page._annotations_table)
+    assert line.isVisible() and not note.isVisible() and line.editors["value"].text() == "3.5"
+    line.editors["value"].setText("7")
+    line.editors["value"].editingFinished.emit()
+    assert page._payload(page._lines_table, _LINE_COLS)[0]["value"] == 7.0
+    assert page.objects.names()[2] == "Horizontal 7" and page.objects.selected() == [("lines", 0)]
+    line.editors["value"].setText("abc")  # not a number: as it was
+    line.editors["value"].editingFinished.emit()
+    assert line.editors["value"].text() == "7"
+    page.close()
+
+
+def test_objects_of_several_kinds_are_deleted_together(qapp) -> None:
+    page = _page(qapp)
+    page._add_row(page._lines_table, _LINE_COLS, {"orientation": "vertical", "value": 1})
+    page.objects.view.item(1).setSelected(True)
+    page.objects.view.item(2).setSelected(True)
+    assert page.objects.selected() == [("annotations", 1), ("lines", 0)]
+    page.objects.delete_button.click()
+    assert page.objects.names() == ["peak"] and page.objects.selected() == [("annotations", 0)]
+    page.objects.delete_button.click()
+    assert page.objects.names() == [] and not page.objects.delete_button.isEnabled()
+    assert not any(detail.isVisible() for detail in page._details)
     page.close()
 
 
@@ -103,17 +125,17 @@ def test_the_other_keyword_arguments_are_typed_under_advanced(qapp) -> None:
 def test_the_detail_goes_with_the_rows_and_a_new_row_is_selected(qapp) -> None:
     page = _page(qapp)
     table, detail = page._lines_table, _detail(page._lines_table)
-    page._choice.button(1).click()
     assert not detail.isVisible()  # no line yet
-    page._btn_add_line.click()
-    page._btn_add_line.click()
+    page.objects.add_actions["lines"].trigger()
+    page.objects.add_actions["lines"].trigger()
     assert detail.isVisible() and table.currentRow() == 1
-    assert set(detail.editors) == {"color", "linestyle", "path_effects"}
-    page._btn_delete_line.click()
+    assert set(detail.editors) == {"orientation", "value", "x", "slope", "color", "linestyle", "path_effects"}
+    page.objects.delete_button.click()
     assert table.currentRow() == 0 and detail.isVisible()
-    page._btn_delete_line.click()
+    page.objects.delete_button.click()
     assert not detail.isVisible() and page._payload(table, _LINE_COLS) == []
-    assert set(_detail(page._paths_table).editors) == {"edgecolor", "facecolor", "path_effects"}
+    assert set(_detail(page._paths_table).editors) == {
+        "points", "closed", "edgecolor", "facecolor", "path_effects"}
     assert page._payload(page._paths_table, _PATH_COLS) == []
     page.close()
 
@@ -144,6 +166,7 @@ def test_a_reload_keeps_the_row_selected(qapp, tmp_path) -> None:
 
 def test_the_filter_finds_a_row_of_the_detail(qapp) -> None:
     page = _page(qapp)
+    page._annotations_table.selectRow(0)
     assert filter_page(page, "font") > 0
     detail = _detail(page._annotations_table)
     assert detail.isVisibleTo(page) and isinstance(detail, InspectorSection)
@@ -152,7 +175,7 @@ def test_the_filter_finds_a_row_of_the_detail(qapp) -> None:
     assert QApplication.instance() is not None
 
 
-def test_a_subplot_s_rectangle_takes_its_look_from_the_subplots_tab(qapp, tmp_path) -> None:
+def test_a_subplot_s_rectangle_takes_its_look_from_the_list(qapp, tmp_path) -> None:
     from matplotlib.colors import to_hex
 
     from dev.tests.test_clone_figure import _rectangles, _window
@@ -162,13 +185,15 @@ def test_a_subplot_s_rectangle_takes_its_look_from_the_subplots_tab(qapp, tmp_pa
         page = window._overlay_widget
         axis = panel._figure.axes[0]._chartlibre_axis_id
         page.set_axis(axis)
-        tab = page._choice.button(page._subplots_page)
-        assert tab.isHidden()  # none yet
+        assert not any(kind == "subplots" for kind, _row in _keys(page))  # none yet
         panel._last_box = (axis, 1.0, 2.0, 4.0, 5.0)
         panel.create_subplot(axis)
         page.set_axis(axis)
         table, detail = page._subplots_table, _detail(page._subplots_table)
-        assert not tab.isHidden() and table.rowCount() == 1 and _shown(table) == ["Name", "Position"]
+        assert _keys(page).count(("subplots", 0)) == 1 and table.rowCount() == 1
+        page._choose([("subplots", 0)])
+        assert not page.objects.delete_button.isEnabled()  # it goes with its chart
+        assert detail.editors["axis"].text() == "X 1 – 2\nY 4 – 5"
         assert table.item(0, 1).text() == "X 1 – 2\nY 4 – 5" and not table.item(0, 1).flags() & Qt.ItemFlag.ItemIsEditable
         title = table.item(0, 0).text()
         page._emit_overlay_options_requested()
@@ -231,7 +256,7 @@ def test_a_click_on_a_subplot_s_border_opens_its_row(qapp, tmp_path) -> None:
         assert hits[0]["subplot"] == second["axis"] and hits[0]["series"] is None
         shown = window._properties_control.currentWidget()
         assert shown is page or shown.widget() is page
-        assert page._choice.current_index() == page._subplots_page and page._subplots_table.currentRow() == 1
+        assert page.objects.selected() == [("subplots", 1)] and page._subplots_table.currentRow() == 1
         assert repo.zoom_rectangles(axis)[1]["x"] == second["x"]  # not moved
         assert _rectangles(source)[1].get_bbox().x0 == 2.5
         # Well inside the rectangle: the axis, as ever.

@@ -67,6 +67,61 @@ _PLUS_BOTTOM = '<g stroke="#2f6fe0" stroke-width="2.8"><path d="M18 13v9.5M13.25
 _WAND = '<g stroke="#E8930C" stroke-width="2.6"><path d="M13 12.5l4-4"/></g><path d="M19.20 0.40L20.32 3.26L23.38 3.44L21.01 5.39L21.79 8.36L19.20 6.70L16.61 8.36L17.39 5.39L15.02 3.44L18.08 3.26z" fill="#E8930C" stroke="#E8930C" stroke-width="1" stroke-linejoin="round"/><g stroke="#E8930C" stroke-width="1.5"><path d="M12.5 1.5v3M11 3h3M23 10.5v.01"/></g>'
 _PENCIL = '<g stroke="#E8930C" stroke-width="1.8"><path d="M19.5 11.5l3 3-7.5 7.5h-3v-3z"/><path d="M17.5 13.5l3 3"/></g>'
 
+#: Whole drawings for the Mac's own style (icons.drawn_symbol), {ink} the theme's: "import", an arrow down into a box;
+#: "more", three dots in a ring. Their lines are as thick as MAC_SYMBOLS' once thinned: 6 of a 116 wide box.
+MAC_DRAWINGS: dict[str, str] = {
+    "import": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="31.5 5.5 116 116">'
+        '<g fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M77 37H69a12 12 0 0 0-12 12V80a12 12 0 0 0 12 12H110a12 12 0 0 0 12-12V49a12 12 0 0 0-12-12H102"/>'
+        '<path d="M89.5 17V69M75 55l14.5 14.5L104 55"/></g></svg>'
+    ),
+    #: + and − of a list's own small group.
+    "plus": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116">'
+        '<path d="M58 24V92M24 58H92" stroke="{ink}" stroke-width="7" stroke-linecap="round"/></svg>'
+    ),
+    "minus": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116">'
+        '<path d="M24 58H92" stroke="{ink}" stroke-width="7" stroke-linecap="round"/></svg>'
+    ),
+    "more": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 116">'
+        '<circle cx="58" cy="58" r="42" fill="none" stroke="{ink}" stroke-width="6"/><g fill="{ink}">'
+        '<circle cx="39" cy="58" r="5"/><circle cx="58" cy="58" r="5"/><circle cx="77" cy="58" r="5"/></g></svg>'
+    ),
+    #: One column, its heading filled, with a gear: a column's properties (in badged_symbol's space, as the next).
+    "column": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 -86 116 116">'
+        '<g transform="translate(14 -87)" fill="none" stroke="{ink}" stroke-width="6" stroke-linejoin="round">'
+        '<path stroke="none" fill="{ink}" fill-opacity="0.22" d="M24 32V19a9 9 0 0 1 9-9H55a9 9 0 0 1 9 9V32Z"/>'
+        '<rect x="24" y="10" width="40" height="82" rx="9"/><path d="M24 32H64"/>'
+        '<path stroke-opacity="0.4" d="M27 52H61M27 72H61"/></g></svg>'
+    ),
+    #: A grid of two columns and three rows.
+    "table": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 -86 116 116">'
+        '<g fill="none" stroke="{ink}" stroke-width="6">'
+        '<rect x="13.3" y="-67.3" width="83.5" height="64.2" rx="9"/>'
+        '<path d="M13 -45.9H97M13 -24.5H97M55 -67V-3"/></g></svg>'
+    ),
+    #: A clipboard: a new table from what it holds.
+    "clipboard": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -5.5 116 116">'
+        '<g fill="none" stroke="{ink}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M31 15H26a9 9 0 0 0-9 9V76a9 9 0 0 0 9 9H68a9 9 0 0 0 9-9V24a9 9 0 0 0-9-9H63"/>'
+        '<rect x="33" y="7" width="28" height="15" rx="5"/></g></svg>'
+    ),
+}
+
+#: The author's own symbols, drawn in Apple's SF Symbols app (its Regular weight): filled outlines on the symbol's
+#: baseline, for the Mac's own style only. ``app.styles.icons.badged_symbol`` adds the badge at their corner.
+MAC_SYMBOLS: dict[str, str] = {
+    "chart": "M13.09 0.44L88.87 0.44C90.82 0.44 92.38-1.12 92.38-3.08C92.38-4.98 90.82-6.59 88.87-6.59L18.02-6.59C17.09-6.59 16.8-6.84 16.8-7.76L16.8-66.85C16.8-68.75 15.23-70.36 13.28-70.36C11.38-70.36 9.77-68.75 9.77-66.85L9.77-2.88C9.77-0.88 11.08 0.44 13.09 0.44ZM34.18-19.24C37.65-19.24 40.58-22.22 40.58-25.63C40.58-29 37.65-32.03 34.18-32.03C30.66-32.03 27.73-29 27.73-25.63C27.73-22.22 30.66-19.24 34.18-19.24ZM48.83-43.7C52.29-43.7 55.22-46.68 55.22-50.1C55.22-53.47 52.29-56.49 48.83-56.49C45.31-56.49 42.38-53.47 42.38-50.1C42.38-46.68 45.31-43.7 48.83-43.7ZM66.8-25.15C70.26-25.15 73.19-28.12 73.19-31.54C73.19-34.91 70.26-37.94 66.8-37.94C63.28-37.94 60.35-34.91 60.35-31.54C60.35-28.12 63.28-25.15 66.8-25.15ZM81.45-49.56C84.91-49.56 87.84-52.54 87.84-55.96C87.84-59.33 84.91-62.35 81.45-62.35C77.93-62.35 75-59.33 75-55.96C75-52.54 77.93-49.56 81.45-49.56Z",
+    #: The axes, three points and the line through them: a series' properties.
+    "series": "M9.77-2.88C9.77-0.88 11.08 0.44 13.09 0.44L88.87 0.44C90.82 0.44 92.38-1.12 92.38-3.08C92.38-4.98 90.82-6.59 88.87-6.59L18.02-6.59C17.09-6.59 16.8-6.84 16.8-7.76L16.8-66.85C16.8-68.75 15.23-70.36 13.28-70.36C11.38-70.36 9.77-68.75 9.77-66.85ZM38.18-35.16C42.19-35.16 45.36-38.38 45.36-42.38C45.36-46.34 42.19-49.56 38.18-49.56C34.18-49.56 31.01-46.34 31.01-42.38C31.01-38.38 34.18-35.16 38.18-35.16ZM56.15-21.48C60.16-21.48 63.38-24.71 63.38-28.66C63.38-32.67 60.16-35.89 56.15-35.89C52.2-35.89 48.97-32.67 48.97-28.66C48.97-24.71 52.2-21.48 56.15-21.48ZM85.11-38.57C89.06-38.57 92.29-41.8 92.29-45.75C92.29-49.76 89.06-52.98 85.11-52.98C81.1-52.98 77.93-49.76 77.93-45.75C77.93-41.8 81.1-38.57 85.11-38.57ZM16.55-27.59L38.77-40.48L54.54-27.2C55.81-26.12 57.08-26.03 58.5-26.86L85.69-42.72C86.87-43.46 87.3-45.02 86.57-46.24C85.89-47.46 84.33-47.85 83.11-47.17L56.74-31.79L41.02-45.02C39.75-46.09 38.53-46.19 37.06-45.36L14.01-32.03C12.84-31.35 12.35-29.79 13.13-28.56C13.77-27.34 15.33-26.95 16.55-27.59Z",
+}
+
 ACTIONS: dict[str, str] = {
     #: New Chart and the chart builder, on the Tables page: one chart, a plus or a wand.
     "chart_new": _CHART_BASE + _PLUS_TOP,

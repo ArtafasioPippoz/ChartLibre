@@ -8,18 +8,18 @@ Import a dataset, query it, test it, model it, fit it, plot it and export it at 
 
 Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy — and the charts are Matplotlib charts. Every analysis can be copied out as the Python call that makes it.
 
-![Importing a file, violin, ridgeline, joint and 3D surface charts, two analyses answered in words, a fitted curve and the export menu](docs/images/demo.gif)
+![Importing a file, violin, ridgeline, joint and 3D surface charts, two analyses answered in words, a fitted curve and the export menu](app/docs/images/demo.gif)
 
 <table>
   <tr>
-    <td><img src="docs/images/gallery_keeling.png" alt="The Keeling curve, CO2 at Mauna Loa since 1958"></td>
-    <td><img src="docs/images/gallery_anscombe.png" alt="Anscombe's quartet on a 2x2 grid"></td>
-    <td><img src="docs/images/gallery_ishikawa.png" alt="An Ishikawa (fishbone) diagram"></td>
+    <td><img src="app/docs/images/gallery_keeling.png" alt="The Keeling curve, CO2 at Mauna Loa since 1958"></td>
+    <td><img src="app/docs/images/gallery_anscombe.png" alt="Anscombe's quartet on a 2x2 grid"></td>
+    <td><img src="app/docs/images/gallery_ishikawa.png" alt="An Ishikawa (fishbone) diagram"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/gallery_spectrum.png" alt="The sunspot record's amplitude spectrum, peaking at 11 years"></td>
-    <td><img src="docs/images/gallery_penguins.png" alt="Violin plots of penguin flipper length by species"></td>
-    <td><img src="docs/images/gallery_surface.png" alt="A 3D surface on a regular grid"></td>
+    <td><img src="app/docs/images/gallery_spectrum.png" alt="The sunspot record's amplitude spectrum, peaking at 11 years"></td>
+    <td><img src="app/docs/images/gallery_penguins.png" alt="Violin plots of penguin flipper length by species"></td>
+    <td><img src="app/docs/images/gallery_surface.png" alt="A 3D surface on a regular grid"></td>
   </tr>
 </table>
 
@@ -56,8 +56,8 @@ The optional **assistant** panel (off by default) can answer questions about you
 
 ChartLibre's numerical results are checked against the NIST Statistical Reference Datasets, whose answers are certified, and against JMP 17 on the Palmer penguins data. The worst results keep at least six correct significant digits for nonlinear fits, and the known exceptions are explained in the reports.
 
-- [NIST report](docs/validation/nist_report.html)
-- [Comparison with JMP](docs/validation/jmp_comparison.html)
+- [NIST report](app/docs/validation/nist_report.html)
+- [Comparison with JMP](app/docs/validation/jmp_comparison.html)
 
 Both are HTML pages: download them and open them in a browser.
 
@@ -119,15 +119,15 @@ python3 install.py
 
 ### Your first steps
 
-When ChartLibre opens, choose a new project, open one, or **load a demo**. The demos open projects with data and charts already made, which is the quickest way to see what it does. The [user manual](docs/manual/user_manual.pdf) explains every window.
+When ChartLibre opens, choose a new project, open one, or **load a demo**. The demos open projects with data and charts already made, which is the quickest way to see what it does. The [user manual](app/docs/manual/user_manual.pdf) explains every window.
 
 ## Documentation
 
 | | |
 |---|---|
-| [**User manual**](docs/manual/user_manual.pdf) | The whole application, chapter by chapter (PDF). |
+| [**User manual**](app/docs/manual/user_manual.pdf) | The whole application, chapter by chapter (PDF). |
 | [**Developer guide**](dev/DEVELOPMENT.md) | Architecture, and how to add a chart type or an operation. |
-| [`todo.txt`](todo.txt) | The plan: the open work, in the order to take it. |
+| [`dev/todo.txt`](dev/todo.txt) | The plan: the open work, in the order to take it. |
 
 ## Built with
 
@@ -136,7 +136,7 @@ When ChartLibre opens, choose a new project, open one, or **load a demo**. The d
 ## Credits
 
 - **[Comic Neue](https://comicneue.com/)** by Craig Rozynski — SIL Open Font License.
-- **[SciencePlots](https://github.com/garrettj403/SciencePlots)** by John D. Garrett — MIT, see [`mplstyles/LICENSE-SciencePlots`](mplstyles/LICENSE-SciencePlots).
+- **[SciencePlots](https://github.com/garrettj403/SciencePlots)** by John D. Garrett — MIT, see [`app/mplstyles/LICENSE-SciencePlots`](app/mplstyles/LICENSE-SciencePlots).
 - **Demo data**: Palmer penguins (Horst, Hill & Gorman, CC0), Mauna Loa CO₂ (NOAA and Scripps), sunspot number (WDC-SILSO, CC BY-NC 4.0), GISTEMP (NASA GISS), earthquakes (USGS), Yeast (UCI, CC BY 4.0), Anscombe's quartet (Anscombe, 1973), antibiotic effectiveness (Burtin, 1951).
 
 The full list, with library versions and licences, is in the application under *Credits*.

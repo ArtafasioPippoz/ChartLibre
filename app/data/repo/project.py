@@ -1121,6 +1121,17 @@ class ProjectMixin(_Host):
         return [f"{row['figure']}: {row['series']}" for row in rows]
 
     @ensure_connection_wrapper
+    def charts_reading(self, name: str) -> list[str]:
+        """The names of the figures with a series that reads *name* - a table, a saved query or a stored function."""
+        assert self._con is not None
+        word = re.compile(rf"(?<!\w){re.escape(str(name).strip())}(?!\w)", re.IGNORECASE)
+        rows = self._con.execute(
+            "SELECT f.name AS figure, s.sql_query AS sql FROM __series_descriptors__ s "
+            "JOIN __axis_descriptors__ a ON a.id = s.axis_id JOIN __figure_descriptors__ f ON f.id = a.figure_id "
+            "ORDER BY f.name").fetchall()
+        return list(dict.fromkeys(str(row["figure"]) for row in rows if word.search(str(row["sql"] or ""))))
+
+    @ensure_connection_wrapper
     def undrawn_table_name(self, base: str) -> str:
         """*base*, or *base* with the first numeric suffix that no series' query reads: a table written under it
         takes the place of no chart's data."""

@@ -1203,7 +1203,7 @@
     "dev.localization_auto_translate_partial": {
       "level": "warning",
       "title": "Edit Localization",
-      "text": "Translation failed. The details are in the log."
+      "text": "Translation incomplete: {count} translation(s) received and saved. The details are in the log."
     },
     "import.clipboard_empty": {
       "level": "info",

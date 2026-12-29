@@ -20,6 +20,11 @@ from app import SVG as _SVG  # noqa: E402
 APP_ICON: str = _SVG.APP
 
 
+# The look, the controls and the logger are the libreui package, under the names they have here.
+from app.utils.interface import install as _install_interface  # noqa: E402
+
+_install_interface()
+
 # Plugins written before the shared modules moved to app.plugin_api import them
 # by their old paths; these keep working (see app/plugin_api/__init__.py).
 from app.plugin_api import install_old_path_aliases

@@ -117,7 +117,7 @@ ICONS: tuple[Work, ...] = (
     ),
 )
 
-#: The real datasets under ``Sample Files/`` that the demo projects are
+#: The real datasets under ``user/Sample Files/`` that the demo projects are
 #: built from. The made-up ones - Lissajous curves, the synthetic signals,
 #: the invented employees - are nobody's to credit.
 DATA: tuple[Work, ...] = (

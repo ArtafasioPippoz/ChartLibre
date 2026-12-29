@@ -4,7 +4,7 @@ This document is for anyone changing the code, not using the app. It covers
 the architecture, the extension points (new chart type, new data
 operation), the figure layout system, styling, localization and testing.
 
-For what is still to be done, see the master plan `todo.txt` at the repo root: it links the open plans in `dev/plans/`.
+For what is still to be done, see the master plan `dev/todo.txt`: it links the open plans in `dev/plans/`.
 
 ## 1. What this app is
 
@@ -62,8 +62,8 @@ app/
                       shared by all of them (see §7.2).
   scanners/           AST-based plugin discovery for renderers and data
                       operations (see §7).
-  styles/             style.py (the shared widget/action/icon factory),
-                      macos_native.qss, fluent_win11.qss, palettes.py.
+  styles/             prop_cycle.py; the rest of app.styles is the libreui
+                      package (see §8).
   utils/              config.json access, i18n, coercion, messages, dialog
                       state persistence, DPI handling, LaTeX detection,
                       data_sources.py (every way data arrives), startup.py,
@@ -71,12 +71,19 @@ app/
                       background.py (running a job off the GUI thread).
   locales/            gettext-style .po catalogues (see §9).
   packages/           The extension packs that ship, one .clpack each (§7.6).
-mplstyles/            The bundled Matplotlib style library (see §7.3).
-demo/                 The built demo projects "Load demo" copies from.
-docs/manual/          The user manual (see docs/manual/README.md):
+  mplstyles/          The bundled Matplotlib style library (see §7.3).
+  templates/          The figure templates: layout and settings, a .json each.
+  demo/               The built demo projects "Load demo" copies from.
+  docs/manual/        The user manual (see app/docs/manual/README.md):
                       user_manual.typ and sections/ are the source, built
-                      with `typst compile docs/manual/user_manual.typ`;
+                      with `typst compile app/docs/manual/user_manual.typ`;
                       screenshots/ and examples/ are generated.
+user/                 What belongs to the person, never replaced by an update:
+                      user.json (§10), projects/ (the demos and lessons
+                      opened), plugins and packs of their own - and
+                      "Sample Files/", the one folder of it that ships.
+                      app/utils/folder_layout.py moves here what versions
+                      before December 2026 kept beside app/.
 dev/                  Everything a developer needs and an end user never
                       runs - none of it is imported by the application:
   DEVELOPMENT.md      This guide.
@@ -86,7 +93,7 @@ dev/                  Everything a developer needs and an end user never
                       schema or renderer change. demo_operations.py builds
                       the Data Operations demo, fetch_case_study_data.py
                       downloads the case-study data. The source datasets are
-                      in "Sample Files/", at the top of the project.
+                      in "user/Sample Files/".
   manual/             The manual's generated parts: make_screenshots.py
                       (the windows), make_examples.py (a chart per chart
                       type, operation and analysis), make_equivalents.py
@@ -650,14 +657,14 @@ measured-vs-fit axes.
 
 ### 7.3 The `.mplstyle` library
 
-`mplstyles/` ships a large set of `.mplstyle` files, organized into
+`app/mplstyles/` ships a large set of `.mplstyle` files, organized into
 subfolders (`color/`, `color/discrete-rainbow/`, `Journals/` (by field: `General/`, `Medicine/`, `Physics/`, `Engineering/`, `Statistics/`, `Mathematics/`), `languages/`,
 `misc/`). The Style card on the Figure panel shows the current style in a read-only
-text box (`folder.subfolder.name` for a file under `mplstyles/`, "(Embedded
+text box (`folder.subfolder.name` for a file under `app/mplstyles/`, "(Embedded
 style)" otherwise), with a **ChartLibreDefault** button that applies the
 shipped default and a **Browse…** button that opens a native file picker
-rooted in `mplstyles/` (`FigurePropertiesWidget._browse_for_style_file`). Adding a style
-is just dropping a `.mplstyle` file anywhere under `mplstyles/`, including a
+rooted in `app/mplstyles/` (`FigurePropertiesWidget._browse_for_style_file`). Adding a style
+is just dropping a `.mplstyle` file anywhere under `app/mplstyles/`, including a
 new subfolder — no registration needed.
 
 ### 7.5 Adding a file importer
@@ -919,7 +926,27 @@ values and translated by the window. The plan, with what is not built, is `dev/p
 The demo is written by `python -m dev.demo.demo_quality`, which also rewrites the other quality demo: restore
 that one unless it changed on purpose.
 
-## 8. Styling (`app/styles/`)
+## 8. Styling (the `libreui` package)
+
+The look, the shared controls and the logger are a package of their own,
+[LibreUi](https://github.com/ArtafasioPippoz/LibreUi), which other programs use
+too. Here they keep the names they had (`app.styles.style`,
+`app.widgets.nav_bar`, `app.utils.logger`...): `app/utils/interface.py` lists
+them, and gives the package ChartLibre's settings, translations, drawings and
+log file. Import them by those names.
+
+To change one, clone LibreUi beside this folder and install it over the
+released one; what is edited there is used at the next start:
+
+```
+.venv/bin/python3 -m pip install -e ../LibreUi
+```
+
+When ChartLibre needs a change of the package, tag a version of LibreUi and
+raise the one in `requirements.txt`. The package's texts are translated in
+ChartLibre's own catalogues.
+
+In the package's `styles/`:
 
 - `style.py` is the shared factory: every button/menu-item/card in the app
   goes through `create_action_button` / `create_menu_item` / `create_menu` /
@@ -1071,7 +1098,7 @@ Two files, split by who writes them:
   is the value actually used. Versioned, reviewed, translated where
   applicable, and never written at runtime. `set_section` refuses to write
   any of these three names.
-- **`user.json`** is written by the application as it runs, and by nothing
+- **`user/user.json`** is written by the application as it runs, and by nothing
   else: last database, window geometry, per-dialog remembered entries, chosen
   style, language, save format. Gitignored — it describes one machine.
 

@@ -44,6 +44,7 @@ from app.styles.style import (
     stdSizeAndlayout,
 )
 from app.utils.i18n import _
+from app.widgets.sf_widgets import mark_list
 
 SeriesPredicate = Callable[[Any], bool]
 AxisMap = Mapping[str, Sequence[Any]]
@@ -174,6 +175,7 @@ class AxisSeriesSelector(QWidget):
         # crashed the application (SIGSEGV) - the order the property editor
         # already uses.
         apply_fusion_for_item_view_styling(self.series_list)
+        mark_list(self.series_list, fusion=False)
         stdSizeAndlayout(self.figure_combo)
         stdSizeAndlayout(self.axis_combo)
 

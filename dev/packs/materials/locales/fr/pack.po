@@ -10,6 +10,9 @@ msgstr "%"
 msgid "-Z'' (positive on the arc)"
 msgstr "-Z'' (positif sur l'arc)"
 
+msgid "0 when it is not known: the sheet density alone."
+msgstr "0 lorsqu'elle n'est pas connue : la densité de la feuille uniquement."
+
 msgid "0.162 for nitrogen at 77 K."
 msgstr "0,162 pour l’azote à 77 K."
 
@@ -51,6 +54,9 @@ msgstr "Anode"
 
 msgid "Area coefficient"
 msgstr "Coefficient de surface"
+
+msgid "Automatic"
+msgstr "Automatique"
 
 msgid "BET Surface Area"
 msgstr "Surface BET"
@@ -181,6 +187,12 @@ msgstr "En tesla."
 msgid "In volt."
 msgstr "En volt."
 
+msgid "Inductive points left out"
+msgstr "Points inductifs exclus"
+
+msgid "Instrumental FWHM"
+msgstr "FWHM instrumental"
+
 msgid "Instrumental width"
 msgstr "Largeur instrumentale"
 
@@ -199,6 +211,9 @@ msgstr "K-alpha2 éliminée"
 msgid "Kissinger Analysis"
 msgstr "Analyse de Kissinger"
 
+msgid "Leave out inductive points"
+msgstr "Omettre les points inductifs"
+
 msgid "Load"
 msgstr "Charge"
 
@@ -207,6 +222,9 @@ msgstr "Charge (mN)"
 
 msgid "Load-depth"
 msgstr "Charge-profondeur"
+
+msgid "Lower yield strength"
+msgstr "Limite d'élasticité inférieure"
 
 msgid "Magnetic field"
 msgstr "Champ magnétique"
@@ -243,6 +261,9 @@ msgstr "Capacité monocouche"
 
 msgid "Nanoindentation"
 msgstr "Nanoindentation"
+
+msgid "Not determined by these data (at the edge of the allowed values): {names}. Try another circuit."
+msgstr "Non déterminé par ces données (à la limite des valeurs autorisées) : {names}. Essayez un autre circuit."
 
 msgid "Offset line"
 msgstr "Droite décalée"
@@ -312,6 +333,9 @@ msgstr "Section"
 
 msgid "Shape factor K"
 msgstr "Facteur de forme K"
+
+msgid "Sheet carrier density"
+msgstr "Densité du support de feuille"
 
 msgid "Sheet resistance"
 msgstr "Résistance de couche"
@@ -400,8 +424,17 @@ msgstr "La bande interdite optique à partir d’un spectre d’absorbance, de t
 msgid "The pattern's counts: K-alpha2 stripping."
 msgstr "Les coups du diffractogramme : élimination de K-alpha2."
 
+msgid "The points with Z'' above zero, at high frequency: the cables' inductance, which no circuit here has."
+msgstr "Les points avec Z'' supérieur à zéro, à haute fréquence : l'inductance des câbles, qu'aucun circuit ici ne possède."
+
+msgid "The range goes past where v (1 - p/p0) stops rising: the BET model does not hold there (Rouquerol). Lower its upper end."
+msgstr "La plage dépasse le point où v (1 - p/p0) cesse d'augmenter : le modèle BET n'est pas valable à cet endroit (Rouquerol). Abaissez son extrémité supérieure."
+
 msgid "The real part, in ohm."
 msgstr "La partie réelle, en ohms."
+
+msgid "The same peaks' widths on a standard, in degrees: size and strain. It takes the place of the single instrumental width."
+msgstr "Les mêmes largeurs de pics sur un étalon, en degrés : taille et déformation. Elle remplace la largeur instrumentale unique."
 
 msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
 msgstr "La surface spécifique, la capacité monocouche et la constante C d’une isotherme d’adsorption."
@@ -430,11 +463,14 @@ msgstr "Vraie"
 msgid "Two photon energies in eV around the straight part."
 msgstr "Deux énergies de photon en eV autour de la partie droite."
 
-msgid "Two strains, as fractions, between which the modulus is read."
-msgstr "Deux déformations, en fractions, entre lesquelles le module est lu."
+msgid "Two strains, in the unit of the column, between which the modulus is read."
+msgstr "Deux déformations, dans l'unité de la colonne, entre lesquelles le module est lu."
 
 msgid "Unloading fit"
 msgstr "Ajustement de déchargement"
+
+msgid "Upper yield strength"
+msgstr "Limite d'élasticité supérieure"
 
 msgid "Values"
 msgstr "Valeurs"
@@ -523,8 +559,14 @@ msgstr "p/p0 de la branche d’adsorption."
 msgid "q (1/Å)"
 msgstr "q (1/Å)"
 
+msgid "v (1 - p/p0) rises up to"
+msgstr "v (1 - p/p0) augmente jusqu'à"
+
 msgid "°C"
 msgstr "°C"
+
+msgid "Two strains, as fractions, between which the modulus is read."
+msgstr "Deux déformations, en fractions, entre lesquelles le module est lu."
 
 msgid "auto, or from, to"
 msgstr "auto, ou de, à"

@@ -18,15 +18,17 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from PySide6.QtCore import QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QTreeWidget,
     QTreeWidgetItem,
@@ -37,7 +39,7 @@ from app.data import chart_draft
 from app.data.chart_draft import LiveEdit, SeriesDraft
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.scanners.axis_renderer_scanner import renderers
-from app.styles.style import create_action_button, load_icon, repolish_widget, stdSizeAndlayout
+from app.styles.style import create_action_button, dress_search_field, load_icon, repolish_widget, stdSizeAndlayout
 from app.utils.config import get_value, set_value
 from app.utils.i18n import _, tr
 from app.utils.logger import applogger
@@ -56,6 +58,8 @@ MAX_HEIGHT: int = 600
 #: A role button's height, and the gap between two: the same on every platform style.
 ROLE_HEIGHT: int = 26
 ROLE_SPACING: int = 8
+#: The rows of roles in sight at least: a chart with more scrolls them when the window has no room for all.
+ROLE_ROWS_IN_SIGHT: int = 3
 #: The series list's height: two rows and a half, a third one there to scroll to.
 SERIES_LIST_HEIGHT: int = 52
 #: The Undo entry's label.
@@ -98,6 +102,26 @@ def _axis_title(group: Sequence[SeriesDraft]) -> str:
                if draft.roles.get(role) and draft.roles[role] not in measured), "")
     what = ", ".join(measured[:3]) + ("..." if len(measured) > 3 else "")
     return _("{measured} by {by}").format(measured=what, by=by) if what and by else what
+
+
+def _rows_height(rows: int) -> int:
+    return rows * ROLE_HEIGHT + max(0, rows - 1) * ROLE_SPACING
+
+
+class _RolesView(QScrollArea):
+    """The role buttons, all in sight where there is room, else scrolled."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("chartBuilderRolesView")
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.setStyleSheet("QScrollArea#chartBuilderRolesView, QWidget#chartBuilderRolesHost { background: transparent; }")
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt override
+        return QSize(super().sizeHint().width(), self.maximumHeight())
 
 
 class ChartBuilderWindow(PanelDialog):
@@ -161,11 +185,8 @@ class ChartBuilderWindow(PanelDialog):
         # The tree takes the height the window has to spare; the other frames are as tall as what they show.
         card = self.add_card(_("Chart type"), "chartBuilderTypes", stretch=1)
         self._search = QLineEdit(card)
-        self._search.setObjectName("catalogSearchField")  # the look of the navigation bar's search
-        self._search.setPlaceholderText(_("Search chart types..."))
+        dress_search_field(self._search, _("Search chart types..."))
         self._search.setToolTip(_("Filter by name or category."))
-        self._search.setClearButtonEnabled(True)
-        self._search.addAction(load_icon("search_functions"), QLineEdit.ActionPosition.LeadingPosition)
         self._search.textChanged.connect(self._filter_tree)
         card.layout().addWidget(self._search)
         self._tree = QTreeWidget(card)
@@ -198,11 +219,14 @@ class ChartBuilderWindow(PanelDialog):
         self._series_list.currentRowChanged.connect(self._on_series_chosen)
         card.layout().addWidget(self._series_list)
         self._roles_host = QWidget(card)
+        self._roles_host.setObjectName("chartBuilderRolesHost")
         self._roles_grid = QGridLayout(self._roles_host)
         self._roles_grid.setContentsMargins(0, 0, 0, 0)
         self._roles_grid.setHorizontalSpacing(ROLE_SPACING)
         self._roles_grid.setVerticalSpacing(ROLE_SPACING)
-        card.layout().addWidget(self._roles_host)
+        self._roles_view = _RolesView(card)
+        self._roles_view.setWidget(self._roles_host)
+        card.layout().addWidget(self._roles_view)
         self._status = QLabel(card)
         self._status.setWordWrap(True)
         self._status.setObjectName("chartBuilderStatus")
@@ -422,7 +446,10 @@ class ChartBuilderWindow(PanelDialog):
             self._role_buttons[name] = button
         # The rows' height held whatever the window is given: squeezed, a native style drew them over each other.
         rows = (len(names) + 2) // 3
-        self._roles_host.setFixedHeight(rows * ROLE_HEIGHT + max(0, rows - 1) * ROLE_SPACING)
+        self._roles_host.setFixedHeight(_rows_height(rows))
+        self._roles_view.setMaximumHeight(_rows_height(rows))
+        self._roles_view.setMinimumHeight(_rows_height(min(rows, ROLE_ROWS_IN_SIGHT)))
+        self._roles_view.updateGeometry()
         self._paint_roles()
 
     def _paint_roles(self) -> None:
@@ -590,6 +617,22 @@ class ChartBuilderWindow(PanelDialog):
                 self._status.setText(problems[0] if problems else "")
         self._beside_label.setText(self._beside_text())
         self._position.setVisible(bool(self._kept_axes))
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Room for the lines of text as they wrap now, and the window grown to it, up to MAX_HEIGHT.
+
+        A layout's minimum counts a wrapped label as if it were on fewer lines: a longer one was drawn over the
+        role buttons above it.
+        """
+        for label in (self._selection_label, self._status):
+            if label.width() > 0 and label.isVisible():
+                label.setMinimumHeight(max(label.heightForWidth(label.width()), 0))
+        if getattr(self, "_placed", False):
+            self.layout().activate()
+            wanted = max(self.minimumSizeHint().height(), min(self.sizeHint().height(), MAX_HEIGHT))
+            if wanted > self.height():
+                self.resize(self.width(), wanted)
 
     def _beside_text(self) -> str:
         if self._figure_id is None:
@@ -734,6 +777,7 @@ class ChartBuilderWindow(PanelDialog):
         self._placed = True
         # Every frame as tall as it asks, the tree giving way first: the whole window on a 1280 x 720 screen.
         self.resize(WIDTH, max(self.minimumSizeHint().height(), min(self.sizeHint().height(), MAX_HEIGHT)))
+        QTimer.singleShot(0, self, self._fit_height)  # once the labels have their width
         QTimer.singleShot(0, self._show_choice)  # once the tree has its height
         stored = get_value(_POSITION_KEY, None)
         screen = self.screen()

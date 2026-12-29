@@ -46,7 +46,7 @@ from pathlib import Path
 import matplotlib as mpl
 import pytest
 
-_STYLES = sorted((Path(__file__).resolve().parents[2] / "mplstyles").rglob("*.mplstyle"))
+_STYLES = sorted((Path(__file__).resolve().parents[2] / "app" / "mplstyles").rglob("*.mplstyle"))
 
 
 def _same_cycle(got: cycler.Cycler, want: cycler.Cycler) -> None:

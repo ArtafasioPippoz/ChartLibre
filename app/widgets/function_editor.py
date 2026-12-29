@@ -24,7 +24,6 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
-    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -43,6 +42,7 @@ from app.functions import complex_field
 from app.data.repo.function_sql import LINEAR, LOG, GridRange
 from app.styles.style import stdSizeAndlayout
 from app.utils.i18n import _
+from app.widgets.sf_widgets import PanelCheck, PanelCombo, in_panel
 
 EXPRESSION, CODE = "expression", "code"
 #: The coordinates: never parameters.
@@ -102,10 +102,10 @@ class ComplexFieldRow(QWidget):
         layout = QHBoxLayout(self)
         stdSizeAndlayout(layout)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.box = QCheckBox(_("Complex field"), self)
+        self.box = PanelCheck(_("Complex field"), self)
         self.box.setToolTip(_("Draw f over the complex plane: x becomes x + iy, with a range for its real "
                               "part and one for its imaginary part."))
-        self.part = QComboBox(self)
+        self.part = PanelCombo(self)
         for label, part in (("|f|", complex_field.MODULUS), ("ln |f|", complex_field.LOG_MODULUS),
                             ("arg f", complex_field.ARGUMENT), ("Re f", complex_field.REAL),
                             ("Im f", complex_field.IMAGINARY)):
@@ -149,7 +149,7 @@ class RangeRow(QWidget):
         self.points = QSpinBox(self)
         self.points.setRange(2, 100_000)
         self.points.setToolTip(_("Points"))
-        self.spacing = QComboBox(self)
+        self.spacing = PanelCombo(self)
         self.spacing.addItem(_("Linear"), LINEAR)
         self.spacing.addItem(_("Log"), LOG)
         # Shown whole in any language ("Lineare", "Logarithmisch"): as wide as its longest choice.
@@ -258,7 +258,7 @@ class FunctionEditor(QFrame):
         form.setContentsMargins(0, 0, 0, 0)
         # Labels line up with the top of their field.
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        self.kind = QComboBox(self)
+        self.kind = PanelCombo(self)
         self.kind.addItem(_("Expression"), EXPRESSION)
         self.kind.addItem(_("Code"), CODE)
         self.description = QPlainTextEdit(self)
@@ -490,7 +490,8 @@ class FunctionEditor(QFrame):
 
     def _formula_changed(self, *_args: Any) -> None:
         code = self.source_type() == CODE
-        self._text_label.setText(field_label(_("Code")) if code else field_label(_("Expression")))
+        words = _("Code") if code else _("Expression")
+        self._text_label.setText(words if in_panel(self) else field_label(words))
         self.text.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont if code else
                                                    QFontDatabase.SystemFont.GeneralFont))
         self.text.setPlaceholderText(f"def {self._name or 'f'}(a, b):\n    f_numeric = a*x**2 + b\n"

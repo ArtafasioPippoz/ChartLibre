@@ -41,7 +41,7 @@ def test_clicks_select_the_figure_the_axis_and_the_series(qapp, tmp_path) -> Non
     try:
         window.resize(1200, 760)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.6)
         panel = window._current_chart_panel()
         control = window._properties_control

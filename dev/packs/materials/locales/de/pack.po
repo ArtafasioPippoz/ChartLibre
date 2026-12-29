@@ -10,6 +10,9 @@ msgstr "%"
 msgid "-Z'' (positive on the arc)"
 msgstr "-Z'' (positiv auf dem Bogen)"
 
+msgid "0 when it is not known: the sheet density alone."
+msgstr "0, wenn nicht bekannt: nur die Blattdichte."
+
 msgid "0.162 for nitrogen at 77 K."
 msgstr "0,162 für Stickstoff bei 77 K."
 
@@ -51,6 +54,9 @@ msgstr "Anode"
 
 msgid "Area coefficient"
 msgstr "Flächenkoeffizient"
+
+msgid "Automatic"
+msgstr "Automatisch"
 
 msgid "BET Surface Area"
 msgstr "BET-Oberfläche"
@@ -181,6 +187,12 @@ msgstr "In Tesla."
 msgid "In volt."
 msgstr "In Volt."
 
+msgid "Inductive points left out"
+msgstr "Induktive Punkte ausgelassen"
+
+msgid "Instrumental FWHM"
+msgstr "Instrumentelle FWHM"
+
 msgid "Instrumental width"
 msgstr "Instrumentelle Breite"
 
@@ -199,6 +211,9 @@ msgstr "K-alpha2 abgetrennt"
 msgid "Kissinger Analysis"
 msgstr "Kissinger-Analyse"
 
+msgid "Leave out inductive points"
+msgstr "Induktive Punkte auslassen"
+
 msgid "Load"
 msgstr "Last"
 
@@ -207,6 +222,9 @@ msgstr "Last (mN)"
 
 msgid "Load-depth"
 msgstr "Last-Tiefe"
+
+msgid "Lower yield strength"
+msgstr "Niedrigere Streckgrenze"
 
 msgid "Magnetic field"
 msgstr "Magnetfeld"
@@ -243,6 +261,9 @@ msgstr "Monolayer-Kapazität"
 
 msgid "Nanoindentation"
 msgstr "Nanoindentation"
+
+msgid "Not determined by these data (at the edge of the allowed values): {names}. Try another circuit."
+msgstr "Nicht durch diese Daten bestimmt (am Rand der zulässigen Werte): {names}. Versuchen Sie es mit einer anderen Schaltung."
 
 msgid "Offset line"
 msgstr "Versatzgerade"
@@ -312,6 +333,9 @@ msgstr "Querschnitt"
 
 msgid "Shape factor K"
 msgstr "Formfaktor K"
+
+msgid "Sheet carrier density"
+msgstr "Dichte des Blechträgers"
 
 msgid "Sheet resistance"
 msgstr "Schichtwiderstand"
@@ -400,8 +424,17 @@ msgstr "Die optische Bandlücke aus einem Absorbanz-, Transmissions-, Reflexions
 msgid "The pattern's counts: K-alpha2 stripping."
 msgstr "Die Zählraten des Diffraktogramms: Abtrennen von K-alpha2."
 
+msgid "The points with Z'' above zero, at high frequency: the cables' inductance, which no circuit here has."
+msgstr "Die Punkte mit Z'' über Null, bei hoher Frequenz: die Induktivität der Kabel, die hier keine Schaltung aufweist."
+
+msgid "The range goes past where v (1 - p/p0) stops rising: the BET model does not hold there (Rouquerol). Lower its upper end."
+msgstr "Der Bereich geht über den Punkt hinaus, an dem v (1 - p/p0) nicht mehr ansteigt: Das BET-Modell gilt dort nicht (Rouquerol). Senken Sie sein oberes Ende ab."
+
 msgid "The real part, in ohm."
 msgstr "Der Realteil, in Ohm."
+
+msgid "The same peaks' widths on a standard, in degrees: size and strain. It takes the place of the single instrumental width."
+msgstr "Die gleichen Peakbreiten bei einem Standard, in Grad: Größe und Verspannung. Sie tritt an die Stelle der einzelnen Gerätebreite."
 
 msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
 msgstr "Die spezifische Oberfläche, die Monolayer-Kapazität und die C-Konstante einer Adsorptionsisotherme."
@@ -430,11 +463,14 @@ msgstr "Wahr"
 msgid "Two photon energies in eV around the straight part."
 msgstr "Zwei Photonenenergien in eV um den geraden Teil."
 
-msgid "Two strains, as fractions, between which the modulus is read."
-msgstr "Zwei Dehnungen als Bruchteile, zwischen denen der Modul abgelesen wird."
+msgid "Two strains, in the unit of the column, between which the modulus is read."
+msgstr "Zwei Dehnungen in der Einheit der Spalte, zwischen denen der Modul abgelesen wird."
 
 msgid "Unloading fit"
 msgstr "Entladepassung"
+
+msgid "Upper yield strength"
+msgstr "Obere Streckgrenze"
 
 msgid "Values"
 msgstr "Werte"
@@ -523,8 +559,14 @@ msgstr "p/p0 des Adsorptionszweigs."
 msgid "q (1/Å)"
 msgstr "q (1/Å)"
 
+msgid "v (1 - p/p0) rises up to"
+msgstr "v (1 - p/p0) steigt auf"
+
 msgid "°C"
 msgstr "°C"
+
+msgid "Two strains, as fractions, between which the modulus is read."
+msgstr "Zwei Dehnungen als Bruchteile, zwischen denen der Modul abgelesen wird."
 
 msgid "auto, or from, to"
 msgstr "automatisch, oder von, bis"

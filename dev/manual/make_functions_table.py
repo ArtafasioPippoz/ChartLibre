@@ -1,6 +1,6 @@
 """Write the manual's appendix of the library's functions: which have an exact derivative and antiderivative.
 
-    python -m dev.manual.make_functions_table      # docs/manual/sections/functions.typ, a minute or two
+    python -m dev.manual.make_functions_table      # app/docs/manual/sections/functions.typ, a minute or two
 
 Nothing is listed by hand: each function is asked for both as Calculus asks. Run it after a change to the library or
 to app.analysis.symbolic_calculus.
@@ -18,7 +18,7 @@ import sympy as sp
 from app.analysis import surface_study, symbolic_calculus as symbolic
 from app.functions import antiderivatives, complex_field, library
 
-OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "manual" / "sections" / "functions.typ"
+OUTPUT = Path(__file__).resolve().parents[2] / "app" / "docs" / "manual" / "sections" / "functions.typ"
 #: Where an antiderivative is compared with the area, for the parameters' default values.
 _INTERVAL, _SQUARE = (0.1, 5.0), (-3.0, 3.0)
 

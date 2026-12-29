@@ -6,7 +6,7 @@ breaks, labels, spans, sharing) and the figure's size, DPI, panel letters,
 border and layout mode. It keeps no data (no series, queries or roles) and no
 look: colours, fonts and lines are the figure's style (.mplstyle).
 
-Templates are JSON files in ``Templates/`` at the application's root. Applying
+Templates are JSON files in ``app/templates``. Applying
 one matches axes by position: the figure's first axis takes the template's
 first, and so on; axes the template has and the figure lacks are added empty,
 axes the figure has beyond the template's keep their settings and go after

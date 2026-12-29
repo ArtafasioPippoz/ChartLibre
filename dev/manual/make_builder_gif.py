@@ -1,6 +1,6 @@
 """Make the Chart builder's animation: columns selected in the Data page, roles pressed, the chart drawn as it goes.
 
-    python dev/manual/make_builder_gif.py [frames folder]     # writes docs/images/chart_builder.gif
+    python dev/manual/make_builder_gif.py [frames folder]     # writes app/docs/images/chart_builder.gif
 
 As make_demo_gif.py: the real application on a new project in a temporary folder, with a settings file of its
 own, its windows rendered without being shown on screen. The builder is drawn beside the main window, where a
@@ -28,7 +28,7 @@ import make_screenshots as shots  # sets the macOS look before the main window i
 from make_demo_gif import _frame, _hidden
 from app.utils import config
 
-OUTPUT = ROOT / "docs" / "images" / "chart_builder.gif"
+OUTPUT = ROOT / "app" / "docs" / "images" / "chart_builder.gif"
 SIZE = (1320, 760)
 MARGIN = 28  # of the desktop around the main window
 TITLE = 28  # height of a title bar
@@ -119,7 +119,7 @@ def main() -> int:
     shots._hide_in_window_menu_bar(window)
 
     source = scratch / "penguins.csv"
-    shutil.copy(ROOT / "Sample Files" / "penguins.csv", source)
+    shutil.copy(ROOT / "user" / "Sample Files" / "penguins.csv", source)
     dialog = ImportDataDialog(repo, parent=window)
     _hidden(dialog)
     dialog.load_file(source)

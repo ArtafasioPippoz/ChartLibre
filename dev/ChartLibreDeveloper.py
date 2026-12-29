@@ -305,7 +305,7 @@ class DeveloperWindow(QMainWindow):
                       tooltip="Install the latest releases and write them into requirements.txt; then run the "
                               "tests.", described=True),
             NavButton("project_report", self._compile_manual, text="Compile the user manual",
-                      tooltip="docs/manual/user_manual.typ to PDF with Typst.", described=True),
+                      tooltip="app/docs/manual/user_manual.typ to PDF with Typst.", described=True),
             NavButton("operation_history", self._developer_manual, text="Developer manual",
                       tooltip="dev/DEVELOPMENT.md: how the code is laid out and how to extend it.", described=True),
         ], separated=True)
@@ -499,7 +499,7 @@ class DeveloperWindow(QMainWindow):
             QMessageBox.information(self, "Typst", "Typst is not installed: https://typst.app/open-source "
                                                    "(brew install typst).")
             return
-        source = ROOT / "docs" / "manual" / "user_manual.typ"
+        source = ROOT / "app" / "docs" / "manual" / "user_manual.typ"
         self._start("User manual", typst, ["compile", str(source)], result=source.with_suffix(".pdf"))
 
     def _developer_manual(self) -> None:

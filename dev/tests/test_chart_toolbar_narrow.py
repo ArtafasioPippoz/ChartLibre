@@ -39,10 +39,45 @@ def test_the_toolbar_scrolls_instead_of_overlapping(panel: ChartPanel) -> None:
     _resize(panel, 260)
     assert not panel._zoom_slider.isVisible()
     assert strip._forward.isVisible() and strip._forward.isEnabled()
-    assert strip.geometry().right() <= panel._zoom_fit_button.geometry().left()
+    assert strip.geometry().right() <= panel.zoom_controls.geometry().left()
     strip._forward.click()
     assert strip._back.isEnabled()
 
     _resize(panel, 900)
     assert panel._zoom_slider.isVisible()
     assert not strip._forward.isVisible()
+
+
+def test_the_bar_over_the_chart_shows_the_zoom_of_the_chart_shown(qapp, panel: ChartPanel) -> None:
+    from app.widgets.chart_jump_bar import ChartJumpBar
+
+    bar = ChartJumpBar()
+    bar.resize(800, 40)
+    bar.show()
+    bar.set_charts(["One"], 0)
+    zoom = panel.zoom_controls
+    bar.set_zoom(zoom)
+    qapp.processEvents()
+    assert zoom.window() is bar.window() and zoom.slider.isVisible()
+    assert zoom.geometry().right() > bar.width() - 30
+    bar.resize(bar.minimumSizeHint().width(), 40)
+    qapp.processEvents()
+    assert zoom.isVisible() and not zoom.slider.isVisible()
+    panel.set_resize_mode("FIT", persist=False)  # no zoom of its own: the view's pop-up alone
+    assert zoom.mode_button.isVisible() and not zoom.fit_button.isVisible() and not zoom.slider.isVisible()
+    zoom._modes["FIXED"].trigger()
+    assert panel.resize_mode == "FIXED" and zoom.fit_button.isVisible()
+    bar.set_zoom(None)
+    assert zoom.parentWidget() is panel and not zoom.isVisible()
+    bar.close()
+
+
+def test_held_the_whole_chart_stays_in_sight_until_a_zoom_by_hand(qapp, panel: ChartPanel) -> None:
+    _resize(panel, 900)
+    panel.set_zoom_percent(300)
+    panel.hold_fit(True)
+    fitting = panel._zoom_percent
+    assert fitting < 300 and not panel._zoom_fit_button.isChecked()
+    panel._zoom_slider.setValue(200)
+    panel._sync_canvas_geometry(redraw=False)
+    assert panel._zoom_percent == 200

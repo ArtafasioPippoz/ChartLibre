@@ -22,7 +22,7 @@ from dev.demo import build_demos as bd
 DEMO_NAME: str = "Matplotlib - Style sheets"
 
 #: The style files of the application, under mplstyles/ (ChartLibreDefault is drawn first, as ChartLibre).
-MPLSTYLES_DIR: Path = REPO_ROOT / "mplstyles"
+MPLSTYLES_DIR: Path = REPO_ROOT / "app" / "mplstyles"
 
 #: matplotlib's built-in style sheets drawn after those, in the order their figures appear.
 STYLE_SHEETS: tuple[str, ...] = (

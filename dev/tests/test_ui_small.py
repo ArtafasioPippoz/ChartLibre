@@ -99,7 +99,6 @@ def log_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     logger = logging.getLogger(logger_module._LOGGER_NAME)
     logger.addHandler(handler)
     monkeypatch.setattr(logger_module, "LOG_FILE", path)
-    monkeypatch.setattr(viewer_module, "LOG_FILE", path)
     handler.stream.write("old line\n")
     handler.flush()
     yield path, handler
@@ -511,19 +510,17 @@ def test_a_recent_project_is_shown_before_it_is_opened(qapp, tmp_path: Path, mon
     remember_recent_database(tmp_path / "Other study.dhub")
     repo = SqliteRepo(db_path=tmp_path / "p.dhub")
     window = MainWindow(repo, tmp_path / "p.dhub")
-    view = window._recent_view
+    view = window._projects
     opened: list[Path] = []
-    view.open_requested.disconnect()
-    view.open_requested.connect(opened.append)
+    view.recent_requested.disconnect()
+    view.recent_requested.connect(opened.append)
     view.refresh()
-    row = next(i for i in range(view._list.count())
-               if view._list.item(i).data(Qt.ItemDataRole.UserRole) == tmp_path / "Other study.dhub")
-    view._list.setCurrentRow(row)
+    view.list.select(tmp_path / "Other study.dhub")
     assert opened == []  # selecting only shows it
-    text = view._info.text() + view._description.text()
+    text = view.list.details.facts + view.list.details.notes
     assert "Marie Curie" in text and "Radium samples" in text
     assert not (tmp_path / "Other study.dhub.undo.db").exists()  # read, not opened
-    view._open_selected()
+    view.open_selected()
     assert opened == [tmp_path / "Other study.dhub"]
     window.close()
     repo.close()

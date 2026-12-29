@@ -3,7 +3,7 @@
 A lesson is a JSON file in the lessons/ folder of an extension pack that is on (app.utils.packs; the application's own
 are the pack Lessons, dev/packs/lessons), its texts in English and shown through ``_``: a title, a level, the tables
 it starts from, and its steps. A step has a text and may have what to do (``do``, checked through ``action``) and a
-question with its answer. A lesson runs in a project of its own, in projects/, so nothing of the user's is touched;
+question with its answer. A lesson runs in a project of its own, in user/projects/, so nothing of the user's is touched;
 how far each one got is kept in user.json.
 
 What it starts from: ``"tables": {table: {column: [values]}}``, written in the file; or ``"demo": name``, a copy of

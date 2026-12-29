@@ -21,7 +21,7 @@ def test_every_work_says_whose_it_is_and_where_to_find_it() -> None:
     check_all(_every_work_says_whose_it_is_and_where_to_find_it, _CASES_EVERY_WORK_SAYS_WHOSE_IT_IS_AND_WHERE_TO_FIND_IT)
 
 
-_CASES_MIT_NOTICES_TRAVEL_WITH_THE_COPIED_FILES = [(case,) for case in ["mplstyles/LICENSE-SciencePlots"]]
+_CASES_MIT_NOTICES_TRAVEL_WITH_THE_COPIED_FILES = [(case,) for case in ["app/mplstyles/LICENSE-SciencePlots"]]
 
 
 def _mit_notices_travel_with_the_copied_files(notice: str) -> None:

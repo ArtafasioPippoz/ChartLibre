@@ -15,7 +15,9 @@ docstring) and recompiles the .mo immediately via
 :func:`app.utils.i18n.compile_catalog`, so a translation shows up the next
 time that language is selected without restarting the app.
 
-"Translate missing (auto)" is a soft dependency on ``deep_translator``
+Machine translation has two buttons: "Translate this catalogue" fills the
+one shown (a pack's, or ChartLibre's) in the language selected, "Translate
+everything" every catalogue in every language. It is a soft dependency on ``deep_translator``
 (Google Translate or MyMemory, no key needed), on a DeepL API key in
 Settings, or on ``ctranslate2`` and ``sentencepiece`` for Argos Translate,
 offline (see app.utils.machine_translation) - offered only when one of
@@ -26,10 +28,9 @@ always a starting point to review, never treated as a finished translation.
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemDelegate,
     QAbstractItemView,
@@ -41,6 +42,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSizePolicy,
@@ -63,9 +65,6 @@ from app.utils.background import BackgroundTask, run_in_background
 from app.utils.config import get_value
 from app.utils.i18n import _
 from app.utils.messages import show_message
-
-#: Seconds between the saves made while a machine translation fills the table.
-_KEEP_EVERY_S = 5.0
 
 #: A catalogue this new is seeded with every known source string and
 #: nothing else - see _default_header.
@@ -226,8 +225,9 @@ class EditLocalizationDialog(SettingsTableDialog):
                 layout=translate_row,
                 presentation=(
                     load_icon("run"),
-                    _("Translate missing (auto)"),
-                    _("Fill every empty translation with a machine translation to review"),
+                    _("Translate this catalogue"),
+                    _("Fill the empty translations of the pack (or ChartLibre) selected above, in the language "
+                      "selected above, with a machine translation to review"),
                 ),
             )
             translate_row.addStretch(1)
@@ -241,7 +241,7 @@ class EditLocalizationDialog(SettingsTableDialog):
                 layout=all_row,
                 presentation=(
                     load_icon("run"),
-                    _("Translate all languages (auto)"),
+                    _("Translate everything"),
                     _("Fill the empty translations of every language, in ChartLibre's catalogue and in every "
                       "pack's, one after the other, and save each"),
                 ),
@@ -277,6 +277,8 @@ class EditLocalizationDialog(SettingsTableDialog):
         self._table.setAlternatingRowColors(True)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         mark_editor_panel(self._table)
+        self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._table.customContextMenuRequested.connect(self._show_table_menu)
         self.content_layout.addWidget(self._table, 1)
 
         copy_row = QHBoxLayout()
@@ -319,14 +321,16 @@ class EditLocalizationDialog(SettingsTableDialog):
         #: the worker appends and the GUI thread drains without a lock.
         self._arrived: list[tuple[str, str]] = []
         self._translation_filled = 0
-        #: time.monotonic() of the last save made while the service works (see _keep_filled).
-        self._last_kept = 0.0
-        #: "Translate all languages": the (catalogue, language) combo indices still to do (None when not
+        #: The strings the menu's Translate was asked for: their translation is replaced, not only filled in.
+        self._replacing: set[str] = set()
+        #: "Translate everything": the (catalogue, language) combo indices still to do (None when not
         #: running), how many there were, what was filled so far and what went wrong, catalogue by catalogue.
         self._all_queue: list[tuple[int, int]] | None = None
         self._all_total = 0
         self._all_filled = 0
         self._all_reasons: list[str] = []
+        #: The services that ran into their request limit during "Translate everything": not asked again in it.
+        self._exhausted: set[str] = set()
         self._progress_timer = QTimer(self)
         self._progress_timer.setInterval(250)
         self._progress_timer.timeout.connect(self._show_translation_progress)
@@ -473,6 +477,32 @@ class EditLocalizationDialog(SettingsTableDialog):
         self._dirty = False
         self._apply_filter()
 
+    def _show_table_menu(self, position: QPoint) -> None:
+        """Right click on a row: Copy, its English source to the clipboard; Translate, that string only."""
+        row = self._table.rowAt(position.y())
+        if row < 0:
+            return
+        menu = QMenu(self._table)
+        menu.addAction(load_icon("copy"), _("Copy"), lambda: self._copy_to_clipboard(row))
+        if self._providers:
+            # Not plain "Translate": the catalogues have it as the geometric one (it: Trasla).
+            translate = menu.addAction(load_icon("run"), _("Translate this string"),
+                                       lambda: self._start_translation(ask=False, rows=self._rows_for_menu(row)))
+            translate.setEnabled(self._translation_task is None)
+        menu.exec(self._table.viewport().mapToGlobal(position))
+        menu.deleteLater()
+
+    def _rows_for_menu(self, row: int) -> list[int]:
+        """What the menu opened on *row* acts on: every selected row shown if it is one of them, else *row* alone."""
+        rows = sorted({index.row() for index in self._table.selectionModel().selectedIndexes()
+                       if not self._table.isRowHidden(index.row())})
+        return rows if row in rows else [row]
+
+    def _copy_to_clipboard(self, row: int) -> None:
+        """The source strings of the menu's rows to the clipboard, one per line."""
+        QApplication.clipboard().setText("\n".join(
+            str(item.data(Qt.ItemDataRole.UserRole)) for r in self._rows_for_menu(row) if (item := self._table.item(r, 0)) is not None))
+
     def _on_copy_source(self) -> None:
         """The selected rows' English source, as it is, into their translation (shown rows only)."""
         self._commit_open_edit()
@@ -515,10 +545,11 @@ class EditLocalizationDialog(SettingsTableDialog):
         """Save the language shown and close (kept for the callers that asked for OK)."""
         self.accept()
 
-    def _save(self, language: str, pack_id: str = "") -> bool:
+    def _save(self, language: str, pack_id: str = "", *, commit_edit: bool = True) -> bool:
         """Write the table to *language*'s catalogue (the pack *pack_id*'s, if given); False, with a message,
-        when it could not be written."""
-        self._commit_open_edit()
+        when it could not be written. *commit_edit* False leaves a cell being typed into open, and out."""
+        if commit_edit:
+            self._commit_open_edit()
         path = _po_path(language, pack_id)
         header_comment = _leading_comment(path)
         if not header_comment:
@@ -582,6 +613,7 @@ class EditLocalizationDialog(SettingsTableDialog):
             for language in range(self._language_combo.count())
         ]
         self._all_total, self._all_filled, self._all_reasons = len(self._all_queue), 0, []
+        self._exhausted = set()
         self._translate_next_language()
 
     def _translate_next_language(self) -> None:
@@ -610,15 +642,16 @@ class EditLocalizationDialog(SettingsTableDialog):
         else:
             show_message(self, "dev.localization_auto_translated", count=filled)
 
-    def _start_translation(self, *, ask: bool) -> bool:
+    def _start_translation(self, *, ask: bool, rows: list[int] | None = None) -> bool:
         """Start the service on the empty translations of the table; False when there are none (said if *ask*)
-        or the question was declined."""
+        or the question was declined. With *rows*, on those rows only, replacing the translation they have."""
+        self._commit_open_edit()
         missing = [
             str(source_item.data(Qt.ItemDataRole.UserRole))
-            for row in range(self._table.rowCount())
+            for row in (range(self._table.rowCount()) if rows is None else rows)
             if (source_item := self._table.item(row, 0)) is not None
             and (translation_item := self._table.item(row, 1)) is not None
-            and not translation_item.text().strip()
+            and (rows is not None or not translation_item.text().strip())
         ]
         if not missing:
             if ask:
@@ -629,6 +662,10 @@ class EditLocalizationDialog(SettingsTableDialog):
 
         language = self._current_language()
         provider = str(self._provider_combo.currentData()) if self._provider_combo else "google"
+        self._replacing = set(missing) if rows is not None else set()
+        services = [provider, *(key for key, _name in self._providers if key != provider)]
+        if self._all_queue is not None:  # some service is left: _on_translation_finished ends the queue otherwise
+            services = [key for key in services if key not in self._exhausted]
         progress = self._translation_progress
         progress[:] = [0, len(missing)]
         arrived = self._arrived
@@ -642,10 +679,10 @@ class EditLocalizationDialog(SettingsTableDialog):
             return machine_translation.translate_all(
                 missing,
                 language=language,
-                provider=provider,
+                provider=services[0],
                 # Google refuses addresses that ask too often: what it does
                 # not translate goes to the other service.
-                fallbacks=[key for key, _name in self._providers if key != provider],
+                fallbacks=services[1:],
                 deepl_key=self._deepl_key,
                 cancel_event=cancel_event,  # pyright: ignore[reportArgumentType]
                 progress=report,
@@ -662,11 +699,11 @@ class EditLocalizationDialog(SettingsTableDialog):
         all_languages = self._all_queue is not None
         if self._translate_button is not None:
             self._translate_button.setText(
-                _("Stop") if running and not all_languages else _("Translate missing (auto)"))
+                _("Stop") if running and not all_languages else _("Translate this catalogue"))
             self._translate_button.setEnabled(not (running and all_languages))
         if self._translate_all_button is not None:
             self._translate_all_button.setText(
-                _("Stop") if running and all_languages else _("Translate all languages (auto)"))
+                _("Stop") if running and all_languages else _("Translate everything"))
             self._translate_all_button.setEnabled(not running or all_languages)
         if self._provider_combo is not None:
             self._provider_combo.setEnabled(not running)
@@ -699,7 +736,8 @@ class EditLocalizationDialog(SettingsTableDialog):
         Run by the progress timer while the service works, so the table
         fills block by block and Stop keeps everything already there.
         Only into a cell still empty: the table stays editable meanwhile,
-        and a hand-typed translation wins.
+        and a hand-typed translation wins - except for the rows the menu's
+        Translate was asked for, whose translation is replaced.
         """
         if not self._arrived:
             return 0
@@ -712,26 +750,23 @@ class EditLocalizationDialog(SettingsTableDialog):
             translation_item = self._table.item(row, 1)
             if source_item is None or translation_item is None:
                 continue
-            guess = batch.get(str(source_item.data(Qt.ItemDataRole.UserRole)))
-            if guess and not translation_item.text().strip():
+            source = str(source_item.data(Qt.ItemDataRole.UserRole))
+            guess = batch.get(source)
+            if guess and (source in self._replacing or not translation_item.text().strip()):
                 translation_item.setText(guess)
                 filled += 1
         self._translation_filled += filled
         return filled
 
     def _keep_filled(self) -> None:
-        """Save what the service has filled in so far, every few seconds while it works.
+        """Save what the service has just filled in: after every block, not at the end.
 
         A long run that ends badly - the services' limits, a lost connection, the application closed or
-        crashed - keeps what had already arrived. Not while a cell is being typed into: a save would close
-        its editor under the fingers; a later tick saves.
+        crashed - keeps what had already arrived. A cell being typed into stays open: its text is saved
+        when it is finished.
         """
-        if self._table.state() == QAbstractItemView.State.EditingState:
-            return
-        if time.monotonic() - self._last_kept < _KEEP_EVERY_S:
-            return
-        self._last_kept = time.monotonic()
-        self._save_if_changed()
+        if self._loaded_language is not None:
+            self._save(self._loaded_language, self._loaded_pack, commit_edit=False)
 
     def _on_translation_finished(self, run: machine_translation.TranslationRun) -> None:
         self._translation_task = None
@@ -749,15 +784,22 @@ class EditLocalizationDialog(SettingsTableDialog):
             )
         )
         reasons = self._run_reasons(run)
-        if self._all_queue is not None:  # one language of "Translate all languages": save it, on to the next
+        if self._all_queue is not None:  # one language of "Translate everything": save it, on to the next
             self._all_filled += filled
             if reasons:
                 self._all_reasons.append(f"{self._catalogue_combo.currentText()}, "
                                          f"{self._language_combo.currentText()}: {'; '.join(reasons)}")
+            self._exhausted.update(run.exhausted)
+            if self._all_queue and self._providers and all(key in self._exhausted for key, _name in self._providers):
+                self._all_reasons.append(f"every service is at its request limit: "
+                                         f"{len(self._all_queue)} catalogue(s) not tried")
+                self._all_queue = []
             self._save_if_changed()
             self._translate_next_language()
             return
         self._save_if_changed()  # what arrived is kept at once, however the run ended
+        if self._replacing and filled == len(self._replacing):
+            return  # the menu's Translate: the table shows it, a message would only be in the way
         self._say_how_it_went(filled, reasons)
 
     @staticmethod
@@ -793,7 +835,8 @@ class EditLocalizationDialog(SettingsTableDialog):
         self._translation_task = None
         self._set_translating(False)
         # What arrived before the failure is put in the table and saved, not dropped.
-        filled = self._fill_arrived()
+        self._fill_arrived()
+        filled = self._translation_filled  # with what the timer had already put in the table
         if self._all_queue is not None:
             self._all_filled += filled
         self._save_if_changed()
@@ -806,7 +849,7 @@ class EditLocalizationDialog(SettingsTableDialog):
                                      f"{self._language_combo.currentText()}: {error}")
             self._translate_next_language()
             return
-        show_message(self, "dev.localization_auto_translate_partial", count=0)
+        show_message(self, "dev.localization_auto_translate_partial", count=filled)
 
     def _reload_status_only(self) -> None:
         self._status_label.setText(
@@ -838,7 +881,7 @@ class EditLocalizationDialog(SettingsTableDialog):
             self,
             _("Localized manual"),
             _(
-                "docs/manual/user_manual.typ is not translated by this tool - "
+                "app/docs/manual/user_manual.typ is not translated by this tool - "
                 "it is prose inside Typst markup, not a string catalogue. To "
                 "produce a translated copy:\n\n"
                 "1. Copy user_manual.typ to user_manual_<lang>.typ (e.g. "
@@ -896,7 +939,7 @@ def ask_before_auto_translate(parent: QWidget) -> bool:
     return (
         QMessageBox.question(
             parent,
-            _("Translate missing (auto)"),
+            _("Machine translation"),
             _(
                 "This fills every empty translation with a machine "
                 "translation from an online service - a starting point to "

@@ -20,21 +20,21 @@ dev/test_results/
 *.dhub-shm
 .fuse_hidden*
 
-# "Sample Files/" is tracked: the demo builder reads its tables, so a clone
+# "user/Sample Files/" is tracked: the demo builder reads its tables, so a clone
 # without them cannot build a demo and many tests fail on a missing file.
 
 # The built demo set IS tracked, against the usual "no build output in git"
 # rule, and deliberately: "Load demo" copies a pre-built file and raises if
-# it is missing (demo_project.copy_demo_project), so a clone without demo/
+# it is missing (demo_project.copy_demo_project), so a clone without app/demo/
 # has no working demo at all until somebody thinks to run the builder. The
 # .dhub files are the product here, not an intermediate. ~3 MB, rebuilt with
 # `python -m app.data.demo_project` whenever the figures change - re-run it
 # after editing demo_project.py or the set goes stale.
-!demo/
-!demo/*.dhub
+!app/demo/
+!app/demo/*.dhub
 
 # "Load demo" drops its working copy here before opening it (demo_project.PROJECTS_DIR)
-projects/
+user/projects/
 
 # Compiled gettext catalogues (rebuilt from the .po on load)
 app/locales/**/*.mo
@@ -50,13 +50,14 @@ app/locales/**/*.mo
 # Staging area for files awaiting deletion, and the tarballs left in it.
 _to_delete/
 
-# Screenshots are committed; anything else generated under docs is not.
-docs/**/*.tmp
+# Screenshots are committed; anything else generated under app/docs is not.
+app/docs/**/*.tmp
 
 # Written by the application as it runs: last database, window geometry,
 # per-dialog entries, chosen style and language. One machine's settings, not
 # the project's - config.json is the versioned half of that pair.
 user.json
+user/user.json
 
 # Launchers made by tools/make_launcher.py - local to each machine.
 dist/

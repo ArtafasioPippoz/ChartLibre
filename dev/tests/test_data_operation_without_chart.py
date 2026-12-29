@@ -108,3 +108,20 @@ def test_the_selected_chart_is_zoomed_to_fit_before_an_analysis_opens(qapp, tmp_
     finally:
         window.close()
         repo.close()
+
+
+def test_the_chart_builder_holds_its_chart_whole_in_sight(qapp, tmp_path: Path) -> None:
+    repo, window = _window(qapp, tmp_path)
+    try:
+        window.resize(1200, 700)
+        window.show()
+        window.open_chart_builder()
+        qapp.processEvents()
+        assert window._fit_holders == 1 and window._current_chart_panel()._fit_held
+        window._chart_builder.reject()
+        assert window._fit_holders == 0
+        panel = window._current_chart_panel()
+        assert panel is None or not panel._fit_held
+    finally:
+        window.close()
+        repo.close()

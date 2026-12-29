@@ -1,8 +1,11 @@
 # Python 3.15 is the interpreter the pins are for (the first releases with a cp315
 # wheel; older interpreters take the same pins where those releases support them).
 PySide6==6.12.1
+# The look, the controls and the logger (app/utils/interface.py). To change them: github.com/ArtafasioPippoz/LibreUi,
+# cloned beside this folder and installed over this one with "pip install -e ../LibreUi".
+libreui @ https://github.com/ArtafasioPippoz/LibreUi/archive/refs/tags/v0.2.0.tar.gz
 matplotlib==3.11.2
-numpy==2.5.5
+numpy==2.6.0
 pandas==3.1.2
 # Required for every .xlsx/.xlsm import and export - app.dialogs.import_data_dialog
 # and app.widgets.table_list both hardcode engine="openpyxl", with no fallback.
@@ -48,7 +51,7 @@ deep-translator==1.11.4
 # in its pack.json, and install.py and the start of ChartLibre install them.
 xlrd==2.0.2
 odfpy==1.4.1
-pyxlsb==1.0.10
+pyxlsb==1.0.11
 
 # Required for "Import - Database" against a PostgreSQL or MySQL server.
 # Pure Python, deliberately: no C extension means no wheel to be missing on

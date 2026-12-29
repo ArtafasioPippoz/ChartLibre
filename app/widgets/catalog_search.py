@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from app.analysis import catalog
 from app.analysis.catalog import CatalogEntry
-from app.styles.style import icon_from_svg_source, load_icon
+from app.styles.style import dress_search_field, icon_from_svg_source, load_icon
 from app.utils.config import get_constant
 from app.utils.i18n import tr
 
@@ -71,10 +71,7 @@ class CatalogSearch(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
 
         self.field = QLineEdit(self)
-        self.field.setObjectName("catalogSearchField")
-        self.field.setPlaceholderText(tr("Search…") if compact else tr("Search analyses, operations, charts…"))
-        self.field.setClearButtonEnabled(True)
-        self.field.addAction(load_icon("search_functions"), QLineEdit.ActionPosition.LeadingPosition)
+        dress_search_field(self.field, tr("Search…") if compact else tr("Search analyses, operations, charts…"))
         self.field.textChanged.connect(self._update)
         self.field.returnPressed.connect(self._open_current)
         self.field.installEventFilter(self)

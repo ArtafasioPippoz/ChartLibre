@@ -112,6 +112,8 @@ if TYPE_CHECKING:
         _notes_view: Any
         _notes_box: Any
         _content_split: Any
+        _fit_zoom_enabled: bool
+        _fit_held: bool
         _zoom_label: Any
         _zoom_fit_button: Any
         _zoom_slider: Any
@@ -1458,7 +1460,7 @@ class ChartToolsMixin(_Host):
         figure_before = (tuple(self._figure.get_size_inches()), self._figure.dpi)
 
         if self._resize_mode == "FIXED":
-            if self._fit_zoom_enabled:
+            if self._fit_zoom_enabled or self._fit_held:
                 self._zoom_best_fit()
             target_size = self._current_figure_pixel_size(apply_zoom=True)
             self._canvas.setSizePolicy(

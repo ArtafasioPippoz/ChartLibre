@@ -3,7 +3,7 @@
 The table is app.analysis.catalog.EQUIVALENTS - the rows the search also
 finds things by - so the manual and the application cannot disagree. Run
 ``python -m dev.manual.make_equivalents`` after editing it; the file written
-is docs/manual/sections/equivalents.typ, included by user_manual.typ.
+is app/docs/manual/sections/equivalents.typ, included by user_manual.typ.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from app.analysis.catalog import EQUIVALENTS, PROGRAMS
 
-OUTPUT = Path(__file__).resolve().parents[2] / "docs" / "manual" / "sections" / "equivalents.typ"
+OUTPUT = Path(__file__).resolve().parents[2] / "app" / "docs" / "manual" / "sections" / "equivalents.typ"
 
 _INTRO = """\
 = Equivalents in other programs <equivalents>

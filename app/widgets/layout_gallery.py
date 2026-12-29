@@ -1,5 +1,5 @@
 """Layouts to pick by their drawing (dev/plans/axis_layout_map_plan.txt): the presets as thumbnails of what each
-would make of the figure, and the saved templates (Templates/) as a drawing and a name.
+would make of the figure, and the saved templates (app/templates) as a drawing and a name.
 
 A thumbnail is drawn from the layout itself, so a new preset or a new template needs no picture: blocks where
 the renderer would put the axes, touching where they share a scale, a small mark for a twin axis.

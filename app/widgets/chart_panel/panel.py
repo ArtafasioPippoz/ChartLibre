@@ -23,7 +23,7 @@ from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch, Rectangle, StepPatch, Wedge
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QActionGroup, QColor, QIcon, QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QFrame,
@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
-    QSlider,
     QSplitter,
     QToolButton,
     QVBoxLayout,
@@ -49,12 +48,10 @@ from app.styles.style import (
     SPLITTER_HANDLE_WIDTH,
     colored_icon,
     create_hidpi_pixmap,
-    load_icon,
     MenuItem,
     action_presentation,
     create_menu,
     create_menu_item,
-    create_toolbar_button,
     name_controls,
     theme_is_dark,
 )
@@ -64,7 +61,6 @@ from app.utils.config import get_constant, get_section, update_section
 from app.utils.i18n import _
 from app.widgets.chart_panel.canvas import ChartCanvas
 from app.widgets.chart_panel.constants import (
-    RESIZE_MODE_CHOICES,
     BACKGROUND_AUTO,
     CHART_AREA_MIN_HEIGHT,
     CONFIG_BACKGROUND_COLOR,
@@ -86,7 +82,10 @@ from app.widgets.chart_panel.constants import (
     axis_text,
 )
 from app.widgets.chart_panel.draw_tools import DrawToolsMixin
+from app.styles.icons import bar_icon
+from app.widgets.capsule import Capsule, bar_button
 from app.widgets.chart_panel.navigation_strip import NavigationStrip
+from app.widgets.chart_panel.zoom_controls import ZoomControls
 from app.widgets.chart_panel.subplots import SubplotMixin
 from app.widgets.chart_panel.tools import ChartToolsMixin
 from app.widgets.html_results import HtmlResultsView
@@ -380,6 +379,8 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
 
         # "Zoom to fit" as a switch: while on, the zoom follows the panel's size.
         self._fit_zoom_enabled: bool = False
+        #: The same, for as long as an analysis or the chart builder is open (hold_fit).
+        self._fit_held: bool = False
         self._zoom_percent:int = self._clamp_zoom(
             int(chart_config.get(CONFIG_INITIAL_ZOOM, 64))
         )
@@ -721,116 +722,41 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             reading = " ".join(str(text or "").split())
             label.setText(f"{reading}    ·    {hint}" if hint and reading else (hint or reading))
 
-    def _build_navigation_pill(self, parent: QWidget) -> QFrame:
+    def _build_navigation_pill(self, parent: QWidget) -> Capsule:
         """The chart's navigation buttons in one rounded group: reset, back, forward | pan, zoom."""
-        pill = QFrame(parent)
-        pill.setObjectName("chartNavPill")
+        pill = Capsule(parent)
         pill.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
-        layout = QHBoxLayout(pill)
-        layout.setContentsMargins(3, 2, 3, 2)
-        layout.setSpacing(1)
         actions = getattr(self._toolbar, "_actions", {})
         for entry in NAVIGATION_BUTTONS:
             if entry is None:
-                separator = QFrame(pill)
-                separator.setObjectName("chartNavSeparator")
-                separator.setFixedSize(1, 16)
-                layout.addSpacing(3)
-                layout.addWidget(separator, 0, Qt.AlignmentFlag.AlignVCenter)
-                layout.addSpacing(3)
+                pill.add_line()
                 continue
             action = actions.get(entry[0])
-            if action is None:
-                continue
-            button = QToolButton(pill)
-            button.setObjectName("chartToolButton")
-            button.setDefaultAction(action)
-            button.setAutoRaise(True)
-            button.setIconSize(QSize(18, 18))
-            # Fixed, not left to the sheet: a style without the pill's rule
-            # (or the generic QToolButton padding) would stretch or squeeze it.
-            button.setFixedSize(QSize(28, 28))
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            layout.addWidget(button)
+            if action is not None:
+                pill.add_button(QIcon(), "").setDefaultAction(action)
         # Crosshair (a switch) and Reload, out of the menu: after the navigation they belong with.
-        for icon, tooltip, clicked, checkable in (
-            ("crosshair", _("Crosshair"), self._on_toggle_crosshair, True),
-            ("reload", _("Reload chart"), lambda _checked=False: self.reload(), False),
-        ):
-            button = QToolButton(pill)
-            button.setObjectName("chartToolButton")
-            button.setProperty("chartAction", icon)
-            button.setIcon(load_icon(icon))
-            button.setIconSize(QSize(18, 18))
-            button.setFixedSize(QSize(28, 28))
-            button.setAutoRaise(True)
-            button.setToolTip(tooltip)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            button.setCheckable(checkable)
-            if checkable:
-                button.setChecked(self._crosshair_enabled)
-                button.toggled.connect(clicked)
-            else:
-                button.clicked.connect(clicked)
-            layout.addWidget(button)
+        crosshair = pill.add_button(bar_icon("crosshair"), _("Crosshair"))
+        crosshair.setCheckable(True)
+        crosshair.setChecked(self._crosshair_enabled)
+        crosshair.toggled.connect(self._on_toggle_crosshair)
+        reload_button = pill.add_button(bar_icon("reload"), _("Reload chart"), self.reload)
+        for button, name in ((crosshair, "crosshair"), (reload_button, "reload")):
+            button.setProperty("chartAction", name)
         # The drawing tools: one button, the last tool used, with the menu of the others.
-        separator = QFrame(pill)
-        separator.setObjectName("chartNavSeparator")
-        separator.setFixedSize(1, 16)
-        layout.addSpacing(3)
-        layout.addWidget(separator, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addSpacing(3)
-        layout.addWidget(self._build_draw_button(pill))
+        pill.add_line()
+        pill.add(self._build_draw_button(pill))
         # Copy and Save, out of the menu: after the navigation, before Delete.
-        separator = QFrame(pill)
-        separator.setObjectName("chartNavSeparator")
-        separator.setFixedSize(1, 16)
-        layout.addSpacing(3)
-        layout.addWidget(separator, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addSpacing(3)
-        copy = QToolButton(pill)
-        copy.setObjectName("chartToolButton")
-        copy.setIcon(load_icon("copy"))
-        copy.setIconSize(QSize(18, 18))
-        copy.setFixedSize(QSize(28, 28))
-        copy.setAutoRaise(True)
-        copy.setToolTip(_("Copy figure"))
-        copy.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        copy.clicked.connect(lambda _checked=False: self.copy_chart_to_clipboard())
-        layout.addWidget(copy)
-        layout.addWidget(self._build_export_button(pill))
+        pill.add_line()
+        pill.add_button(bar_icon("copy"), _("Copy figure"), self.copy_chart_to_clipboard)
+        pill.add(self._build_export_button(pill))
         # Delete the chart: at the pill's end, apart and in red, as a destructive action (out of the menu).
-        separator = QFrame(pill)
-        separator.setObjectName("chartNavSeparator")
-        separator.setFixedSize(1, 16)
-        layout.addSpacing(3)
-        layout.addWidget(separator, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addSpacing(3)
-        delete = QToolButton(pill)
-        delete.setObjectName("chartToolButton")
-        delete.setIcon(colored_icon(load_icon("delete"), "#dc2626", 18))
-        delete.setIconSize(QSize(18, 18))
-        delete.setFixedSize(QSize(28, 28))
-        delete.setAutoRaise(True)
-        delete.setToolTip(_("Delete this figure"))
-        delete.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        delete.clicked.connect(lambda _checked=False: self.delete_chart())
-        layout.addWidget(delete)
+        pill.add_line()
+        pill.add_button(colored_icon(bar_icon("delete"), "#dc2626", 18), _("Delete this figure"), self.delete_chart)
         return pill
 
     def _build_export_button(self, parent: QWidget) -> QToolButton:
         """The "Save" button of the navigation pill: saves the picture, with the menu of every export beside it."""
-        button = QToolButton(parent)
-        button.setObjectName("chartToolButton")
-        button.setProperty("splitMenu", True)  # its own width and chevron in the style sheets
-        button.setIcon(load_icon("save"))
-        button.setIconSize(QSize(18, 18))
-        button.setFixedSize(QSize(46, 28))
-        button.setAutoRaise(True)
-        button.setToolTip(_("Save as picture"))
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        button = bar_button(parent, bar_icon("save"), _("Save as picture"), split=True)
         button.setMenu(create_menu(
             button,
             [
@@ -858,7 +784,10 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         )
 
         layout = QHBoxLayout(top_row)
-        layout.setContentsMargins(6, 4, 6, 4)
+        # The lower half of the bar whose upper one names the chart: its ground, a line under both.
+        top_row.setObjectName("chartToolRow")
+        top_row.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        layout.setContentsMargins(10, 2, 10, 7)
         layout.setSpacing(6)
         self._navigation_strip = NavigationStrip(self._build_navigation_pill(top_row), top_row)
         layout.addWidget(self._navigation_strip, 0)
@@ -872,50 +801,33 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
         self._coordinates_label.setMinimumWidth(0)
         layout.addWidget(self._coordinates_label, 1)
 
-        self._zoom_label = QLabel(f"{self._zoom_percent}%", top_row)
-        self._zoom_label.setObjectName("chartZoomLabel")
-
-        self._zoom_fit_button = create_toolbar_button(self, "zoom_fit", self._on_zoom_fit_toggled, layout)
-        self._zoom_fit_button.setCheckable(True)
+        controls = ZoomControls(top_row, self, self.set_resize_mode, self._on_zoom_fit_toggled,
+                                (self._min_zoom_percent, self._max_zoom_percent), self._zoom_percent)
+        self.zoom_controls = controls
+        self._zoom_label = controls.label
+        self._zoom_fit_button = controls.fit_button
+        self._zoom_slider = controls.slider
         self._zoom_fit_button.setChecked(self._fit_zoom_enabled)
-
-        self._zoom_slider = QSlider(Qt.Orientation.Horizontal, top_row)
-        self._zoom_slider.setObjectName("chartZoomSlider")
-        self._zoom_slider.setAccessibleName(_("Zoom"))
-        self._zoom_slider.setMinimum(self._min_zoom_percent)
-        self._zoom_slider.setMaximum(self._max_zoom_percent)
-        self._zoom_slider.setValue(self._zoom_percent)
-        self._zoom_slider.setSingleStep(5)
-        self._zoom_slider.setPageStep(25)
-        self._zoom_slider.setMinimumWidth(60)
-        self._zoom_slider.setMaximumWidth(140)
-        self._zoom_slider.setTracking(False)
         self._zoom_slider.valueChanged.connect(self._on_zoom_slider_changed)
-
-
-        layout.addWidget(self._zoom_slider, 0)
-        layout.addWidget(self._zoom_label, 0)
+        layout.addWidget(controls, 0)
 
         top_row.installEventFilter(self)
         self._top_row = top_row
         return top_row
 
     def _update_zoom_controls(self) -> None:
-        """The slider and its percentage: in FIXED mode only, and only where the whole pill fits beside them.
+        """The view's pop-up; the zoom, in FIXED mode only; the slider and its percentage only where there is room for them.
 
-        On a narrower chart they give their room to the pill; the fit button and the wheel still zoom.
+        In the window the bar over the chart shows them; here, at the end of the tools, they give way to the pill.
         """
-        is_fixed = self._resize_mode == "FIXED"
-        margins = self._top_row.layout().contentsMargins()
-        spacing = self._top_row.layout().spacing()
-        needed = margins.left() + margins.right() + sum(
-            widget.sizeHint().width() + spacing
-            for widget in (self._navigation_strip, self._zoom_fit_button, self._zoom_label)
-        ) + self._zoom_slider.minimumWidth() + spacing
-        roomy = self._top_row.width() >= needed
-        self._zoom_fit_button.setVisible(is_fixed)
-        self._zoom_slider.setVisible(is_fixed and roomy)
-        self._zoom_label.setVisible(is_fixed and roomy)
+        controls = self.zoom_controls
+        controls.set_mode(self._resize_mode)
+        if controls.refit is not None:
+            controls.refit()
+        elif controls.parentWidget() is self._top_row:
+            margins = self._top_row.layout().contentsMargins()
+            controls.show_in(self._top_row.width() - margins.left() - margins.right()
+                             - self._navigation_strip.sizeHint().width() - 2 * self._top_row.layout().spacing())
 
     def _on_zoom_fit_toggled(self, checked: bool = False) -> None:
         """The fit button: on, the chart fits now and again at every resize; off, the zoom stays."""
@@ -926,6 +838,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
 
     def _on_zoom_slider_changed(self, percent: int) -> None:
         """A zoom chosen by hand ends the fitting."""
+        self._fit_held = False
         self._set_fit_zoom_enabled(False)
         self.set_zoom_percent(percent)
 
@@ -939,6 +852,15 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
     def zoom_to_fit(self) -> None:
         """Show the whole chart, once: the fit button stays on or off as it is."""
         self._zoom_best_fit()
+
+    def hold_fit(self, held: bool) -> None:
+        """Keep the whole chart in sight while *held* (an analysis or the chart builder is open).
+
+        The fit button stays as it is; a zoom chosen by hand ends it.
+        """
+        self._fit_held = bool(held)
+        if held:
+            self._zoom_best_fit()
 
     def _zoom_best_fit(self) -> None:
         """Fit the whole figure in the visible area - width *and* height.
@@ -2212,21 +2134,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             # No icons on the Mac, as its own menus; the shortcuts shown as it shows them.
             icons=CONTEXT_MENU_ICONS,
         )
-        self._add_view_submenu(menu)
         return menu
-
-    def _add_view_submenu(self, menu: QMenu) -> None:
-        """"View": Fit, proportional or fixed size, the current one ticked."""
-        view = menu.addMenu(_("View"))
-        view.setToolTipsVisible(True)
-        choices = QActionGroup(view)
-        for mode, label, tooltip in RESIZE_MODE_CHOICES:
-            action = view.addAction(_(label))
-            action.setToolTip(_(tooltip))
-            action.setCheckable(True)
-            action.setChecked(mode == self._resize_mode)
-            action.triggered.connect(lambda _checked=False, chosen=mode: self.set_resize_mode(chosen))
-            choices.addAction(action)
 
     def _show_context_menu(self, pos: QPoint) -> None:
         """Show the actions menu, plus what can be done with a box selection on the axes clicked.

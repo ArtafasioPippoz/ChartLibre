@@ -18,6 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from PySide6.QtCore import QEvent, QItemSelectionModel, QPoint, Qt
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -210,14 +211,14 @@ def test_selected_rows_are_marked_and_unmarked_from_the_menu(qapp, tmp_db_path: 
 
     _select_rows(panel, [0, 2])
     menu = panel._build_context_menu(OUTSIDE_CELLS)
-    assert not _action(menu, "Unmark the selected rows").isEnabled()  # none of them is Selected yet
-    _action(menu, "Mark the selected rows as Selected").trigger()
+    assert not _action(menu, "Unselect").isEnabled()  # none of them is Selected yet
+    _action(menu, "Mark as Selected").trigger()
     assert repo.selected_row_ids("t1") == [1, 3] and changed == [["t1"]]
 
     _select_rows(panel, [2])
     menu = panel._build_context_menu(OUTSIDE_CELLS)
-    assert _action(menu, "Unmark the selected rows").isEnabled()
-    _action(menu, "Unmark the selected rows").trigger()
+    assert _action(menu, "Unselect").isEnabled()
+    _action(menu, "Unselect").trigger()
     assert repo.selected_row_ids("t1") == [1]
 
 
@@ -295,5 +296,63 @@ def test_copy_says_what_it_copied_and_whole_columns_bring_their_header(qapp, tmp
 
     panel.view.selectRow(0)
     panel._copy_selection()
-    assert qapp.clipboard().text().startswith("1\t4\t")  # every column of the row, no header
+    assert qapp.clipboard().text() == "1\t4"  # every column on view of the row, no header
     assert said[-1] == "Copied 1 row"
+
+
+def test_the_service_columns_are_out_of_view_unless_asked_for(qapp, tmp_db_path: Path) -> None:
+    from app.widgets.table_preview import SHOW_SERVICE_KEY, set_value
+
+    repo = SqliteRepo(db_path=tmp_db_path)
+    repo.import_dataframe(pd.DataFrame({"Hide": [0, 0, 1], "a": [1, 2, 3], "ClusterId": [1, 1, 2], "b": [4, 5, 6]}),
+                          table_name="t1", normalize_columns=False)
+    host = QWidget()
+    panel = TablePreviewPanel(parent=host, repo=repo)
+    set_value(SHOW_SERVICE_KEY, False)
+    try:
+        panel.set_context(repo, "t1")
+
+        def shown() -> set[str]:
+            model = panel.view.model()
+            return {model.column_name(c) for c in range(model.columnCount()) if not panel.view.isColumnHidden(c)}
+
+        assert shown() == {"a", "b"} and panel.dimensions() == "3 \u00d7 2"
+        queries: list[str] = []
+        panel.query_requested.connect(queries.append)
+        panel.view.selectAll()
+        assert set(panel.selected_columns()) == {"a", "b"}  # what is not seen is not chosen
+        action = next(a for a in panel._build_context_menu(QPoint(0, 0)).actions() if a.text() == "Show service columns")
+        assert action.isCheckable() and not action.isChecked()
+        action.trigger()
+        assert shown() == {"Hide", "Selected", "a", "ClusterId", "b"} and panel.dimensions() == "3 \u00d7 2"
+        panel.set_context(repo, "t1")  # kept for the next table
+        assert "Hide" in shown()
+    finally:
+        set_value(SHOW_SERVICE_KEY, False)
+        repo.close()
+
+
+def test_a_column_of_numbers_opens_wide_enough_to_read_them(qapp, tmp_db_path: Path) -> None:
+    from PySide6.QtWidgets import QStyleOptionViewItem
+
+    repo = SqliteRepo(db_path=tmp_db_path)
+    values = [0.0, 1 / 3, -0.012345678912, 1.234567e-7, -98765.4321, 2.0]
+    repo.import_dataframe(pd.DataFrame({"y": values, "n": [1, 2, 3, 4, 5, 123456], "z": values}),
+                          table_name="t1", normalize_columns=False)
+    host = QWidget()
+    panel = TablePreviewPanel(parent=host, repo=repo)
+    host.resize(500, 400)
+    panel.resize(500, 400)
+    panel.set_context(repo, "t1")
+    view, model = panel.view, panel.view.model()
+    delegate = view.itemDelegate()
+    for name in ("y", "n"):
+        column = next(c for c in range(model.columnCount()) if model.column_name(c) == name)
+        for row in range(model.rowCount()):
+            option = QStyleOptionViewItem()
+            option.initFrom(view)
+            option.rect = view.visualRect(model.index(row, column))
+            delegate.initStyleOption(option, model.index(row, column))
+            assert option.text != "#" and float(option.text) == pytest.approx(
+                float(model.index(row, column).data()), rel=0.1)
+    repo.close()

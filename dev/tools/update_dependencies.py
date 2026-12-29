@@ -61,8 +61,12 @@ def requirement_lines(text: str) -> list[tuple[int, str, str]]:
 
 
 def unpinned(text: str) -> str:
-    """requirements.txt with every version taken off and every marker kept."""
-    return "\n".join(name + (f"; {marker}" if marker else "") for _index, name, marker in requirement_lines(text))
+    """requirements.txt with every version taken off and every marker kept. A library named by its address (libreui)
+    stays as it is: its bare name would be looked for on PyPI, where it is not ours."""
+    lines = text.splitlines()
+    return "\n".join(lines[index].split(" #", 1)[0].strip() if " @ " in lines[index]
+                     else name + (f"; {marker}" if marker else "")
+                     for index, name, marker in requirement_lines(text))
 
 
 def installed(python: Path) -> dict[str, str]:

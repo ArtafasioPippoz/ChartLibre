@@ -4,7 +4,7 @@ Run it from the project root::
 
     python dev/manual/make_screenshots.py
 
-and it rewrites the ``screenshot_*.png`` files in ``docs/manual/screenshots/``.
+and it rewrites the ``screenshot_*.png`` files in ``app/docs/manual/screenshots/``.
 The manual and the README read them by name.
 
 Why a script rather than a person with a screen-capture key: the figures
@@ -79,7 +79,7 @@ from app.utils.logger import applogger
 main_window_module.IS_MACOS = True
 
 #: The manual's own folder: the figures sit beside the .typ that names them.
-OUTPUT_DIR = PROJECT_ROOT / "docs" / "manual" / "screenshots"
+OUTPUT_DIR = PROJECT_ROOT / "app" / "docs" / "manual" / "screenshots"
 
 #: Logical size. QT_SCALE_FACTOR above makes the saved file twice this, so
 #: this is the window as a person would size it, not the pixel count.
@@ -343,6 +343,9 @@ def _show_page(window, key: str) -> None:
 
     Positions move whenever the rail gains a page; keys do not.
     """
+    if key == "chart_properties":  # at the right of the chart under the Mac's own style
+        window.show_chart_properties()
+        return
     if not window._left_panel.select(key):
         raise RuntimeError(f"no page {key!r} on the navigation rail")
 
@@ -426,17 +429,14 @@ def _fit_chart(window) -> None:
 def _lay_out_data_page(window) -> None:
     """Put the left column where the manual's caption says it is.
 
-    Two separate splitters decide this and both default to whatever the
-    machine that last saved a layout happened to use:
+    The splitter that decides this defaults to whatever the machine that
+    last saved a layout happened to use:
 
     * ``_main_split`` (rail+panel | charts). Too narrow and the table
       list's four columns spill under a horizontal scrollbar, so the figure
       shows a clipped "attribute_chart..." and a header reading ".in" -
       which reads as a bug in the application rather than as a splitter
       position.
-    * ``_data_split`` (table list above | data preview below). Collapsed,
-      the figure shows no preview at all, and the caption promising one is
-      then simply wrong.
     """
     # The table list's own columns are 180 + 40 + 240 + 260 logical pixels
     # wide (see TableListPanel._configure_headers), so anything under ~740
@@ -444,9 +444,6 @@ def _lay_out_data_page(window) -> None:
     total = max(window.width(), 1)
     left = max(int(total * 0.52), 740)
     window._main_split.setSizes([left, max(total - left, 1)])
-
-    height = max(window._data_split.height(), 1)
-    window._data_split.setSizes([int(height * 0.45), height - int(height * 0.45)])
 
 
 if __name__ == "__main__":

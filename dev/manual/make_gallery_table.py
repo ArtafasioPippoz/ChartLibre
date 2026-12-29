@@ -1,6 +1,6 @@
 """The manual's appendix on matplotlib's gallery, written from dev/plans/matplotlib_gallery_coverage.csv.
 
-    python -m dev.manual.make_gallery_table      # docs/manual/sections/gallery.typ
+    python -m dev.manual.make_gallery_table      # app/docs/manual/sections/gallery.typ
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COVERAGE = ROOT / "dev" / "plans" / "matplotlib_gallery_coverage.csv"
-OUTPUT = ROOT / "docs" / "manual" / "sections" / "gallery.typ"
+OUTPUT = ROOT / "app" / "docs" / "manual" / "sections" / "gallery.typ"
 
 SECTIONS: dict[str, str] = {
     "lines_bars_and_markers": "Lines, bars and markers", "images_contours_and_fields": "Images, contours and fields",
@@ -34,7 +34,7 @@ def table() -> str:
         '#import "helpers.typ": *', "",
         "= Matplotlib's gallery in ChartLibre <gallery>", "",
         "The examples of Matplotlib's gallery (#link(\"https://matplotlib.org/stable/gallery/\")[matplotlib.org/stable/gallery])",
-        "and how each is made in ChartLibre. The demos of the category *Matplotlib Examples* (#emph[Load demo]) hold a",
+        "and how each is made in ChartLibre. The demos of the category *Matplotlib Examples* (#emph[File > Demo]) hold a",
         "figure for every example marked #emph[yes] or #emph[in part], on made-up data. #emph[Left out] is for examples",
         "about the programming interface or about windows, which have nothing to draw.", "",
     ]

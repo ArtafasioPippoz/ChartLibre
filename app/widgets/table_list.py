@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from collections.abc import Callable
+from typing import ClassVar
 
 import pandas as pd
 import PySide6.QtCore
@@ -16,7 +18,6 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLineEdit,
     QMessageBox,
-    QStyledItemDelegate,
     QStyleOptionViewItem,
     QTableView,
     QVBoxLayout,
@@ -37,6 +38,8 @@ from app.styles.style import (
 )
 from app.utils.config import get_section, update_section
 from app.utils.i18n import _
+from app.widgets.sf_widgets import RowBand, mark_banded
+from app.widgets.table_picker import TableEntry
 from app.utils.import_runner import refresh_link
 from app.utils.messages import ask
 
@@ -56,7 +59,7 @@ def _is_generated(name: str) -> bool:
 # ---------------------------------------------------------------------------
 # Link badge delegate
 # ---------------------------------------------------------------------------
-class _LinkDelegate(QStyledItemDelegate):
+class _LinkDelegate(RowBand):
     """Draws the source badge: a chain link for a linked table, "Q" for a query, "F" for a stored function.
 
     One delegate for all because they occupy the same column and are mutually
@@ -159,6 +162,8 @@ class TableListPanel(QWidget):
     #: The tables changed here (edited, duplicated, renamed, deleted): the
     #: window refreshes whatever is drawn from them.
     changed = PySide6.QtCore.Signal()
+    #: The list was read again: what names its tables elsewhere (the Mac's TableBar) follows.
+    listed = PySide6.QtCore.Signal()
 
     COL_HAS_LINK = 0
     COL_TABLE = 1
@@ -177,6 +182,12 @@ class TableListPanel(QWidget):
     def __init__(self, repo:SqliteRepo,parent: QWidget ) -> None:
         super().__init__(parent)
         self._repo=repo
+        #: Whose window its dialogs are over: the Mac does not show the list itself.
+        self._home = parent
+        #: The tables an analysis wrote are always listed (list_generated): no choice in the menu.
+        self._all_listed = False
+        #: Where a table is edited: None, in the editor's window; else told the table's name (the Mac's panel).
+        self.edit_in_place: Callable[[str], None] | None = None
         self._reloading = False
         # Generated tables are hidden by default: a project with a few fits has
         # more of them than imported tables, and they are not what the user is
@@ -220,6 +231,7 @@ class TableListPanel(QWidget):
         view = QTableView(self)
         apply_fusion_for_item_view_styling(view)
         view.setShowGrid(False)
+        mark_banded(view)
         view.setFrameShape(QFrame.Shape.NoFrame)
         view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -319,6 +331,7 @@ class TableListPanel(QWidget):
 
         if selected_to_emit:
             self.tableSelected.emit(selected_to_emit)
+        self.listed.emit()
 
     def _reselect(self, names: list[str], current: str | None) -> str:
         """Select the rows named *names* again, *current* the current one; the first row when none is left.
@@ -328,7 +341,9 @@ class TableListPanel(QWidget):
         rows = {str(self._model.item(row, self.COL_TABLE).data(self.ROLE_TABLE_NAME)): row
                 for row in range(self._model.rowCount())}
         kept = [rows[name] for name in names if name in rows]
-        current_row = rows.get(current or "", kept[0] if kept else 0)
+        # What an analysis wrote is listed first ("_" names) but is not what a project opens on.
+        first = next((row for name, row in rows.items() if not _is_generated(name)), 0)
+        current_row = rows.get(current or "", kept[0] if kept else first)
         sm = self._view.selectionModel()
         if sm is None:
             self._view.selectRow(current_row)
@@ -431,12 +446,14 @@ class TableListPanel(QWidget):
         table = (table or "").strip()
         if not table:
             return
-        for r in range(self._model.rowCount()):
-            idx = self._model.index(r, self.COL_TABLE)
-            if str(self._model.data(idx, PySide6.QtCore.Qt.ItemDataRole.DisplayRole)) == table:
-                self._view.selectRow(r)
-                self._view.scrollTo(idx, QAbstractItemView.ScrollHint.PositionAtCenter)
-                return
+        row = self._row_named(table)
+        if row is None:
+            return
+        index = self._model.index(row, self.COL_TABLE)
+        # Not selectRow: with Cmd or Ctrl still down - after Cmd+D - that toggles the row instead of choosing it.
+        flags = PySide6.QtCore.QItemSelectionModel.SelectionFlag
+        self._view.selectionModel().setCurrentIndex(index, flags.ClearAndSelect | flags.Rows)
+        self._view.scrollTo(index, QAbstractItemView.ScrollHint.PositionAtCenter)
 
     # ------------------------------------------------------------------
     # Persistence
@@ -539,6 +556,43 @@ class TableListPanel(QWidget):
         if table:
             self.tableSelected.emit(table)
 
+    def _window(self) -> QWidget:
+        """The application's window."""
+        return (self._home or self).window()
+
+    def _over(self) -> QWidget:
+        """What a question of the list is asked over: the list, or the window while it is out of view."""
+        return self if self.isVisible() else self._window()
+
+    def list_generated(self) -> None:
+        """List what the analyses wrote too, always: for a panel that sets them apart by itself."""
+        self._show_generated = self._all_listed = True
+
+    def entries(self) -> list[TableEntry]:
+        """Every table, query and function listed, for the Mac's Tables panel."""
+        found = []
+        for row in range(self._model.rowCount()):
+            table, source = self._model.item(row, self.COL_TABLE), self._model.item(row, self.COL_FILE)
+            name = str(table.data(self.ROLE_TABLE_NAME))
+            found.append(TableEntry(name, str(table.data(self.ROLE_KIND) or "table"), _is_generated(name),
+                                    source.toolTip(), self._model.item(row, self.COL_NOTES).text()))
+        return found
+
+    def _row_named(self, name: str) -> int | None:
+        return next((row for row in range(self._model.rowCount())
+                     if self._model.item(row, self.COL_TABLE).data(self.ROLE_TABLE_NAME) == name), None)
+
+    def short_source(self, name: str) -> str:
+        """The Source column's own words for *name*."""
+        row = self._row_named(name)
+        return self._model.item(row, self.COL_FILE).text() if row is not None else ""
+
+    def set_notes(self, name: str, notes: str) -> None:
+        """Write *name*'s notes, as typed in its cell."""
+        row = self._row_named(name)
+        if row is not None:
+            self._model.setData(self._model.index(row, self.COL_NOTES), notes)
+
     def _build_context_menu(self) -> None:
         self._view.customContextMenuRequested.connect(
             self._show_context_menu
@@ -551,28 +605,38 @@ class TableListPanel(QWidget):
 
     def edit_selected(self) -> None:
         """Edit what is selected: the table, the stored function or the saved query - as the menu's Edit."""
-        parent = self.window()
+        parent = self._window()
         items = self._edit_items(parent, self.selected_sources(), any(
             kind != "table" for _name, kind in self.selected_sources())) if parent is not None else []
         if items and items[0].callback is not None:
             items[0].callback()
 
+    #: The keys of the menu's entries, while the data on view have the focus (MainWindow._create_mac_tables_page).
+    KEYS: ClassVar[dict[str, str]] = {
+        "duplicate": "Ctrl+D", "export": "Ctrl+E", "delete": "Ctrl+Backspace"}
+
+    def _key(self, name: str) -> str:
+        return self.KEYS[name]
+
     def _show_context_menu(self, pos: PySide6.QtCore.QPoint | None,
                            global_pos: PySide6.QtCore.QPoint | None = None) -> None:
         if pos is not None:
             self._select_clicked_row(pos)
+        items = self.menu_items()
+        if items:
+            menu = create_menu(self, items, icons=CONTEXT_MENU_ICONS)
+            menu.run_once(global_pos if global_pos is not None else self._view.viewport().mapToGlobal(pos))
+
+    def menu_items(self) -> list[MenuItem | None]:
+        """What can be done with the selected rows, Delete last; empty with none."""
         table, has_link = self._selected_row_info()
-        selected_tables = self.selected_tables()
-        if (not table and not selected_tables) or self._repo is None:
-            return
-        parent = self.window()
-        if parent is None:
-            return
+        if (not table and not self.selected_tables()) or self._repo is None:
+            return []
 
         selected_sources = self.selected_sources()
         has_query = any(kind != "table" for _name, kind in selected_sources)
 
-        # New Chart, the chart builder and Edit are the buttons beside the Tables title: not repeated here. Delete
+        # New Chart, the chart builder and Edit are buttons beside the titles: not repeated here. Delete
         # is here, last, apart from the rest: a destructive action is not one click away beside the others.
         items: list[MenuItem | None] = []
         if len(selected_sources) == 1:
@@ -591,6 +655,7 @@ class TableListPanel(QWidget):
                     tooltip=_("Copy this table, rows and columns, under a new name"),
                     callback=self._duplicate_table,
                     icon="duplicate_table",
+                    shortcut=self._key("duplicate"),
                 )
             )
         items.append(None)
@@ -628,6 +693,7 @@ class TableListPanel(QWidget):
                     tooltip=_("Save the whole table, or what the query returns, as CSV or Excel"),
                     callback=self._export_table,
                     icon="export_rows",
+                    shortcut=self._key("export"),
                 ),
                 None,
                 MenuItem(
@@ -654,18 +720,22 @@ class TableListPanel(QWidget):
                     callback=self.reload,
                     icon="reload",
                 ),
-                None,
-                MenuItem(
-                    text=_("Delete…"),
-                    tooltip=_("Delete the selected tables, saved queries and stored functions, after confirmation"),
-                    callback=self._delete_selected,
-                    icon="delete",
-                ),
             ]
         )
-
-        menu = create_menu(self, items, icons=CONTEXT_MENU_ICONS)
-        menu.exec(global_pos if global_pos is not None else self._view.viewport().mapToGlobal(pos))
+        items += [
+            None,
+            MenuItem(
+                text=_("Delete…"),
+                tooltip=_("Delete the selected tables, saved queries and stored functions, after confirmation"),
+                callback=self._delete_selected,
+                icon="delete",
+                shortcut=self._key("delete"),
+                destructive=True,
+            ),
+        ]
+        if self._all_listed:
+            items = [item for item in items if item is None or item.callback != self.set_generated_visible]
+        return items
 
     def _select_clicked_row(self, pos: PySide6.QtCore.QPoint) -> None:
         """The row under a right-click made current, the selection kept; selected when nothing is."""
@@ -760,7 +830,7 @@ class TableListPanel(QWidget):
         if self._repo is None or current_source is None or current_source[1] != "query":
             return
         name, _kind = current_source
-        QueryBuilderDialog(self._repo, query_name=name, parent=self.window()).exec()
+        QueryBuilderDialog(self._repo, query_name=name, parent=self._window()).exec()
         self.reload()
 
     def _selected_table(self) -> str | None:
@@ -782,7 +852,10 @@ class TableListPanel(QWidget):
         table = self._selected_table()
         if table is None or self._repo is None:
             return
-        TableEditorDialog(self._repo, table, self.window()).exec()
+        if self.edit_in_place is not None:
+            self.edit_in_place(table)
+            return
+        TableEditorDialog(self._repo, table, self._window()).exec()
         self.reload()
         # A column added, dropped or retyped, or rows hidden: every chart and
         # the preview built on this table may draw something else now.
@@ -797,12 +870,12 @@ class TableListPanel(QWidget):
             name = self._repo.duplicate_table(table)
         except (ValueError, DatabaseError) as exc:
             applogger.exception("Duplicate table failed: %s", exc)
-            QMessageBox.warning(self, _("Could not do that"), str(exc))
+            QMessageBox.warning(self._over(), _("Could not do that"), str(exc))
             return
         applogger.info("Table '%s' duplicated as '%s'.", table, name)
         self.reload()
         self.changed.emit()
-        parent = self.window()
+        parent = self._window()
         panel = getattr(parent, "_table_panel", None)
         if panel is not None and hasattr(panel, "select_table"):
             panel.select_table(name)
@@ -812,7 +885,7 @@ class TableListPanel(QWidget):
         current = self._current_source()
         if self._repo is None or current is None:
             return
-        OperationHistoryDialog(self._repo, current[0], parent=self.window()).exec()
+        OperationHistoryDialog(self._repo, current[0], parent=self._window()).exec()
 
     def _predict_with_model(self) -> None:
         """Predict with a saved model: the selected table scored, the predictions in a new table."""
@@ -821,7 +894,7 @@ class TableListPanel(QWidget):
             return
         from app.dialogs.predict_dialog import PredictDialog
 
-        dialog = PredictDialog(self._repo, self.window(), table=current[0])
+        dialog = PredictDialog(self._repo, self._window(), table=current[0])
         dialog.applied.connect(self.reload)
         dialog.exec()
         if dialog.created_table_name:
@@ -833,12 +906,12 @@ class TableListPanel(QWidget):
             return
         names = self._repo.unused_generated_tables()
         if not names:
-            QMessageBox.information(self, _("Generated tables"), _("Every generated table is used by a chart or "
+            QMessageBox.information(self._over(), _("Generated tables"), _("Every generated table is used by a chart or "
                                                                    "a saved query: nothing to delete."))
             return
         shown = "\n".join(names[:20]) + (f"\n… (+{len(names) - 20})" if len(names) > 20 else "")
         answer = QMessageBox.question(
-            self, _("Generated tables"),
+            self._over(), _("Generated tables"),
             _("{count} generated tables are used by no chart and no saved query:\n\n{names}\n\n"
               "Delete them? Undo takes them back.").format(count=len(names), names=shown))
         if answer != QMessageBox.StandardButton.Yes:
@@ -855,7 +928,7 @@ class TableListPanel(QWidget):
 
     def _on_new_plot_tab(self) -> None:
         """Emit a signal to request a new plot tab for the selected table."""
-        parent = self.window()
+        parent = self._window()
         if parent is None or self._repo is None:
             return
         fn = getattr(parent, "_on_new_plot_tab", None)
@@ -868,7 +941,7 @@ class TableListPanel(QWidget):
         if len(sources) != 1 or self._repo is None:
             return
         name, kind = sources[0]
-        new, ok = QInputDialog.getText(self, _("Rename"), _("New name for '{name}'").format(name=name),
+        new, ok = QInputDialog.getText(self._over(), _("Rename"), _("New name for '{name}'").format(name=name),
                                        QLineEdit.EchoMode.Normal, name)
         new = (new or "").strip()
         if not ok or not new or new == name:
@@ -883,14 +956,14 @@ class TableListPanel(QWidget):
             else:
                 self._repo.rename_table(name, new)
         except ValueError as exc:
-            QMessageBox.warning(self, _("Rename"), str(exc))
+            QMessageBox.warning(self._over(), _("Rename"), str(exc))
             return
         except Exception as exc:
             applogger.exception("Rename failed: %s", exc)
             return
         self.reload()
         self.changed.emit()
-        parent = self.window()
+        parent = self._window()
         if parent is not None and hasattr(parent, "_table_panel"):
             parent._table_panel.select_table(new)  # type: ignore[attr-defined]
 
@@ -900,7 +973,7 @@ class TableListPanel(QWidget):
         if not table or self._repo is None:
             return
         path, chosen = QFileDialog.getSaveFileName(
-            self, _("Export"), f"{table}.csv", _("CSV (*.csv);;Excel (*.xlsx)"),
+            self._over(), _("Export"), f"{table}.csv", _("CSV (*.csv);;Excel (*.xlsx)"),
         )
         if not path:
             return
@@ -918,7 +991,7 @@ class TableListPanel(QWidget):
                 frame.to_csv(target, index=False)
         except Exception as exc:
             applogger.exception("Export failed: %s", exc)
-            QMessageBox.warning(self, _("Could not do that"), str(exc))
+            QMessageBox.warning(self._over(), _("Could not do that"), str(exc))
             return
         applogger.info("Exported %s to %s.", table, target)
 
@@ -942,7 +1015,7 @@ class TableListPanel(QWidget):
         password: str | None = None
         if source.get("kind") in ("postgres", "mysql"):
             entered, ok = QInputDialog.getText(
-                self,
+                self._over(),
                 _("Update link"),
                 _("Password for {username}@{host}:").format(
                     username=source.get("username", ""), host=source.get("host", "")
@@ -1008,16 +1081,16 @@ class TableListPanel(QWidget):
         if len(sources) == 1:
             name, kind = sources[0]
             if kind == "query":
-                return ask(self, "query.confirm_delete", name=name)
+                return ask(self._over(), "query.confirm_delete", name=name)
             if kind == "function" and self._repo is not None:
                 charts = self._repo.charts_drawing_function(name)
                 if charts:
                     listed = "\n".join(f"- {chart}" for chart in charts[:12])
                     if len(charts) > 12:
                         listed += "\n" + _("... and {count} more").format(count=len(charts) - 12)
-                    return ask(self, "function.confirm_delete_drawn", name=name, count=len(charts), charts=listed)
-                return ask(self, "function.confirm_delete", name=name)
-            return ask(self, "table.confirm_delete", table=name)
+                    return ask(self._over(), "function.confirm_delete_drawn", name=name, count=len(charts), charts=listed)
+                return ask(self._over(), "function.confirm_delete", name=name)
+            return ask(self._over(), "table.confirm_delete", table=name)
 
         preview = "\n".join(
             f"- {name}" + (f" ({kind})" if kind != "table" else "")
@@ -1028,10 +1101,10 @@ class TableListPanel(QWidget):
 
         if any(kind != "table" for _name, kind in sources):
             return ask(
-                self, "source.confirm_delete_many", count=len(sources), sources=preview
+                self._over(), "source.confirm_delete_many", count=len(sources), sources=preview
             )
         return ask(
-            self,
+            self._over(),
             "table.confirm_delete_many",
             count=len(sources),
             tables=preview,

@@ -115,7 +115,8 @@ def test_the_context_menu_offers_deselect_all_only_while_something_is_selected(q
         height = panel._canvas.get_width_height(physical=True)[1]
         from PySide6.QtCore import QPoint
 
-        pos = panel._canvas.mapTo(panel, QPoint(int(px), int(height - py)))
+        pos = QPoint(int(px), int(height - py))  # the canvas's own coordinates, as a right-click gives them
+        assert panel._axis_at(pos) is not None
 
         def texts() -> list[str]:
             menu = panel.context_menu_for(pos)

@@ -13,7 +13,6 @@ from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QBoxLayout,
-    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -28,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.plugin_api.charts import animation as anim
+from app.widgets.sf_widgets import PanelCheck, PanelCombo, RuledRows, place_control
 from app.widgets.inspector import InspectorCard, drawn_icon
 from app.styles.style import MARGIN_TOOLBOX_PAGE, fit_spin_width, stdSizeAndlayout
 from app.utils.i18n import _
@@ -68,24 +68,25 @@ class AnimationPropertiesWidget(BaseProperties):
         layout.setContentsMargins(*MARGIN_TOOLBOX_PAGE)
 
         what = InspectorCard(self, _("Play along"), "animationPlay", prefix="animation", foldable=False)
-        form = QFormLayout()
+        rows = RuledRows(what.card)
+        form = QFormLayout(rows)
         stdSizeAndlayout(form)
         form.setVerticalSpacing(10)
-        self._enabled = QCheckBox(_("Animate this figure"), what.card)
+        self._enabled = PanelCheck(_("Animate this figure"), what.card)
         self._enabled.setToolTip(_("Play the figure one frame at a time, with the bar under the chart"))
-        self._source = QComboBox(what.card)
+        self._source = PanelCombo(what.card)
         self._source.addItem(_("A column"), anim.COLUMN)
         self._source.addItem(_("A function's parameter"), anim.PARAMETER)
-        self._column = QComboBox(what.card)
+        self._column = PanelCombo(what.card)
         self._column.setToolTip(_("Each frame draws the rows with one value of this column: a year, a time, a step"))
-        self._mode = QComboBox(what.card)
+        self._mode = PanelCombo(what.card)
         for key, label in MODE_LABELS:
             self._mode.addItem(_(label), key)
         self._mode.setToolTip(_("One value at a time, every value up to the frame's, or the last few"))
         self._trail = QSpinBox(what.card)
         self._trail.setRange(2, 1000)
         self._trail.setToolTip(_("How many frames stay on screen, the current one included"))
-        self._parameter = QComboBox(what.card)
+        self._parameter = PanelCombo(what.card)
         self._parameter.setToolTip(_("The parameter of the figure's function that changes from frame to frame"))
         self._start = QDoubleSpinBox(what.card)
         self._stop = QDoubleSpinBox(what.card)
@@ -110,8 +111,9 @@ class AnimationPropertiesWidget(BaseProperties):
         ):
             caption = QLabel(label, what.card)
             form.addRow(caption, field)
+            place_control(form, field)
             self._rows[key] = (caption, field)
-        what.card.layout().addLayout(form)
+        what.card.layout().addWidget(rows)
         self._note = QLabel("", what.card)
         self._note.setWordWrap(True)
         self._note.setProperty("muted", True)
@@ -119,23 +121,25 @@ class AnimationPropertiesWidget(BaseProperties):
         layout.addWidget(what)
 
         how = InspectorCard(self, _("Playing"), "animationPlaying", prefix="animation", foldable=False)
-        how_form = QFormLayout()
+        how_rows = RuledRows(how.card)
+        how_form = QFormLayout(how_rows)
         stdSizeAndlayout(how_form)
         how_form.setVerticalSpacing(16)  # room between the check boxes, not a tight stack
         self._fps = QDoubleSpinBox(how.card)
         self._fps.setRange(0.5, 30.0)
         self._fps.setSingleStep(0.5)
         self._fps.setSuffix(_(" frames/s"))
-        self._loop = QCheckBox(_("Loop"), how.card)
-        self._hold = QCheckBox(_("Hold the axes"), how.card)
+        self._loop = PanelCheck(_("Loop"), how.card)
+        self._hold = PanelCheck(_("Hold the axes"), how.card)
         self._hold.setToolTip(_("Keep the limits of the whole data, so the axes do not jump from frame to frame"))
-        self._caption = QCheckBox(_("Show the frame's value"), how.card)
+        self._caption = PanelCheck(_("Show the frame's value"), how.card)
         self._caption.setToolTip(_("Write the frame's value at the top right of the figure"))
         how_form.addRow(_("Speed"), self._fps)
+        place_control(how_form, self._fps)
         how_form.addRow(self._loop)
         how_form.addRow(self._hold)
         how_form.addRow(self._caption)
-        how.card.layout().addLayout(how_form)
+        how.card.layout().addWidget(how_rows)
 
         # The player: big round buttons - back, play (the accent one), forward - then what the chart shows now.
         cast(QBoxLayout, how.card.layout()).addSpacing(14)  # air between the check boxes and the player

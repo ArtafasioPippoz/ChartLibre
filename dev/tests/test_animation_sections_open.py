@@ -12,7 +12,7 @@ def test_both_sections_stay_open(qapp, repo) -> None:
     try:
         window.resize(1200, 760)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.6)
         page = window._animation_widget
         page._enabled.setChecked(True)

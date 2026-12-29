@@ -1,4 +1,4 @@
-"""The measured data of the materials demo: fetched from their publications into "Sample Files/materials".
+"""The measured data of the materials demo: fetched from their publications into "user/Sample Files/materials".
 
 Run ``python -m dev.demo.fetch_materials_data``, then ``python -m dev.demo.demo_materials``. Everything here was
 measured by someone and published; what is done to it (units, points left out, peaks fitted) is in SOURCE_NOTES,
@@ -18,7 +18,7 @@ from scipy.optimize import least_squares
 
 from app.data.demos import REPO_ROOT
 
-FOLDER = REPO_ROOT / "Sample Files" / "materials"
+FOLDER = REPO_ROOT / "user" / "Sample Files" / "materials"
 _ZENODO = "https://zenodo.org/api/records/{record}/files/{name}/content"
 
 SOURCE_NOTES: dict[str, str] = {

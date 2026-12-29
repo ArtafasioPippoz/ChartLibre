@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
 from app.styles.style import TitledCard
 from app.utils.coercion import to_numbers
 from app.utils.i18n import _
+from app.widgets.sf_widgets import mark_list
 
 CONTINUOUS = "continuous"
 ORDINAL = "ordinal"
@@ -154,6 +155,7 @@ class ColumnRolesWidget(QWidget):
         # window decides, not the list.
         rows_height = max(self._column_list.fontMetrics().height() + 4, 18)
         self._column_list.setMinimumHeight(4 * rows_height)
+        mark_list(self._column_list, rows=4)
         self._column_list.itemSelectionChanged.connect(self._sync_kind_combo)
         self._column_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._column_list.customContextMenuRequested.connect(self._show_column_menu)
@@ -190,6 +192,7 @@ class ColumnRolesWidget(QWidget):
             box.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
             rows = 1 if role.maximum == 1 else 3
             box.setFixedHeight(10 + rows * max(box.fontMetrics().height() + 8, 22))
+            mark_list(box, rows=min(rows, 2))
             box.itemDoubleClicked.connect(lambda item, key=role.key: self.unassign(key, [item.data(_NAME_ROLE)]))
             right.addWidget(box, row, 1)
             self._boxes[role.key] = box

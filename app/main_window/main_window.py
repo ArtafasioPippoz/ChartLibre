@@ -8,8 +8,10 @@ window's edges and dropped files).
 """
 from __future__ import annotations
 
-from app.styles.style import TidyMenu
+from app.styles.icons import bar_icon
+from app.styles.style import TidyMenu, dress_search_field
 
+from app.styles.catalogue import action as catalogue_action
 from app.styles.style import field_label
 import gc
 import json
@@ -18,6 +20,7 @@ import re
 import warnings
 from collections.abc import Callable, Mapping
 from functools import partial
+from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 from typing import Any, ClassVar, cast
@@ -40,15 +43,12 @@ from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
     QFileDialog,
-    QFrame,
-    QHBoxLayout,
     QInputDialog,
     QLabel,
     QMainWindow,
     QMenu,
     QMenuBar,
     QMessageBox,
-    QPushButton,
     QScrollArea,
     QSizePolicy,
     QSplitter,
@@ -72,7 +72,7 @@ from app.dialogs.import_data_dialog import ImportDataDialog
 from app.dialogs.log_viewer_dialog import LogViewerDialog
 from app.dialogs.query_builder_dialog import QueryBuilderDialog
 from app.utils.logger import applogger, log_events
-from app.main_window.custom_title_bar import CustomTitleBar, MAC_COLLAPSED_RAIL_WIDTH
+from app.main_window.custom_title_bar import CustomTitleBar
 from app.plugin_api.charts import layout_edit, layout_presets
 from app.scanners.data_operation_scanner import import_class_from_file
 from app.styles.style import (
@@ -93,6 +93,7 @@ from app.styles.style import (
     action_presentation,
     colored_icon,
     create_menu,
+    fill_menu,
     create_menu_item,
     icon_from_svg_source,
     relax_minimum_width,
@@ -141,9 +142,12 @@ from app.widgets.project_info_panel import ProjectInfoPanel
 from app.widgets.guided_panel import GuidedAnalysisPanel
 from app.widgets.lessons_panel import LessonsPanel
 from app.widgets.inspector import InspectorPages, filter_page, page_shows_anything
-from app.widgets.nav_bar import NavBarItem, NavButton, NavigationBar, NavPanel
-from app.widgets.recent_projects import ProjectsTabs
+from app.widgets.nav_bar import NavBarItem, NavigationBar, NavPanel, PanelsFrame
+from app.widgets.recent_projects import ProjectsPanel
 from app.widgets.table_list import TableListPanel
+from app.widgets.capsule import Capsule, bar_button
+from app.widgets.table_edit_bar import TableEditBar
+from app.widgets.table_picker import TableBar, TableInfo
 from app.widgets.table_preview import TablePreviewPanel
 
 # user.json keys for the remembered window layout.
@@ -151,9 +155,9 @@ STATE_KEY: str = "main_window"
 SPLITTERS_SECTION: str = "main_window_splitters"
 LOG_VIEWER_STATE_KEY: str = "log_viewer"
 
-# The user manual PDF, built by docs/manual/user_manual.typ and shipped
+# The user manual PDF, built by app/docs/manual/user_manual.typ and shipped
 # alongside the source rather than generated at runtime.
-USER_MANUAL_PATH: Path = Path(__file__).resolve().parents[2] / "docs" / "manual" / "user_manual.pdf"
+USER_MANUAL_PATH: Path = Path(__file__).resolve().parents[1] / "docs" / "manual" / "user_manual.pdf"
 
 # Narrowest useful chart pane.  Explicit, because the alternative is whatever
 # the chart toolbar happens to add up to - and that number silently wins the
@@ -165,6 +169,11 @@ CHART_PANE_MIN_WIDTH: int = get_constant("chart_pane_min_width", 260)
 # own width rather than used as the whole left pane, since the rail's width
 # differs per platform; see _create_main_split.
 PANEL_DEFAULT_WIDTH: int = get_constant("panel_default_width", 340)
+#: The Mac's own style keeps Chart properties at the right of the chart: how wide they open, and what the chart
+#: must have left for the panel at the left to stay open too.
+INSPECTOR_WIDTH: int = 320 if IS_MACOS else 390  # fields with steppers beside them ask for more
+INSPECTOR_MIN_WIDTH: int = 260
+CHART_WIDTH_BETWEEN_PANELS: int = 480
 
 # How long a picked-point readout stays in the status bar, in milliseconds.
 # Long enough to read and write down, short enough that it is gone before it
@@ -223,23 +232,9 @@ def _first_line(message: str, limit: int = 160) -> str:
 
 
 
-def _bold_plus_icon(colour: str, size: int) -> QIcon:
-    """A heavy plus in *colour*: the symbol fonts draw theirs too thin to stand out as the main action."""
-    from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
-
-    ratio = 3
-    pixmap = QPixmap(size * ratio, size * ratio)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    pen = QPen(QColor(colour), size * ratio * 0.16, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-    painter.setPen(pen)
-    middle, reach = size * ratio / 2, size * ratio * 0.36
-    painter.drawLine(int(middle), int(middle - reach), int(middle), int(middle + reach))
-    painter.drawLine(int(middle - reach), int(middle), int(middle + reach), int(middle))
-    painter.end()
-    pixmap.setDevicePixelRatio(ratio)
-    return QIcon(pixmap)
+def _mac_key(action_id: str, keys: str) -> Any:
+    """The shortcut of a menu entry: *keys* on the Mac, elsewhere the catalogue's own."""
+    return keys if IS_MACOS else catalogue_action(action_id).shortcut
 
 
 class MainWindow(QMainWindow):
@@ -262,7 +257,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._repo = repo
         self._db_path = db_path
-        applogger.set_status_bar(self.statusBar())
+        #: How many analyses and chart builders are open (_hold_fit).
+        self._fit_holders: int = 0
         self._configure_status_bar()
         applogger.debug(f"Initializing main window for database: {db_path}")
 
@@ -355,7 +351,9 @@ class MainWindow(QMainWindow):
             shortcut = QShortcut(QKeySequence(keys), self)
             shortcut.activated.connect(lambda s=step: self._step_chart(s))
         # Cmd/Ctrl+K: search everything the application can do, from anywhere.
-        QShortcut(QKeySequence("Ctrl+K"), self).activated.connect(self.focus_search)
+        # On the Mac the Help menu's entry carries the key: two owners of one shortcut, and neither answers.
+        if not IS_MACOS:
+            QShortcut(QKeySequence("Ctrl+K"), self).activated.connect(self.focus_search)
         self._configure_left_panel()
 
         # Main split: left panel + chart tabs.
@@ -382,7 +380,7 @@ class MainWindow(QMainWindow):
             status_bar = self.statusBar()
             status_bar.setMouseTracking(True)
             status_bar.installEventFilter(self)
-            for label in (self._status_project, self._status_context, self._status_state, self._status_dot):
+            for label in (self._status_state, self._status_dot):
                 label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
         # Default page: the tables, not whatever happens to be first in the
@@ -401,8 +399,7 @@ class MainWindow(QMainWindow):
         # After _restore_layout, not before: collapsing the rail moves the
         # splitter, and a restore running afterwards would put the saved
         # (expanded) split back while the rail stayed narrow.
-        if IS_WINDOWS or IS_MACOS:
-            self._restore_navigation_compact()
+        self._restore_navigation_compact()
 
         applogger.debug("Main window initialized")
 
@@ -443,9 +440,8 @@ class MainWindow(QMainWindow):
         # Fusion, flush under others - rather than a padding this app chose.
         bar.setContentsMargins(SPACING_DEFAULT, 0, SPACING_DEFAULT, 0)
         self._status_project = QLabel(self._db_path.name if self._db_path else "", bar)
-        self._status_context = QLabel(_("ChartLibre"), bar)
         self._status_state = QLabel(_("Ready"), bar)
-        self._status_state.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self._status_state.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         self._status_state.setObjectName("statusState")
         self._status_dot = QLabel(bar)
         self._status_dot.setObjectName("statusDot")
@@ -465,10 +461,11 @@ class MainWindow(QMainWindow):
         self._status_timer.setSingleShot(True)
         self._status_timer.timeout.connect(lambda: self._set_status_state("normal", _("Ready")))
         self._status_current = "normal"
-        bar.addWidget(self._status_project, 0)
-        bar.addWidget(self._status_context, 1)
+        # The bar is there only for something to say, not for every line of the log; the project's name is at the
+        # foot of the rail (_configure_left_panel).
+        bar.messageChanged.connect(lambda _text: self._show_status_on_demand())
         bar.addPermanentWidget(self._status_dot, 0)
-        bar.addPermanentWidget(self._status_state, 0)
+        bar.addPermanentWidget(self._status_state, 1)
         bar.addPermanentWidget(self._status_actions, 0)
         self._set_status_state("normal")
         log_events.record_emitted.connect(self._on_log_record_for_status)
@@ -477,7 +474,16 @@ class MainWindow(QMainWindow):
         """A link in the status bar: open the log, or dismiss the error."""
         if link == "log":
             self._show_log_viewer()
+        self.statusBar().clearMessage()
         self._set_status_state("normal", _("Ready"))
+
+    def _show_status_on_demand(self) -> None:
+        """The bar while it has a message or a state to show, with a x to close it."""
+        bar, stated = self.statusBar(), self._status_current != "normal"
+        self._status_dot.setVisible(stated)
+        self._status_state.setVisible(stated)
+        self._status_actions.setVisible(True)
+        bar.setVisible(stated or bool(bar.currentMessage()))
 
     def _on_log_record_for_status(self, _formatted: str, level: int, message: str) -> None:
         """Turn the status bar amber on a warning and red on an error, saying what happened.
@@ -524,8 +530,9 @@ class MainWindow(QMainWindow):
         self._status_current = state
         alarming = state == "error"
         # The links in the bar's own text colour, bold: blue on red would not read.
+        log_link = f'<a href="log" style="color:{text}; font-weight:600;">{_("Show log")}</a>&nbsp;&nbsp;&nbsp;'
         self._status_actions.setText(
-            f'<a href="log" style="color:{text}; font-weight:600;">{_("Show log")}</a>&nbsp;&nbsp;&nbsp;'
+            (log_link if alarming else "") +
             f'<a href="dismiss" style="color:{text}; text-decoration:none;">\u2715</a>'
         )
         self._status_actions.setVisible(alarming)
@@ -535,6 +542,7 @@ class MainWindow(QMainWindow):
             self._status_state.setToolTip(message if alarming or state == "warning" else "")
             if timeout_ms > 0:
                 self._status_timer.start(timeout_ms)
+        self._show_status_on_demand()
 
     def _update_window_title(self) -> None:
         """Show the active project beside ChartLibre in every title surface.
@@ -556,18 +564,59 @@ class MainWindow(QMainWindow):
             self._status_project.setText(project)
             self._status_project.setToolTip(str(self._db_path) if self._db_path else "")
 
-    #: user.json key remembering whether the rail is collapsed to icons.
-    NAV_COMPACT_KEY: str = "navigation_compact"
-
     def set_navigation_compact(self, compact: bool) -> None:
-        """Collapse the bar to its icons, or bring the labels back.
+        """The title bar's sidebar button: the whole left side hidden, or back."""
+        self._set_side_hidden(bool(compact))
 
-        The sidebar button in the title bar calls this. NavigationBar moves
-        the splitter and keeps the panel reachable; this remembers it.
+    #: user.json key: the sidebar button hides the whole left side.
+    SIDE_HIDDEN_KEY: str = "side_hidden"
+
+    def _set_side_hidden(self, hidden: bool) -> None:
+        """The sidebar button: the rail and its panel hidden together, or back.
+
+        A title strip that is in the rail (macOS, Linux) goes to the chart's bar meanwhile.
         """
-        compact = bool(compact)
-        self._left_panel.set_compact(compact)
-        set_section(STATE_KEY, {**get_section(STATE_KEY), self.NAV_COMPACT_KEY: compact})
+        side = self._left_panel
+        if side.isHidden() == hidden:
+            return
+        if hidden:
+            side.remember_width()
+        header = side.header
+        if header is not None:
+            if hidden:
+                self._jump_bar.set_leading(header)
+            else:
+                bar_layout = side.bar.layout()
+                assert isinstance(bar_layout, QVBoxLayout)
+                bar_layout.insertWidget(0, header)
+                self._jump_bar.clear_leading()
+        if not hidden and self.inspector_shown and side.panel_visible and not self._room_for_both_panels(coming=True):
+            side.set_panel_visible(False)  # before it shows: no width is squeezed, then remembered
+            self._panel_yielded = True
+        if self._custom_title_bar is not None:
+            self._custom_title_bar.show_search_button(hidden)
+        width = side.full_width if side.panel_visible else side.visible_bar_width
+        side.setVisible(not hidden)
+        if not hidden:
+            right = self._inspector_width if self.inspector_shown else 0
+            self._main_split.setSizes([width, max(self._main_split.width() - width - right, 1), right])
+        if isinstance(header, CustomTitleBar):  # once the strip has its place: its room for the lights
+            QTimer.singleShot(0, header, header.refresh_lights_inset)
+        set_section(STATE_KEY, {**get_section(STATE_KEY), self.SIDE_HIDDEN_KEY: hidden})
+
+    def _reveal_side(self) -> None:
+        """The left side back, if the sidebar button hid it, the button with it."""
+        if self._left_panel.isHidden():
+            button = getattr(self._custom_title_bar, "sidebar_button", None)
+            if button is not None and button.isChecked():
+                button.setChecked(False)
+            else:
+                self._set_side_hidden(False)
+
+    @property
+    def _left_open(self) -> bool:
+        """Whether a panel is on view at the left of the chart."""
+        return self._left_panel.panel_visible and not self._left_panel.isHidden()
 
     def _on_bar_hidden_changed(self, hidden: bool) -> None:
         """macOS: the traffic lights moved with the title strip; the button follows the bar.
@@ -590,6 +639,12 @@ class MainWindow(QMainWindow):
             QSizePolicy.Policy.Preferred,
             QSizePolicy.Policy.Expanding,
         )
+        self._status_project.setProperty("muted", True)
+        self._status_project.setContentsMargins(12, 0, 4, 0)
+        self._status_project.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        bar_layout = self._left_panel.bar.layout()
+        if bar_layout is not None:
+            bar_layout.addWidget(self._status_project)
 
     @property
     def _custom_title_bar(self) -> CustomTitleBar | None:
@@ -651,95 +706,183 @@ class MainWindow(QMainWindow):
     # Left pages
     # ------------------------------------------------------------------
 
-    def _create_data_page(self) -> NavPanel:
-        """Tables above, the selected table's data below, the handle between them dragged."""
-        page = NavPanel(self, resizable=True)
-        page.setProperty("toolboxPage", True)
-        page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-
-        # A small inset: the tables' square headers and scroll corners stay
-        # inside the frame's rounded corners instead of squaring them (B-10);
-        # the frame's border is the only one (the sheets drop the views').
-        tables = page.add_frame(_("Tables"), self._table_panel, object_name="tablesFrame", stretch=1,
-                                margins=(4, 4, 4, 4))
-        data = page.add_frame(_("Data"), self._preview, object_name="dataFrame", stretch=2, margins=(4, 4, 4, 4))
-        # Beside each title, the actions used most, as the chart's own buttons; the last opens the right-click menu.
+    def _create_data_page(self) -> QWidget:
+        """The table on view, its toolbar and its data."""
+        # Rows and columns swapped, an option of Import from clipboard.
         self._clipboard_transposed = QAction(_("Rows and columns swapped (transposed)"), self)
         self._clipboard_transposed.setCheckable(True)
         self._clipboard_transposed.setObjectName("clipboardTransposed")
         self._clipboard_transposed.setToolTip(
             _("For data copied one series per row: the clipboard is read with rows and columns exchanged.")
         )
-        # Charts first, then the table's own, then More - groups apart. Five, so the title beside them is whole at
-        # the panel's width: Import from clipboard is in New table's menu, Rename and Delete in More's.
-        tables_bar = self._title_buttons([
-            ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
-             lambda _button: self.open_chart_builder()),
-            ("chart_new", _("A new chart of this table"),
-             lambda _button: self._table_panel._on_new_plot_tab()),
-            None,
-            ("table_new", _("New table: blank, from a file, the clipboard, the web or a database"),
-             lambda button: self._new_table_menu().exec(button.mapToGlobal(button.rect().bottomLeft()))),
-            ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
-             lambda _button: self._table_panel.edit_selected()),
-            None,
-            ("table_more", _("More"), lambda button: self._table_panel.show_menu_at(
-                button.mapToGlobal(button.rect().bottomLeft()))),
-        ])
-        data_bar = self._title_buttons([
-            ("column_info", _("Column Info..."), lambda _button: self._preview.column_info()),
-            ("chart_from_columns", _("A chart of the selected columns: a histogram of one, else New plot"),
-             lambda _button: self._preview.chart()),
-            ("copy", _("Copy the selected cells"), lambda _button: self._preview._copy_selection()),
-            ("export_rows", _("Export the selected cells, or every visible row, as CSV or Excel"),
-             lambda _button: self._preview._export_rows()),
-            ("table_more", _("More"), lambda button: self._preview.show_menu_at(
-                button.mapToGlobal(button.rect().bottomLeft()))),
-        ])
-        for card, bar in ((tables, tables_bar), (data, data_bar)):
-            titled = card.parentWidget()
-            if hasattr(titled, "add_header_widget"):
-                titled.add_header_widget(bar)
-        assert page.splitter is not None
-        self._data_split = page.splitter
+        return self._create_tables_page()
+
+    #: The Tables toolbar: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
+    TABLES_SYMBOLS: ClassVar[tuple[tuple[str, str], ...]] = (
+        ("chart", "plus"), ("chart", "sparkles"), ("chart", "column"),
+        ("import", ""), ("clipboard", ""), ("table", "plus"),
+        ("table", "pencil"), ("column", "gear"), ("more", ""),
+    )
+
+    def _create_tables_page(self) -> QWidget:
+        """The Tables page: the table on view in a capsule, one toolbar, what is known of it, its data.
+
+        The list of tables is not on view, but stays the owner of the tables and of the current one.
+        """
+        page = QWidget(self)
+        page.setProperty("toolboxPage", True)
+        page.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._table_bar = TableBar(page)
+        self._table_bar.chosen.connect(self._table_panel.select_table)
+        self._table_info = TableInfo(page)
+        self._table_info.set_open(get_value("table_info_open", False) is True)
+        self._table_info.opened.connect(lambda is_open: set_value("table_info_open", is_open))
+        self._table_info.notes_changed.connect(self._keep_table_notes)
+        self._tables_toolbar = self._create_tables_bar()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        self._table_editor = TableEditBar(self._preview.view, page)
+        self._table_editor.ended.connect(self._on_table_edited)
+        self._table_editor.table_created.connect(lambda _name: self._table_panel.reload())
+        self._preview.edit_here(self._table_editor)
+        self._preview.edit_requested.connect(self._edit_cell_in_place)
+        self._table_panel.edit_in_place = self._edit_table_in_place
+        layout.addWidget(self._table_editor)
+        layout.addWidget(self._table_bar)
+        layout.addWidget(self._tables_toolbar, 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self._table_info)
+        layout.addWidget(self._preview, 1)
+        self._table_panel.list_generated()  # in a group of their own, always
+        self._table_panel.hide()
+        self._table_panel.listed.connect(self._show_table_on_bar)
+        self._preview.shown_changed.connect(self._show_table_on_bar)
+        # The keys the menu shows, with the data in front: an entry of a closed menu does not answer to its own.
+        self._table_keys: list[QShortcut] = []
+        for name, call in (("duplicate", self._table_panel._duplicate_table), ("export", self._table_panel._export_table),
+                           ("delete", self._table_panel._delete_selected)):
+            key = QShortcut(QKeySequence(TableListPanel.KEYS[name]), self._preview)
+            key.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            key.activated.connect(call)
+            self._table_keys.append(key)
+        self._show_table_on_bar()
         return page
 
-    def _title_buttons(self, entries: list[tuple[str, str, Any] | None]) -> QFrame:
+    def _show_table_editor(self, editing: bool) -> None:
+        """The editor's bar in the place of the capsule, the toolbar and the information; or those back."""
+        for part in (self._table_bar, self._tables_toolbar):
+            part.setVisible(not editing)
+        self._table_info.setVisible(not editing and self._preview.table is not None)
+        for key in self._table_keys:
+            key.setEnabled(not editing)  # Delete table is not a key pressed over a cell being written
+
+    def _edit_table_in_place(self, table: str) -> None:
+        """The table on view becomes writable where it is."""
+        if self._preview.table != table:
+            self._preview.set_context(self._repo, table)
+        self._leave_table_notes(closing=False)
+        self._select_navigation("tables")
+        self._table_editor.start(self._repo, table)
+        self._show_table_editor(True)
+
+    def _edit_cell_in_place(self, row: int, column: int) -> None:
+        table = self._preview.table
+        if table and self._repo.source_kind(table) == "table":
+            self._edit_table_in_place(table)
+            self._table_editor.edit_cell(row, column)
+
+    def _on_table_edited(self, changed: bool) -> None:
+        """Back to the panel; the charts of a table that changed are drawn again."""
+        self._show_table_editor(False)
+        # Once whatever ended it is done: it may be another table on its way in, or the project being closed.
+        QTimer.singleShot(0, self, lambda: self._after_table_edited(changed))
+
+    def _after_table_edited(self, changed: bool) -> None:
+        if not self._repo.is_open:
+            return
+        if changed:
+            self.refresh()
+        elif self._preview.table:
+            self._preview.set_context(self._repo, self._preview.table)
+
+    def _keep_table_notes(self, table: str, notes: str) -> None:
+        """The notes written beside the data go to the list, and from there to the project."""
+        self._table_panel.set_notes(table, notes)
+        QTimer.singleShot(0, self, self._show_table_on_bar)  # after the change of table this may be part of
+
+    def _leave_table_notes(self, *, closing: bool = True) -> None:
+        """Notes still being typed are written now; *closing* the project, they are no longer the next one's."""
+        info = getattr(self, "_table_info", None)
+        if info is not None:
+            info.keep_notes()
+            if closing:
+                info.forget()
+
+    def _finish_table_work(self, *, closing: bool = True) -> None:
+        """What is still being typed over the tables - a cell, the notes - is written: the project is about to be
+        copied, exported or, *closing*, left."""
+        if self._preview.editing:
+            self._table_editor.keep()
+        self._leave_table_notes(closing=closing)
+
+    def _show_table_on_bar(self) -> None:
+        """The capsule and the information follow the list of tables and the table on view."""
+        entries, name = self._table_panel.entries(), self._preview.table or ""
+        shown = next((entry for entry in entries if entry.name == name), None)
+        self._table_bar.set_entries(entries, name)
+        if self._preview.editing:
+            return  # the editor's bar is in their place
+        self._table_info.set_entry(shown, self._preview.dimensions(), self._table_panel.short_source(name),
+                                   self._repo.charts_reading(name) if shown is not None else [])
+
+    def _create_tables_bar(self) -> Capsule:
+        """The one toolbar of the tables: new charts, new tables, what is on view changed, and More."""
+        from app.styles.icons import badged_symbol, drawn_symbol
+
+        bar = self._title_buttons([
+            ("chart_new", _("A new chart of this table"), lambda _button: self._on_new_plot_tab()),
+            ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
+             lambda _button: self.open_chart_builder()),
+            ("chart_from_columns", _("A chart of the selected columns: a histogram of one, else New plot"),
+             lambda _button: self._preview.chart()),
+            None,
+            ("import", _("Create a table from a file: CSV, Excel, JSON."), lambda _button: self._on_import_data()),
+            ("paste", _("Create a table from the table copied to the clipboard."),
+             lambda _button: self._on_import_clipboard()),
+            ("table_new", _("New table: blank, from the clipboard, the web or a database"),
+             lambda button: self._new_table_menu(files=False).run_below(button)),
+            None,
+            ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
+             lambda _button: self._table_panel.edit_selected()),
+            ("column_info", _("Column Info..."), lambda _button: self._preview.column_info()),
+            None,
+            ("table_more", _("More"), lambda button: self._table_menu().run_below(button)),
+        ])
+        for button, (symbol, badge) in zip(bar.buttons(), self.TABLES_SYMBOLS):
+            button.setIcon(badged_symbol(symbol, badge) if badge else drawn_symbol(symbol))
+            button.setIconSize(QSize(22, 22))
+        return bar
+
+    def _table_menu(self) -> TidyMenu:
+        """More, for the table on view: its cells, its rows, its column, then the whole of it; Delete last."""
+        menu = self._preview.table_menu()
+        if not menu.isEmpty():
+            menu.addSeparator()
+        fill_menu(menu, self._table_panel.menu_items())
+        return menu
+
+    def _title_buttons(self, entries: list[tuple[str, str, Any] | None]) -> Capsule:
         """Small icon buttons in one rounded group, as the chart's navigation: (action id, tooltip, call(button));
         None, a thin line between two groups of them."""
-        pill = QFrame(self)
-        pill.setObjectName("chartNavPill")
+        pill = Capsule(self)
         pill.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        row = QHBoxLayout(pill)
-        row.setContentsMargins(3, 2, 3, 2)
-        row.setSpacing(1)
         for entry in entries:
             if entry is None:
-                line = QFrame(pill)
-                line.setObjectName("chartNavSeparator")
-                line.setFixedSize(QSize(1, 16))
-                line.setStyleSheet("background: palette(mid);")
-                row.addSpacing(3)
-                row.addWidget(line, 0, Qt.AlignmentFlag.AlignVCenter)
-                row.addSpacing(3)
+                pill.add_line()
                 continue
             action_id, tooltip, call = entry
-            button = QToolButton(pill)
-            button.setObjectName("chartToolButton")
-            icon = load_icon(action_id)
-            # Delete in red, as a destructive action is everywhere on the Mac.
-            button.setIcon(colored_icon(icon, "#dc2626", 16) if action_id == "delete" else icon)
-            if action_id == "add":
-                # The page's main action: the plus in the accent blue, a little larger - marked, not shouting.
-                button.setIcon(_bold_plus_icon("#2f6fe0", 16))
-            # The chart's sizes: the sheet's pill rule (radius 17, buttons 28) is drawn for them.
-            button.setIconSize(QSize(16, 16))
-            button.setFixedSize(QSize(28, 28))
-            button.setAutoRaise(True)
-            button.setToolTip(tooltip)
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button = pill.add_button(bar_icon(action_id), tooltip)
             button.clicked.connect(lambda _checked=False, b=button, c=call: c(b))
-            row.addWidget(button)
         return pill
 
     def _on_data_operation_requested(self, operation: dict) -> None:
@@ -804,7 +947,7 @@ class MainWindow(QMainWindow):
 
     def _restore_navigation_compact(self) -> None:
         """Re-apply the remembered collapsed state, button included."""
-        if not bool(get_section(STATE_KEY).get(self.NAV_COMPACT_KEY, False)):
+        if not bool(get_section(STATE_KEY).get(self.SIDE_HIDDEN_KEY, False)):
             return
         button = getattr(self._custom_title_bar, "sidebar_button", None)
         if button is not None:
@@ -815,8 +958,11 @@ class MainWindow(QMainWindow):
         else:
             self.set_navigation_compact(True)
 
-    def _new_table_menu(self) -> QMenu:
-        """The ways to make a table, under the Tables title's + (it was a page of the rail)."""
+    def _new_table_menu(self, *, files: bool = True) -> TidyMenu:
+        """The ways to make a table, under the Tables title's + (it was a page of the rail).
+
+        Without Import from file when *files* is False: it has a button of its own beside.
+        """
         menu = TidyMenu(self)
         entries = [
             ("new", _("New Blank Table"), _("Create an empty table with named columns."), self._on_new_blank_table),
@@ -827,8 +973,8 @@ class MainWindow(QMainWindow):
              self._on_import_clipboard),
             "transposed",
             None,
-            ("import", _("Import from file"), _("Create a table from a file: CSV, Excel, JSON."),
-             self._on_import_data),
+            *([("import", _("Import from file"), _("Create a table from a file: CSV, Excel, JSON."),
+                self._on_import_data)] if files else []),
             ("import", _("Import Database Table"), _("Create a table from a database table."),
              self._on_database_table_import),
             ("web_sources", _("Import from the web"),
@@ -956,52 +1102,30 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, _("New Blank Table"), str(exc))
 
     def _create_file_page(self) -> NavPanel:
-        """Project, Save (and Export), then the demos and the recent projects, a tab each.
+        """New, Open… and Export…, and one list of the recent projects and the demos.
 
         Import is on the New table page, with the other ways to make a
         table; Project info on the Project page, with what else is about the
-        open project. Every button of the panel has the same width.
+        open project. No Save: every change is in the project's file as it is made.
         """
         page = NavPanel(self)
-        page.add_buttons(_("Project"), [
-            NavButton("new", self._on_new_file),
-            NavButton("open", self._on_open_database),
-        ], object_name="fileWorkspaceCard")
-        page.add_buttons(_("Save"), [
-            NavButton("save", self._on_save),
-            NavButton("save_as", self._on_save_as),
-            # A row of its own, with its sentence: three buttons did not fit the panel on Windows.
-            NavButton("project_report", self._on_project_report, text=_("Export…"), described=True),
-        ], object_name="fileSaveCard")
-        self._projects_tabs = ProjectsTabs(page)
-        self._recent_view = self._projects_tabs.recent
-        self._projects_tabs.demos.open_requested.connect(self._on_load_demo)
-        self._recent_view.open_requested.connect(self._on_open_recent)
-        self._recent_view.clear_requested.connect(self._on_clear_recent)
-        # The lists take whatever height the page has left.
-        page.add_frame(_("Projects"), self._projects_tabs, object_name="fileProjectsCard", stretch=1)
-        # One width for every button of the panel, the widest one's.
-        buttons = page.findChildren(QPushButton)
-        width = max(button.sizeHint().width() for button in buttons)
-        for button in buttons:
-            button.setFixedWidth(width)
+        self._projects = ProjectsPanel(page, new=self._on_new_file, open_file=self._on_open_database,
+                                       export=self._on_project_report)
+        self._projects.demo_requested.connect(self._on_load_demo)
+        self._projects.recent_requested.connect(self._on_open_recent)
+        self._projects.clear_requested.connect(self._on_clear_recent)
+        page.add_widget(self._projects, stretch=1)  # the list takes whatever height the page has
         return page
 
     def _create_developer_page(self) -> NavPanel:
-        """The Project page: the project's information, history, database and log.
-
-        The Database page's content lives here since that page went; Query
-        Builder moved to the Data Operations list. Each tool has a frame
-        of its own with its catalogue sentence under the button. The tools for
-        contributors are in dev/ChartLibreDeveloper.py.
-        """
+        """The Project page (widgets/project_info_panel.py): the project's information, references, database,
+        history and pictures. The tools for contributors are in dev/ChartLibreDeveloper.py."""
         page = NavPanel(self)
         self._project_info_panel = ProjectInfoPanel(self._repo, page)
+        self._project_info_panel.optimize_requested.connect(self._on_optimize_db)
+        self._project_info_panel.history_requested.connect(self._on_project_history)
+        self._project_info_panel.pictures_requested.connect(self._on_project_images)
         page.add_widget(self._project_info_panel)
-        page.add_buttons(_("History"), [NavButton("project_history", self._on_project_history)],
-                         object_name="projectHistoryCard")
-        page.add_buttons(_("Pictures"), [NavButton("project_images", self._on_project_images, described=True)],
-                         object_name="projectImagesCard")
         return page
 
     @staticmethod
@@ -1033,8 +1157,8 @@ class MainWindow(QMainWindow):
         """The rail's icon for *action_id*, drawn in that row's colour."""
         icon = cls._navigation_icon(action_id)
         colours = cls._RAIL_COLOURS.get(action_id)
-        if colours is None:
-            return icon
+        if colours is None or cls._mac_rail():
+            return icon  # the Mac's rows tint it themselves (sf_widgets.SFSidebarRow)
         if IS_MACOS or monochrome_icons():
             # A white glyph on a lit square of the row's colour, as System Settings' sidebar; one ink under the
             # Linux style (tile_icon decides).
@@ -1052,11 +1176,15 @@ class MainWindow(QMainWindow):
         from app.styles.themes import resolve_app_style
         return resolve_app_style() == "fluent_win11"
 
+    @classmethod
+    def _mac_rail(cls) -> bool:
+        """Whether the rail is drawn as SF Symbols' sidebar: on a Mac, in the Mac's own style."""
+        return IS_MACOS and not cls._windows_look_on_mac() and not monochrome_icons()
+
     def _create_navigation(self) -> NavigationBar:
         """Create the bar and panel host from one section dictionary."""
         file_panel = self._create_file_page()
         tables_panel = self._data_page
-        chart_properties_panel = self._properties_control
         analysis_panel = AnalysisPanel(self)
         # Data operations, table analyses and the DOE in one panel, as JMP's Analyze menu.
         analysis_panel.data_operation_requested.connect(self._on_data_operation_requested)
@@ -1089,20 +1217,15 @@ class MainWindow(QMainWindow):
         workpad_panel.project_changed.connect(self._on_assistant_changed)
         # The SQL workpad moved to ChartLibre Developer (dev/developer/sql_workpad_dialog.py).
 
-        # Workspace is the house beside the sidebar button where the window has its own title strip
-        # (macOS, Windows); elsewhere it stays a row of the bar (ID47).
-        workspace_row: dict[str, NavBarItem] = {} if (IS_MACOS or IS_WINDOWS) else {
-            "workspace": NavBarItem(
-                _("Workspace"), self._rail_icon("nav_workspace"), None,
-                _("Hide the panel"),
-            ),
-        }
         # Three sections (ID47): the project and its data, what is made of them, the expert tools.
         # Their titles are keys, translated where the bar shows them: named here so the catalogue lists them.
-        _section_titles = (_("Project"), _("Charts and analysis"), _("Tools"), _("Settings"), _("Recent"))
+        _section_titles = (_("Project"), _("Data analysis"), _("Tools"), _("Settings"), _("Recent"))
         sections: dict[str, dict[str, NavBarItem]] = {
             "Project": {
-                **workspace_row,
+                "workspace": NavBarItem(
+                    _("Workspace"), self._rail_icon("nav_workspace"), None,
+                    _("Hide the panel"),
+                ),
                 "file": NavBarItem(
                     _("File"), self._rail_icon("nav_file"), file_panel,
                     _("New, open, import and save"),
@@ -1116,11 +1239,8 @@ class MainWindow(QMainWindow):
                     _("The project's information, history, database and log"),
                 ),
             },
-            "Charts and analysis": {
-                "chart_properties": NavBarItem(
-                    _("Chart properties"), self._rail_icon("nav_chart_options"),
-                    chart_properties_panel, _("Edit the current chart"),
-                ),
+            # Chart properties are at the right of the chart (_create_inspector): no row for them here.
+            "Data analysis": {
                 "analysis": NavBarItem(
                     _("Analysis"), self._rail_icon("nav_analysis"),
                     analysis_panel, _("Every analysis and data operation, by category, as JMP's Analyze menu"),
@@ -1143,7 +1263,7 @@ class MainWindow(QMainWindow):
                       "the data"),
                 ),
                 "workpad": NavBarItem(
-                    _("Functions and scripts"), self._rail_icon("nav_analysis"), workpad_panel,
+                    _("Functions and scripts"), self._rail_icon("nav_sql_workpad"), workpad_panel,
                     _("Functions for the fit, and calculations on the project's data with SymPy"),
                 ),
             },
@@ -1160,13 +1280,14 @@ class MainWindow(QMainWindow):
         if recent:
             sections = {**{k: v for k, v in sections.items() if k != "Settings"}, "Recent": recent,
                         **({"Settings": sections["Settings"]} if "Settings" in sections else {})}
-        if IS_WINDOWS or self._windows_look_on_mac():
+        if not IS_MACOS or self._windows_look_on_mac():
             sections.setdefault("Settings", {})["settings"] = NavBarItem(
                 _("Settings"), self._rail_icon("settings"), None,
                 _("Open application settings"),
             )
 
-        header = CustomTitleBar(cast(Any, self), is_macos=True) if IS_MACOS else None
+        # On Windows the strip is across the whole window (_create_central_host); on Linux, under the desktop's own.
+        header = None if IS_WINDOWS else CustomTitleBar(cast(Any, self), is_macos=IS_MACOS, in_rail=True)
         # The pages keep the same gap from the rail as from the panel's right
         # and bottom edges - flush, every card ran into the rail and the
         # window's edge, which showed on Windows' white page.
@@ -1174,22 +1295,18 @@ class MainWindow(QMainWindow):
             sections, parent=self, header=header,
             # Less room above the page's first title and below its last frame off macOS:
             # there it was empty space (bugs2.pptx); macOS keeps its title strip's.
-            panel_margins=(SPACING_DEFAULT, 12, SPACING_DEFAULT, SPACING_DEFAULT) if IS_MACOS
-            else (SPACING_DEFAULT, 4, SPACING_DEFAULT, 4),
+            # A page may start with a capsule, on the line of the chart's title.
+            panel_margins=(SPACING_DEFAULT, 8, SPACING_DEFAULT, SPACING_DEFAULT),
             panel_min_width=PANEL_MIN_WIDTH,
-            # macOS: the collapsed rail is as wide as the traffic lights it holds.
-            compact_width=MAC_COLLAPSED_RAIL_WIDTH if IS_MACOS else 56,
+            mac_rows=self._mac_rail(),
         )
+        self._rail_search.field.setProperty("capsule", True)
         if IS_MACOS:  # the panels reach the window's top edge; elsewhere the app's title bar is above them
             navigation.drag_window_by_top()
-        # The search sits at the top of the rail (under Workspace where that is a row); its matches list
-        # under it while typing.
-        if workspace_row:
-            navigation.set_row_widget("workspace", self._rail_search)
-            navigation.set_hidden_panels_key("workspace")
-        else:
-            navigation.set_top_widget(self._rail_search)
-            navigation.panel_visible_changed.connect(self._on_panels_shown_or_hidden)
+        # The search sits at the top of the rail; its matches list under it while typing.
+        navigation.set_top_search(self._rail_search)
+        navigation.set_hidden_panels_key("workspace")
+        navigation.panel_visible_changed.connect(self._on_panels_shown_or_hidden)
         navigation.set_item_hidden("assistant", not assistant_settings.in_navigation())
         navigation.set_item_hidden("workpad", not workpad_in_navigation())
         navigation.action_clicked.connect(self._on_navigation_action)
@@ -1197,18 +1314,114 @@ class MainWindow(QMainWindow):
         navigation.bar_hidden_changed.connect(self._on_bar_hidden_changed)
         return navigation
 
-    def toggle_workspace(self) -> None:
-        """The title strip's house: the panels hidden - the charts alone - or back as they were."""
-        self._left_panel.set_panel_visible(not self._left_panel.panel_visible)
-
     def _on_panels_shown_or_hidden(self, visible: bool) -> None:
-        title_bar = self._custom_title_bar
-        if title_bar is not None:
-            title_bar.set_workspace_shown(not visible)
+        if visible and self.inspector_shown and not self._room_for_both_panels():
+            self._panel_yielded = False  # the panel just asked for stays; Chart properties make room
+            self.set_inspector_shown(False)
+
+    # ------------------------------------------------------------------
+    # Chart properties at the right of the chart
+    # ------------------------------------------------------------------
+    #: What holds Chart properties at the right of the chart; None where they are a panel of the navigation bar.
+    _inspector_host: PanelsFrame | None = None
+    _inspector_button: QToolButton | None = None
+    _inspector_width: int = INSPECTOR_WIDTH
+    #: The panel at the left was closed to make room, and comes back when Chart properties close.
+    _panel_yielded: bool = False
+
+    def _create_inspector(self, split: QSplitter) -> None:
+        """Chart properties as the last pane of *split*, closed, and the button that opens them."""
+        host = PanelsFrame(self)
+        host.setObjectName("inspectorHost")
+        host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        host.drags_window = IS_MACOS  # elsewhere a title bar is above it
+        layout = QVBoxLayout(host)
+        layout.setContentsMargins(SPACING_DEFAULT, 12, SPACING_DEFAULT, SPACING_DEFAULT)
+        layout.addWidget(self._properties_control)
+        relax_minimum_width(host)
+        host.setMinimumWidth(INSPECTOR_MIN_WIDTH)
+        host.hide()
+        split.addWidget(host)
+        split.setStretchFactor(2, 0)
+        self._inspector_host = host
+        # Only a drag changes the width they open at: a window too narrow for a moment squeezes them too.
+        split.splitterMoved.connect(self._remember_inspector_width)
+
+        from app.styles.icons import symbol_icon
+
+        icon = symbol_icon("sidebar.right", "sidebar-show-right")
+        button = bar_button(self._jump_bar, icon if not icon.isNull() else self._rail_icon("nav_chart_options"),
+                            _("Chart properties"))
+        button.setCheckable(True)
+        button.clicked.connect(self.set_inspector_shown)
+        self._jump_bar.add_trailing(button)
+        self._inspector_button = button
+
+    def show_chart_properties(self) -> None:
+        """Bring Chart properties up, at the right of the chart."""
+        self.set_inspector_shown(True)
+
+    @property
+    def inspector_shown(self) -> bool:
+        return self._inspector_host is not None and not self._inspector_host.isHidden()
+
+    def _room_for_both_panels(self, *, coming: bool = False) -> bool:
+        """Whether a panel fits on each side; one hidden at the left takes none, unless it is *coming* back."""
+        if self._left_panel.isHidden() and not coming:
+            return True
+        needed = (self._left_panel.visible_bar_width + PANEL_DEFAULT_WIDTH + CHART_WIDTH_BETWEEN_PANELS
+                  + self._inspector_width)
+        return self._main_split.width() >= needed
+
+    def set_inspector_shown(self, shown: bool) -> None:
+        """Open or close Chart properties at the right of the chart.
+
+        In a window without room for a panel on each side, the one at the
+        left closes, and is back when Chart properties close.
+        """
+        host, split = self._inspector_host, self._main_split
+        if host is None:
+            return
+        if shown != self.inspector_shown:
+            if shown:
+                self._yield_left_panel()
+                left, chart, _hidden = split.sizes()
+                total = left + chart
+                width = self._inspector_width
+                if self._left_open:  # what was dragged wide gives way to the chart
+                    left = min(left, max(total - width - CHART_WIDTH_BETWEEN_PANELS, self._left_panel.minimumWidth()))
+                host.show()
+                split.setSizes([left, max(total - left - width, 1), width])
+            else:
+                host.hide()
+                if self._panel_yielded:
+                    self._panel_yielded = False
+                    self._left_panel.set_panel_visible(True)
+        if self._inspector_button is not None:
+            self._inspector_button.setChecked(shown)
+
+    def _remember_inspector_width(self, _position: int, handle: int) -> None:
+        if handle == 2 and self._inspector_host is not None and self.inspector_shown:
+            self._inspector_width = self._inspector_host.width()
+
+    def _yield_left_panel(self) -> None:
+        if self._left_open and not self._room_for_both_panels():
+            self._left_panel.set_panel_visible(False)
+            self._panel_yielded = True
+            if self.inspector_shown:  # the width freed is the chart's, once the properties have theirs
+                total = sum(self._main_split.sizes())
+                left = self._left_panel.visible_bar_width
+                self._main_split.setSizes([left, max(total - left - self._inspector_width, 1), self._inspector_width])
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        if self.inspector_shown:
+            self._yield_left_panel()
 
     def _on_navigation_action(self, key: str) -> None:
         """Handle rows that intentionally have no associated panel."""
         if key == "workspace":
+            self._panel_yielded = False  # asked for: Chart properties closing do not bring the panel back
             self._left_panel.set_panel_visible(False)
             return
         if key == "settings":
@@ -1236,7 +1449,8 @@ class MainWindow(QMainWindow):
         return {
             f"{self.RECENT_PREFIX}{operation['name']}": NavBarItem(
                 _(str(operation.get("value") or operation["name"])),
-                tile_icon(plugin_icon(operation), "#5B6474", 20) if IS_MACOS else plugin_icon(operation), None,
+                tile_icon(plugin_icon(operation), "#5B6474", 20) if IS_MACOS and not self._mac_rail()
+                else plugin_icon(operation), None,
                 _(str(operation.get("description") or "")),
             )
             for operation in recent_analyses.operations(list(data_operations))
@@ -1264,8 +1478,9 @@ class MainWindow(QMainWindow):
 
     def _on_navigation_panel_changed(self, key: str, panel: object) -> None:
         del panel
+        self._reveal_side()
         if key == "file":
-            self._recent_view.refresh()
+            self._projects.refresh()
         applogger.debug("Left navigation item changed to %s", key)
 
     def _select_navigation(self, key: str) -> None:
@@ -1341,6 +1556,7 @@ class MainWindow(QMainWindow):
 
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
+        self._create_inspector(split)
         # Measured from the rail outwards, not a flat 360: the left pane
         # holds the navigation rail *and* the panel beside it, and the rail
         # is 200px wide on macOS against 132 on Windows. A fixed 360 left
@@ -1457,6 +1673,24 @@ class MainWindow(QMainWindow):
             return
         names = [self._tabs.tabText(i) for i in range(self._tabs.count())]
         jump.set_charts(names, self._tabs.currentIndex())
+        panel = self._current_chart_panel()
+        jump.set_zoom(panel.zoom_controls if panel is not None else None)
+        if panel is not None and self._fit_holders:
+            panel.hold_fit(True)
+
+    def _hold_fit(self, held: bool) -> None:
+        """While an analysis or the chart builder is open, the chart shown - whichever - is whole in sight:
+        at a fixed zoom what they draw may fall outside the part that shows."""
+        self._fit_holders = max(0, self._fit_holders + (1 if held else -1))
+        if self._fit_holders:
+            panel = self._current_chart_panel()
+            if panel is not None:
+                panel.hold_fit(True)
+            return
+        for index in range(self._tabs.count()):
+            widget = self._tabs.widget(index)
+            if isinstance(widget, ChartPanel):
+                widget.hold_fit(False)
 
     def _tab_index_of_figure(self, figure_id: int) -> int:
         """The tab showing figure *figure_id*, or -1."""
@@ -1646,6 +1880,7 @@ class MainWindow(QMainWindow):
         self._chart_builder = window
         if window.figure_id is not None:
             self._reload_tabs(select_figure_id=window.figure_id)  # the new chart's tab, empty until a role
+        self._hold_fit(True)
         window.show()
 
     def _chart_builder_selected_axis(self, figure_id: int) -> int | None:
@@ -1676,6 +1911,7 @@ class MainWindow(QMainWindow):
     def _on_chart_builder_finished(self, figure_id: int | None, result: int) -> None:
         """OK: the new chart stays, its property pages read again; Cancel: its tab goes with the figure."""
         self._chart_builder = None
+        self._hold_fit(False)
         self._reload_tabs(select_figure_id=figure_id if result else None)
         self._table_panel.reload()
         self._refresh_undo_item()
@@ -1686,6 +1922,7 @@ class MainWindow(QMainWindow):
 
     def focus_search(self) -> None:
         """Put the cursor in the rail's search field, expanding the rail when it shows icons only."""
+        self._reveal_side()
         if self._left_panel.compact:
             button = getattr(self._custom_title_bar, "sidebar_button", None)
             if button is not None and button.isChecked():
@@ -1865,7 +2102,11 @@ class MainWindow(QMainWindow):
         dialog.applied.connect(self.refresh)
         # Preview draws while the dialog is open: its figure shown at once, dropped when it is rolled back.
         dialog.preview_drawn.connect(self._on_analysis_preview)
-        dialog.exec()
+        self._hold_fit(True)
+        try:
+            dialog.exec()
+        finally:
+            self._hold_fit(False)
         figures = list(dialog.created_figure_ids)
         self._table_panel.reload()
         if figures:
@@ -2046,7 +2287,11 @@ class MainWindow(QMainWindow):
                 self._notes_to_figure(figure_id, markup)
 
         dialog.results_published.connect(keep_report)
-        dialog.exec()
+        self._hold_fit(True)
+        try:
+            dialog.exec()
+        finally:
+            self._hold_fit(False)
         if tabs_rebuilt:
             # The tabs were rebuilt under the dialog: the panel it opened on is a new one now.
             self._reload_tabs(select_figure_id=figure_id)
@@ -2232,15 +2477,30 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)
+        self._lower_traffic_lights()
         if not getattr(self, "_labels_normalized", False):
             self._labels_normalized = True
             from app.styles.style import polish_dialog
 
             polish_dialog(self)  # the panels' form labels as the platform writes them; Delete in red
 
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt override
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange:  # into full screen, or out of it
+            self._lower_traffic_lights()
+
+    def _lower_traffic_lights(self) -> None:
+        if IS_MACOS:
+            from app.main_window.mac_toolbar_line import lower_traffic_lights
+
+            lower_traffic_lights(self)
+            if self._custom_title_bar is not None:
+                self._custom_title_bar.show_full_screen_lights(self.isFullScreen())
+
     def closeEvent(self, event: QCloseEvent) -> None:
         """Persist the window layout, then collect resources and close."""
         applogger.info("Closing main window")
+        self._finish_table_work(closing=False)
         settled = self._settle_untitled_project()
         if settled == "cancel":
             event.ignore()
@@ -2266,11 +2526,15 @@ class MainWindow(QMainWindow):
         hundreds of events and each one would rewrite the file.
         """
         save_window_geometry(self, STATE_KEY)
+        main = self._main_split.sizes()
+        if self._inspector_host is not None:
+            main[0] = self._left_panel.full_width
+            main[2] = self._inspector_width
+            set_value("inspector_open", self.inspector_shown)
         set_section(
             SPLITTERS_SECTION,
             {
-                "main": self._main_split.sizes(),
-                "data_page": self._data_split.sizes(),
+                "main": main,
             },
         )
 
@@ -2283,10 +2547,16 @@ class MainWindow(QMainWindow):
         """
         restore_window_geometry(self, STATE_KEY)
         sizes = get_section(SPLITTERS_SECTION)
-        for splitter, key in ((self._main_split, "main"), (self._data_split, "data_page")):
-            saved = sizes.get(key)
-            if isinstance(saved, list) and len(saved) == splitter.count():
-                splitter.setSizes([int(value) for value in saved])
+        saved = sizes.get("main")
+        if isinstance(saved, list) and len(saved) == self._main_split.count():
+            self._main_split.setSizes([int(value) for value in saved])
+        if self._inspector_host is not None:
+            saved = sizes.get("main")
+            if isinstance(saved, list) and len(saved) == 3:
+                self._inspector_width = max(int(saved[2]), INSPECTOR_MIN_WIDTH)
+            if get_value("inspector_open", False) is True:
+                # Once the window has its size: whether both panels fit is measured on it.
+                QTimer.singleShot(0, self, lambda: self.set_inspector_shown(True))
 
     # ==================================================================
     # Menus: the menu bar and its actions
@@ -2320,12 +2590,11 @@ class MainWindow(QMainWindow):
                     action_menu_item("new", self._on_new_file),
                     action_menu_item("open", self._on_open_database),
                     self._recent_databases_item(),
-                    action_menu_item("import", self._on_import_data),
+                    action_menu_item("import", self._on_import_data, shortcut=_mac_key("import", "Ctrl+Shift+I")),
                     None,
-                    action_menu_item("save", self._on_save, shortcut="Ctrl+S"),
-                    action_menu_item("save_as", self._on_save_as),
-                    None,
-                    action_menu_item("project_report", self._on_project_report),
+                    replace(action_menu_item("project_report", self._on_project_report,
+                                             shortcut=_mac_key("project_report", "Ctrl+P")), text=_("Export…"),
+                            tooltip=_("A report (HTML, PDF), the data in Excel, or a copy of the project")),
                 ],
             ),
             (
@@ -2339,9 +2608,9 @@ class MainWindow(QMainWindow):
             (
                 _("Database"),
                 [
-                    action_menu_item("query_builder", self._on_query_builder),
+                    action_menu_item("query_builder", self._on_query_builder, shortcut=_mac_key("query_builder", "Ctrl+Shift+B")),
                     None,
-                    action_menu_item("database_info", self._on_database_info),
+                    action_menu_item("database_info", self._on_database_info, shortcut=_mac_key("database_info", "Ctrl+I")),
                 ],
             ),
             (
@@ -2356,15 +2625,15 @@ class MainWindow(QMainWindow):
                     # what the rail's own dedicated Settings tile already
                     # does one click away.
                     *(
-                        [action_menu_item("settings", self._on_settings)]
+                        [action_menu_item("settings", self._on_settings, shortcut=_mac_key("settings", "Ctrl+,"))]
                         if IS_MACOS else []
                     ),
                     # Elsewhere the rail's Search row (below Workspace) is the way.
                     *(
-                        [action_menu_item("search_functions", self.focus_search)]
+                        [action_menu_item("search_functions", self.focus_search, shortcut="Ctrl+K")]
                         if IS_MACOS else []
                     ),
-                    action_menu_item("user_manual", self._on_user_manual),
+                    action_menu_item("user_manual", self._on_user_manual, shortcut=_mac_key("user_manual", "Ctrl+?")),
                     None,
                     action_menu_item("check_updates", self._on_check_updates),
                     action_menu_item("credits", self._on_credits),
@@ -2842,10 +3111,7 @@ class MainWindow(QMainWindow):
         control.currentChanged.connect(self._remember_properties_page)
         # Find a property: only the rows whose label or tooltip has the words, on every page.
         self._property_filter = QLineEdit(control)
-        self._property_filter.setObjectName("catalogSearchField")  # the look of the navigation bar's search
-        self._property_filter.setPlaceholderText(_("Search properties..."))
-        self._property_filter.setClearButtonEnabled(True)
-        self._property_filter.addAction(load_icon("search_functions"), QLineEdit.ActionPosition.LeadingPosition)
+        dress_search_field(self._property_filter, _("Search properties..."))
         self._property_filter.textChanged.connect(self._filter_properties)
         control.currentChanged.connect(lambda _index: self._show_filter_result())
         self._no_property_label = QLabel(_("No property found"), control)
@@ -3239,7 +3505,7 @@ class MainWindow(QMainWindow):
         return None if answer is None else (template, answer == 1)
 
     def _on_template_save_requested(self, name: str) -> None:
-        """The current figure's layout and settings saved as template *name*, in Templates/."""
+        """The current figure's layout and settings saved as template *name*, in app/templates."""
         from app.data import figure_templates
 
         if self._properties_figure_id is None:
@@ -3411,7 +3677,7 @@ class MainWindow(QMainWindow):
             return
         if not control.isVisible():
             # A click on a chart opens Chart properties on what it landed on.
-            self._left_panel.select("chart_properties")
+            self.show_chart_properties()
         show = self._show_properties_page
 
         axis_id = hit.get("axis_id")
@@ -3772,6 +4038,7 @@ class MainWindow(QMainWindow):
         from app.dialogs.images_dialog import ImagesDialog
 
         ImagesDialog(self._repo, cast(QWidget, self)).exec()
+        self._project_info_panel.show_database_facts()  # how many there are now
         self._redraw_properties_chart() if hasattr(self, "_redraw_properties_chart") else None
         self._reload_property_widgets()
 
@@ -3785,14 +4052,22 @@ class MainWindow(QMainWindow):
     def _on_project_report(self) -> None:
         from app.dialogs.project_report_dialog import ProjectReportDialog
 
-        dialog = ProjectReportDialog(self._repo, self)
-        if dialog.exec() and dialog.written is not None:
-            self.statusBar().showMessage(_("Report written: {path}").format(path=dialog.written), 10_000)
+        self._finish_table_work(closing=False)
+        dialog = ProjectReportDialog(self._repo, self, untitled=is_untitled_database(self._db_path))
+        if not dialog.exec():
+            return
+        written = dialog.written
+        if dialog.project_copy is not None:
+            target, switch = dialog.project_copy
+            written = target if self._copy_project(target, switch=switch) else None
+        if written is not None:
+            self.statusBar().showMessage(_("Exported: {path}").format(path=written), 10_000)
 
     def _on_project_history(self) -> None:
         from app.dialogs.operation_history_dialog import OperationHistoryDialog
 
         OperationHistoryDialog(self._repo, None, self).exec()
+        self._project_info_panel.show_database_facts()  # entries may have been deleted
 
     def _snapshot_descriptors(self, label: str) -> None:
         """Record the chart settings before an edit changes them.
@@ -3824,6 +4099,9 @@ class MainWindow(QMainWindow):
 
     def _on_undo(self) -> None:
         """Take back the last recorded change, and show the result."""
+        if self._preview.editing and self._table_editor.changed:
+            self._table_editor.cancel()  # the session is one change: asked, as its Cancel
+            return
         before = self._descriptor_state()
         entry = self._repo.undo_last()
         if entry is None:
@@ -3898,7 +4176,7 @@ class MainWindow(QMainWindow):
             )
             show_message(self, "database.open_failed", error=db_path)
             self._build_app_menu()
-            self._recent_view.refresh()
+            self._projects.refresh()
             return
 
         applogger.info("Opening recent database: %s", db_path)
@@ -3912,7 +4190,7 @@ class MainWindow(QMainWindow):
         """Forget the list. The database currently open is not affected."""
         clear_recent_databases()
         self._build_app_menu()
-        self._recent_view.refresh()
+        self._projects.refresh()
 
     def _check_project_sql(self) -> None:
         """Check the opened project's saved queries and series SQL, once.
@@ -4053,6 +4331,7 @@ class MainWindow(QMainWindow):
         # all - the new project's charts stayed blank (or showed the old
         # ones) until the window was resized.
         contents = self.centralWidget() or self
+        self._finish_table_work()
         self._tidy_project()
         contents.setUpdatesEnabled(False)
         try:
@@ -4098,7 +4377,7 @@ class MainWindow(QMainWindow):
             # or it goes on showing the order from before the switch - same
             # for the File page's own list.
             self._build_app_menu()
-            self._recent_view.refresh()
+            self._projects.refresh()
         finally:
             contents.setUpdatesEnabled(True)
         # A project opened, created or switched to: the Tables page, as the place to start.
@@ -4123,6 +4402,7 @@ class MainWindow(QMainWindow):
             return
         applogger.info("Creating new database: %s", db_path)
 
+        self._finish_table_work()
         if db_path != leaving and settled not in ("discard", "empty"):
             self._tidy_project()
         self._tabs.clear()
@@ -4159,19 +4439,19 @@ class MainWindow(QMainWindow):
         self._on_project_info()
 
     def _on_load_demo(self, demo: DemoProject) -> None:
-        """Copy *demo*, one of the shipped, pre-built demo projects (the File panel's Demo tab), and open it.
+        """Copy *demo*, one of the shipped, pre-built demo projects (the File page's list), and open it.
 
         No "where to save it" dialog: that was the one step between picking a
         demo and seeing it, for a file whose name already says what it is and
         that nobody is expected to keep - the same reasoning that lets a first
         run open straight into a fixed, well-known path with no dialog of its
         own (see app.utils.startup._new_database_path). The copy lands in
-        ``projects/`` beside the application (demos.PROJECTS_DIR), not
+        ``user/projects/`` (demos.PROJECTS_DIR), not
         loose in the home directory: the copies are throwaway and one folder
         holds all of them. Loading the same demo again overwrites its previous
         copy in place, which is the point: it puts back the pristine version
         rather than asking what to call a second one. Someone who wants to
-        keep a demo under its own name has Save As for that once it is open,
+        keep a demo under its own name has Export for that once it is open,
         same as any other project.
         """
         target = SqliteRepo.ensure_dhub_extension(PROJECTS_DIR / demo.path_name)
@@ -4207,25 +4487,6 @@ class MainWindow(QMainWindow):
             applogger.exception("Failed to open database: %s", exc)
             show_message(self, "database.open_failed", error=exc)
 
-    def _on_save(self) -> None:
-        """Fold the WAL into the .dhub file on disk, right now.
-
-        Not "there is unsaved work": every change already committed through
-        SQLite's WAL as it happened. But Cmd+S/Ctrl+S is a reflex, and this
-        is the honest thing an already-live database can do under it -
-        guarantee the file on disk is not waiting on a WAL checkpoint SQLite
-        would otherwise fold in on its own schedule. See SqliteRepo.checkpoint.
-        """
-        if self._repo is None:
-            return
-        self._ask_for_missing_project_info()
-        self._refresh_project_preview()
-        try:
-            self._repo.checkpoint()
-            self.statusBar().showMessage(_("Database saved."), 4_000)
-        except Exception as exc:
-            applogger.exception("Checkpoint failed: %s", exc)
-
     def _ask_for_missing_project_info(self) -> None:
         """Open Project info when the project has no author or no notes.
 
@@ -4255,13 +4516,7 @@ class MainWindow(QMainWindow):
             applogger.warning("Could not draw the project preview: %s", exc)
 
     def _on_save_as(self) -> None:
-        """Save a copy of the current database under a new name, and switch to it.
-
-        ``SqliteRepo.save_as`` uses VACUUM INTO rather than copying the .dhub
-        file: with WAL mode active, the file on disk is not the whole
-        database until its -wal side file is checkpointed into it, so a
-        plain filesystem copy could silently miss recent writes.
-        """
+        """Ask the untitled project's name, and go on under it."""
         base_dir = str(self._db_path.parent) if self._db_path else ""
         file_path, _unused = QFileDialog.getSaveFileName(
             self,
@@ -4269,27 +4524,39 @@ class MainWindow(QMainWindow):
             base_dir,
             PROJECT_FILE_FILTER,
         )
-        if not file_path:
-            return
+        if file_path:
+            self._copy_project(SqliteRepo.ensure_dhub_extension(Path(file_path)), switch=True)
 
-        target = SqliteRepo.ensure_dhub_extension(Path(file_path))
-        if self._db_path is not None and target == self._db_path:
-            return
+    def _copy_project(self, target: Path, *, switch: bool) -> bool:
+        """Write a copy of the open project to *target*, and with *switch* go on working in it.
 
-        applogger.info("Saving database as: %s", target)
+        ``SqliteRepo.save_as`` uses VACUUM INTO rather than copying the .dhub
+        file: with WAL mode active, the file on disk is not the whole
+        database until its -wal side file is checkpointed into it, so a
+        plain filesystem copy could silently miss recent writes.
+        """
+        if self._db_path is not None and target.resolve() == self._db_path.resolve():
+            return False  # save_as deletes what is at the target first
+
+        applogger.info("Copying the project to: %s", target)
+        self._finish_table_work(closing=False)
         self._ask_for_missing_project_info()
         untitled = self._db_path if is_untitled_database(self._db_path) else None
         try:
             saved_path = self._repo.save_as(target)
-            self._switch_database(saved_path, settle=False)
+            if switch:
+                self._switch_database(saved_path, settle=False)
         except Exception as exc:
-            applogger.exception("Failed to save database as: %s", exc)
+            applogger.exception("Failed to copy the project: %s", exc)
             show_message(self, "database.save_as_failed", error=exc)
-            return
+            return False
+        if not switch:
+            return True
         if untitled is not None and untitled != self._db_path:
             self._delete_project_file(untitled)  # named now: the untitled file was its draft
         # The copy has its own name, so its own preview.
         self._refresh_project_preview()
+        return True
 
     def _on_import_clipboard(self) -> None:
         """Import what is on the clipboard: the dialog opens on it, for the preview."""
@@ -4387,6 +4654,7 @@ class MainWindow(QMainWindow):
         """
         if self._repo is None or self._db_path is None or not self._db_path.exists():
             return
+        self._refresh_project_preview()  # what the lists of projects show of it
         try:
             found = self._repo.check_database()
         except Exception:
@@ -4431,6 +4699,7 @@ class MainWindow(QMainWindow):
         if found.fixable:
             self._offer_repair(found)
         report = self._repo.optimize_db()
+        self._project_info_panel.show_database_facts()  # the file is smaller
         self.statusBar().showMessage(report.summary(), 10_000)
 
         if not report.is_healthy:
@@ -4490,7 +4759,7 @@ class MainWindow(QMainWindow):
 
         layout = QVBoxLayout(host)
         stdSizeAndlayout(layout)
-        if IS_MACOS:
+        if not IS_WINDOWS:  # there the margin is what the frameless window is resized by
             # Flush to the window's own edge: #leftPanelCard and
             # #activityRail draw their own hairlines, and the NSWindow its
             # own border and corners. The traffic lights sit in the rail's

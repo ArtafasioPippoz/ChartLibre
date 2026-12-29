@@ -237,7 +237,7 @@ def test_delete_on_the_map_removes_the_empty_axis_in_one_step_and_frees_the_row(
     try:
         window.resize(1200, 700)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.8)
         panel = window._figure_widget
         layout_map = panel._layout_map

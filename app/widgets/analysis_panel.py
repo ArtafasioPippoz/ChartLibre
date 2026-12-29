@@ -9,6 +9,7 @@ and nothing else. The categories are ordered by their lowest Order: a chart,
 the analyses, then what prepares the data and what generates it. The quick
 answers on a table's columns are the Guided analysis panel's.
 
+The charts' own entries (New chart, Function) are pills at the top, at hand whichever section is open.
 The sections open one at a time, so every category stays in sight; inside, an
 operation is a card as in Guided analysis and Lessons: its icon, its name and
 the start of its description, the whole of it as the tooltip.
@@ -16,19 +17,19 @@ the start of its description, the whole of it as the tooltip.
 from __future__ import annotations
 
 import html
-import re
 from html import unescape
 
 from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QIcon, QPalette
-from PySide6.QtWidgets import QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractButton, QGridLayout, QScrollArea, QVBoxLayout, QWidget
 
 from app import SVG
 from app.dialogs.create_chart_dialog import NewPlotTabDialog
 from app.scanners.data_operation_scanner import data_operations, reads_roles
 from app.styles.style import TitledCard, icon_from_svg_source, load_icon
 from app.utils.i18n import _, tr
-from app.widgets.guided_panel import CARD_SPACING, PICTURE_SIZE, QuestionCard
+from app.widgets.capsule import pill_button
+from app.widgets.guided_panel import CARD_SPACING, PICTURE_SIZE, QuestionCard, short_description
 from app.widgets.nav_bar import NavPanel
 
 _ACCENT = "#2563EB"
@@ -37,11 +38,11 @@ _ACCENT = "#2563EB"
 DATA, TABLE, TOOL = "data", "table", "tool"
 #: The category of an entry that declares none. Translated where it is shown.
 _FALLBACK_SECTION = "Other"
-#: Where a description's first clause ends.
-_CLAUSE_END = re.compile(r"[.:;](?=\s|$)|(?<=\?)\s|\s[-–—]\s")
 
 #: The panel's own entries, placed among the plugins by the same Category and Order.
 _PLOT_CATEGORY, _PLOT_ORDER = "Graph", 0
+#: The category always at hand: its entries are pills at the top, not cards in a section.
+PINNED_CATEGORY = _PLOT_CATEGORY
 _DOE_CATEGORY, _DOE_ORDER = "Generate Data", 100
 
 #: Categories a pack or a user's plugin may still name, and the section that took their place.
@@ -133,11 +134,6 @@ def plugin_icon(entry: dict) -> QIcon:
     return icon_from_svg_source(source, color=_ACCENT)
 
 
-def short_description(text: str) -> str:
-    """The first clause of a description: what fits on a card."""
-    return _CLAUSE_END.split(text.strip(), maxsplit=1)[0].strip()
-
-
 def card_picture(entry: dict, accent: str) -> QIcon:
     """The entry's icon drawn at a card's picture size, in the accent of the style in use."""
     source = unescape(str(entry.get("icon") or entry.get("Icon") or "")).strip()
@@ -160,7 +156,7 @@ def panel_entries() -> list[dict]:
 
 
 class AnalysisPanel(NavPanel):
-    """A section per category, one open at a time; a card per analysis or operation."""
+    """The charts' entries as pills, then a section per category, one open at a time, a card per analysis."""
 
     #: A data operation's discovery entry (New chart included), to open.
     data_operation_requested = Signal(dict)
@@ -171,10 +167,13 @@ class AnalysisPanel(NavPanel):
 
     def __init__(self, parent: QWidget | None = None, entries: list[dict] | None = None) -> None:
         super().__init__(parent)
-        #: The sections, in order, and every card with the entry it opens.
+        #: The sections, in order, and every pill and card with the entry it opens.
         self.sections: list[TitledCard] = []
-        self.cards: list[tuple[dict, QuestionCard]] = []
+        self.cards: list[tuple[dict, QAbstractButton]] = []
         for category, items in group_by_category(panel_entries() if entries is None else entries):
+            if category == PINNED_CATEGORY:
+                self.add_widget(self._pills(items))
+                continue
             object_name = "analysis" + "".join(word.capitalize() for word in category.split()) + "Frame"
             section = TitledCard(self, _(category), object_name, collapsible=True, collapsed=bool(self.sections))
             layout = section.card.layout()
@@ -183,6 +182,21 @@ class AnalysisPanel(NavPanel):
             section.disclosure.toggled.connect(lambda shown, opened=section: self._on_toggled(opened, shown))
             self.add_widget(section)
             self.sections.append(section)
+
+    def _pills(self, entries: list[dict]) -> QWidget:
+        """What is wanted most often, two to a row."""
+        box = QWidget(self)
+        layout = QGridLayout(box)
+        layout.setContentsMargins(0, 0, 0, 4)
+        layout.setSpacing(8)
+        accent = self.palette().color(QPalette.ColorRole.Highlight).name()
+        for place, entry in enumerate(entries):
+            pill = pill_button(box, tr(entry_name(entry)), tr(str(entry.get("description") or "")),
+                               lambda chosen=entry: self._open_entry(chosen), card_picture(entry, accent))
+            pill.setMinimumWidth(0)
+            layout.addWidget(pill, place // 2, place % 2)
+            self.cards.append((entry, pill))
+        return box
 
     def _section_cards(self, entries: list[dict]) -> QWidget:
         box = QWidget(self)

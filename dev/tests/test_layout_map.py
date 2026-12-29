@@ -265,7 +265,7 @@ def test_the_map_and_the_axis_page_select_the_same_axis(qapp, tmp_path) -> None:
     try:
         window.resize(1200, 700)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.6)
         control = window._properties_control
         control.setCurrentIndex(0)

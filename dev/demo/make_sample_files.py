@@ -1,8 +1,8 @@
-"""Write "Sample Files/formats/": one small invented file for each format ChartLibre imports.
+"""Write "user/Sample Files/formats/": one small invented file for each format ChartLibre imports.
 
     python -m dev.demo.make_sample_files
 
-The CSV and Excel files of the demos sit in "Sample Files/" itself, the STDF and KLARF ones in "wafer test/"
+The CSV and Excel files of the demos sit in "user/Sample Files/" itself, the STDF and KLARF ones in "wafer test/"
 (dev.demo.make_wafer_samples). No free writer exists for .xls, .xlsb and .sas7bdat: they have no sample.
 Needs the data_formats, instruments, materials and statistics_files packs' packages.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-FOLDER = Path(__file__).resolve().parents[2] / "Sample Files" / "formats"
+FOLDER = Path(__file__).resolve().parents[2] / "user" / "Sample Files" / "formats"
 
 
 def _table() -> pd.DataFrame:
@@ -172,7 +172,7 @@ BY_ANALYSIS: dict[str, dict[str, tuple[str, str]]] = {
 def _demo(title: str) -> Path:
     """The one demo project, shipped or a pack's, whose name starts with *title* (a pack's: after its own)."""
     project = ROOT.parent
-    found = [path for path in [*project.glob("demo/*.dhub"), *project.glob("dev/packs/*/demo/*.dhub")]
+    found = [path for path in [*project.glob("app/demo/*.dhub"), *project.glob("dev/packs/*/demo/*.dhub")]
              if path.stem.removeprefix("Materials - ").startswith(title)]
     if len(found) != 1:
         raise FileNotFoundError(f"{len(found)} demo projects start with {title!r}")

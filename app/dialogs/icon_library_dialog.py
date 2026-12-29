@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.dialogs.two_panels_dialog_base import PanelDialog
+from app.styles.widgets import dress_search_field
 from app.utils.logger import applogger
 from app.utils import icon_library
 from app.utils.i18n import _
@@ -63,8 +64,7 @@ class IconLibraryDialog(PanelDialog):
         for key in icon_library.set_keys():
             self.sets.addItem(icon_library.load(key).title, key)
         self.search = QLineEdit(card)
-        self.search.setPlaceholderText(_("Search: heart, factory, Italy, Europe…"))
-        self.search.setClearButtonEnabled(True)
+        dress_search_field(self.search, _("Search: heart, factory, Italy, Europe…"))
         row.addWidget(self.sets)
         row.addWidget(self.search, 1)
         root.addLayout(row)

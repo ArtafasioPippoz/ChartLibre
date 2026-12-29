@@ -9,14 +9,14 @@ replaced (app.utils.updates prepares the new folder and starts this).
 
 What it does with the ChartLibre folder (``target``), entry by entry of the new folder:
 
-* the user's own - user.json, user/, logs, .git, .venv*, .update - are never touched;
-* mplstyles/, Templates/ and dev/ are merged: the new version's files are added or replaced, a file only the
-  user has (a style, a saved template, the developer tools installed apart) stays;
+* the rest of the user's own - user/ (settings, plugins, projects), logs, .git, .venv*, .update - are never touched;
+* dev/ and user/Sample Files/ are merged: the new version's files are added or replaced, a file only the user has
+  (the developer tools installed apart, a sample of their own) stays;
 * everything else (app/, config.json, the launchers, .python...) is replaced as a whole: the old one is moved
   into .update/backup first, and put back if anything fails, so a failed update leaves the old version whole;
 * an entry the new version lacks is left as it is (a source download has no .python; the launcher's is kept).
 
-The log files in app/logs are carried over into the new app/logs. Extension packs installed into app/ are
+The log files in app/logs, and the styles and templates only the user has, are carried over into the new app/. Extension packs installed into app/ are
 installed again at the next start (app.utils.packs.sync), from app/packages and user/packages.
 """
 from __future__ import annotations
@@ -34,9 +34,12 @@ from pathlib import Path
 #: a developer's repository and environments, and this update's own working folder.
 PROTECTED: frozenset[str] = frozenset({"user.json", "user", "logs", ".git", ".update"})
 #: Folders whose new files are added, keeping the files only the user has.
-MERGED: frozenset[str] = frozenset({"mplstyles", "Templates", "dev"})
-#: Inside a replaced folder, files to carry over from the old one: (folder, file name prefix).
-CARRY_OVER: tuple[tuple[str, str], ...] = (("app/logs", "chartlibre.log"),)
+MERGED: frozenset[str] = frozenset({"dev"})
+#: The same inside a folder that is otherwise the user's.
+MERGED_INSIDE: tuple[str, ...] = ("user/Sample Files",)
+#: Inside a replaced folder, files to carry over from the old one where the new has none: (folder, file name prefix).
+CARRY_OVER: tuple[tuple[str, str], ...] = (
+    ("app/logs", "chartlibre.log"), ("app/mplstyles", ""), ("app/templates", ""))
 #: The folder (inside the ChartLibre folder) an update is prepared and backed up in.
 WORK_DIR = ".update"
 
@@ -114,13 +117,18 @@ def apply_update(new_root: Path, target: Path, backup: Path) -> list[str]:
                 replaced.append(name)
             _move(entry, old)
             done.append(name)
+        for name in MERGED_INSIDE:
+            if (new_root / name).is_dir():
+                _merge(new_root / name, target / name, merged)
         for folder, prefix in CARRY_OVER:
             old_folder = backup / folder
             if not old_folder.is_dir() or not (target / folder).is_dir():
                 continue
-            for log in old_folder.iterdir():
-                if log.name.startswith(prefix) and not (target / folder / log.name).exists():
-                    shutil.copy2(log, target / folder / log.name)
+            for kept in old_folder.rglob(f"{prefix}*"):
+                place = target / folder / kept.relative_to(old_folder)
+                if kept.is_file() and not place.exists():
+                    place.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(kept, place)
     except Exception as exc:  # put the old version back whole
         for name in replaced:
             _remove(target / name)

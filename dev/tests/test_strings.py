@@ -72,7 +72,7 @@ def test_the_catalogues_have_no_label_with_and_without_its_colon() -> None:
 
 
 # --- section_titles_case: Frame titles keep the case they are written in ("Select Columns", not "SELECT COLUMNS"), as macOS's own.
-STYLES = Path(__file__).resolve().parents[2] / "app" / "styles"
+STYLES = Path(style_widgets.__file__).resolve().parent  # the libreui package's
 
 
 @pytest.mark.parametrize("sheet", ["fluent_win11.qss", "macos_native.qss"])

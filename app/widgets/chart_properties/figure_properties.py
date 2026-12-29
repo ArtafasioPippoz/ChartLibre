@@ -78,6 +78,7 @@ from app.widgets.drop_down_controls.color_combo import (
 from app.widgets.drop_down_controls.line_combo import LineStyleCombo
 from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.font_scale_control import FontScaleControl
+from app.widgets.sf_widgets import PanelCheck, PanelCombo
 from app.widgets.layout_gallery import PresetGallery, TemplateList
 from app.widgets.layout_map import GridStepper, LayoutMap, ShareChecks, Spacing
 
@@ -485,16 +486,16 @@ class FigurePropertiesWidget(BaseProperties):
 
         style_section_lay.addWidget(style_buttons_row)
         # The hand-drawn look of xkcd: every line, bar and frame wobbles (matplotlib's sketch).
-        self._sketch_combo = QComboBox(style_section)
+        self._sketch_combo = PanelCombo(style_section)
         for label, value in (("Off", ""), ("Light", "light"), ("XKCD", "xkcd")):
             self._sketch_combo.addItem(_(label), value)
         self._sketch_combo.setToolTip(_("Draw lines, bars and frames as if by hand, as in the xkcd comics."))
         # No text of its own: the row's label already says "Frame", and a
         # sentence beside the box ran off the edge of the panel.
-        self._fig_frameon = QCheckBox(style_section)
+        self._fig_frameon = PanelCheck(style_section)
         # Saved looks - style, axes and series colours and markers - to apply, save or forget.
         # Its own row: a look leaves the layout alone, which is what the Preset combo's templates carry.
-        self._look_combo = QComboBox(style_section)
+        self._look_combo = PanelCombo(style_section)
         self._configure_combo_width(self._look_combo, minimum_contents_length=14)
         self._look_combo.setToolTip(
             _("Colours, fonts, grid and markers kept from one figure, to give them to another. Its data, titles and labels stay.")
@@ -509,7 +510,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._axes_background_combo.setToolTip(_("Colour behind the data of every axis."))
         for combo in (self._background_combo, self._axes_background_combo):
             self._configure_combo_width(combo, minimum_contents_length=14)
-        self._transparent_check = QCheckBox(_("Transparent"), style_section)
+        self._transparent_check = PanelCheck(_("Transparent"), style_section)
         self._transparent_check.setToolTip(_("No background: a PNG, SVG or PDF saved from the figure shows what is under it."))
         self._transparent_check.toggled.connect(self._update_background_controls_enabled)
         # A line round the whole figure. (Matplotlib's frameon is the figure's
@@ -528,7 +529,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._font_scale = FontScaleControl(style_section)
         fit_spin_width(self._font_scale)
         self._font_scale.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._scale_to_grid = QCheckBox(_("Smaller with more axes"), style_section)
+        self._scale_to_grid = PanelCheck(_("Smaller with more axes"), style_section)
         self._scale_to_grid.setChecked(True)
         self._scale_to_grid.setToolTip(_("Text and markers shrink as the figure gets more rows or columns of charts, so that they still fit."))
         # The halo, outline or shadow of every text of the figure; an axis can have its own. "Style's" takes the
@@ -632,7 +633,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._spacing_mode.add_segment(_("Manual"), _(manual))
         self._spacing_mode.current_changed.connect(self._on_spacing_mode)
         self._manual_spacing = False
-        self._fig_layout_mode = QComboBox(section)
+        self._fig_layout_mode = PanelCombo(section)
         self._configure_combo_width(self._fig_layout_mode, minimum_contents_length=14)
         for label, value, tooltip in self.LAYOUT_ENGINES:
             if value == "none":
@@ -670,7 +671,7 @@ class FigurePropertiesWidget(BaseProperties):
         buttons.addWidget(self._watermark_choose)
         buttons.addWidget(self._watermark_remove)
         buttons.addStretch(1)
-        self._watermark_place = QComboBox(body)
+        self._watermark_place = PanelCombo(body)
         for value, text in watermark.PLACES:
             self._watermark_place.addItem(_(text), value)
         self._watermark_alpha = QDoubleSpinBox(body)
@@ -691,7 +692,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._watermark_scale.setToolTip(_("The picture's width, as a share of the figure's."))
         self._watermark_color = MatplotlibColorCombo(body, include_none=True, none_label=_("Default"))
         self._configure_combo_width(self._watermark_color, minimum_contents_length=10)
-        self._watermark_behind = QCheckBox(_("Behind the charts"), body)
+        self._watermark_behind = PanelCheck(_("Behind the charts"), body)
         form = InspectorForm(body)
         for text, field in (
             (_("Text"), self._watermark_text),
@@ -768,25 +769,25 @@ class FigurePropertiesWidget(BaseProperties):
         """What the axes of a figure have in common: a letter each, for a text to refer to, one legend, one colour bar."""
         section = InspectorCard(self, _("Letters and legend"), "figureLettersCard", collapsed=True)
         form = InspectorForm(section)
-        self._panel_labels_combo = QComboBox(section)
+        self._panel_labels_combo = PanelCombo(section)
         self._configure_combo_width(self._panel_labels_combo, minimum_contents_length=10)
         for value, text in panel_labels.STYLES:
             self._panel_labels_combo.addItem(_(text), value)
         self._panel_labels_combo.setToolTip(_("Write a letter on each panel of a multi-axis figure."))
-        self._panel_position_combo = QComboBox(section)
+        self._panel_position_combo = PanelCombo(section)
         self._configure_combo_width(self._panel_position_combo, minimum_contents_length=10)
         for value, text in panel_labels.POSITIONS:
             self._panel_position_combo.addItem(_(text), value)
         form.add_row(_("Letters"), self._panel_labels_combo, self._panel_labels_combo.toolTip())
         form.add_row(_("Letter position"), self._panel_position_combo)
-        self._figure_legend_combo = QComboBox(section)
+        self._figure_legend_combo = PanelCombo(section)
         self._configure_combo_width(self._figure_legend_combo, minimum_contents_length=10)
         for value, text in (("", "One per axis"), ("upper center", "One, above"), ("lower center", "One, below"),
                             ("center right", "One, on the right")):
             self._figure_legend_combo.addItem(_(text), value)
         self._figure_legend_combo.setToolTip(_("One legend for the whole figure, each name once, outside the axes."))
         form.add_row(_("Legend"), self._figure_legend_combo, self._figure_legend_combo.toolTip())
-        self._shared_colorbar_check = QCheckBox(_("One for the figure"), section)
+        self._shared_colorbar_check = PanelCheck(_("One for the figure"), section)
         self._shared_colorbar_check.setToolTip(_("One colour bar for every chart coloured by value, all on the same "
                                                  "scale."))
         form.add_row(_("Colour bar"), self._shared_colorbar_check, self._shared_colorbar_check.toolTip())
@@ -826,7 +827,7 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_height_cm.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         # The width a journal's column asks for; the height follows, the proportions kept.
-        self._journal_combo = QComboBox(opts_section)
+        self._journal_combo = PanelCombo(opts_section)
         self._configure_combo_width(self._journal_combo, minimum_contents_length=14)
         self._journal_combo.addItem(_("Custom"), "")
         for label, _width in JOURNAL_WIDTHS:
@@ -838,7 +839,7 @@ class FigurePropertiesWidget(BaseProperties):
         # offers a few, so a figure with genuinely huge series can pick one
         # deliberately instead of the application guessing at what "large"
         # means for it.
-        self._downsample_combo = QComboBox(opts_section)
+        self._downsample_combo = PanelCombo(opts_section)
         self._configure_combo_width(self._downsample_combo, minimum_contents_length=14)
         self._downsample_combo.setVisible(False)  # moved to the axis (Max points); kept for the loading code
         # The label is one word: a long one ("Downsample large series above")

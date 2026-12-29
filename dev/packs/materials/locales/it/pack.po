@@ -10,6 +10,9 @@ msgstr "%"
 msgid "-Z'' (positive on the arc)"
 msgstr "-Z'' (positivo sull'arco)"
 
+msgid "0 when it is not known: the sheet density alone."
+msgstr "0 quando non è noto: solo la densità del foglio."
+
 msgid "0.162 for nitrogen at 77 K."
 msgstr "0,162 per l'azoto a 77 K."
 
@@ -51,6 +54,9 @@ msgstr "Anodo"
 
 msgid "Area coefficient"
 msgstr "Coefficiente di area"
+
+msgid "Automatic"
+msgstr "Automatico"
 
 msgid "BET Surface Area"
 msgstr "Superficie specifica BET"
@@ -181,6 +187,12 @@ msgstr "In tesla."
 msgid "In volt."
 msgstr "In volt."
 
+msgid "Inductive points left out"
+msgstr "Punti induttivi esclusi"
+
+msgid "Instrumental FWHM"
+msgstr "FWHM strumentale"
+
 msgid "Instrumental width"
 msgstr "Larghezza strumentale"
 
@@ -199,6 +211,9 @@ msgstr "K-alfa2 rimosso"
 msgid "Kissinger Analysis"
 msgstr "Analisi di Kissinger"
 
+msgid "Leave out inductive points"
+msgstr "Escludi punti induttivi"
+
 msgid "Load"
 msgstr "Carico"
 
@@ -207,6 +222,9 @@ msgstr "Carico (mN)"
 
 msgid "Load-depth"
 msgstr "Carico-profondità"
+
+msgid "Lower yield strength"
+msgstr "Limite di snervamento inferiore"
 
 msgid "Magnetic field"
 msgstr "Campo magnetico"
@@ -243,6 +261,9 @@ msgstr "Capacità del monostrato"
 
 msgid "Nanoindentation"
 msgstr "Nanoindentazione"
+
+msgid "Not determined by these data (at the edge of the allowed values): {names}. Try another circuit."
+msgstr "Non determinato da questi dati (al limite dei valori consentiti): {names}. Provare con un altro circuito."
 
 msgid "Offset line"
 msgstr "Linea di offset"
@@ -312,6 +333,9 @@ msgstr "Sezione"
 
 msgid "Shape factor K"
 msgstr "Fattore di forma K"
+
+msgid "Sheet carrier density"
+msgstr "Densità del supporto del foglio"
 
 msgid "Sheet resistance"
 msgstr "Resistenza superficiale"
@@ -400,8 +424,17 @@ msgstr "La banda proibita ottica da uno spettro di assorbanza, trasmittanza, rif
 msgid "The pattern's counts: K-alpha2 stripping."
 msgstr "Conteggi del pattern: stripping K-alfa2."
 
+msgid "The points with Z'' above zero, at high frequency: the cables' inductance, which no circuit here has."
+msgstr "I punti con Z'' superiore a zero, ad alta frequenza: l'induttanza dei cavi, di cui nessun circuito qui dispone."
+
+msgid "The range goes past where v (1 - p/p0) stops rising: the BET model does not hold there (Rouquerol). Lower its upper end."
+msgstr "L'intervallo va oltre il punto in cui v (1 - p/p0) smette di aumentare: il modello BET non è valido in quel punto (Rouquerol). Abbassare l'estremità superiore."
+
 msgid "The real part, in ohm."
 msgstr "La parte reale, in ohm."
+
+msgid "The same peaks' widths on a standard, in degrees: size and strain. It takes the place of the single instrumental width."
+msgstr "Le stesse larghezze dei picchi su uno standard, in gradi: dimensione e deformazione. Sostituisce la larghezza strumentale singola."
 
 msgid "The specific surface area, monolayer capacity and C constant of an adsorption isotherm."
 msgstr "La superficie specifica, la capacità di monostrato e la costante C di un'isoterma di adsorbimento."
@@ -430,11 +463,14 @@ msgstr "Vero"
 msgid "Two photon energies in eV around the straight part."
 msgstr "Due energie fotoniche in eV intorno alla parte rettilinea."
 
-msgid "Two strains, as fractions, between which the modulus is read."
-msgstr "Due deformazioni, espresse come frazioni, tra le quali viene letto il modulo."
+msgid "Two strains, in the unit of the column, between which the modulus is read."
+msgstr "Due deformazioni, nell'unità della colonna, tra le quali viene letto il modulo."
 
 msgid "Unloading fit"
 msgstr "Approssimazione scarico"
+
+msgid "Upper yield strength"
+msgstr "Limite superiore di snervamento"
 
 msgid "Values"
 msgstr "Valori"
@@ -523,5 +559,11 @@ msgstr "p/p0 del ramo di adsorbimento."
 msgid "q (1/Å)"
 msgstr "q (1/Å)"
 
+msgid "v (1 - p/p0) rises up to"
+msgstr "v (1 - p/p0) aumenta fino a"
+
 msgid "°C"
 msgstr "°C"
+
+msgid "Two strains, as fractions, between which the modulus is read."
+msgstr "Due deformazioni, espresse come frazioni, tra le quali viene letto il modulo."

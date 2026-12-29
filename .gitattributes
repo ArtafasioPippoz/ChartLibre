@@ -6,7 +6,7 @@
 # The same split as dev/tools/build_bundle.py's packages (wanted_file): keep the two lists alike.
 
 # For developers only. A folder marked export-ignore is not even looked into, so the way down to the two files
-# the application uses (dev/tools/launcher/chartlibre.png, docs/manual/user_manual.pdf) stays open: at each
+# the application uses (dev/tools/launcher/chartlibre.png, app/docs/manual/user_manual.pdf) stays open: at each
 # level everything else is left out, that one folder or file kept.
 dev/* export-ignore
 dev/tools -export-ignore
@@ -14,11 +14,10 @@ dev/tools/* export-ignore
 dev/tools/launcher -export-ignore
 dev/tools/launcher/* export-ignore
 dev/tools/launcher/chartlibre.png -export-ignore
-docs/* export-ignore
-docs/manual -export-ignore
-docs/manual/* export-ignore
-docs/manual/user_manual.pdf -export-ignore
-todo.txt export-ignore
+app/docs/* export-ignore
+app/docs/manual -export-ignore
+app/docs/manual/* export-ignore
+app/docs/manual/user_manual.pdf -export-ignore
 CONTRIBUTING.md export-ignore
 .github export-ignore
 .gitattributes export-ignore

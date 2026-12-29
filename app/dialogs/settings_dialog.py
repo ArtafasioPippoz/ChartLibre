@@ -32,7 +32,6 @@ from typing import Any
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QSizePolicy,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -42,6 +41,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
@@ -352,16 +352,6 @@ class SettingsDialog(PanelDialog):
         )
         self._sql_guard_check.setChecked(sql_guard_enabled())
         form.addRow(tr("SQL guard"), self._sql_guard_check)
-        # Check and compact the open project's database (it was a button of the Project page and of the Database menu).
-        from PySide6.QtWidgets import QPushButton
-
-        self._optimize_button = QPushButton(tr("Optimize the project's database..."), card)
-        self._optimize_button.setToolTip(tr("Check the open project's database, offer to fix what is wrong, then "
-                                            "compact the file."))
-        self._optimize_button.setEnabled(callable(getattr(parent, "_on_optimize_db", None))
-                                         and getattr(parent, "_repo", None) is not None)
-        self._optimize_button.clicked.connect(lambda: parent._on_optimize_db())  # type: ignore[union-attr]
-        form.addRow(tr("Database"), self._optimize_button)
         # The SymPy workpad's filter (it was a box on the workpad itself).
         self._workpad_filter_check = QCheckBox(tr("Filter unsafe commands"), card)
         self._workpad_filter_check.setProperty("destructive", True)  # off: imports, eval and open may run
@@ -395,7 +385,6 @@ class SettingsDialog(PanelDialog):
                                             "the current session only."))
         self._clear_log_check.setChecked(clear_log_at_start())
         form.addRow(tr("At start"), self._clear_log_check)
-        from PySide6.QtWidgets import QPushButton
 
         view_log = QPushButton(tr("View the log…"), card)
         view_log.setToolTip(tr("Read the application log, copy it or empty it."))

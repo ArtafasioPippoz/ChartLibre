@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.styles.style import mark_editor_panel
+from app.styles.style import dress_search_field, mark_editor_panel
 from app.utils.config import get_constant, get_value, set_value
 from app.utils.i18n import _, tr
 from app.widgets.chart_jump_bar import jump_arrow
@@ -152,9 +152,8 @@ class RendererPicker(QWidget):
         self._category = ""
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText(_("Search chart types..."))
+        dress_search_field(self.search, _("Search chart types..."))
         self.search.setToolTip(_("Filter by name or category. Sections with no match are hidden."))
-        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._searched)
 
         self.home = QListWidget()

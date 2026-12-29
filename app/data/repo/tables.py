@@ -458,6 +458,14 @@ class TablesMixin(_Host):
         return [tuple(row) for row in cursor.fetchall()]
 
     @ensure_connection_wrapper
+    def rowid_at(self, table: str, place: int) -> int:
+        """The rowid of the row at *place*, from 0, in rowid order; 0 past the end."""
+        assert self._con is not None
+        row = self._con.execute(
+            f"SELECT rowid FROM {_quote_ident(table)} ORDER BY rowid LIMIT 1 OFFSET ?", (int(place),)).fetchone()
+        return int(row[0]) if row else 0
+
+    @ensure_connection_wrapper
     def row_count(self, table: str) -> int:
         """Return row count for a table (or 0 on error)."""
         assert self._con is not None

@@ -8,7 +8,7 @@ Two of the tables are fitted with the pack's models in Fit Curve.
 All the data were measured and published: ``dev.demo.fetch_materials_data`` holds
 the sources and writes the files.
 
-The tables are the files of "Sample Files/materials". The pack must be
+The tables are the files of "user/Sample Files/materials". The pack must be
 installed. Run ``python -m dev.demo.demo_materials`` to rebuild
 ``dev/packs/materials/demo/Materials - Analyses.dhub``.
 """
@@ -31,7 +31,7 @@ from app.data.sqlite_repo import SqliteRepo
 from dev.demo.fetch_materials_data import SOURCE_NOTES
 
 FOLDER = REPO_ROOT / "dev" / "packs" / "materials" / "demo"
-SAMPLES = REPO_ROOT / "Sample Files" / "materials"
+SAMPLES = REPO_ROOT / "user" / "Sample Files" / "materials"
 
 DEMO = DemoProject(
     file_name="Materials - Analyses", figures=(), folder=FOLDER, category="Scientific Packs", preview="Tensile",

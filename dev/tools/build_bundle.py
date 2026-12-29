@@ -72,13 +72,13 @@ ALL_LAUNCHERS = {name for names in LAUNCHERS.values() for name in names}
 #: The one file under dev/ the application uses: the Linux menu icon.
 KEEP_FROM_DEV = ("dev/tools/launcher/chartlibre.png",)
 
-#: The one file under docs/ the application uses: the manual Help opens. The
+#: The one file under app/docs/ the application uses: the manual Help opens. The
 #: manual's sources (.typ), its pictures and the README's images stay in the
 #: repository only.
-KEEP_FROM_DOCS = ("docs/manual/user_manual.pdf",)
+KEEP_FROM_DOCS = ("app/docs/manual/user_manual.pdf",)
 
 #: Tracked files that are notes for whoever develops ChartLibre, not for users.
-LEAVE_OUT = ("todo.txt", ".gitignore", ".gitattributes", "CONTRIBUTING.md", "pyrightconfig.json", "bugs.pptx", "README.md")
+LEAVE_OUT = (".gitignore", ".gitattributes", "CONTRIBUTING.md", "pyrightconfig.json", "bugs.pptx", "README.md")
 
 #: Tracked folders that are the repository's, not the application's, and the
 #: editors' and assistants' own, should one ever be committed.
@@ -94,7 +94,7 @@ REMOVE_AFTER_INSTALL = ("requirements.txt",)
 
 
 #: Under dev/ but not among the developer tools: the project's own notes and records.
-NOT_DEVELOPER_TOOLS = ("dev/plans/", "dev/test_results/", "dev/appsize.csv", "dev/release_notes.md")
+NOT_DEVELOPER_TOOLS = ("dev/plans/", "dev/test_results/", "dev/appsize.csv", "dev/release_notes.md", "dev/todo.txt")
 
 #: The Developer launchers of each system, in dev/.
 DEVELOPER_LAUNCHER_FILES: dict[str, tuple[str, ...]] = {
@@ -140,7 +140,7 @@ def wanted_file(path: str, system: str) -> bool:
         return False
     if top == "dev":
         return path in KEEP_FROM_DEV
-    if top == "docs":
+    if path.startswith("app/docs/"):
         return path in KEEP_FROM_DOCS
     if top in ALL_LAUNCHERS:
         return top in LAUNCHERS[system]
@@ -340,9 +340,10 @@ def smoke_test(python: Path, folder: Path, seconds: float = 20.0) -> None:
 
 
 def clean_runtime_state(folder: Path) -> None:
-    """Remove what the smoke test wrote: settings, logs, caches."""
-    for name in ("user.json", "logs", "user"):
-        path = folder / name
+    """Remove what the smoke test wrote: settings, projects, logs, caches - all of user/ but the sample files."""
+    user = folder / "user"
+    written = [path for path in user.iterdir() if path.name != "Sample Files"] if user.is_dir() else []
+    for path in (folder / "logs", *written):
         if path.is_dir():
             shutil.rmtree(path)
         elif path.exists():

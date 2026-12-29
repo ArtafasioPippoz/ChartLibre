@@ -21,6 +21,7 @@ from app.utils.i18n import _
 from app.utils.logger import applogger
 from app.widgets.drop_down_controls.color_combo import MatplotlibColorCombo, color_preview_icon
 from app.widgets.drop_down_controls.hatch_combo import HatchStyleCombo
+from app.widgets.sf_widgets import PanelCombo
 from app.widgets.inspector import InspectorForm
 
 
@@ -73,7 +74,7 @@ class AxisBackgroundForm(InspectorForm):
         self.load({})
 
     def _choices(self, entries: Sequence[tuple[str, str]]) -> QComboBox:
-        combo = QComboBox(self)
+        combo = PanelCombo(self)
         for value, label in entries:
             combo.addItem(_(label), value)
         return combo

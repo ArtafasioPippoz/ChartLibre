@@ -101,7 +101,7 @@ def test_series_properties_edit_a_function_series(qapp, tmp_path) -> None:
     try:
         window.resize(1200, 760)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         spin(0.5)
         series = window._series_widget
         series.select_series_named("mine")

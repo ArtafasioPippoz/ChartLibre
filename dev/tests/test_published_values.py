@@ -17,7 +17,7 @@ from app.analysis import linear_model as lm
 from app.analysis.cox import fit_cox
 from app.analysis.meta import meta_analysis
 
-SAMPLES = Path(__file__).resolve().parents[2] / "Sample Files"
+SAMPLES = Path(__file__).resolve().parents[2] / "user" / "Sample Files"
 
 
 def _read(name: str) -> pd.DataFrame:

@@ -51,8 +51,9 @@ from app.styles.style import (
     stdSizeAndlayout,
 )
 from app.utils.messages import ask
-from app.styles.style import field_label
+from app.styles.icons import mac_look
 from app.widgets.axis_picker import AxisPicker
+from app.widgets.sf_widgets import PanelCheck, PanelCombo, RuledRows, panel_label
 from app.widgets.inspector import InspectorForm, InspectorSection
 from app.widgets.chart_properties.axis_background_form import AxisBackgroundForm
 from app.widgets.chart_properties.base_properties import BaseProperties
@@ -253,10 +254,10 @@ class AxisPropertiesWidget(BaseProperties):
         section that starts closed. "Auto" everywhere leaves the legend the chart type drew."""
         section, form = self._new_form_section(_("Legend"), "legend", collapsed=True)
         body = section.body
-        self._legend_show_combo = QComboBox(body)
+        self._legend_show_combo = PanelCombo(body)
         for label, value in (("Auto", "auto"), ("Show", "show"), ("Hide", "hide")):
             self._legend_show_combo.addItem(_(label), value)
-        self._legend_loc_combo = QComboBox(body)
+        self._legend_loc_combo = PanelCombo(body)
         self._legend_loc_combo.addItem(_("Auto"), "")
         for label, value in self.LEGEND_LOCATIONS:
             self._legend_loc_combo.addItem(_(label), value)
@@ -265,7 +266,7 @@ class AxisPropertiesWidget(BaseProperties):
         self._legend_columns_spin.setSpecialValueText(_("Auto"))
         self._legend_title_edit = QLineEdit(body)
         self._legend_title_edit.setPlaceholderText(_("Auto"))
-        self._legend_frame_check = QCheckBox(_("Frame"), body)
+        self._legend_frame_check = PanelCheck(_("Frame"), body)
         self._legend_frame_check.setChecked(True)
         self._legend_size_spin = QSpinBox(body)
         self._legend_size_spin.setRange(0, 72)
@@ -332,28 +333,28 @@ class AxisPropertiesWidget(BaseProperties):
         self._axis_label_edit.setTabChangesFocus(True)
         line = self._axis_label_edit.fontMetrics().lineSpacing()
         self._axis_label_edit.setFixedHeight(2 * line + 14)
-        self._projection_combo = QComboBox(position_section.body)
+        self._projection_combo = PanelCombo(position_section.body)
         for label, value in (
             ("rectilinear", "rectilinear"),
             ("polar", "polar"),
             ("3d", "3d"),
         ):
             self._projection_combo.addItem(label, value)
-        self._show_axis_check = QCheckBox(_("Ticks, labels and borders"), appearance_section.body)
+        self._show_axis_check = PanelCheck(_("Ticks, labels and borders"), appearance_section.body)
         self._show_axis_check.setChecked(True)
         self._show_axis_check.setToolTip(_("Off, only the data are drawn: a picture, a map, a pie."))
         self._font_scale = FontScaleControl(title_section.body)
         # The halo, outline or shadow of this axis' texts; "Figure's" takes the figure's (Figure properties).
         self._text_effect = PathEffectCombo(title_section.body, inherit=_("Figure's"))
         # How the lines of a title or label written over several ("Time\n(s)") line up.
-        self._lines_combo = QComboBox(title_section.body)
+        self._lines_combo = PanelCombo(title_section.body)
         for value, label in (("center", "Centred"), ("left", "Left"), ("right", "Right")):
             self._lines_combo.addItem(_(label), value)
         self._lines_combo.setToolTip(_(
             "How the lines of a title or a label written on several lines stand against each other: centred, or all "
             "starting at the left, or all ending at the right. On one line it changes nothing."))
 
-        self._title_loc_combo = QComboBox(title_section.body)
+        self._title_loc_combo = PanelCombo(title_section.body)
         for value, label in (("center", "Centred"), ("left", "Left"), ("right", "Right")):
             self._title_loc_combo.addItem(_(label), value)
         self._title_pad_spin = QSpinBox(title_section.body)
@@ -371,10 +372,10 @@ class AxisPropertiesWidget(BaseProperties):
 
         position_form.add_row(_("Projection"), self._projection_combo)
         # This axis drawn on another one's cell: on its scales (contours over an image), or with a y scale of its own.
-        self._over_combo = QComboBox(position_section.body)
+        self._over_combo = PanelCombo(position_section.body)
         self._configure_combo_width(self._over_combo, minimum_contents_length=10)
         self._over_combo.setToolTip(_("Draw this axis on another one, in place of a cell of its own."))
-        self._own_y_check = QCheckBox(_("Own Y scale"), position_section.body)
+        self._own_y_check = PanelCheck(_("Own Y scale"), position_section.body)
         self._own_y_check.setToolTip(_("Its own Y scale at the right; otherwise the scales of the axis under it."))
         position_form.add_row(_("Draw over"), self._over_combo)
         position_form.add_row("", self._own_y_check)
@@ -383,7 +384,7 @@ class AxisPropertiesWidget(BaseProperties):
             FigurePropertiesWidget,
         )
 
-        self._max_points_combo = QComboBox(position_section.body)
+        self._max_points_combo = PanelCombo(position_section.body)
         self._max_points_combo.addItem(_("Figure's"), None)
         for label, value, tooltip in FigurePropertiesWidget.DOWNSAMPLE_THRESHOLDS:
             self._max_points_combo.addItem(_(label), value)
@@ -399,6 +400,8 @@ class AxisPropertiesWidget(BaseProperties):
             layout = QHBoxLayout(holder)
             stdSizeAndlayout(layout)
             layout.setSpacing(14)
+            if mac_look():  # at the right of the row, as every value
+                layout.addStretch(1)
             for check in checks:
                 label = QLabel(check.text(), holder)
                 label.setToolTip(check.toolTip())
@@ -412,7 +415,8 @@ class AxisPropertiesWidget(BaseProperties):
                 column.addWidget(label, 0, Qt.AlignmentFlag.AlignHCenter)
                 column.addWidget(check, 0, Qt.AlignmentFlag.AlignHCenter)
                 layout.addLayout(column)
-            layout.addStretch(1)
+            if not mac_look():
+                layout.addStretch(1)
             return holder
 
         position_form.add_row(_("Share scale"), check_row(list(self._share_checks.values())))
@@ -428,8 +432,9 @@ class AxisPropertiesWidget(BaseProperties):
                                 (self._spine_top_check, self._spine_bottom_check,
                                  self._spine_left_check, self._spine_right_check)):
             check.setChecked(True)
-            grid.addWidget(check, *place)
-        grid.setColumnStretch(2, 1)
+            check.setProperty("beside", True)
+            grid.addWidget(check, place[0], place[1] + mac_look())  # there the empty column is the first
+        grid.setColumnStretch(0 if mac_look() else 2, 1)
         self._show_axis_check.toggled.connect(borders.setEnabled)  # none is drawn without the axes
         appearance_form.add_row(_("Borders"), borders)
         del host
@@ -460,17 +465,17 @@ class AxisPropertiesWidget(BaseProperties):
         self._coordinate_axis = "x"
         self._share_checks: dict[str, QCheckBox] = {}
         for axis in axis_options.AXES:
-            check = QCheckBox(axis.upper(), self)
+            check = PanelCheck(axis.upper(), self)
             check.setToolTip(_("Share the {axis} range with the other axes that share it.").format(axis=axis.upper()))
             self._share_checks[axis] = check
         self._coordinate_label = QLineEdit(self)
-        self._scale_combo = QComboBox(self)
+        self._scale_combo = PanelCombo(self)
         for value in AXIS_SCALES:
             self._scale_combo.addItem(AXIS_SCALE_LABELS.get(value, value), value)
         self._scale_combo.currentIndexChanged.connect(self._update_scale_control_state)
         self._scale_base_spin = QDoubleSpinBox(self)
         self._scale_base_spin.setRange(1.1, 1000.0); self._scale_base_spin.setDecimals(2); self._scale_base_spin.setValue(10.0)
-        self._secondary_combo = QComboBox(self)
+        self._secondary_combo = PanelCombo(self)
         self._secondary_combo.setToolTip(_("A second scale along the top (x) or the right (y): this axis in other units."))
         for value, text in secondary_axis.conversion_choices():
             self._secondary_combo.addItem(_(text), value)
@@ -479,7 +484,7 @@ class AxisPropertiesWidget(BaseProperties):
         self._break_edit.setPlaceholderText(_("from, to"))
         self._break_edit.setToolTip(_("Leave out the values between two ends - 10, 90 - so the two sides fill "
                                       "the axis: a few points far from the rest. Linear scale only; x and y."))
-        self._invert_check = QCheckBox(_("Invert"), self)
+        self._invert_check = PanelCheck(_("Invert"), self)
         self._invert_check.setToolTip(_("Invert direction"))
         self._tick_length_spin = QDoubleSpinBox(self)
         self._tick_length_spin.setRange(0.0, 50.0); self._tick_length_spin.setDecimals(1); self._tick_length_spin.setSingleStep(0.5)
@@ -492,7 +497,7 @@ class AxisPropertiesWidget(BaseProperties):
         self._grid_combos: dict[str, QComboBox] = {}
         self._tick_combos: dict[str, QComboBox] = {}
         for which in axis_options.WHICH:
-            grid = QComboBox(self); tick = QComboBox(self)
+            grid = PanelCombo(self); tick = PanelCombo(self)
             for value, text in axis_options.GRID_CHOICES: grid.addItem(_(text), value)
             for value, text in axis_options.TICK_CHOICES: tick.addItem(_(text), value)
             self._grid_combos[which] = grid
@@ -506,7 +511,7 @@ class AxisPropertiesWidget(BaseProperties):
             # a spin box's arrows step by an amount that fits no axis.
             edit = QLineEdit(self)
             edit.setPlaceholderText(_("Auto"))
-            auto = QCheckBox(_("Auto"), self); auto.setChecked(True)
+            auto = PanelCheck(_("Auto"), self); auto.setChecked(True)
             if edge == "interval":
                 edit.setToolTip(_("The step between major ticks, in the axis' units (days on a date axis): 0.5, "
                                   "10. A linear scale only; a comma works as the decimal point too."))
@@ -524,8 +529,8 @@ class AxisPropertiesWidget(BaseProperties):
         self._scale_formula_edit = QLineEdit(self)
         self._scale_formula_edit.setPlaceholderText("sqrt(x); x^2")
         self._scale_formula_edit.setToolTip(_("Two formulas of x: the scale, then its inverse, separated by ;"))
-        self._spine_top_check = QCheckBox(_("Top"), self); self._spine_right_check = QCheckBox(_("Right"), self)
-        self._spine_bottom_check = QCheckBox(_("Bottom"), self); self._spine_left_check = QCheckBox(_("Left"), self)
+        self._spine_top_check = PanelCheck(_("Top"), self); self._spine_right_check = PanelCheck(_("Right"), self)
+        self._spine_bottom_check = PanelCheck(_("Bottom"), self); self._spine_left_check = PanelCheck(_("Left"), self)
         # A change goes into every coordinate ticked - before the auto-apply
         # timer reads them for the payload.
         for field, signal in self._coordinate_signals().items():
@@ -686,14 +691,15 @@ class AxisPropertiesWidget(BaseProperties):
 
         def card(title: str, name: str) -> tuple[InspectorSection, QGridLayout, QWidget]:
             section = self._new_section(title, name)
-            grid = QGridLayout()
+            host = RuledRows(section.body)
+            grid = QGridLayout(host)
             grid.setContentsMargins(0, 0, 0, 0)
             grid.setHorizontalSpacing(8)
-            grid.setVerticalSpacing(6)
+            grid.setVerticalSpacing(9 if mac_look() else 6)  # room for the hairlines
             grid.setColumnStretch(1, 1)
             grid.setColumnStretch(3, 1)
-            cast(QVBoxLayout, section.body.layout()).addLayout(grid)
-            return section, grid, section.body
+            cast(QVBoxLayout, section.body.layout()).addWidget(host)
+            return section, grid, host
 
         def row(parent: QWidget, widgets: list[QWidget], *, fill: bool = False) -> QWidget:
             """*widgets* side by side; with *fill* the first takes the width left."""
@@ -709,12 +715,12 @@ class AxisPropertiesWidget(BaseProperties):
 
         # Label, scale and range.
         self._scales_section, grid, box = card(_("Scale and range"), "axisScaleCard")
-        grid.addWidget(QLabel(field_label(_("Label")), box), 0, 0)
+        grid.addWidget(QLabel(panel_label(_("Label")), box), 0, 0)
         grid.addWidget(self._coordinate_label, 0, 1, 1, 3)
-        grid.addWidget(QLabel(field_label(_("Scale")), box), 1, 0)
+        grid.addWidget(QLabel(panel_label(_("Scale")), box), 1, 0)
         grid.addWidget(self._scale_combo, 1, 1)
         # One box beside the scale: its base for log, its linear zone for symlog.
-        self._scale_parameter_caption = QLabel(field_label(_("Base")), box)
+        self._scale_parameter_caption = QLabel(panel_label(_("Base")), box)
         self._scale_parameter = QStackedWidget(box)
         self._scale_parameter.addWidget(self._scale_base_spin)
         self._scale_parameter.addWidget(self._linthresh_spin)
@@ -723,13 +729,13 @@ class AxisPropertiesWidget(BaseProperties):
         grid.addWidget(self._scale_parameter, 1, 3)
         # Min, Max and the tick Interval: a row each, the field and its Auto.
         for offset, (edge, text) in enumerate((("min", _("Min")), ("max", _("Max")), ("interval", _("Interval")))):
-            grid.addWidget(QLabel(field_label(text), box), 2 + offset, 0)
+            grid.addWidget(QLabel(panel_label(text), box), 2 + offset, 0)
             grid.addWidget(row(box, [self._limit_edits[edge], self._limit_auto_checks[edge]], fill=True),
                            2 + offset, 1, 1, 3)
-        grid.addWidget(self._invert_check, 5, 1, 1, 3)
-        grid.addWidget(QLabel(field_label(_("Also in")), box), 6, 0)
+        grid.addWidget(self._invert_check, 5, 0, 1, 4)
+        grid.addWidget(QLabel(panel_label(_("Also in")), box), 6, 0)
         grid.addWidget(self._secondary_combo, 6, 1, 1, 3)
-        grid.addWidget(QLabel(field_label(_("Break")), box), 7, 0)
+        grid.addWidget(QLabel(panel_label(_("Break")), box), 7, 0)
         grid.addWidget(self._break_edit, 7, 1, 1, 3)
 
         # Ticks and grid: major and minor as columns.
@@ -745,7 +751,7 @@ class AxisPropertiesWidget(BaseProperties):
             (_("Rotation"), self._tick_rotation_spin, self._minor_tick_rotation_spin),
         )
         for index, (text, major, minor) in enumerate(rows, start=1):
-            grid.addWidget(QLabel(field_label(text), box), index, 0)
+            grid.addWidget(QLabel(panel_label(text), box), index, 0)
             grid.addWidget(major, index, 1)
             grid.addWidget(minor, index, 2, 1, 2)
         copy = QPushButton(_("Copy to X, Y and Z"), box)
@@ -763,7 +769,8 @@ class AxisPropertiesWidget(BaseProperties):
         layout = raw_layout
 
         # The axis' name above its menu, as the Series page does.
-        self._axis_combo = QComboBox(section)
+        self._axis_combo = PanelCombo(section)
+        self._axis_combo.setProperty("leading", True)
         self._configure_combo_width(self._axis_combo, minimum_contents_length=24)
         # The tooltip that keeps the elided name readable is wired by
         # configure_combo_width, so it is not repeated here.
@@ -833,7 +840,7 @@ class AxisPropertiesWidget(BaseProperties):
             else:
                 widget, caption, tip = self._scale_base_spin, _("Base"), _("The base of a log scale.")
             self._scale_parameter.setCurrentWidget(widget)
-            self._scale_parameter_caption.setText(field_label(caption))
+            self._scale_parameter_caption.setText(panel_label(caption))
             self._scale_parameter_caption.setToolTip(tip)
         self._scale_formula_edit.setEnabled(shown == "function")
         self._scale_base_spin.setEnabled(shown == "log")

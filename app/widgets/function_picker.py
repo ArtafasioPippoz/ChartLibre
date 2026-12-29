@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.functions import previews
-from app.styles.style import mark_editor_panel
+from app.styles.style import dress_search_field, mark_editor_panel
 from app.utils.i18n import _
 from app.utils.logger import applogger
 
@@ -249,9 +249,8 @@ class FunctionPicker(QWidget):
         super().__init__(parent)
         self._repo = repo
         self.search = QLineEdit(self)
-        self.search.setPlaceholderText(_("Search functions..."))
+        dress_search_field(self.search, _("Search functions..."))
         self.search.setToolTip(_("Search by name, category, description or keyword."))
-        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter)
         self.search.installEventFilter(self)
         self.tree = QTreeWidget(self)

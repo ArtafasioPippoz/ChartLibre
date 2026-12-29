@@ -66,6 +66,7 @@ class BaseProperties(QWidget):
         # ground on macOS, where System Settings floats white grouped
         # boxes on grey. See the #basePropertiesPanel rule in each.
         self.setObjectName("basePropertiesPanel")
+        self.setProperty("inspectorPage", True)  # its controls as SF Symbols' (sf_widgets.in_panel, themes._MAC_PANEL)
         # Without this a stylesheet background on a plain QWidget subclass
         # is parsed and then never painted - the long-standing Qt gotcha
         # that makes QSS look like it "does not work" on custom widgets.

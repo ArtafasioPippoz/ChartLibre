@@ -1,4 +1,4 @@
-"""Qt style editor: one of app/styles/*.qss, edited and tried live on a sample of the app's widgets.
+"""Qt style editor: one of libreui/styles/*.qss, edited and tried live on a sample of the app's widgets.
 
 Apply installs the edited sheet on the whole application - this window, the sample and the launcher - with the
 light or the dark palette's @TOKENS@, as apply_platform_style would; closing puts the saved style back. Save
@@ -32,11 +32,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.styles import themes as app_themes
 from app.styles.palettes import PALETTES, themed_qss
 from app.styles.style import TitledCard, apply_platform_style, load_icon
 from app.styles.icons import _substitute_qss_symbols, substitute_ui_font
 
-STYLES_DIR = Path(__file__).resolve().parents[2] / "app" / "styles"
+STYLES_DIR = Path(app_themes.__file__).resolve().parent  # the libreui package's: LibreUi's own folder when it is installed from there
 TOKEN = re.compile(r"@([A-Z][A-Z0-9_]*)@")
 
 

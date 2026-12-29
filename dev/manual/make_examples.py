@@ -4,7 +4,7 @@ Run it from the project root::
 
     python dev/manual/make_examples.py
 
-and it rewrites ``docs/manual/examples/*.png``. The pictures are the
+and it rewrites ``app/docs/manual/examples/*.png``. The pictures are the
 application's own drawings - the demo projects' figures, rendered by the
 same code the chart panel uses, in each figure's own style - and, for the
 analyses no demo carries, the analysis windows run on real data (the Palmer
@@ -29,7 +29,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 
-OUTPUT_DIR = PROJECT_ROOT / "docs" / "manual" / "examples"
+OUTPUT_DIR = PROJECT_ROOT / "app" / "docs" / "manual" / "examples"
 DPI = 110
 SINGLE = (6.0, 3.4)
 MULTI = (9.0, 5.6)

@@ -13,7 +13,7 @@ def test_the_window_carries_the_popup_menus_shortcuts(qapp, tmp_path, monkeypatc
     try:
         window._build_app_menu()
         carried = {action.shortcut().toString() for action in window.actions()}
-        assert {"Ctrl+Z", "Ctrl+S"} <= carried
+        assert {"Ctrl+Z", "Ctrl+O"} <= carried
         before = len(window.actions())
         window._build_app_menu()  # a rebuild replaces them, it does not add a second set
         assert len(window.actions()) == before

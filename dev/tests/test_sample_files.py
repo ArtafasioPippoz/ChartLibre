@@ -7,7 +7,7 @@ import pytest
 
 from app.utils import data_sources
 
-ROOT = Path(__file__).resolve().parents[2] / "Sample Files"
+ROOT = Path(__file__).resolve().parents[2] / "user" / "Sample Files"
 FILES = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.name not in ("README.txt", "SOURCES.txt") and not p.name.startswith("."))
 #: No free writer makes these, so they have no sample (closed formats are only explained, never read).
 NO_SAMPLE = {".xls", ".xlsb", ".sas7bdat", ".jmp", ".jrp", ".mtw", ".mpx", ".mpj", ".opju", ".opj",

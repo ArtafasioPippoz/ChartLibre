@@ -110,3 +110,42 @@ def test_an_applied_statistics_report_is_in_the_project_history(dialog: SeriesSt
     [record] = repo.operations()
     assert record.results == [] and record.report
     assert [source["name"] for source in record.sources] == ["Penicillin"]
+
+
+def _histograms(repo: SqliteRepo) -> list[int]:
+    """The series of every histogram in the project."""
+    return [len(axis.series) for figure_id, _name in repo.load_figures_from_db()
+            for axis in repo.load_figure_descriptor(figure_id).axes if axis.name == "Histogram"]
+
+
+@pytest.fixture
+def column_dialog(dialog, repo):
+    """A column's statistics, its histogram on a new figure, previewed once."""
+    dialog.source_table_radio.setChecked(True)
+    dialog.table_source.set_spec("ab", "", ["neo"])
+    dialog.model_combo.setCurrentIndex(dialog.model_combo.findData("descriptive"))
+    dialog.destination_combo.setCurrentIndex(dialog.destination_combo.findData(dialog.DEST_NEW_FIGURE))
+    assert dialog.preview() and _histograms(repo) == [1]
+    return dialog
+
+
+def test_the_histogram_is_drawn_again_for_another_column(column_dialog, repo) -> None:
+    column_dialog.table_source.set_spec("ab", "", ["pen"])
+    assert _histograms(repo) == []  # the one of the column before went with it
+    assert column_dialog.preview() and _histograms(repo) == [1]
+
+
+@pytest.mark.parametrize("through", ["none", "new_axis"])
+def test_the_histogram_is_drawn_again_when_draw_on_goes_away_and_back(column_dialog, repo, through) -> None:
+    combo = column_dialog.destination_combo
+    combo.setCurrentIndex(combo.findData(through))
+    combo.setCurrentIndex(combo.findData(column_dialog.DEST_NEW_FIGURE))
+    assert column_dialog.preview() and _histograms(repo) == [1]
+
+
+def test_the_histogram_follows_the_series_ticked(dialog, repo) -> None:
+    dialog.model_combo.setCurrentIndex(dialog.model_combo.findData("descriptive"))
+    dialog.destination_combo.setCurrentIndex(dialog.destination_combo.findData(dialog.DEST_NEW_FIGURE))
+    assert dialog.preview() and _histograms(repo) == [3]
+    dialog.series_selector.series_list.item(0).setCheckState(Qt.CheckState.Unchecked)
+    assert dialog.preview() and _histograms(repo) == [2]

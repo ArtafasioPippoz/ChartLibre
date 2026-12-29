@@ -59,6 +59,7 @@ from app.utils.project_report import (
     write_report_html,
 )
 from app.utils.messages import choose
+from app.utils.startup import PROJECT_FILE_FILTER
 from app.utils.report_svg import HEAVY_FIGURE_ELEMENTS, drawing_size, split_runs
 from app.utils.report_svg import unsupported as svg_unsupported
 
@@ -270,23 +271,29 @@ class ProjectReportDialog(PanelDialog):
     without the project's tables and history.
     """
 
-    def __init__(self, repo: SqliteRepo, parent: QWidget | None = None, *, figure_id: int | None = None) -> None:
-        super().__init__(parent, title=_("Export report") if figure_id is not None else _("Project report"),
+    def __init__(self, repo: SqliteRepo, parent: QWidget | None = None, *, figure_id: int | None = None,
+                 untitled: bool = False) -> None:
+        super().__init__(parent, title=_("Export report") if figure_id is not None else _("Export project"),
                          icon=load_icon("save"))
         self._repo = repo
         self._figure_id = figure_id
         self.written: Path | None = None
+        #: The project itself asked for (.dhub): where, and whether to go on in the copy. The window writes it.
+        self.project_copy: tuple[Path, bool] | None = None
         root = self.body_layout
         # Titled frames as in the rest of the application: the title above
         # its box, not inside it.
-        report = TitledCard(self, _("Report"), "projectReportCard")
-        form = QFormLayout()
+        report = TitledCard(self, _("Report") if figure_id is not None else _("Export"), "projectReportCard")
+        form = self._form = QFormLayout()
         stdSizeAndlayout(form)
         report.card.layout().addLayout(form)
 
         self._format_combo = QComboBox(report.card)
         self._format_combo.addItem(_("HTML - one file, opens in any browser"), "html")
         self._format_combo.addItem(_("PDF - A4 pages"), "pdf")
+        if figure_id is None:
+            self._format_combo.addItem(_("Excel - the tables' data, a sheet each"), "xlsx")
+            self._format_combo.addItem(_("ChartLibre project - a copy of everything"), "dhub")
         form.addRow(_("Format"), self._format_combo)
 
         self._image_combo = QComboBox(report.card)
@@ -318,7 +325,18 @@ class ProjectReportDialog(PanelDialog):
         self._tables_check.setChecked(True)
         self._history_check = QCheckBox(_("The operation history"), contents.card)
         self._history_check.setChecked(True)
-        for check in (self._tables_check, self._history_check):
+        self._queries_check = QCheckBox(_("The results of the saved queries"), contents.card)
+        self._queries_check.setChecked(True)
+        self._generated_check = QCheckBox(_("The tables written by the analyses"), contents.card)
+        # An untitled project gets its name this way: the copy is the project then.
+        self._open_copy_check = QCheckBox(_("Go on working in the copy"), contents.card)
+        self._open_copy_check.setChecked(untitled)
+        #: What each format lets one choose.
+        self._choices = {"html": (self._tables_check, self._history_check),
+                         "pdf": (self._tables_check, self._history_check),
+                         "xlsx": (self._queries_check, self._generated_check), "dhub": (self._open_copy_check,)}
+        for check in (self._tables_check, self._history_check, self._queries_check, self._generated_check,
+                      self._open_copy_check):
             contents.card.layout().addWidget(check)
         root.addWidget(contents, 0)
         # One chart: its picture and notes; the project's tables and history
@@ -327,10 +345,13 @@ class ProjectReportDialog(PanelDialog):
         root.addStretch(1)
 
         self.add_action("save", self._export,
-                        presentation=(load_icon("save"), _("Export…"), _("Choose where to save the report")))
+                        presentation=(load_icon("save"), _("Export…"), _("Choose where to save the file")))
         self.add_action("close", self.reject)
 
         restore_dialog_state(self, _STATE_KEY)
+        if self._format_combo.currentIndex() < 0:  # the whole project's last format is not one of a chart's
+            self._format_combo.setCurrentIndex(0)
+        self._open_copy_check.setChecked(untitled)  # each time anew: a copy is not always to work in
         if stored_dialog_state(_STATE_KEY) and not stored_dialog_state(_STATE_KEY).get(_SHARP_MARK):
             # Saved with the old soft defaults: vector pictures, and PNG no softer than 200 dpi.
             self._image_combo.setCurrentIndex(self._image_combo.findData("svg"))
@@ -342,6 +363,19 @@ class ProjectReportDialog(PanelDialog):
 
     def _refresh(self, *_args: object) -> None:
         self._dpi_spin.setEnabled(self._image_combo.currentData() == "png")
+        if self._figure_id is not None:
+            return
+        kind = str(self._format_combo.currentData() or "html")
+        for field in (self._image_combo, self._dpi_spin):
+            self._form.setRowVisible(field, kind in ("html", "pdf"))
+        shown = self._choices[kind]
+        for checks in self._choices.values():
+            for check in checks:
+                check.setVisible(check in shown)
+        self._status.setText({
+            "xlsx": _("Only the data, without charts: hidden rows too, formulas and formats not."),
+            "dhub": _("The tables, the charts and the history, to open in ChartLibre again."),
+        }.get(kind, _("Every figure is drawn again, with its notes.")))
 
     def _heavy_figures(self, report: ProjectReport) -> list[str]:
         """The report's SVG pictures with very many points, which would make a heavy vector PDF."""
@@ -359,11 +393,47 @@ class ProjectReportDialog(PanelDialog):
             return None
         return render_figure_bytes(self._repo, int(match.group(1)), image_format="png", dpi=self._dpi_spin.value())
 
+    def _export_data(self, kind: str, stem: str) -> None:
+        """The project's data as a workbook, written here; or the project itself, which the window copies."""
+        path, _filter = QFileDialog.getSaveFileName(
+            self, _("Export project"), f"{stem}.{kind}",
+            _("Excel workbook (*.xlsx)") if kind == "xlsx" else PROJECT_FILE_FILTER)
+        if not path:
+            return
+        if kind == "dhub":
+            target = SqliteRepo.ensure_dhub_extension(Path(path))
+            if self._repo.db_path is not None and target.resolve() == Path(self._repo.db_path).resolve():
+                self._status.setText(_("This is the project that is open: choose another name."))
+                return
+            self.project_copy = target, self._open_copy_check.isChecked()
+        else:
+            from app.utils.excel_export import exported_sources, write_tables_workbook
+
+            names = exported_sources(self._repo, queries=self._queries_check.isChecked(),
+                                     generated=self._generated_check.isChecked())
+            if not names:
+                self._status.setText(_("There are no tables to export."))
+                return
+            self._status.setText(_("Writing the tables…"))
+            self._status.repaint()
+            try:
+                self.written = write_tables_workbook(self._repo, Path(path), names)
+            except (OSError, ValueError, DatabaseError) as exc:
+                applogger.exception("Excel export failed")
+                self._status.setText(_("Could not write the file: {reason}").format(reason=exc))
+                return
+            applogger.info("Tables exported: %s (%d sheets)", self.written, len(names))
+        save_dialog_state(self, _STATE_KEY, {_SHARP_MARK: True})
+        self.accept()
+
     def _export(self) -> None:
         kind = str(self._format_combo.currentData() or "html")
         stem = Path(str(self._repo.db_path)).stem if self._repo.db_path else "report"
         if self._figure_id is not None:
             stem = figure_file_stem(self._repo, self._figure_id)
+        if kind in ("xlsx", "dhub"):
+            self._export_data(kind, stem)
+            return
         file_filter = _("HTML page (*.html)") if kind == "html" else _("PDF Document (*.pdf)")
         path, _filter = QFileDialog.getSaveFileName(self, _("Project report"), f"{stem}.{kind}", file_filter)
         if not path:

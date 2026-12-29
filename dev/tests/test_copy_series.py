@@ -125,7 +125,7 @@ def test_view_is_in_the_charts_menu_and_is_kept_with_the_figure(qapp, repo) -> N
     panel.ensure_rendered()
 
     def modes():
-        return next(a for a in _menu(panel).actions() if a.text() == "View").menu().actions()
+        return panel.zoom_controls.mode_button.menu().actions()
 
     for index in (2, 1, 0):
         modes()[index].trigger()

@@ -1,8 +1,8 @@
 """The demo projects "Load demo" offers, and copying one out to open it.
 
-The application lists the .dhub files in demo/ and copies one out to open it.
+The application lists the .dhub files in app/demo/ and copies one out to open it.
 The files are built ahead of time, from the catalogue in dev/demo/catalogue.py
-and the datasets under "Sample Files", by ``python -m dev.demo.build_demos``
+and the datasets under "user/Sample Files", by ``python -m dev.demo.build_demos``
 - a developer's step that nothing an end user runs ever needs.
 """
 from __future__ import annotations
@@ -18,14 +18,14 @@ from app.data.sqlite_repo import SqliteRepo
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 
 #: Where the built demo set lives, and where "Load demo" reads it from.
-DEMO_DIR: Path = REPO_ROOT / "demo"
+DEMO_DIR: Path = REPO_ROOT / "app" / "demo"
 
 #: Where "Load demo" drops its working copy of a demo before opening it. A
 #: folder of its own beside the application rather than the home directory:
 #: the copies are throwaway (Load demo overwrites its own last copy in
 #: place), and one predictable place to find - or delete - all of them at
 #: once beats them scattered loose in ``~``. Not version-controlled.
-PROJECTS_DIR: Path = REPO_ROOT / "projects"
+PROJECTS_DIR: Path = REPO_ROOT / "user" / "projects"
 
 
 #: DemoProject.info's last read of each built demo: path -> ((mtime_ns, size), information).

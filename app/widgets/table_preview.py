@@ -31,7 +31,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMenu,
     QMessageBox,
-    QStyledItemDelegate,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -43,13 +42,16 @@ from app.utils.logger import applogger
 from app.styles.style import (
     CONTEXT_MENU_ICONS,
     MenuItem,
+    TidyMenu,
     apply_fusion_for_item_view_styling,
     create_menu,
+    fill_menu,
     create_menu_item,
 )
 from app.utils.coercion import column_of, to_numbers
-from app.utils.config import get_constant
+from app.utils.config import get_constant, get_value, set_value
 from app.utils.i18n import _
+from app.widgets.sf_widgets import RowBand, mark_banded
 from app.utils.messages import show_message
 
 # Rows loaded when previewing a saved query.  A preview is for judging shape
@@ -57,11 +59,23 @@ from app.utils.messages import show_message
 QUERY_PREVIEW_ROW_LIMIT: int = get_constant("query_preview_row_limit", 1000)
 
 
-class _BestFormatDelegate(QStyledItemDelegate):
+#: Columns the application writes beside the user's own: a row's flags and its cluster. Out of view unless asked for.
+SERVICE_COLUMNS: frozenset[str] = frozenset({"Hide", "Selected", "ClusterId"})
+#: user.json: whether the Data table shows them.
+SHOW_SERVICE_KEY = "show_service_columns"
+#: user.json: whether the Data table numbers its rows, at their left.
+ROW_NUMBERS_KEY = "table_row_numbers"
+#: Rows read to size a column by its text. Qt's own 1000 took two seconds at each new model.
+ROWS_MEASURED = 60
+
+
+class _BestFormatDelegate(RowBand):
     """The Best format, sized to the cell: 1/3 is 0.333 in a narrow column and 0.333333333333 in a wide one
     (column_metadata.best_text) - the stored value itself unchanged, edited and copied whole."""
 
     PADDING = 24
+    #: Characters a number may take when its column opens, its sign apart: 0.12346.
+    OPENING_LENGTH = 7
 
     def initStyleOption(self, option, index) -> None:
         super().initStyleOption(option, index)
@@ -73,6 +87,20 @@ class _BestFormatDelegate(QStyledItemDelegate):
         room = option.rect.width() - self.PADDING
         metrics = option.fontMetrics
         option.text = column_metadata.best_text(option.text, lambda text: metrics.horizontalAdvance(text) <= room)
+
+    def sizeHint(self, option, index):  # noqa: N802 - Qt override
+        """What a column opens at: room for the number to five digits, and for any other of its column in
+        scientific notation - fitted to the cut text, a column stayed as narrow as its title and showed "#"."""
+        hint = super().sizeHint(option, index)
+        model = index.model()
+        if not getattr(model, "shows_best", lambda _c: False)(index.column()):
+            return hint
+        text = column_metadata.best_text(index.data(), lambda shown: len(shown.lstrip("-")) <= self.OPENING_LENGTH)
+        # Never less than the longest short form: a value further down needs it.
+        shortest = "-1.2e-05" if "." in text or "e" in text else "1e+09"
+        width = max(option.fontMetrics.horizontalAdvance(shown) for shown in (text, shortest))
+        hint.setWidth(max(hint.width(), width + self.PADDING + 2))
+        return hint
 
 
 def _type_code(decl_type: str | None) -> str:
@@ -168,10 +196,20 @@ def add_copy(view: QTableView) -> None:
     def show(pos) -> None:
         menu = copy_menu(view)
         if menu is not None:
-            menu.exec(view.viewport().mapToGlobal(pos))
+            menu.run_once(view.viewport().mapToGlobal(pos))
 
     view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
     view.customContextMenuRequested.connect(show)
+
+
+def row_numbers_item(view: QTableView) -> MenuItem:
+    """The choice of the rows' numbers at the left of *view*, kept for every table from now on."""
+    def show(shown: bool = False) -> None:
+        set_value(ROW_NUMBERS_KEY, bool(shown))
+        view.verticalHeader().setVisible(bool(shown))
+
+    return MenuItem(_("Show row numbers"), callback=show, checkable=True,
+                    checked=bool(get_value(ROW_NUMBERS_KEY, False)), tooltip=_("Each row's number, at its left"))
 
 
 def style_data_table(view: QTableView) -> None:
@@ -183,6 +221,7 @@ def style_data_table(view: QTableView) -> None:
     and columns resized by hand.
     """
     view.setObjectName("dataTable")
+    mark_banded(view)
     apply_fusion_for_item_view_styling(view)
     view.setShowGrid(False)
     view.setAlternatingRowColors(True)
@@ -197,6 +236,7 @@ def style_data_table(view: QTableView) -> None:
     # the difference is that a resize the user makes now sticks.
     header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
     header.setHighlightSections(False)
+    header.setResizeContentsPrecision(ROWS_MEASURED)
 
 
 
@@ -263,6 +303,10 @@ class TablePreviewPanel(QWidget):
     selected_rows_changed = Signal(list)
     #: Show only Selected switched for the table shown: every chart of it draws again.
     selected_only_changed = Signal(list)
+    #: Another table, or its rows or columns, are on view (see dimensions).
+    shown_changed = Signal()
+    #: A cell was double-clicked, its row and column: edit the table there (the Mac's panel).
+    edit_requested = Signal(int, int)
     #: The table shown and the columns that hold a selected cell, at every change of either (the chart builder).
     columns_selected = Signal(str, list)
 
@@ -271,6 +315,8 @@ class TablePreviewPanel(QWidget):
         self._repo = repo
         self._table: str|None = None
         self._watched_selection: QObject | None = None
+        #: What edits the table on view, where it is (the Mac's TableEditBar): the model and the menu are its own then.
+        self.editor: Any = None
 
         self.view = QTableView(self)
         # Finder's list view: alternating rows carry the eye across a wide
@@ -287,7 +333,7 @@ class TablePreviewPanel(QWidget):
         self.view.viewport().customContextMenuRequested.connect(self._show_context_menu)
 
         self.view.horizontalHeader().setStretchLastSection(True)
-        self.view.verticalHeader().setVisible(False)
+        self.view.verticalHeader().setVisible(bool(get_value(ROW_NUMBERS_KEY, False)))
         # Best: a number with as many digits as its column's width shows, redrawn as the column is resized.
         self.view.setItemDelegate(_BestFormatDelegate(self.view))
 
@@ -318,7 +364,29 @@ class TablePreviewPanel(QWidget):
                 return True
         return super().eventFilter(watched, event)
 
+    @property
+    def editing(self) -> bool:
+        return self.editor is not None and self.editor.table is not None
+
+    def edit_here(self, editor: Any) -> None:
+        """*editor* edits the table on view, in place."""
+        self.editor = editor
+        editor.model_changed.connect(self._on_edited_model)
+        self.view.doubleClicked.connect(
+            lambda index: self.edit_requested.emit(index.row(), index.column())
+            if self._model() is not None and not self.editing else None)
+
+    def _on_edited_model(self) -> None:
+        self._watch_selection()
+        self._fit_columns()
+
+    def _leave_editor(self) -> None:
+        """Another table comes, or none: what was written stays."""
+        if self.editing:
+            self.editor.keep()
+
     def clear(self) -> None:
+        self._leave_editor()
         self._repo = None
         self._table = None
         self.view.setModel(None)
@@ -339,6 +407,8 @@ class TablePreviewPanel(QWidget):
         if repo is None or not table:
             self.clear()
             return
+        if self.editing and self.editor.table != table:
+            self._leave_editor()
         self._repo = repo
         self._table = table
         self._reload_model()
@@ -348,7 +418,7 @@ class TablePreviewPanel(QWidget):
         self._table = None
         self.view.setModel(model)
         self._watch_selection()
-        self.view.resizeColumnsToContents()
+        self._fit_columns()
 
     def _reload_model(self) -> None:
         """Show the current source, whether it is a table or a saved query.
@@ -362,6 +432,9 @@ class TablePreviewPanel(QWidget):
             self.view.setModel(None)
             self._watch_selection()
             return
+        if self.editing:
+            self.editor.reload()
+            return
 
         try:
             source = self._repo.get_data_source(self._table)
@@ -371,16 +444,50 @@ class TablePreviewPanel(QWidget):
                 )
                 self.view.setModel(DataFrameTableModel(frame, parent=self.view))
                 self._watch_selection()
-                self.view.resizeColumnsToContents()
+                self._fit_columns()
                 return
 
             self.view.setModel(LazyTableModel(self._repo, self._table, parent=self.view))
             self._watch_selection()
-            self.view.resizeColumnsToContents()
+            self._fit_columns()
         except Exception as exc:
             applogger.exception("Preview model init failed for source=%s: %s", self._table, exc)
             self.view.setModel(None)
             self._watch_selection()
+
+    def _fit_columns(self) -> None:
+        """The columns as wide as their text, the service ones out of view unless asked for."""
+        if self.view.model() is None:
+            return
+        self.view.resizeColumnsToContents()
+        shown = bool(get_value(SHOW_SERVICE_KEY, False))
+        for column in range(self.view.model().columnCount()):
+            self.view.setColumnHidden(column, not shown and self._is_service(column))
+
+    def _is_service(self, column: int) -> bool:
+        name = getattr(self.view.model(), "column_name", lambda _column: None)(column)
+        return name in SERVICE_COLUMNS
+
+    def show_service_columns(self, shown: bool) -> None:
+        """Hide, Selected and ClusterId on view or not, for every table from now on."""
+        set_value(SHOW_SERVICE_KEY, bool(shown))
+        if self.view.model() is not None:
+            self._fit_columns()
+
+    def dimensions(self) -> str:
+        """"300 × 4": the rows and the columns of the table shown, its service columns apart; "" without one."""
+        model = self.view.model()
+        if model is None or not self._table:
+            return ""
+        rows, own = model.rowCount(), sum(not self._is_service(column) for column in range(model.columnCount()))
+        # A query is read up to a limit: it may have more rows than those.
+        more = "+" if isinstance(model, DataFrameTableModel) and rows >= QUERY_PREVIEW_ROW_LIMIT else ""
+        return f"{rows}{more} \u00d7 {own}"
+
+    @property
+    def table(self) -> str | None:
+        """The table, query or function on view."""
+        return self._table
 
     def _model(self) -> LazyTableModel | None:
         model = self.view.model()
@@ -407,7 +514,7 @@ class TablePreviewPanel(QWidget):
         pos = self.view.visualRect(current).center() if current.isValid() else QPoint(-1, -1)
         menu = self._build_context_menu(pos)
         if menu is not None:
-            menu.exec(global_pos)
+            menu.run_once(global_pos)
 
     def column_info(self) -> None:
         """Column Info for the current column, as the menu's."""
@@ -417,7 +524,8 @@ class TablePreviewPanel(QWidget):
             selected = sorted({index.column() for index in self.view.selectionModel().selectedIndexes()}) \
                 if self.view.selectionModel() is not None else []
             if model is not None:
-                column = model.column_name(selected[0] if selected else 0) if model.columnCount() else None
+                own = next((c for c in range(model.columnCount()) if not self.view.isColumnHidden(c)), 0)
+                column = model.column_name(selected[0] if selected else own) if model.columnCount() else None
         if column:
             self._open_column_info(column)
 
@@ -437,7 +545,7 @@ class TablePreviewPanel(QWidget):
         menu = self._build_context_menu(pos)
         if menu is None:
             return
-        menu.exec(self.view.viewport().mapToGlobal(pos))
+        menu.run_once(self.view.viewport().mapToGlobal(pos))
 
     def _build_context_menu(self, pos: QPoint) -> QMenu | None:
         """Build the right-click menu for *pos*, or None to show nothing.
@@ -457,6 +565,11 @@ class TablePreviewPanel(QWidget):
         """
         if self.view.model() is None:
             return None
+        if self.editing:
+            clicked = self.view.indexAt(pos)
+            if clicked.isValid() and not self.view.selectionModel().isSelected(clicked):
+                self.view.setCurrentIndex(clicked)
+            return self.editor.context_menu()
 
         lazy_model = self._model()
         if lazy_model is not None:
@@ -476,16 +589,49 @@ class TablePreviewPanel(QWidget):
         column = self._current_column_name() if lazy_model is not None else self._query_column_name()
         # Column Info and the chart are the buttons beside the Data title: not repeated here. Copy is
         # there too, but a right-click is where one looks for it.
-        items: list[MenuItem | None] = [
-            MenuItem(
-                _("Copy"),
-                callback=lambda _=False: self._copy_selection(),
-                icon="copy",
-                shortcut=QKeySequence.StandardKey.Copy,
-                tooltip=_("Copy the selected cells"),
-            ),
-            None,
-        ]
+        menu = create_menu(self, [self._copy_item(), None, *self._column_items(column), None],
+                           icons=CONTEXT_MENU_ICONS)
+        self._add_rows_actions(menu, column)
+        menu.addSeparator()
+        self._add_service_action(menu)
+        # The whole table - edit, export, reload - is the table list's, right above this panel on the Data page: an
+        # action belongs to one menu, not both. Exporting the cells selected here is a button of the Data title.
+        return menu
+
+    def _copy_item(self) -> MenuItem:
+        return MenuItem(
+            _("Copy"),
+            callback=lambda _=False: self._copy_selection(),
+            icon="copy",
+            shortcut=QKeySequence.StandardKey.Copy,
+            tooltip=_("Copy the selected cells"),
+        )
+
+    def table_menu(self) -> TidyMenu:
+        """The start of the Mac's one menu of a table: copy, then its Rows and its Column apart."""
+        menu = TidyMenu(self)
+        lazy_model = self._model()
+        if self.view.model() is None or self._repo is None or not self._table:
+            return menu
+        column = self._current_column_name() if lazy_model is not None else self._query_column_name()
+        fill_menu(menu, [self._copy_item(), None])
+        rows = TidyMenu(_("Rows"), menu)
+        self._add_rows_actions(rows, column)
+        if not rows.isEmpty():
+            rows.addSeparator()
+        fill_menu(rows, [row_numbers_item(self.view)])
+        columns = create_menu(menu, self._column_items(column), icons=CONTEXT_MENU_ICONS)
+        columns.setTitle(_("Column"))
+        for child in (rows, columns):
+            if not child.isEmpty():
+                menu.addMenu(child)
+        self._add_service_action(menu)
+        return menu
+
+    def _column_items(self, column: str | None) -> list[MenuItem | None]:
+        """What is done with the current column and the selected ones."""
+        lazy_model = self._model()
+        items: list[MenuItem | None] = []
         if column and lazy_model is not None:
             items.append(
                 MenuItem(
@@ -504,17 +650,19 @@ class TablePreviewPanel(QWidget):
                     tooltip=_("Open the Query Builder on the selected columns and rows of this table"),
                 )
             )
-        items.append(None)
+        return items
 
-        menu = create_menu(self, items, icons=CONTEXT_MENU_ICONS)
-
+    def _add_rows_actions(self, menu: QMenu, column: str | None) -> None:
+        """Hide and Selected: by the current column's values, and on the selected rows."""
+        lazy_model = self._model()
+        assert self._repo is not None
         if column:
             self._add_flag_menu(menu, column, "Hide")
             self._add_flag_menu(menu, column, "Selected")
         if lazy_model is not None:
             table = str(self._table)
             create_menu_item(
-                parent=self, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=True,
+                parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=True,
                 checked=self._repo.selected_only(table),
                 text=_("Show only the Selected rows on the charts"),
                 tooltip=_("Every chart of '{table}' draws only its rows marked Selected; the others stay, out of "
@@ -525,14 +673,14 @@ class TablePreviewPanel(QWidget):
             if rows_selected:
                 menu.addSeparator()
                 create_menu_item(
-                    parent=self, icons=CONTEXT_MENU_ICONS, menu=menu, icon="preview_hide_rows", checkable=False,
+                    parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon="preview_hide_rows", checkable=False,
                     text=_("Hide selected rows"),
                     tooltip=_("Leave the selected rows out of every chart and analysis (Hide = 1); they stay in "
                               "the table, greyed."),
                     key=None, action=lambda _=False: self._set_selected_rows_hidden(True),
                 )
                 show = create_menu_item(
-                    parent=self, icons=CONTEXT_MENU_ICONS, menu=menu, icon="preview_show_rows", checkable=False,
+                    parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon="preview_show_rows", checkable=False,
                     text=_("Show selected rows"),
                     tooltip=_("Bring the selected hidden rows back into the charts and analyses (Hide = 0)."),
                     key=None, action=lambda _=False: self._set_selected_rows_hidden(False),
@@ -542,43 +690,27 @@ class TablePreviewPanel(QWidget):
                 block_ids = {row_id for row in rows_selected if (row_id := lazy_model.row_id(row)) is not None}
                 marked = set(self._repo.selected_row_ids(table))
                 create_menu_item(
-                    parent=self, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=False,
-                    text=_("Mark the selected rows as Selected"),
-                    tooltip=_("Set Selected = 1 on the selected rows: with Show only the Selected rows on, the charts "
-                              "of '{table}' draw them.").format(table=table),
+                    parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=False,
+                    text=_("Mark as Selected"),
+                    tooltip=_("Their points stand out on every chart of '{table}' (Selected = 1); Show only the Selected "
+                              "rows on the charts draws them alone.").format(table=table),
                     key=None, action=lambda _=False: self._set_selected_rows_marked(True),
                 )
                 unmark = create_menu_item(
-                    parent=self, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=False,
-                    text=_("Unmark the selected rows"),
-                    tooltip=_("Set Selected = 0 on the selected rows; the other rows keep their Selected value."),
+                    parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon="select_points", checkable=False,
+                    text=_("Unselect"),
+                    tooltip=_("Their points go back to the others' look (Selected = 0); the other rows keep theirs."),
                     key=None, action=lambda _=False: self._set_selected_rows_marked(False),
                 )
                 unmark.setEnabled(bool(block_ids & marked))
-        if column or lazy_model is not None:
-            menu.addSeparator()
 
-        # The whole table - edit, export, reload - is the table list's, right above this panel on the Data page: an
-        # action belongs to one menu, not both. Exporting the cells selected here is a button of the Data title.
-        trailing_items: tuple[MenuItem | None, ...] = ()
-
-        for item in trailing_items:
-            if item is None:
-                menu.addSeparator()
-                continue
-            create_menu_item(
-                parent=self,
-                icons=CONTEXT_MENU_ICONS,
-                menu=menu,
-                icon=item.icon,
-                checkable=item.checkable,
-                text=item.text,
-                tooltip=item.tooltip,
-                key=item.shortcut,
-                action=item.callback,
-            )
-
-        return menu
+    def _add_service_action(self, menu: QMenu) -> None:
+        create_menu_item(
+            parent=menu, icons=CONTEXT_MENU_ICONS, menu=menu, icon=None, checkable=True,
+            checked=bool(get_value(SHOW_SERVICE_KEY, False)), text=_("Show service columns"),
+            tooltip=_("The columns the application adds to a table: Hide, Selected and ClusterId."),
+            key=None, action=lambda checked=False: self.show_service_columns(checked),
+        )
 
     def _set_selected_only(self, table: str, on: bool) -> None:
         if self._repo is not None:
@@ -620,6 +752,7 @@ class TablePreviewPanel(QWidget):
             selection.selectionChanged.connect(self._announce_columns)
             self._watched_selection = selection
         self._announce_columns()
+        self.shown_changed.emit()
 
     def _announce_columns(self, *_args: object) -> None:
         self.columns_selected.emit(str(self._table or ""), self.selected_columns())
@@ -646,7 +779,8 @@ class TablePreviewPanel(QWidget):
         if model is None or not self._table:
             return
         rows, positions = self._selected_block()
-        columns = None if len(positions) >= model.columnCount() else self._column_names(positions)
+        shown = sum(not self.view.isColumnHidden(column) for column in range(model.columnCount()))
+        columns = None if len(positions) >= shown else self._column_names(positions)
         rowids = None
         if rows and len(rows) < model.rowCount():
             rowids = [rid for rid in (model.row_id(row) for row in rows) if rid is not None]
@@ -952,10 +1086,7 @@ class LazyTableModel(QAbstractTableModel):
             return None
         chunk = row_index // self._chunk_size
         offset = row_index % self._chunk_size
-        rows = self._cache.get(chunk)
-        if rows is None:
-            rows = self._fetch_chunk(chunk)
-            self._cache[chunk] = rows
+        rows = self._chunk(chunk)
         if offset >= len(rows):
             return None
         value = rows[offset][column_index]
@@ -994,10 +1125,28 @@ class LazyTableModel(QAbstractTableModel):
         if self._row_count and self._columns:
             self.dataChanged.emit(self.index(0, 0), self.index(self._row_count - 1, len(self._columns) - 1))
 
+    def _chunk(self, chunk_index: int) -> list[list[Any]]:
+        """The rows of a block, read the first time."""
+        if chunk_index not in self._cache:
+            self._cache[chunk_index] = self._fetch_chunk(chunk_index)
+        return self._cache[chunk_index]
+
+    def row_added(self, at: int) -> None:
+        """The table has a new row, shown at *at*: only the blocks from there on are read again."""
+        self.beginInsertRows(QModelIndex(), at, at)
+        for known in (self._cache, self._chunk_rowid, self._chunk_rowids):
+            for chunk_index in [index for index in known if index >= at // self._chunk_size]:
+                del known[chunk_index]
+        self._row_count += 1
+        self.endInsertRows()
+
     def _fetch_chunk(self, chunk_index: int) -> list[list[Any]]:
-        last_rowid = self._chunk_rowid.get(chunk_index - 1, 0) if chunk_index > 0 else 0
         if not self._repo.is_open:
             return []
+        last_rowid = 0
+        if chunk_index > 0:  # where the block before ends: read already, or looked up (a jump to the end)
+            last_rowid = self._chunk_rowid.get(chunk_index - 1) or self._repo.rowid_at(
+                self._table, chunk_index * self._chunk_size - 1)
         rows = self._repo.read_rows_after_rowid(self._table, last_rowid, self._chunk_size)
         if not rows:
             return []
@@ -1008,11 +1157,7 @@ class LazyTableModel(QAbstractTableModel):
     def row_id(self, row_index: int) -> int | None:
         """The table's rowid of view row *row_index*, reading its chunk if need be."""
         chunk, offset = divmod(row_index, self._chunk_size)
-        if chunk not in self._cache:
-            # Chunks are read in order: each starts after the previous one's last rowid.
-            for earlier in range(chunk + 1):
-                if earlier not in self._cache:
-                    self._cache[earlier] = self._fetch_chunk(earlier)
+        self._chunk(chunk)
         ids = self._chunk_rowids.get(chunk, [])
         return ids[offset] if offset < len(ids) else None
 

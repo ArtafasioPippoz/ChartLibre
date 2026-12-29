@@ -152,6 +152,7 @@ def test_the_effect_widget_is_a_preview_and_the_helper_button(qapp) -> None:
     figure_combo = PathEffectCombo()
     figure_combo.currentIndexChanged.connect(changes.append)
     assert figure_combo.current_effect() == ""
+    assert figure_combo._preview.text() == ""  # no effect, no words
     assert figure_combo.set_current_effect("glow(4, red) + shadow")
     assert figure_combo.current_effect() == "glow(4, red) + shadow"
     assert not figure_combo._preview.pixmap().isNull()  # the effect drawn
@@ -163,8 +164,10 @@ def test_the_effect_widget_is_a_preview_and_the_helper_button(qapp) -> None:
     axis_combo = PathEffectCombo(inherit="Figure's")
     assert axis_combo.current_effect() == ""
     assert axis_combo.set_current_effect("none") and axis_combo.current_effect() == "none"
+    assert axis_combo._preview.text() == "" and not axis_combo._reset.isHidden()  # the way back stays
     axis_combo._on_reset()
     assert axis_combo.current_effect() == ""  # back to the figure's
+    assert axis_combo._preview.text() == "Figure's"
 
 
 def test_the_helper_colour_reaches_halo_and_dark_outline(qapp) -> None:

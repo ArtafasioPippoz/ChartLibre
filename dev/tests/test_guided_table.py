@@ -187,3 +187,22 @@ def test_the_questions_are_cards_with_the_columns_in_the_accent(qapp) -> None:
     cards = panel._questions.findChildren(QuestionCard)
     assert cards and "misure" in panel._questions_heading.text()
     assert all(card.heightForWidth(260) >= card.heightForWidth(600) for card in cards)
+
+
+def test_the_panel_reads_as_the_analysis_panel(qapp) -> None:
+    """The way in as a pill at the top, one card per row, each with its line; nothing asks for more than the panel."""
+    from app.widgets.guided_panel import QuestionCard
+
+    panel = GuidedAnalysisPanel()
+    panel.set_loader(lambda _table: (FRAME, DECLARED))
+    panel.set_table("a<b>")
+    panel.profile()
+    assert panel.help_button.objectName() == "editPill" and "a&lt;b&gt;" in panel._table_label.text()
+    assert "30" in panel._counts_label.text()
+    answers = panel.findChild(QWidget, "guidedAnalysisCard").findChildren(QuestionCard)
+    assert len(answers) >= 2 and all(card.accessibleName() for card in answers)
+    assert panel.minimumSizeHint().width() < 380
+    asked = []
+    panel.wizard_requested.connect(asked.append)
+    panel.help_button.click()
+    assert asked == ["a<b>"]

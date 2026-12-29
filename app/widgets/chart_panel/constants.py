@@ -23,9 +23,8 @@ CONFIG_COPY_DPI: Final[str] = "copy_dpi"
 FIGURE_VIEW_OPTIONS_KEY: Final[str] = "view"
 RESIZE_MODES: Final[tuple[str, ...]] = ("FIT", "FIT_PROPORTIONAL", "FIXED")
 
-#: (key, label, tooltip), in the order every picker offers them. Shared so the
-#: Figure Properties combo - the only place this choice is made now - cannot
-#: drift from the mode names ChartPanel itself understands.
+#: (key, label, tooltip), in the order every picker offers them. The pop-up
+#: beside the zoom (zoom_controls) is the only place this choice is made.
 RESIZE_MODE_CHOICES: Final[tuple[tuple[str, str, str], ...]] = (
     ("FIT_PROPORTIONAL", "Fit proportional", "Fit chart keeping proportions"),
     ("FIT", "Fit", "Fit chart without keeping proportions"),

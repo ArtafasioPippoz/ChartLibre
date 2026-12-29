@@ -25,11 +25,17 @@ msgstr "Tatsächlich durch vorhergesagt"
 msgid "Algorithm"
 msgstr "Algorithmus"
 
+msgid "Area under the ROC curve"
+msgstr "Fläche unter der ROC-Kurve"
+
 msgid "Biplot"
 msgstr "Biplot"
 
 msgid "By"
 msgstr "durch"
+
+msgid "By distance"
+msgstr "Nach Entfernung"
 
 msgid "Canonical analysis"
 msgstr "Kanonische Analyse"
@@ -39,6 +45,9 @@ msgstr "Kanonische Parzelle"
 
 msgid "Canonical scores by {response}"
 msgstr "Canonical Partituren von {response}"
+
+msgid "Choose by cross-validation"
+msgstr "Nach Kreuzvalidierung auswählen"
 
 msgid "Choose k automatically"
 msgstr "Wählen Sie automatisch k"
@@ -160,6 +169,9 @@ msgstr "Eigenwerte"
 msgid "Eigenvectors"
 msgstr "Eigenvektoren"
 
+msgid "Equal"
+msgstr "Gleich"
+
 msgid "Factor Analysis"
 msgstr "Faktoranalyse"
 
@@ -171,6 +183,9 @@ msgstr "Faktor-Ladefläche"
 
 msgid "Factors"
 msgstr "Faktoren"
+
+msgid "False positive rate"
+msgstr "Falsch-Positiv-Rate"
 
 msgid "Family"
 msgstr "Familie"
@@ -184,6 +199,9 @@ msgstr "Kleinste Zahl von Zeilen, die in HDBSCAN einen Cluster bilden kann."
 msgid "For X in different units. Off for a spectrum: scaling gives the wavelengths that carry only noise the weight of the bands."
 msgstr "Für X in verschiedenen Einheiten. Aus für ein Spektrum: Skalierung gibt den Wellenlängen, die nur Rauschen tragen, das Gewicht der Bänder."
 
+msgid "Gamma"
+msgstr "Gamma"
+
 msgid "Group means"
 msgstr "Gruppenmittel"
 
@@ -195,6 +213,12 @@ msgstr "Wie sich kontinuierliche Spalten zusammen bewegen: die Korrelationsmatri
 
 msgid "How likely each group is before the measures are seen: its share of the rows, or the same for every group."
 msgstr "Wie wahrscheinlich ist jede Gruppe, bevor die Maßnahmen gesehen werden: ihr Anteil an den Zeilen oder derselbe für jede Gruppe."
+
+msgid "How local the radial basis kernel is. More follows each row more closely; Auto is one over the number of covariates."
+msgstr "Wie lokal der Radialbasiskernel ist. „Mehr“ folgt jeder Zeile genauer; „Auto“ ist eins geteilt durch die Anzahl der Kovariaten."
+
+msgid "How many of the nearest rows vote."
+msgstr "Wie viele der nächstgelegenen Zeilen abstimmen."
 
 msgid "How to read this"
 msgstr "Wie man das liest"
@@ -211,11 +235,14 @@ msgstr "K-Means Iterationen"
 msgid "K-means threshold"
 msgstr "K-Mittelwertschwelle"
 
+msgid "Larger follows the training rows more closely, smaller draws a smoother boundary."
+msgstr "Ein größerer Wert folgt den Trainingszeilen genauer, ein kleinerer Wert zeichnet eine glattere Grenze."
+
 msgid "Largest k"
 msgstr "Größter k"
 
-msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows."
-msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene, die Grenzkurve; sie braucht mehr Zeilen."
+msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows. Support vector machine, nearest neighbours and naive Bayes work on standardised measures and are checked by cross-validation."
+msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene Kovarianz, die Grenzen sind gekrümmt; es werden mehr Zeilen benötigt. Support Vector Machine, Nearest Neighbors und Naive Bayes arbeiten mit standardisierten Maßen und werden durch Kreuzvalidierung überprüft."
 
 msgid "Linkage method"
 msgstr "Verknüpfungsmethode"
@@ -268,6 +295,9 @@ msgstr "Nachbarschaftsradius"
 msgid "Neighborhood radius for DBSCAN. 0 uses the default 0.5."
 msgstr "Nachbarschaftsradius für DBSCAN. 0 verwendet den Standard 0.5."
 
+msgid "Neighbours"
+msgstr "Nachbarn"
+
 msgid "Normalize features by standard deviation before k-means."
 msgstr "Normalisieren Sie Merkmale durch Standardabweichung vor k-Mitteln."
 
@@ -304,6 +334,9 @@ msgstr "Teilweise kleinste Quadrate"
 msgid "Pearson measures a straight-line relation; Spearman and Kendall any relation that keeps going one way, and are not swayed by outliers."
 msgstr "Pearson misst eine geradlinige beziehung; spearman und kendall jede beziehung, die in eine richtung geht und nicht von ausreißern beeinflusst wird."
 
+msgid "Penalty C"
+msgstr "Strafe C"
+
 msgid "Principal Components"
 msgstr "Hauptkomponenten"
 
@@ -315,6 +348,9 @@ msgstr "Vorherige Wahrscheinlichkeiten"
 
 msgid "RMSECV by number of components"
 msgstr "RMSECV nach Anzahl der Komponenten"
+
+msgid "ROC curve"
+msgstr "ROC-Kurve"
 
 msgid "Render as"
 msgstr "Tierkörperbeseitigung"
@@ -388,6 +424,12 @@ msgstr "Der Baum einer hierarchischen Clusteranalyse: Welche Zeilen sich zuerst 
 msgid "The values to predict: a concentration, a property."
 msgstr "Die Werte zu prognostizieren: eine Konzentration, eine Eigenschaft."
 
+msgid "Tries several values of C and gamma, or of the number of neighbours, and keeps those that best classify rows left out of the fit."
+msgstr "Versucht mehrere Werte von C und Gamma oder der Anzahl der Nachbarn und behält diejenigen bei, die die von der Anpassung ausgeschlossenen Zeilen am besten klassifizieren."
+
+msgid "True positive rate"
+msgstr "Rate der echten positiven Ergebnisse"
+
 msgid "Try every k from 2 to the largest and keep the one with the best mean silhouette. DBSCAN, HDBSCAN, OPTICS and MeanShift find their own number of clusters."
 msgstr "Probiert jedes k von 2 bis zum größten und behält das mit der besten mittleren Silhouette. DBSCAN, HDBSCAN, OPTICS und MeanShift finden ihre Clusterzahl selbst."
 
@@ -406,8 +448,14 @@ msgstr "Varianz erklärt"
 msgid "Varimax: each factor with few large loadings, the usual choice. Quartimax: each column on few factors. Equamax: between the two. Promax: lets the factors correlate, when the traits they stand for do."
 msgstr "Varimax: jeder Faktor mit wenigen großen Belastungen, die übliche Wahl. Quartimax: jede Spalte mit wenigen Faktoren. Equamax: zwischen den beiden. Promax: lässt die Faktoren korrelieren, wenn die Merkmale, für die sie stehen, es tun."
 
-msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, canonical plot, Wilks' lambda and the misclassified rows."
-msgstr "Zu welcher Gruppe eine Zeile gehört, aus kontinuierlichen Messungen: lineare oder quadratische Diskriminanzanalyse, kanonischer Plot, Wilks' Lambda und die falsch klassifizierten Zeilen."
+msgid "Weights"
+msgstr "Gewichtungen"
+
+msgid "Whether every neighbour counts the same, or the nearer ones more."
+msgstr "Ob jeder Nachbar gleich zählt oder die näheren mehr."
+
+msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, support vector machine, nearest neighbours or naive Bayes; ROC and canonical plot."
+msgstr "Zu welcher Gruppe eine Zeile gehört, basierend auf kontinuierlichen Maßen: lineare oder quadratische Diskriminanzanalyse, Support-Vektor-Maschine, nächste Nachbarn oder naiver Bayes-Klassifikator; ROC-Kurve und kanonisches Diagramm."
 
 msgid "Whiten features"
 msgstr "Weiße Merkmale"
@@ -450,6 +498,12 @@ msgstr "{x} und {y} sind korreliert"
 
 msgid "{x} and {y} were not correlated"
 msgstr "{x} und {y} waren nicht korreliert"
+
+msgid "Linear: the groups share one covariance, the boundaries are planes. Quadratic: each group has its own, the boundaries curve; it needs more rows."
+msgstr "Linear: Die Gruppen teilen sich eine Kovarianz, die Grenzen sind Ebenen. Quadratisch: Jede Gruppe hat ihre eigene, die Grenzkurve; sie braucht mehr Zeilen."
+
+msgid "Which group a row belongs to, from continuous measures: linear or quadratic discriminant analysis, canonical plot, Wilks' lambda and the misclassified rows."
+msgstr "Zu welcher Gruppe eine Zeile gehört, aus kontinuierlichen Messungen: lineare oder quadratische Diskriminanzanalyse, kanonischer Plot, Wilks' Lambda und die falsch klassifizierten Zeilen."
 
 msgid "Minimum samples for DBSCAN/OPTICS core points."
 msgstr "Mindeststichproben für DBSCAN/OPTICS-Kernpunkte."

@@ -40,6 +40,9 @@ def test_every_pin_is_exact() -> None:
         for spec, marker in specs:
             if "sys_platform" in marker:
                 continue  # a platform-only package (pyobjc) may take a floor
+            if spec.startswith("@"):  # libreui, from its own repository: a tag, not a branch
+                assert "/refs/tags/v" in spec, f"{name} is not at a version: {spec}"
+                continue
             assert spec.startswith("=="), f"{name} is not pinned exactly: {spec}"
 
 

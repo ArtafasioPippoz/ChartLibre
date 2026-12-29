@@ -140,7 +140,7 @@ def test_the_animation_page_stores_the_settings_and_plays_the_chart(qapp, repo: 
     try:
         window.resize(1200, 760)
         window.show()
-        window._left_panel.select("chart_properties")
+        window.show_chart_properties()
         _spin(qapp, 0.6)
         control = window._properties_control
         titles = [control.tabText(index) for index in range(control.count())]

@@ -9,7 +9,7 @@ import pytest
 from app.data.sqlite_repo import SqliteRepo
 from dev.tests._helpers import wait_for_job
 
-DEMO = Path(__file__).resolve().parents[2] / "demo" / "Penguins - species compared across four chart types.dhub"
+DEMO = Path(__file__).resolve().parents[2] / "app" / "demo" / "Penguins - species compared across four chart types.dhub"
 
 
 @pytest.mark.skipif(not DEMO.exists(), reason="the demo project is not built here")

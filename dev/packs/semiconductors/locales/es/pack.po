@@ -4,14 +4,32 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\n"
 
+msgid "1 for a die the tester passed, 0 for a failed one."
+msgstr "1 para un dado que ha superado el test, 0 para uno que no lo ha superado."
+
+msgid "A KLARF 1.2 file: one row per defect, its position in mm from the wafer's centre, size and class."
+msgstr "Un archivo KLARF 1.2: una fila por defecto, su posición en mm desde el centro de la oblea, su tamaño y su clase."
+
+msgid "A bin number"
+msgstr "Un número de contenedor"
+
 msgid "A measured die above it is binned High; empty: no upper limit."
 msgstr "Un dado medido por encima de él se clasifica como Alto; vacío: sin límite superior."
 
 msgid "A measured die below it is binned Low; empty: no lower limit."
 msgstr "Un dado medido por debajo de él se clasifica como Bajo; vacío: sin límite inferior."
 
+msgid "A measurement"
+msgstr "Una medición"
+
 msgid "A notch on 200 mm wafers and up, a flat on smaller ones."
 msgstr "Una muesca en obleas de 200 mm o más, un chaflán en las más pequeñas."
+
+msgid "A semiconductor tester's STDF V4 file: one row per die with its bins and test results."
+msgstr "Un archivo STDF V4 de un probador de semiconductores: una fila por cada dado con sus contenedores y los resultados de las pruebas."
+
+msgid "A table with Number, Name, Low limit, High limit (an STDF file's Tests): PAT limits are never wider."
+msgstr "Una tabla con Número, Nombre, Límite inferior, Límite superior (Pruebas de un archivo STDF): los límites PAT nunca son más amplios."
 
 msgid "A wafer to scale - its notch or flat, edge exclusion and die grid - with points, a contour or dies coloured by a value: thickness maps, die bins, defect maps."
 msgstr "Una oblea a escala (su muesca o parte plana, exclusión de bordes y cuadrícula de matrices) con puntos, un contorno o matrices coloreadas según un valor: mapas de espesor, contenedores de matrices, mapas de defectos."
@@ -19,8 +37,23 @@ msgstr "Una oblea a escala (su muesca o parte plana, exclusión de bordes y cuad
 msgid "A wafer's measurements or defects on the wafer and per die: contour map, die bins and yield, defect density - notch or flat, any diameter, rotation."
 msgstr "Medidas de una oblea o defectos en la oblea y por dado: mapa de contorno, categorías de dados y rendimiento, densidad de defectos - muesca o plano, cualquier diámetro, rotación."
 
+msgid "All wafers"
+msgstr "Todas las obleas"
+
+msgid "Bad neighbours (GDBN)"
+msgstr "Vecinos defectuosos (GDBN)"
+
+msgid "Centre column"
+msgstr "Columna central"
+
+msgid "Centre row"
+msgstr "Fila central"
+
 msgid "Centre to edge"
 msgstr "Del centro al borde"
+
+msgid "Columns grow"
+msgstr "Las columnas crecen"
 
 msgid "Contour grid"
 msgstr "Cuadrícula de contorno"
@@ -31,8 +64,11 @@ msgstr "Diámetro"
 msgid "Die bins"
 msgstr "Categorías de dados"
 
-msgid "Die bins (with limits)"
-msgstr "Categorías de dados (con límites)"
+msgid "Die bins (with limits, or bin numbers)"
+msgstr "Intervalos de troqueles (con límites o números de intervalo)"
+
+msgid "Die column"
+msgstr "Columna de troquel"
 
 msgid "Die grid shift x"
 msgstr "Desplazamiento de la cuadrícula del troquel x"
@@ -43,17 +79,53 @@ msgstr "Desplazamiento de la cuadrícula del troquel y"
 msgid "Die height"
 msgstr "Altura del troquel"
 
+msgid "Die indices"
+msgstr "Índices de troquel"
+
+msgid "Die indices are the tester's column and row of each die; they need the die's size. Used with bin numbers."
+msgstr "Los índices de troquel son la columna y la fila del probador de cada troquel; necesitan el tamaño del troquel. Se utilizan con números de compartimento."
+
+msgid "Die row"
+msgstr "Fila de troqueles"
+
 msgid "Die width"
 msgstr "Ancho del troquel"
+
+msgid "Dies"
+msgstr "Matrices"
 
 msgid "Dies (means, or defects per die)"
 msgstr "Matrices (media o defectos por matriz)"
 
+msgid "Downwards"
+msgstr "Hacia abajo"
+
+msgid "Each wafer's own (dynamic)"
+msgstr "Propio de cada oblea (dinámico)"
+
 msgid "Edge exclusion"
 msgstr "Exclusión de bordes"
 
+msgid "Failing bins"
+msgstr "Contenedores defectuosos"
+
 msgid "Flat"
 msgstr "Plano"
+
+msgid "For the map."
+msgstr "Para el mapa."
+
+msgid "KLARF defect inspection"
+msgstr "Inspección de defectos KLARF"
+
+msgid "Lab instruments"
+msgstr "Instrumentos de laboratorio"
+
+msgid "Limits"
+msgstr "Límites"
+
+msgid "Limits and neighbours are taken wafer by wafer."
+msgstr "Los límites y los vecinos se toman oblea por oblea."
 
 msgid "Lower limit"
 msgstr "Límite inferior"
@@ -64,6 +136,12 @@ msgstr "Mapa (contorno o defectos)"
 msgid "Mark at"
 msgstr "Marca en"
 
+msgid "Mean"
+msgstr "Media"
+
+msgid "No die place fails more often than chance explains."
+msgstr "Ninguna ubicación de dado falla con más frecuencia de lo que el azar explica."
+
 msgid "None"
 msgstr "Ninguno"
 
@@ -72,6 +150,21 @@ msgstr "Muesca"
 
 msgid "Orientation mark"
 msgstr "Marca de orientación"
+
+msgid "PAT"
+msgstr "PAT"
+
+msgid "Pareto of the failing bins (all wafers)"
+msgstr "Diagrama de Pareto de las bandejas defectuosas (todas las obleas)"
+
+msgid "Part Average Testing"
+msgstr "Prueba de media de piezas"
+
+msgid "Pass"
+msgstr "Aprobado"
+
+msgid "Passing bins"
+msgstr "Contenedores aprobados"
 
 msgid "Points across the wafer the measurements are interpolated on."
 msgstr "Puntos de la oblea en los que se interpolan las mediciones."
@@ -82,23 +175,113 @@ msgstr "Calidad y proceso"
 msgid "Quality and process"
 msgstr "Calidad y proceso"
 
+msgid "Reject a good die with at least this many tester fails among its 8 neighbours; 0: off."
+msgstr "Rechazar un dado bueno con al menos este número de fallos del probador entre sus 8 vecinos; 0: desactivado."
+
+msgid "Reticle columns"
+msgstr "Columnas de la retícula"
+
+msgid "Reticle rows"
+msgstr "Filas de retícula"
+
 msgid "Rotation"
 msgstr "Rotación"
+
+msgid "Rows grow"
+msgstr "Las filas crecen"
+
+msgid "STDF tester data"
+msgstr "Datos del probador STDF"
+
+msgid "STDF's POS_X."
+msgstr "POS_X de STDF."
+
+msgid "STDF's POS_Y."
+msgstr "POS_Y de STDF."
+
+msgid "Screen good dies far from their population (AEC-Q001 robust limits, per wafer or saved) and good dies in a bad neighbourhood; yield before and after, and the map."
+msgstr "Mostrar los dados buenos lejos de su población (límites robustos AEC-Q001, por oblea o guardados) y los dados buenos en un entorno malo; rendimiento antes y después, y el mapa."
 
 msgid "Semiconductor analysis"
 msgstr "Análisis de semiconductores"
 
+msgid "Share (%)"
+msgstr "Porcentaje (%)"
+
+msgid "Specification table"
+msgstr "Tabla de especificaciones"
+
+msgid "Stack bin"
+msgstr "Contenedor de apilamiento"
+
+msgid "Stacked wafers"
+msgstr "Wafers apiladas"
+
+msgid "Stacked wafers (two or more)"
+msgstr "Obleas apiladas (dos o más)"
+
+msgid "Stacked: failing share (outlined: more than chance)"
+msgstr "Apiladas: porcentaje de fallos (resaltado: más que casualidad)"
+
+msgid "Stacked: mean"
+msgstr "Apiladas: media"
+
+msgid "Stacked: std dev"
+msgstr "Apiladas: desviación estándar"
+
+msgid "Std Dev"
+msgstr "Desv. típ."
+
 msgid "Summary"
 msgstr "Resumen"
+
+msgid "Tests"
+msgstr "Pruebas"
+
+msgid "The die index at the wafer's centre, such as 12 or 12.5."
+msgstr "El índice del dado en el centro de la oblea, como 12 o 12,5."
+
+msgid "The die index at the wafer's centre."
+msgstr "El índice del dado en el centro de la oblea."
+
+msgid "The die's column index: for the map and the neighbourhood."
+msgstr "El índice de columna del dado: para el mapa y el vecindario."
+
+msgid "The die's row index."
+msgstr "El índice de fila del dado."
 
 msgid "The grid's shift from the centre, mm: half a die puts a die corner on the centre."
 msgstr "Desplazamiento de la cuadrícula desde el centro, mm: medio dado coloca una esquina del dado en el centro."
 
+msgid "The limits are the median +/- k robust sigma (IQR / 1.35)."
+msgstr "Los límites son la mediana +/- k sigma robusto (RIC / 1,35)."
+
+msgid "The parametric results to screen."
+msgstr "Los resultados paramétricos que se van a filtrar."
+
+msgid "The project's saved ones (static)"
+msgstr "Los guardados del proyecto (estáticos)"
+
+msgid "The reticle field's height in dies."
+msgstr "La altura del campo de la retícula en dados."
+
+msgid "The reticle field's width in dies, for the zones of the stacked wafers; 0: none."
+msgstr "El ancho del campo de la retícula en dados, para las zonas de las obleas apiladas; 0: ninguno."
+
 msgid "The ring at the edge left out, mm: its points count nowhere."
 msgstr "El anillo del borde se deja fuera, mm: sus puntos no cuentan en ninguna parte."
 
+msgid "The series' z: a measured value, or the bin the tester gave the die."
+msgstr "La z de la serie: un valor medido o el contenedor que el probador asignó al dado."
+
 msgid "The wafer's diameter."
 msgstr "El diámetro de la oblea."
+
+msgid "To the left"
+msgstr "A la izquierda"
+
+msgid "To the right"
+msgstr "A la derecha"
 
 msgid "Turns the data counterclockwise about the centre, degrees: a map read with the notch elsewhere brought to the mark."
 msgstr "Gira los datos en sentido antihorario alrededor del centro, grados: un mapa leído con la muesca en otro lugar llevado a la marca."
@@ -106,23 +289,59 @@ msgstr "Gira los datos en sentido antihorario alrededor del centro, grados: un m
 msgid "Upper limit"
 msgstr "Límite superior"
 
+msgid "Upwards"
+msgstr "Hacia arriba"
+
+msgid "Value is"
+msgstr "El valor es"
+
 msgid "Wafer"
 msgstr "Wafer"
 
 msgid "Wafer Map"
 msgstr "Mapa de la oblea"
 
-msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
-msgstr "Mapas de obleas: sitios, matrices y defectos en una oblea, contenedores de matrices en relación con los límites y el rendimiento."
+msgid "Wafer diameter"
+msgstr "Diámetro de la oblea"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield; STDF tester and KLARF inspection files."
+msgstr "Mapas de obleas: sitios, matrices y defectos en una oblea, contenedores de matrices en comparación con los límites y el rendimiento; comprobador STDF y archivos de inspección KLARF."
 
 msgid "Where the notch or flat is drawn: the data is in the wafer's own frame, the mark where the map shows it."
 msgstr "Dónde se dibuja la muesca o el chaflán: los datos están en el propio marco de la oblea, la marca donde el mapa la muestra."
+
+msgid "With bin numbers: the good ones, such as 1 or 1, 2."
+msgstr "Con números de contenedor: los buenos, como 1 o 1, 2."
+
+msgid "With several wafers and bin numbers: the bin counted die by die."
+msgstr "Con varias obleas y números de contenedor: el contenedor se contó dado por dado."
+
+msgid "Yield before and after"
+msgstr "Rendimiento antes y después"
+
+msgid "Yield by wafer"
+msgstr "Rendimiento por oblea"
+
+msgid "k (robust sigmas)"
+msgstr "k (sigmas robustos)"
+
+msgid "mm from the centre"
+msgstr "mm desde el centro"
+
+msgid "mm, for the map; 0: sized so that the tested dies fill the wafer."
+msgstr "mm, para el mapa; 0: dimensionado de forma que los dados probados llenen la oblea."
 
 msgid "mm."
 msgstr "mm."
 
 msgid "mm. The dies are the whole ones on the usable wafer."
 msgstr "mm. Los dados son los enteros de la oblea utilizable."
+
+msgid "mm; 0: as the width, or sized to the wafer."
+msgstr "mm; 0: como la anchura, o dimensionado según la oblea."
+
+msgid "x and y are"
+msgstr "x e y son"
 
 msgid "{name}: defects"
 msgstr "{name}: defectos"
@@ -138,3 +357,12 @@ msgstr "{name}: medios de troquelado"
 
 msgid "{name}: map"
 msgstr "{name}: mapa"
+
+msgid "{name}: screening"
+msgstr "{name}: cribado"
+
+msgid "Die bins (with limits)"
+msgstr "Categorías de dados (con límites)"
+
+msgid "Wafer maps: sites, dies and defects on a wafer, die bins against limits and yield."
+msgstr "Mapas de obleas: sitios, matrices y defectos en una oblea, contenedores de matrices en relación con los límites y el rendimiento."

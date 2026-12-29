@@ -28,6 +28,7 @@ from app.plugin_api.charts import svg_path
 from app.plugin_api.charts.markers import STAR_INNER, shape_of, shape_text
 from app.styles.style import field_label
 from app.utils.i18n import _
+from app.widgets.sf_widgets import PanelCombo
 from app.widgets.drop_down_controls.path_editor import PathEditor
 
 STANDARD, CUSTOM, SYMBOL, SHAPE = "standard", "custom", "symbol", "shape"
@@ -53,7 +54,7 @@ class ShapeFields(QWidget):
         form.setContentsMargins(0, 0, 0, 0)
         form.setVerticalSpacing(8)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        self.kind = QComboBox(self)
+        self.kind = PanelCombo(self)
         for style, label in ((0, _("Polygon")), (1, _("Star")), (2, _("Asterisk"))):
             self.kind.addItem(label, style)
         self.kind.setCurrentIndex(1)
@@ -159,7 +160,7 @@ class StyleChooser(QWidget):
             + ([(SHAPE, _("Shape"))] if shapes else []) + ([(PATH, _("Path"))] if paths else []) \
             + ([(PICTURE, _("Picture"))] if pictures is not None else []) \
             + ([(SAVED, _("Saved"))] if library is not None else []) + [(CUSTOM, _("Custom"))]
-        self.kind_combo = QComboBox(self)
+        self.kind_combo = PanelCombo(self)
         self.kind_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._buttons: dict[str, _Choice] = {}
         for key, label in choices:
@@ -181,7 +182,7 @@ class StyleChooser(QWidget):
         self._typing.setInterval(500)
         self._typing.timeout.connect(self._typed)
         self._text.textEdited.connect(lambda _t: self._typing.start())
-        self._symbols = QComboBox(self)
+        self._symbols = PanelCombo(self)
         if symbols:
             from app.plugin_api.charts.markers import _dejavu_has
 
@@ -199,7 +200,7 @@ class StyleChooser(QWidget):
         self._picture_row = QWidget(self)
         picture_row = QHBoxLayout(self._picture_row)
         picture_row.setContentsMargins(0, 0, 0, 0)
-        self._picture_list = QComboBox(self._picture_row)
+        self._picture_list = PanelCombo(self._picture_row)
         self._picture_list.setToolTip(_("The pictures kept in this project"))
         self._picture_list.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self._picture_list.setMinimumContentsLength(12)
@@ -219,7 +220,7 @@ class StyleChooser(QWidget):
         saved_row = QVBoxLayout(self._saved_row)  # Remove under the list: beside it the names were cut
         saved_row.setContentsMargins(0, 0, 0, 0)
         saved_row.setSpacing(4)
-        self.saved_list = QComboBox(self._saved_row)
+        self.saved_list = PanelCombo(self._saved_row)
         self.saved_list.setToolTip(_("The markers saved in this project"))
         self.saved_list.setPlaceholderText(_("No saved markers"))
         self.saved_list.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)

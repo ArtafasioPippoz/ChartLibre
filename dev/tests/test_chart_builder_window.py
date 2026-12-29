@@ -309,3 +309,23 @@ def test_group_by_draws_one_series_per_value(qapp, repo, figure, monkeypatch) ->
         assert ("group by" in window._role_buttons) != ("group" in {r.lower() for r in window._role_buttons})
     finally:
         window.reject()
+
+
+def test_a_long_status_never_covers_the_roles(qapp, repo, figure) -> None:
+    from app.dialogs.chart_builder_window import MAX_HEIGHT
+
+    window = _window(repo)  # Scatter Plot: more roles than any other chart
+    try:
+        window.show()
+        for _ in range(3):
+            qapp.processEvents()
+        window._status.setText("Select the columns in the Data page and then press one of the roles above. " * 3)
+        window._fit_height()
+        qapp.processEvents()
+        view, status = window._roles_view.geometry(), window._status.geometry()
+        assert view.bottom() < status.top()
+        assert status.height() >= window._status.heightForWidth(status.width())
+        assert window.height() <= MAX_HEIGHT + 40
+        assert window._roles_view.widget().height() >= view.height()  # the rows left over scroll
+    finally:
+        window.reject()

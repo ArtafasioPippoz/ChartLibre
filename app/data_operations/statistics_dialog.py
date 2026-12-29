@@ -251,6 +251,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         self._result_axis_ids: list[int] = []
         self._drawn_charts: dict[str, dict[str, Any]] = {}
         self._drawn_destination = ""
+        self._drawn_series: list[tuple[Any, str, str]] = []
         self._fit_cache: dict[tuple[bytes, int, bool, str], list[DistributionFit]] = {}
         super().__init__(**kwargs)
         self.set_doc_link("SciPy statistics",
@@ -1280,7 +1281,7 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
         """The charts ticked for the model, an axis each, where "Draw on" says: beside the series or in a figure
         of their own; none with "None".
 
-        Drawn on Preview and redrawn only when the charts, their options or the place change. They carry the
+        Drawn on Preview and redrawn only when the charts, their options, their series or the place change. They carry the
         series the statistics were computed from, so the numbers and the pictures cannot disagree. A model with
         nothing to draw - "all" prints every section, and no one picture illustrates that - draws nothing.
         """
@@ -1292,7 +1293,9 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
             # One series against another: with one series there is no pair, and the axis would stay empty.
             charts = [(chart, title) for chart, title in charts if chart != "Scatter Plot"]
         drawn = {chart: self._axis_options(chart, result) for chart, _title in charts}
-        if drawn == self._drawn_charts and destination == self._drawn_destination and self._result_axis_ids:
+        series = [(row["id"], str(row["sql_query"]), str(row_value(row, "roles"))) for row in rows]
+        if (drawn == self._drawn_charts and destination == self._drawn_destination and series == self._drawn_series
+                and self._result_axis_ids):
             return
         # A different renderer needs different role columns: the axes are rebuilt rather than re-labelled.
         self._remove_result_axis()
@@ -1322,13 +1325,13 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
             else:
                 for row in rows:
                     self._attach_source_series(axis_id, row, chart_type)
-        self._drawn_charts, self._drawn_destination = drawn, destination
+        self._drawn_charts, self._drawn_destination, self._drawn_series = drawn, destination, series
 
     def _remove_result_axis(self) -> None:
         """Delete the axes this dialog added, or the figure it made for them."""
         axis_ids, figure_id = list(self._result_axis_ids), self._result_figure_id
         self._result_axis_ids, self._result_figure_id = [], None
-        self._drawn_charts, self._drawn_destination = {}, ""
+        self._drawn_charts, self._drawn_destination, self._drawn_series = {}, "", []
         try:
             if figure_id is not None:
                 self._repo.delete_figure(int(figure_id))
@@ -1336,6 +1339,21 @@ class SeriesStatisticsDialog(DataOperationDialogBase):
                 self._repo.delete_axis(axis_id)
         except Exception:
             applogger.exception("Failed to remove the statistics charts %s", axis_ids)
+
+    def discard_result_target(self) -> None:
+        """Another column, or another "Draw on": the charts go and are forgotten, so the next Preview draws them.
+
+        Remembered as still there, they were not drawn again: the histogram of a second column never came.
+        """
+        if not self._applied and (self._result_axis_ids or self._result_figure_id is not None):
+            self._remove_result_axis()
+        super().discard_result_target()
+
+    def destination_changed(self) -> None:
+        if self._result_axis_ids and self._result_figure_id is None:
+            self.discard_result_target()  # axes added beside the series: the base knows only of one
+            self._refresh_after_preview_state_change()
+        super().destination_changed()
 
     def discard_operation_artifacts(self) -> None:
         """Remove the previewed chart when Apply never happened.

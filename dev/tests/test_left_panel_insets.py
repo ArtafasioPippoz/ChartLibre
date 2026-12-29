@@ -42,7 +42,7 @@ def test_the_file_page_cards_have_equal_gaps_on_three_sides(qapp: QApplication, 
     assert navigation is not None and navigation.select("file")
     qapp.processEvents()
     rail, panel = navigation.bar, navigation.panels
-    card = window.findChild(QFrame, "fileWorkspaceCard")
+    card = window.findChild(QFrame, "fileProjectsPanel")
     assert card is not None
 
     left_gap = _x(card, window) - _x(rail, window, right=True)

@@ -12,9 +12,11 @@ ensure_visible_plugins()
 # Logging
 # ----------------------------------------------------------------------
 from app.utils.logger import AppLogger, applogger, clear_log_file
-from app.utils.config import clear_log_at_start
+from app.utils.config import APP_ROOT, clear_log_at_start
+from app.utils.folder_layout import bring_up_to_date
 
 AppLogger.configure()
+bring_up_to_date(APP_ROOT)  # before the settings are read: an older version kept them elsewhere
 if clear_log_at_start():
     # Settings > Advanced: the log holds this session only.
     clear_log_file()

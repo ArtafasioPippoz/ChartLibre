@@ -303,13 +303,13 @@ def test_a_package_holds_the_application_and_only_its_own_system_launchers() -> 
     wanted = build_bundle.wanted_file
     for system in ("macos", "windows", "linux"):
         assert wanted("ChartLibre.py", system) and wanted("app/charts/bar.py", system) and wanted("install.py", system)
-        assert not wanted("dev/tests/test_installer.py", system) and not wanted("todo.txt", system)
+        assert not wanted("dev/tests/test_installer.py", system) and not wanted("dev/todo.txt", system)
         assert not wanted(".github/workflows/bundles.yml", system) and not wanted(".gitignore", system)
         assert wanted("dev/tools/launcher/chartlibre.png", system)
         # Notes and the manual's sources stay in the repository; the manual itself ships.
-        assert not wanted("bugs.pptx", system) and not wanted("docs/manual/user_manual.typ", system)
-        assert not wanted("docs/manual/sections/intro.typ", system) and not wanted("docs/images/gallery_penguins.png", system)
-        assert wanted("docs/manual/user_manual.pdf", system) and not wanted("README.md", system)
+        assert not wanted("bugs.pptx", system) and not wanted("app/docs/manual/user_manual.typ", system)
+        assert not wanted("app/docs/manual/sections/intro.typ", system) and not wanted("app/docs/images/gallery_penguins.png", system)
+        assert wanted("app/docs/manual/user_manual.pdf", system) and not wanted("README.md", system)
         for stray in (".vscode/settings.json", ".claude/settings.json", ".python/bin/python3", ".venv-3.15/x.py",
                       "app/__pycache__/main.cpython-315.pyc", "app/tests/test_x.py", ".pytest_cache/v/x"):
             assert not wanted(stray, system), stray

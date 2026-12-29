@@ -21,7 +21,7 @@ from typing import Any, Final
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, PathPatch
 from matplotlib.text import Text
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QInputDialog, QToolButton
 
@@ -38,6 +38,7 @@ from app.plugin_api.charts.path_geometry import (
 from app import SVG
 from app.styles.style import TidyMenu, field_label, icon_from_svg_source
 from app.utils.i18n import _
+from app.widgets.capsule import bar_button
 
 #: The colour of what is being drawn, and of the objects it creates (the ruler's, the paths' default).
 DRAW_COLOR: Final[str] = "#d62728"
@@ -168,16 +169,8 @@ class DrawToolsMixin:
     # ------------------------------------------------------------------
     def _build_draw_button(self, parent: Any) -> QToolButton:
         """The "Draw" button of the navigation pill: the last tool used, with the menu of all of them beside it."""
-        button = QToolButton(parent)
-        button.setObjectName("chartToolButton")
-        button.setProperty("splitMenu", True)  # its own width and chevron in the style sheets
+        button = bar_button(parent, QIcon(), "", split=True)
         button.setCheckable(True)
-        button.setAutoRaise(True)
-        button.setIconSize(QSize(18, 18))
-        button.setFixedSize(QSize(46, 28))
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         menu = TidyMenu(button)
         for tool in DRAW_TOOLS:
             if tool is None:

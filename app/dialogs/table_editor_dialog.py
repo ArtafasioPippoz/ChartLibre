@@ -25,7 +25,9 @@ editing is.
 """
 from __future__ import annotations
 
-from app.styles.style import TidyMenu
+from collections.abc import Callable
+
+from app.styles.style import MenuItem, create_menu
 
 from app.styles.style import field_label
 from typing import Any
@@ -37,7 +39,6 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
-    QMenu,
     QMessageBox,
     QScrollArea,
     QSizePolicy,
@@ -74,47 +75,23 @@ class EditableTableModel(LazyTableModel):
     Inherited rather than rewritten so the editor shows exactly what the
     preview shows - the same chunked reads, the same type codes in the
     header, the same handling of a table too big to hold in memory.
-
-    What has to be added is the rowid. The preview reads ``rowid, *`` and
-    then throws the rowid away, because it only ever displays; an edit has
-    to address the row it is writing to, and a row's position in the view
-    is not an address - it changes the moment anything above it is deleted.
     """
 
     def __init__(self, repo: SqliteRepo, table: str, parent=None) -> None:
-        self._rowids: dict[int, list[int]] = {}
-        #: Set by the dialog, so a cell edit joins the session's own undo
+        #: Set by the editor, so a cell edit joins the session's own undo
         #: entry rather than copying the table again for every keystroke.
         self.undo_entry_for: Any = lambda: None
-        #: Set by the dialog: told (rowid, column) after each written cell.
+        #: Set by the editor: told (rowid, column) after each written cell.
         self.cell_written: Any = lambda _rowid, _column: None
+        #: While True nothing is written: a cell still being typed is let go.
+        self.closed = False
         super().__init__(repo, table, parent)
-
-    def _fetch_chunk(self, chunk_index: int) -> list[list[Any]]:
-        last_rowid = self._chunk_rowid.get(chunk_index - 1, 0) if chunk_index > 0 else 0
-        if not self._repo.is_open:
-            return []
-        rows = self._repo.read_rows_after_rowid(self._table, last_rowid, self._chunk_size)
-        if not rows:
-            self._rowids[chunk_index] = []
-            return []
-        self._chunk_rowid[chunk_index] = int(rows[-1][0])
-        self._rowids[chunk_index] = [int(row[0]) for row in rows]
-        return [list(row[1:]) for row in rows]
-
-    def clear_cache(self) -> None:
-        super().clear_cache()
-        self._rowids.clear()
 
     def rowid_at(self, row_index: int) -> int | None:
         """Return the database rowid shown at *row_index*, loading if needed."""
         if not 0 <= row_index < self._row_count:
             return None
-        chunk, offset = divmod(row_index, self._chunk_size)
-        if chunk not in self._cache:
-            self._cache[chunk] = self._fetch_chunk(chunk)
-        rowids = self._rowids.get(chunk) or []
-        return rowids[offset] if offset < len(rowids) else None
+        return self.row_id(row_index)
 
     def flags(self, index: QModelIndex | QPersistentModelIndex) -> Qt.ItemFlag:
         if not index.isValid():
@@ -126,7 +103,7 @@ class EditableTableModel(LazyTableModel):
         )
 
     def setData(self, index: QModelIndex | QPersistentModelIndex, value: Any, role: int = Qt.ItemDataRole.EditRole) -> bool:
-        if not index.isValid() or role != Qt.ItemDataRole.EditRole:
+        if self.closed or not index.isValid() or role != Qt.ItemDataRole.EditRole:
             return False
         column = self.column_name(index.column())
         rowid = self.rowid_at(index.row())
@@ -179,127 +156,32 @@ class EditableTableModel(LazyTableModel):
         return text
 
 
-class TableEditorDialog(SettingsTableDialog):
-    """Hand editing for one table: cells, rows, columns, and the data tools."""
+class TableEditing:
+    """What editing one table by hand is, wherever it is shown: for a widget that has the table's *view*.
 
-    #: The tools, by section: what each acts on, one name per button.
-    TOOL_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-        ("Rows", ("table_add_row", "table_insert_row", "table_delete_rows")),
-        ("Columns", (
-            "table_add_column", "table_insert_column", "table_rename_column",
-            "table_cast_column", "table_computed_column", "table_delete_column",
-        )),
-        ("Data", (
-            "table_sort_ascending", "table_sort_descending", "table_fill_missing",
-            "table_dates", "table_find_replace", "table_group_aggregate",
-        )),
-    )
+    The editor's window (Windows, Linux) and the Mac's Tables panel, where the table is, are both this: the same
+    operations, one undo entry for the whole session, the same words. The owner calls ``_begin``, shows the
+    operations its own way (``_actions``) and says how the session ends.
+    """
 
-    def __init__(
-        self,
-        repo: SqliteRepo,
-        table: str,
-        parent: QWidget | None = None,
-    ) -> None:
-        # "medium" (900x640), not "large" (1020x700): 700 plus a title bar
-        # and a dock does not fit the 768 a laptop screen still commonly
-        # has, and a dialog that opens taller than the screen cannot be
-        # resized back by dragging an edge that is off it.
-        super().__init__(
-            parent,
-            title=_("Edit table '{table}'").format(table=table),
-            icon=load_icon("edit"),
-            size="medium",
-            settings_width=250,
-        )
+    view: QTableView
+
+    def _begin(self, repo: SqliteRepo, table: str) -> None:
         self._repo = repo
         self._table = str(table)
-
-        self.view = QTableView(self)
-        # Drawn as the data preview draws the same table; the row numbers
-        # stay, since an edit is often "row 12, column x".
-        style_data_table(self.view)
-        self.view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
-        self.view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.view.horizontalHeader().setMinimumSectionSize(72)
-        self.view.horizontalHeader().setStretchLastSection(True)
-        # Rename a column where it is named: double-click its header.
-        self.view.horizontalHeader().sectionDoubleClicked.connect(self._rename_from_header)
-        add_copy(self.view)  # Cmd+C and a right-click Copy, as the Data table
-
-        #: One undo entry for everything done while this dialog is open.
+        #: One undo entry for everything done in the session.
         #: See the repository's hand-editing section: a snapshot copies the
         #: whole table, so an entry per cell would copy it per keystroke.
         #: It is also what Cancel and Restore roll back.
         self._undo_entry: int | None = None
         self._reset_counts()
-
         self._model = self._new_model()
         self.view.setModel(self._model)
-        self.view.resizeColumnsToContents()
+        self._size_columns()
 
-        # The tools on the left, the table on the right.
-        self.settings_layout.addWidget(self._build_tools(), 1)
-        self.content_layout.addWidget(self.view, 1)
-        self._status = QLabel(self)
-        self._status.setProperty("muted", True)
-        self._status.setWordWrap(True)
-        self.content_layout.addWidget(self._status, 0)
-        self._show_counts()
-
-        self._restore_button = create_action_button(
-            parent=self, action_id="table_restore", action=self._restore, layout=None
-        )
-        mark_destructive_button(self._restore_button)
-        # Left of the stretch, apart from OK and Cancel: it undoes, it does not close.
-        self.action_row.insertWidget(0, self._restore_button)
-        ok = create_action_button(
-            parent=self,
-            action_id="apply",
-            action=self.accept,
-            layout=self.action_row,
-            presentation=(
-                action_presentation("apply")[0],
-                _("OK"),
-                _("Keep every change made here"),
-            ),
-        )
-        ok.setDefault(True)
-        create_action_button(
-            parent=self,
-            action_id="close",
-            action=self.reject,
-            layout=self.action_row,
-            presentation=(
-                action_presentation("close")[0],
-                _("Cancel"),
-                _("Undo every change made here and close"),
-            ),
-        )
-
-    # ------------------------------------------------------------------
-    # The tools: by section, an icon and a name each
-    # ------------------------------------------------------------------
-
-    def _tool_button(self, parent: QWidget, action_id: str) -> QToolButton:
-        """One tool from the action catalogue: its icon, its name beside it, a sentence as tooltip."""
-        icon, text, tooltip = action_presentation(action_id)
-        button = QToolButton(parent)
-        button.setObjectName("tableEditorTool")
-        button.setIcon(icon)
-        button.setText(text)
-        button.setToolTip(tooltip)
-        button.setAccessibleName(text)
-        button.setAutoRaise(True)
-        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        # A list of tools, not a stack of buttons: compact rows, so all
-        # fifteen fit a laptop's height without scrolling.
-        button.setFixedHeight(max(24, button.fontMetrics().height() + 10))
-        return button
-
-    def _build_tools(self) -> QWidget:
-        actions = {
+    def _actions(self) -> dict[str, Any]:
+        """Every operation, by its id in the action catalogue."""
+        return {
             "table_add_row": self._add_row,
             "table_insert_row": self._insert_row,
             "table_delete_rows": self._delete_rows,
@@ -316,114 +198,53 @@ class TableEditorDialog(SettingsTableDialog):
             "table_find_replace": self._find_replace,
             "table_group_aggregate": self._group_aggregate,
         }
-        # The left column is a page of titled frames, as the navigation
-        # panels are: the shell's own card would put a box around the boxes.
-        frame = self.settings_frame
-        frame.setProperty("card", False)
-        frame.setProperty("toolboxPage", True)
-        frame.style().unpolish(frame)
-        frame.style().polish(frame)
-        self.settings_layout.setContentsMargins(0, 0, 0, 0)
 
-        tools = QWidget(frame)
-        tools.setObjectName("tableEditorTools")
-        tools.setProperty("toolboxPage", True)
-        tools.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        layout = QVBoxLayout(tools)
-        stdSizeAndlayout(layout)
-        layout.setSpacing(10)
-        #: action id -> its button, for tests and for whatever enables them.
-        self.tool_buttons: dict[str, QToolButton] = {}
-        for title, action_ids in self.TOOL_SECTIONS:
-            section = TitledCard(tools, _(title), f"tableEditor{title}Card", margins=(6, 6, 6, 6), spacing=1)
-            for action_id in action_ids:
-                button = self._tool_button(section.card, action_id)
-                button.clicked.connect(lambda _checked=False, run=actions[action_id]: run())
-                section.card.layout().addWidget(button)
-                self.tool_buttons[action_id] = button
-            layout.addWidget(section)
+    def _managed_items(self) -> list[MenuItem | None]:
+        """Hide and Select, on the rows a column's values choose; and the numbers a cluster analysis wrote.
 
-        # Hide, Selected and ClusterId: the columns the application
-        # maintains - used rarely, so behind one button with its menu.
-        managed = TitledCard(tools, _("Managed columns"), "tableEditorManagedCard", margins=(6, 6, 6, 6), spacing=1)
-        more = self._tool_button(managed.card, "table_more")
-        more.setObjectName("tableEditorMore")
-        # Under its section's title: named for what the menu holds, not again for the section.
-        more.setText(_("Hide, Selected, ClusterId"))
-        more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        more.setMenu(self._managed_columns_menu(more))
-        managed.card.layout().addWidget(more)
-        layout.addWidget(managed)
-        layout.addStretch(1)
+        The comparisons are the data preview's own; each is inside this session's undo entry.
+        """
+        def item(text: str, run: Callable[[], object], tooltip: str = "") -> MenuItem:
+            return MenuItem(text=text, tooltip=tooltip, callback=lambda _checked=False: run())
 
-        # Scrolled rather than squeezed: a short window must not pile the
-        # buttons on top of one another.
-        scroll = QScrollArea(frame)
-        scroll.setObjectName("tableEditorToolsScroll")
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setWidget(tools)
-        scroll.viewport().setProperty("toolboxPage", True)
-        return scroll
-
-    def _managed_columns_menu(self, parent: QWidget) -> QMenu:
-        menu = TidyMenu(parent)
-        # Hide rows by the selected column: the same comparisons the data
-        # preview offers, so the editor is not the one place they are
-        # missing. Inside this session's undo entry.
-        for flag, action_id, empty_text, same_text in (
-            ("Hide", "table_hide_rows", _("Hide NULL / empty values"), _("Hide rows equal to selected cell")),
-            ("Selected", "table_select_rows", _("Select NULL / empty values"), _("Select rows equal to selected cell")),
+        items: list[MenuItem | None] = []
+        for flag, action_id, name, empty_text, same_text, clear_text, swap_text in (
+            ("Hide", "table_hide_rows", _("Hide"), _("Hide NULL / empty values"),
+             _("Hide rows equal to selected cell"), _("Show every row"), _("Swap hidden and shown")),
+            ("Selected", "table_select_rows", _("Select"), _("Select NULL / empty values"),
+             _("Select rows equal to selected cell"), _("Unselect every row"), _("Swap selected and unselected")),
         ):
-            flag_icon, flag_text, flag_tip = action_presentation(action_id)
-            flag_menu = menu.addMenu(flag_icon, flag_text)
-            flag_menu.setToolTipsVisible(True)
-            flag_menu.setToolTip(flag_tip)
+            icon, _text, tooltip = action_presentation(action_id)
             # The operator is the payload; only the label is translated.
-            for label, operator in (
+            compared = [item(label, lambda op=operator, f=flag: self._flag_rows(f, op)) for label, operator in (
                 (_("Equal to..."), "="),
                 (_("Different from..."), "!="),
                 (_("Lower than..."), "<"),
                 (_("Lower or equal..."), "<="),
                 (_("Higher than..."), ">"),
                 (_("Higher or equal..."), ">="),
-            ):
-                item = flag_menu.addAction(label)
-                item.triggered.connect(lambda _checked=False, op=operator, f=flag: self._flag_rows(f, op))
-            flag_menu.addSeparator()
-            flag_menu.addAction(empty_text).triggered.connect(
-                lambda _checked=False, f=flag: self._flag_rows(f, None)
-            )
-            flag_menu.addAction(same_text).triggered.connect(
-                lambda _checked=False, f=flag: self._flag_rows(f, "=", from_cell=True)
-            )
-        # What each item does to its column: add it, set it to 0, or swap 0 and 1.
-        verbs = {
-            "ensure": self._repo.ensure_column,
-            "reset": self._repo.clear_integer_column,
-            "invert": self._repo.invert_flag,
-        }
-        for column, prefix, kinds in (
-            ("Hide", "table_hide", ("ensure", "reset", "invert")),
-            ("Selected", "table_selected", ("ensure", "reset", "invert")),
-            ("ClusterId", "table_cluster", ("ensure", "reset")),
-        ):
-            menu.addSeparator()
-            for kind in kinds:
-                icon, text, tooltip = action_presentation(f"{prefix}_{kind}")
-                item = menu.addAction(icon, text)
-                item.setToolTip(tooltip)
-                item.triggered.connect(
-                    lambda _checked=False, run=verbs[kind], name=column: self._managed(lambda table: run(table, name))
-                )
-        return menu
+            )]
+            items.append(MenuItem(text=name, tooltip=tooltip, icon=icon, submenu=[
+                *compared, None,
+                item(empty_text, lambda f=flag: self._flag_rows(f, None)),
+                item(same_text, lambda f=flag: self._flag_rows(f, "=", from_cell=True)), None,
+                item(clear_text, lambda f=flag: self._managed(
+                    lambda table: self._repo.clear_integer_column(table, f))),
+                item(swap_text, lambda f=flag: self._managed(lambda table: self._repo.invert_flag(table, f))),
+            ]))
+        items.append(item(
+            _("Remove the cluster numbers"),
+            lambda: self._managed(lambda table: self._repo.clear_integer_column(table, "ClusterId")),
+            _("The groups a cluster analysis wrote in this table, all set back to 0.")))
+        return items
 
     # ------------------------------------------------------------------
     # What changed: the status line
     # ------------------------------------------------------------------
 
     def _reset_counts(self) -> None:
+        #: How many changes were made, of any kind.
+        self._steps = 0
         self._rows_added = 0
         self._rows_removed = 0
         self._rows_modified: set[int] = set()
@@ -432,25 +253,25 @@ class TableEditorDialog(SettingsTableDialog):
         self._columns_removed = 0
         self._columns_modified: set[str] = set()
 
-    def _show_counts(self) -> None:
-        self._status.setText(
-            _(
-                "Rows: {ra} added, {rr} removed, {rm} modified  \u00b7  "
-                "Columns: {ca} added, {cr} removed, {cm} modified"
-            ).format(
-                ra=self._rows_added,
-                rr=self._rows_removed,
-                rm=len(self._rows_modified) + self._cells_bulk,
-                ca=self._columns_added,
-                cr=self._columns_removed,
-                cm=len(self._columns_modified),
-            )
+    def _counts_text(self) -> str:
+        return _(
+            "Rows: {ra} added, {rr} removed, {rm} modified  \u00b7  "
+            "Columns: {ca} added, {cr} removed, {cm} modified"
+        ).format(
+            ra=self._rows_added,
+            rr=self._rows_removed,
+            rm=len(self._rows_modified) + self._cells_bulk,
+            ca=self._columns_added,
+            cr=self._columns_removed,
+            cm=len(self._columns_modified),
         )
-        button = getattr(self, "_restore_button", None)
-        if button is not None:
-            button.setEnabled(self._undo_entry is not None)
+
+    def _show_counts(self) -> None:
+        """Say what changed: the owner's own way."""
+        raise NotImplementedError
 
     def _on_cell_written(self, rowid: int, column: str) -> None:
+        self._steps += 1
         self._rows_modified.add(int(rowid))
         self._show_counts()
 
@@ -485,13 +306,14 @@ class TableEditorDialog(SettingsTableDialog):
             self._repo.append_table_row(self._table, undo_entry=self._ensure_undo_entry())
             self._rows_added += 1
 
-        self._guarded(run)
+        self._guarded(run, new_row=self._model.rowCount())
 
     def _insert_row(self) -> None:
         rowids = self._selected_rowids()
         if not rowids:
             self._say(_("Select the row to insert above first."))
             return
+        above = min(index.row() for index in self.view.selectedIndexes())
 
         def run() -> None:
             self._repo.insert_table_row_before(
@@ -499,7 +321,7 @@ class TableEditorDialog(SettingsTableDialog):
             )
             self._rows_added += 1
 
-        self._guarded(run)
+        self._guarded(run, new_row=above)
 
     def _delete_rows(self) -> None:
         rowids = self._selected_rowids()
@@ -852,8 +674,11 @@ class TableEditorDialog(SettingsTableDialog):
             )
         return self._undo_entry
 
-    def _guarded(self, action) -> None:
+    def _guarded(self, action, *, new_row: int | None = None) -> None:
         """Run one edit, report what went wrong, and reload either way.
+
+        An action that only makes a row, shown at *new_row*, is not a reason
+        to read the table again: the row is put on view, ready to be typed in.
 
         Reloading even after a failure is deliberate: a half-applied change
         is exactly the case where what is on screen and what is in the
@@ -862,12 +687,28 @@ class TableEditorDialog(SettingsTableDialog):
         """
         try:
             action()
+            self._steps += 1
         except Exception as exc:
             applogger.exception("Table edit failed: %s", exc)
             QMessageBox.warning(self, _("Could not do that"), str(exc))
+            new_row = None
         finally:
-            self.reload()
+            if new_row is None:
+                self.reload()
+            else:
+                self._show_new_row(new_row)
             self._show_counts()
+
+    def _show_new_row(self, row: int) -> None:
+        """The new row on view, its cell in the current column chosen, and the keyboard there."""
+        column = self.view.currentIndex().column()
+        self._model.row_added(row)
+        if column < 0 or self.view.isColumnHidden(column):
+            column = next((at for at in range(self._model.columnCount()) if not self.view.isColumnHidden(at)), 0)
+        index = self._model.index(row, column)
+        self.view.setCurrentIndex(index)
+        self.view.scrollTo(index)
+        self.view.setFocus()
 
     def _say(self, message: str) -> None:
         QMessageBox.information(self, _("Edit table"), message)
@@ -904,22 +745,15 @@ class TableEditorDialog(SettingsTableDialog):
         self.reload()
         self._show_counts()
 
-    def accept(self) -> None:
-        """Keep the changes. They are already written; just stop asking."""
-        self._undo_entry = None
-        super().accept()
-
-    def reject(self) -> None:
-        """Put the table back as it was, once the person confirms.
+    def _discard(self) -> bool:
+        """Put the table back as it was, once the person confirms; False when they do not, or it cannot be.
 
         Every edit was written as it was made, so Cancel means this
         session's undo entry, restored - by id, not whatever happens to be
         last. Restoring is itself not undoable, hence the confirmation.
         """
         if self._undo_entry is None:
-            super().reject()
-            return
-
+            return True
         confirmed = QMessageBox.question(
             self,
             _("Discard the changes?"),
@@ -928,18 +762,196 @@ class TableEditorDialog(SettingsTableDialog):
                 "table put back as it was.\n\nThis cannot be redone."
             ),
         )
-        if confirmed != QMessageBox.StandardButton.Yes:
-            return
-        if self._roll_back():
-            super().reject()
+        return confirmed == QMessageBox.StandardButton.Yes and self._roll_back()
 
     def reload(self) -> None:
         """Rebuild the model, because a column change alters the schema."""
         previous = self._model
         self._model = self._new_model()
         self.view.setModel(self._model)
-        self.view.resizeColumnsToContents()
+        self._size_columns()
         previous.deleteLater()
+
+    def _size_columns(self) -> None:
+        """The columns as wide as their text."""
+        self.view.resizeColumnsToContents()
+
+
+class TableEditorDialog(TableEditing, SettingsTableDialog):
+    """Hand editing for one table: cells, rows, columns, and the data tools."""
+
+    #: The tools, by section: what each acts on, one name per button.
+    TOOL_SECTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
+        ("Rows", ("table_add_row", "table_insert_row", "table_delete_rows")),
+        ("Columns", (
+            "table_add_column", "table_insert_column", "table_rename_column",
+            "table_cast_column", "table_computed_column", "table_delete_column",
+        )),
+        ("Data", (
+            "table_sort_ascending", "table_sort_descending", "table_fill_missing",
+            "table_dates", "table_find_replace", "table_group_aggregate",
+        )),
+    )
+
+    def __init__(
+        self,
+        repo: SqliteRepo,
+        table: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        # "medium" (900x640), not "large" (1020x700): 700 plus a title bar
+        # and a dock does not fit the 768 a laptop screen still commonly
+        # has, and a dialog that opens taller than the screen cannot be
+        # resized back by dragging an edge that is off it.
+        super().__init__(
+            parent,
+            title=_("Edit table '{table}'").format(table=table),
+            icon=load_icon("edit"),
+            size="medium",
+            settings_width=250,
+        )
+
+        self.view = QTableView(self)
+        # Drawn as the data preview draws the same table; the row numbers
+        # stay, since an edit is often "row 12, column x".
+        style_data_table(self.view)
+        self.view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
+        self.view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        self.view.horizontalHeader().setMinimumSectionSize(72)
+        self.view.horizontalHeader().setStretchLastSection(True)
+        # Rename a column where it is named: double-click its header.
+        self.view.horizontalHeader().sectionDoubleClicked.connect(self._rename_from_header)
+        add_copy(self.view)  # Cmd+C and a right-click Copy, as the Data table
+
+        self._begin(repo, table)
+
+        # The tools on the left, the table on the right.
+        self.settings_layout.addWidget(self._build_tools(), 1)
+        self.content_layout.addWidget(self.view, 1)
+        self._status = QLabel(self)
+        self._status.setProperty("muted", True)
+        self._status.setWordWrap(True)
+        self.content_layout.addWidget(self._status, 0)
+        self._show_counts()
+
+        self._restore_button = create_action_button(
+            parent=self, action_id="table_restore", action=self._restore, layout=None
+        )
+        mark_destructive_button(self._restore_button)
+        # Left of the stretch, apart from OK and Cancel: it undoes, it does not close.
+        self.action_row.insertWidget(0, self._restore_button)
+        ok = create_action_button(
+            parent=self,
+            action_id="apply",
+            action=self.accept,
+            layout=self.action_row,
+            presentation=(
+                action_presentation("apply")[0],
+                _("OK"),
+                _("Keep every change made here"),
+            ),
+        )
+        ok.setDefault(True)
+        create_action_button(
+            parent=self,
+            action_id="close",
+            action=self.reject,
+            layout=self.action_row,
+            presentation=(
+                action_presentation("close")[0],
+                _("Cancel"),
+                _("Undo every change made here and close"),
+            ),
+        )
+
+    # ------------------------------------------------------------------
+    # The tools: by section, an icon and a name each
+    # ------------------------------------------------------------------
+
+    def _tool_button(self, parent: QWidget, action_id: str) -> QToolButton:
+        """One tool from the action catalogue: its icon, its name beside it, a sentence as tooltip."""
+        icon, text, tooltip = action_presentation(action_id)
+        button = QToolButton(parent)
+        button.setObjectName("tableEditorTool")
+        button.setIcon(icon)
+        button.setText(text)
+        button.setToolTip(tooltip)
+        button.setAccessibleName(text)
+        button.setAutoRaise(True)
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        # A list of tools, not a stack of buttons: compact rows, so all
+        # fifteen fit a laptop's height without scrolling.
+        button.setFixedHeight(max(24, button.fontMetrics().height() + 10))
+        return button
+
+    def _build_tools(self) -> QWidget:
+        actions = self._actions()
+        # The left column is a page of titled frames, as the navigation
+        # panels are: the shell's own card would put a box around the boxes.
+        frame = self.settings_frame
+        frame.setProperty("card", False)
+        frame.setProperty("toolboxPage", True)
+        frame.style().unpolish(frame)
+        frame.style().polish(frame)
+        self.settings_layout.setContentsMargins(0, 0, 0, 0)
+
+        tools = QWidget(frame)
+        tools.setObjectName("tableEditorTools")
+        tools.setProperty("toolboxPage", True)
+        tools.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        layout = QVBoxLayout(tools)
+        stdSizeAndlayout(layout)
+        layout.setSpacing(10)
+        #: action id -> its button, for tests and for whatever enables them.
+        self.tool_buttons: dict[str, QToolButton] = {}
+        for title, action_ids in self.TOOL_SECTIONS:
+            section = TitledCard(tools, _(title), f"tableEditor{title}Card", margins=(6, 6, 6, 6), spacing=1)
+            for action_id in action_ids:
+                button = self._tool_button(section.card, action_id)
+                button.clicked.connect(lambda _checked=False, run=actions[action_id]: run())
+                section.card.layout().addWidget(button)
+                self.tool_buttons[action_id] = button
+            layout.addWidget(section)
+
+        # What marks the rows for the application, not the table's own data:
+        # used rarely, so behind one button with its menu.
+        managed = TitledCard(tools, _("Hidden and selected"), "tableEditorManagedCard", margins=(6, 6, 6, 6), spacing=1)
+        more = self._tool_button(managed.card, "table_more")
+        more.setObjectName("tableEditorMore")
+        more.setText(_("Hide or select rows"))
+        more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        more.setMenu(create_menu(more, self._managed_items()))
+        managed.card.layout().addWidget(more)
+        layout.addWidget(managed)
+        layout.addStretch(1)
+
+        # Scrolled rather than squeezed: a short window must not pile the
+        # buttons on top of one another.
+        scroll = QScrollArea(frame)
+        scroll.setObjectName("tableEditorToolsScroll")
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(tools)
+        scroll.viewport().setProperty("toolboxPage", True)
+        return scroll
+
+    def _show_counts(self) -> None:
+        self._status.setText(self._counts_text())
+        button = getattr(self, "_restore_button", None)
+        if button is not None:
+            button.setEnabled(self._undo_entry is not None)
+
+    def accept(self) -> None:
+        """Keep the changes. They are already written; just stop asking."""
+        self._undo_entry = None
+        super().accept()
+
+    def reject(self) -> None:
+        """Put the table back as it was, once the person confirms."""
+        if self._discard():
+            super().reject()
 
 
 def _number_or_text(text: str):

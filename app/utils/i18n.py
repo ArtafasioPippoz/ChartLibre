@@ -211,7 +211,13 @@ def _write_po(
         lines.append("")
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+    # Written beside and put in its place whole: an interrupted save never leaves half a catalogue.
+    staged = path.with_name(path.name + ".part")
+    try:
+        staged.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def source_translator_calls(root: Path | None = None) -> set[str]:
@@ -231,7 +237,12 @@ def source_translator_calls(root: Path | None = None) -> set[str]:
         from app.utils.lessons import texts
 
         found.update(texts(app_dir / "lessons"))
-    for path in sorted(app_dir.rglob("*.py")):
+    paths = sorted(app_dir.rglob("*.py"))
+    if root is None:  # the controls' own words: they are translated in ChartLibre's catalogues too
+        import libreui
+
+        paths += sorted(Path(libreui.__file__).resolve().parent.rglob("*.py"))
+    for path in paths:
         if "__pycache__" in path.parts or "tests" in path.parts:
             continue
         try:

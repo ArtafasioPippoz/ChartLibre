@@ -30,7 +30,9 @@ from app.styles.style import (
     mark_editor_panel,
     stdSizeAndlayout,
 )
+from app.styles.icons import mac_look
 from app.utils.i18n import _
+from app.widgets.sf_widgets import LIST_ROW, mark_list
 from app.widgets.table_list import GENERATED_TABLE_PREFIX
 
 #: The columns the application keeps on every table, never data.
@@ -71,6 +73,9 @@ class TableSourceSelector(QWidget):
         apply_fusion_for_item_view_styling(self.y_list)
         # About eight columns' worth; more scroll.
         self.y_list.setMaximumHeight(8 * max(self.y_list.fontMetrics().height() + 6, 20) + 8)
+        if mac_look():
+            self.y_list.setMaximumHeight(8 * LIST_ROW + 10)
+            mark_list(self.y_list, rows=3, fusion=False)
 
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 0)

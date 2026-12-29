@@ -10,7 +10,7 @@ Run once, from the repository root::
 
     python -m dev.demo.fetch_case_study_data
 
-It writes tidy CSVs into ``Sample Files/`` - one per subject, already
+It writes tidy CSVs into ``user/Sample Files/`` - one per subject, already
 cleaned of each source's own sentinel values and header preamble - and
 :mod:`dev.demo.build_demos` then builds from those files offline, like
 every other demo. Downloading at build time instead would make a demo
@@ -46,7 +46,7 @@ from app.utils.logger import applogger
 
 #: Where the cleaned CSVs land - the same folder every other demo table
 #: is read from.
-SAMPLE_DATA_DIR: Path = Path(__file__).resolve().parents[2] / "Sample Files"
+SAMPLE_DATA_DIR: Path = Path(__file__).resolve().parents[2] / "user" / "Sample Files"
 
 CO2_URL = "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv"
 SUNSPOTS_URL = "https://www.sidc.be/SILSO/INFO/snmtotcsv.php"

@@ -21,8 +21,6 @@ from matplotlib.patches import Patch
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPen, QTextOption
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -62,6 +60,7 @@ from app.widgets.drop_down_controls.path_effect_combo import PathEffectCombo
 from app.widgets.chart_properties.base_properties import BaseProperties
 from app.widgets.chart_jump_bar import AxisStepper
 from app.widgets.chart_properties.series_preview import SeriesPreview
+from app.widgets.sf_widgets import PanelCheck, PanelCombo
 from app.widgets.inspector import InspectorCard, InspectorForm, InspectorSection
 from app.widgets.chart_properties.series_style_editors import (
     DRAWN,
@@ -302,7 +301,8 @@ class SeriesPropertiesWidget(BaseProperties):
         outer.addWidget(section)
         layout = section.layout()
 
-        self._series_combo = QComboBox(section)
+        self._series_combo = PanelCombo(section)
+        self._series_combo.setProperty("leading", True)
         stdSizeAndlayout(self._series_combo)
         self._series_combo.setIconSize(QSize(_SWATCH_W, _SWATCH_H))  # whole: a dash pattern reads at its own size
         self._series_combo.currentIndexChanged.connect(
@@ -322,7 +322,7 @@ class SeriesPropertiesWidget(BaseProperties):
         self._also_label.hide()
         layout.addWidget(self._also_label)
         # Or every series of the axis (issue #43): the list is off, and what is changed next reaches them all.
-        self._all_check = QCheckBox(_("All the series of this axis"), section)
+        self._all_check = PanelCheck(_("All the series of this axis"), section)
         self._all_check.setObjectName("seriesEditAll")
         self._all_check.setToolTip(_("Edit every series of this axis together: a change reaches them all, "
                                      "a name excepted. The fields show the series chosen in the list."))
@@ -507,30 +507,23 @@ class SeriesPropertiesWidget(BaseProperties):
             + 12
         )
 
-        self._visible_check = QCheckBox(_("Visible"), section)
-        self._show_in_legend_check = QCheckBox(_("Show in legend"), section)
+        self._visible_check = PanelCheck(_("Visible"), section)
+        self._show_in_legend_check = PanelCheck(_("Show in legend"), section)
         # Adds or removes ORDER BY <x> at the end of the series' query: the sort is the query's, not the chart's.
-        self._sort_x_check = QCheckBox(_("Sort by X ascending (ORDER BY in the query)"), section)
+        self._sort_x_check = PanelCheck(_("Sort by X ascending (ORDER BY in the query)"), section)
 
         stdSizeAndlayout(self._visible_check)
         stdSizeAndlayout(self._show_in_legend_check)
         stdSizeAndlayout(self._sort_x_check)
 
-        flags_row = QWidget(section)
-        stdSizeAndlayout(flags_row)
-
-        flags_layout = QHBoxLayout(flags_row)
-        stdSizeAndlayout(flags_layout)
-        flags_layout.addWidget(self._visible_check, 0)
-        flags_layout.addWidget(self._show_in_legend_check, 0)
-        flags_layout.addStretch(1)
+        flags: list[tuple[str, QWidget]] = [("", self._visible_check), ("", self._show_in_legend_check)]
 
         # The line and the markers, each a class of its own (series_style_editors).
         self._line_editor = LineStyleEditor(section)
         self._marker_editor = MarkerStyleEditor(section, repo=lambda: self._repo)
         # How the series is drawn - the style's way, a line, markers, both or nothing -, as Origin's plot type: the
         # Line and Marker blocks show only for what is drawn (issue #43). Filled for the chart (_fill_draw_as).
-        self._draw_as = QComboBox(section)
+        self._draw_as = PanelCombo(section)
         self._draw_as.setToolTip(_("How the series is drawn. Default: as the style draws it."))
         self._draw_as.currentIndexChanged.connect(self._draw_as_chosen)
         self._line_ok, self._marker_ok = True, True
@@ -564,7 +557,7 @@ class SeriesPropertiesWidget(BaseProperties):
             return card
 
         self._groups = [
-            group(_("Legend"), "legend", [(_("Label"), self._legend_label_edit), ("", flags_row)]),
+            group(_("Legend"), "legend", [(_("Label"), self._legend_label_edit), *flags]),
             # The series' colour is its line's and its markers' (the line editor keeps it).
             group(_("Drawing"), "drawing", [("", self._preview), (_("Draw as"), self._draw_as),
                                              (_("Color"), self._line_editor.colour_combo)]),

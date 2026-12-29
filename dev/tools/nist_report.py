@@ -6,7 +6,7 @@ The table behind dev/tests/test_nist_validation.py: for every
 dataset, the correct significant digits (LRE) of what ChartLibre computes
 against the certified values NIST publishes. 15 (11 for the nonlinear
 problems) means every digit certified; 0 means none. The same as a page, each number marked OK, so-so or KO
-against the floor the test asks: dev/test_results/nist_report.html, and its copy in docs/validation/
+against the floor the test asks: dev/test_results/nist_report.html, and its copy in app/docs/validation/
 that the README and the manual link to.
 """
 from __future__ import annotations
@@ -40,7 +40,7 @@ LEAST_SQUARES = [TRUST_REGION, DOGBOX, LEVENBERG]
 #: Where the page is written, to open.
 HTML_REPORT = PROJECT_DIR / "dev" / "test_results" / "nist_report.html"
 #: The copy the README and the manual link to, kept with the sources.
-DOCS_REPORT = PROJECT_DIR / "docs" / "validation" / "nist_report.html"
+DOCS_REPORT = PROJECT_DIR / "app" / "docs" / "validation" / "nist_report.html"
 #: Under the test's floor by up to this many digits is so-so; further down, KO.
 SO_SO = 2.0
 #: The test's floors (dev/tests/test_nist_validation.py).
