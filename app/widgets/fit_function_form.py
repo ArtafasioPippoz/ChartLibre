@@ -37,7 +37,8 @@ from PySide6.QtWidgets import (
 )
 
 from app.utils.i18n import _
-from app.widgets.function_editor import ComplexFieldRow, format_assignments, number_box, parse_assignments
+from app.widgets.function_editor import ComplexFieldRow, format_assignments, parse_assignments
+from app.widgets.number_box import NumberBox
 
 #: The coordinates: never parameters.
 _COORDINATES = ("x", "y", "z")
@@ -354,7 +355,7 @@ class FitFunctionForm(QWidget):
         self.plane_row = QWidget(self)
         plane = QHBoxLayout(self.plane_row)
         plane.setContentsMargins(0, 0, 0, 0)
-        self.plane = tuple(number_box(self.plane_row, value) for value in complex_field.PLANE)
+        self.plane = tuple(NumberBox(self.plane_row, value) for value in complex_field.PLANE)
         for label, box in zip(("Re", "…", "Im", "…"), self.plane, strict=True):
             plane.addWidget(QLabel(label, self.plane_row))
             plane.addWidget(box, 1)

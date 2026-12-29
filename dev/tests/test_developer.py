@@ -58,21 +58,32 @@ def test_the_launcher_shows_every_tool_and_counts_the_project(qapp) -> None:
         window.close()
 
 
-def test_the_qss_editor_fills_the_tokens_and_saves_with_a_backup(qapp, tmp_path, monkeypatch) -> None:
-    import dev.developer.qss_editor as editor
+def test_the_style_editor_is_libreuis_and_gives_chartlibres_look_back(qapp, tmp_path, monkeypatch) -> None:
+    from PySide6.QtWidgets import QMessageBox
 
-    sheet = tmp_path / "try.qss"
-    sheet.write_text("QWidget { color: @ACCENT_RGB@; }\n", encoding="utf-8")
-    monkeypatch.setattr(editor, "STYLES_DIR", tmp_path)
-    dialog = editor.QssEditorDialog()
+    from app.styles.style import apply_platform_style
+    from libreui.dialogs import style_editor
+
+    sheets = {sheet.name: sheet.read_text(encoding="utf-8") for sheet in style_editor.STYLES_DIR.glob("*.qss")}
+    for name, text in sheets.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    monkeypatch.setattr(style_editor, "STYLES_DIR", tmp_path)  # LibreUi's own sheets are never written here
+    monkeypatch.setattr(QMessageBox, "exec", lambda _box: QMessageBox.StandardButton.Yes)
+    old_sheet, old_palette = qapp.styleSheet(), qapp.palette()
+    apply_platform_style(qapp)
+    before = qapp.styleSheet()
+    dialog = style_editor.StyleEditorDialog()
     try:
-        assert "@" not in dialog.themed() or "@ICON:" in dialog.themed()
-        dialog._text.setPlainText("QWidget { color: red; }\n")
-        dialog._save()
-        assert sheet.read_text(encoding="utf-8") == "QWidget { color: red; }\n"
-        assert (tmp_path / "try.qss.bak").read_text(encoding="utf-8").startswith("QWidget { color: @")
+        dialog.show()
+        dialog.editor.appendPlainText("QLabel#probe { color: rgba(@SHADOW_RGB@, 0.5); }")
+        dialog.apply()
+        assert "QLabel#probe" in qapp.styleSheet()
+        dialog.close()
+        assert qapp.styleSheet() == before
     finally:
-        dialog.reject()
+        dialog.deleteLater()
+        qapp.setPalette(old_palette)
+        qapp.setStyleSheet(old_sheet)
 
 
 # --- developer_launchers: ChartLibre Developer's launchers: the .app, the .bat, and the macros of the C sources.

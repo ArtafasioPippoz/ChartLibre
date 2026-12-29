@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from app.styles.style import dress_search_field, mark_editor_panel
 from app.utils.config import get_constant, get_value, set_value
 from app.utils.i18n import _, tr
-from app.widgets.chart_jump_bar import jump_arrow
+from app.widgets.stepper import jump_arrow
 
 #: How many charts "Recent" shows.
 NUM_RECENT: int = get_constant("num_recent_charts", 3)

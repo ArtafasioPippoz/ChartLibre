@@ -25,8 +25,9 @@ from app.utils.i18n import _
 from app.widgets.fit_function_form import FitFunctionForm
 from app.widgets.function_picker import OWN, FunctionPicker, fit_catalog
 from app.widgets.inspector import SegmentedControl
-from app.widgets.insert_helper import Function, InsertHelper, PickList
+from app.widgets.insert_helper import Function, InsertHelper
 from app.widgets.nav_bar import NavPanel
+from app.widgets.pick_list import PickList
 from app.utils.workpad import UnsafeCommand, Workpad
 
 def _help() -> str:

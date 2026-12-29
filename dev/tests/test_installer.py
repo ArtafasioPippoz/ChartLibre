@@ -391,7 +391,7 @@ def test_the_developer_tools_are_packed_apart_from_chartlibre() -> None:
 
     for system in ("macos", "windows"):
         assert developer_file("dev/ChartLibreDeveloper.py", system) and not wanted_file("dev/ChartLibreDeveloper.py", system)
-        assert developer_file("dev/developer/qss_editor.py", system) and developer_file("dev/tools/make_pack.py", system)
+        assert developer_file("dev/developer/project_dialog.py", system) and developer_file("dev/tools/make_pack.py", system)
         assert not developer_file("dev/plans/extension_packs_plan.txt", system)
         assert not developer_file("app/__init__.py", system)
     assert developer_file("dev/ChartLibre Developer.exe", "windows")

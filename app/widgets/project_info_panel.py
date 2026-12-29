@@ -12,14 +12,13 @@ import html
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QDateTime, QEvent, QLocale, QSize, Qt, QTime, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QMouseEvent, QPixmap, QResizeEvent
+from PySide6.QtCore import QDate, QDateTime, QLocale, QSize, Qt, QTime, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QMouseEvent, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QPlainTextEdit,
     QPushButton,
     QToolButton,
     QVBoxLayout,
@@ -39,6 +38,7 @@ from app.styles.widgets import ElidedLabel
 from app.utils.config import get_value, set_value
 from app.utils.i18n import _
 from app.widgets.capsule import Capsule
+from app.widgets.growing_text import GrowingText
 from app.widgets.sf_widgets import SFLinkRow, SFShareBar
 
 #: user.json key: the author last typed, offered to the next new project.
@@ -77,34 +77,6 @@ def _human_size(num_bytes: int) -> str:
 def _muted(label: QLabel) -> QLabel:
     label.setProperty("muted", True)
     return label
-
-
-class NotesEdit(QPlainTextEdit):
-    """The notes: as tall as what is written, between LEAST and MOST lines."""
-
-    LEAST, MOST = 4, 8
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.textChanged.connect(self._fit)
-        self._fit()
-
-    def _fit(self) -> None:
-        lines = min(max(round(self.document().size().height()), self.LEAST), self.MOST)
-        height = lines * self.fontMetrics().lineSpacing() + 2 * round(self.document().documentMargin()) + 12
-        if height != self.height():
-            self.setFixedHeight(height)
-
-    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt override
-        super().resizeEvent(event)
-        if event.size().width() != event.oldSize().width():
-            self._fit()  # the lines wrap elsewhere
-
-    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt override
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.FontChange:
-            self._fit()
 
 
 class ReferenceRow(QFrame):
@@ -251,7 +223,7 @@ class ProjectInfoPanel(QWidget):
         author.setSpacing(10)
         self.author_edit = QLineEdit(card)
         self.author_edit.setPlaceholderText(_("Your name, or your group's"))
-        self.notes_edit = NotesEdit(card)
+        self.notes_edit = GrowingText(card, least=4, most=8)
         self.notes_edit.setPlaceholderText(_("What the project is about, where the data came from, what is left to do..."))
         author_label, notes_label = _muted(QLabel(_("Author"), card)), _muted(QLabel(_("Notes"), card))
         author_label.setBuddy(self.author_edit)

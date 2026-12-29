@@ -23,9 +23,7 @@ from typing import Any
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
-    QAbstractSpinBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -42,56 +40,15 @@ from app.functions import complex_field
 from app.data.repo.function_sql import LINEAR, LOG, GridRange
 from app.styles.style import stdSizeAndlayout
 from app.utils.i18n import _
+from app.widgets.growing_text import GrowingText
+from app.widgets.number_box import NumberBox
 from app.widgets.sf_widgets import PanelCheck, PanelCombo, in_panel
 
 EXPRESSION, CODE = "expression", "code"
 #: The coordinates: never parameters.
 COORDINATES = ("x", "y", "z")
-#: How far a value or a range may go: wide, and still a number a spin box can show.
-_LIMIT = 1e12
 #: The formula's lines: shown at first, and at most before it scrolls.
 _TEXT_LINES = (3, 12)
-
-
-class _NumberBox(QDoubleSpinBox):
-    """A number as it is written - 2, 0.25, 1e-06 - not 2.000000."""
-
-    def textFromValue(self, value: float) -> str:
-        return self.locale().toString(float(value), "g", 10)
-
-
-def number_box(parent: QWidget, value: float) -> QDoubleSpinBox:
-    box = _NumberBox(parent)
-    box.setRange(-_LIMIT, _LIMIT)
-    box.setDecimals(10)
-    box.setStepType(QAbstractSpinBox.StepType.AdaptiveDecimalStepType)
-    box.setValue(float(value))
-    # Qt sizes a spin box for its longest possible number - twelve digits and ten decimals here, a third of
-    # the panel: as wide as a usual number instead (and its arrows), wider when there is room. With no arrows
-    # (NoButtons) the app's macOS sheet gave the edit field a width of 1: the number was there, not shown.
-    box.setMinimumWidth(box.fontMetrics().horizontalAdvance("-00000.00") + 34)
-    box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-    return box
-
-
-class _GrowingText(QPlainTextEdit):
-    """A few lines at first, taller as the text grows - up to a limit, then it scrolls."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.textChanged.connect(self._fit)
-        self._fit()
-
-    def _fit(self) -> None:
-        lines = max(1, int(self.document().documentLayout().documentSize().height()))
-        shown = min(max(lines, _TEXT_LINES[0]), _TEXT_LINES[1])
-        margins = self.contentsMargins()
-        frame = int(self.document().documentMargin() * 2) + margins.top() + margins.bottom()
-        self.setFixedHeight(shown * self.fontMetrics().lineSpacing() + frame + 2)
-
-    def resizeEvent(self, event: Any) -> None:
-        super().resizeEvent(event)
-        self._fit()  # wrapped lines change with the width
 
 
 class ComplexFieldRow(QWidget):
@@ -144,8 +101,8 @@ class RangeRow(QWidget):
         stdSizeAndlayout(layout)
         layout.setContentsMargins(0, 0, 0, 0)
         ends = QHBoxLayout()
-        self.start = number_box(self, 0.0)
-        self.stop = number_box(self, 10.0)
+        self.start = NumberBox(self, 0.0)
+        self.stop = NumberBox(self, 10.0)
         self.points = QSpinBox(self)
         self.points.setRange(2, 100_000)
         self.points.setToolTip(_("Points"))
@@ -271,7 +228,7 @@ class FunctionEditor(QFrame):
         self._symbols_note.setProperty("muted", True)
         # As tall as its lines: a wrapped label left Preferred took the card's spare height (Chart properties).
         self._symbols_note.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
-        self.text = _GrowingText(self)
+        self.text = GrowingText(self, least=_TEXT_LINES[0], most=_TEXT_LINES[1], room=6)
         self._text_label = QLabel(field_label(_("Expression")), self)
         # f(x) over the complex plane: x + iy for x, and what is drawn of the complex value.
         self.complex_row = ComplexFieldRow(self)

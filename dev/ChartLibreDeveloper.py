@@ -224,9 +224,9 @@ class DeveloperWindow(QMainWindow):
         SqlWorkpadDialog(self).exec()
 
     def _qss_editor(self) -> None:
-        from dev.developer.qss_editor import QssEditorDialog
+        from libreui.dialogs.style_editor import StyleEditorDialog
 
-        QssEditorDialog(self).exec()
+        StyleEditorDialog(self).exec()
 
     def _check_page(self, sentence: str, colour: str) -> NavPanel:
         page = self._page(sentence, colour, [

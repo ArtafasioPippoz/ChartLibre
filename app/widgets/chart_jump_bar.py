@@ -13,7 +13,7 @@ from app.styles.style import TidyMenu
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QMouseEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
@@ -25,11 +25,11 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from app.styles.icons import symbol_icon
 from app.styles.style import IS_MACOS, action_presentation
 from app.utils.i18n import _ as tr
 from app.widgets.capsule import Capsule, menu_button
 from app.widgets.sf_widgets import CAPSULE_HEIGHT, TOOLBAR_HEIGHT
+from app.widgets.stepper import Stepper, arrow_pill, jump_arrow
 
 if TYPE_CHECKING:
     from app.widgets.chart_panel.zoom_controls import ZoomControls
@@ -40,56 +40,13 @@ JUMP_BAR_HEIGHT: int = TOOLBAR_HEIGHT
 _TITLE_MIN_WIDTH: int = 160
 
 
-def jump_arrow(parent: QWidget, action_id: str, callback, *, tooltip: str = "") -> QToolButton:
-    """A back or forward arrow as the charts' bar draws it (chart_previous / chart_next's icon, no frame):
-    the one look of "the previous one, the next one" wherever the window has it - Column Info too."""
-    icon, text, default_tooltip = action_presentation(action_id)
-    button = QToolButton(parent)
-    button.setObjectName("chartJumpArrow")
-    button.setIcon(icon)
-    button.setIconSize(QSize(20, 20))
-    button.setAutoRaise(True)
-    button.setAccessibleName(text)
-    button.setToolTip(tooltip or default_tooltip)
-    button.setFixedSize(28, 28)
-    button.clicked.connect(callback)
-    return button
-
-
-def arrow_pill(parent: QWidget, previous: QToolButton, following: QToolButton) -> QFrame:
-    """The two arrows in one capsule, chevrons with a line between: every "previous, next" of the window."""
-    pill = Capsule(parent)
-    for button, symbol, theme in ((previous, "chevron.left", "go-previous"), (following, "chevron.right", "go-next")):
-        icon = symbol_icon(symbol, theme)
-        if not icon.isNull():
-            button.setIcon(icon)
-        button.setIconSize(QSize(16, 16))
-    pill.add(previous)
-    pill.add_line(gap=0)
-    pill.add(following)
-    return pill
-
-
-class AxisStepper(QWidget):
+class AxisStepper(Stepper):
     """‹ › to the previous and the next axis, drawn as the charts' own arrows: on the Axis, Series and Overlays
     pages, whichever is shown moves the axis of all three."""
 
-    step = Signal(int)  # -1 the previous axis, +1 the next
-
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(2)
-        self._previous = jump_arrow(self, "chart_previous", lambda: self.step.emit(-1), tooltip=tr("Previous axis"))
-        self._next = jump_arrow(self, "chart_next", lambda: self.step.emit(1), tooltip=tr("Next axis"))
-        row.addWidget(arrow_pill(self, self._previous, self._next))
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-
-    def set_position(self, index: int, count: int) -> None:
-        """Enable only the arrows that have somewhere to go."""
-        self._previous.setEnabled(index > 0)
-        self._next.setEnabled(0 <= index < count - 1)
+        super().__init__(parent, actions=("chart_previous", "chart_next"), previous_tip=tr("Previous axis"),
+                         next_tip=tr("Next axis"))
 
 
 class ChartJumpBar(QFrame):

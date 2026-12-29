@@ -30,7 +30,7 @@ from app.styles.style import TidyMenu, dress_search_field
 from app.styles.widgets import ElidedLabel
 from app.utils.i18n import _
 from app.widgets.capsule import bar_button, menu_button
-from app.widgets.chart_jump_bar import arrow_pill, jump_arrow
+from app.widgets.stepper import arrow_pill, jump_arrow
 from app.widgets.sf_widgets import CAPSULE_HEIGHT, LIST_ROW, mark_list
 
 #: The grey of a table an analysis wrote, readable on the light and on the dark ground.

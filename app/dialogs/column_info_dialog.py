@@ -37,7 +37,7 @@ from app.utils.logger import applogger
 from app.styles.style import stdSizeAndlayout
 from app.utils.i18n import _
 from app.utils.messages import show_message
-from app.widgets.chart_jump_bar import arrow_pill, jump_arrow
+from app.widgets.stepper import arrow_pill, jump_arrow
 
 #: The modelling types offered, "" first: the values decide.
 MODELLING_TYPES: tuple[tuple[str, str], ...] = (
