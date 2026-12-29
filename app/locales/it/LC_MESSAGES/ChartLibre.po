@@ -1111,6 +1111,9 @@ msgstr "Come frazione dell'intervallo completo del segnale. 0,1 mantiene i picch
 msgid "As text"
 msgstr "Come testo"
 
+msgid "Ascending"
+msgstr "Crescente"
+
 msgid "Ask"
 msgstr "Chiedi"
 
@@ -1624,9 +1627,6 @@ msgstr "Tipo di grafico"
 msgid "Chart: {chart}"
 msgstr "Grafico: {chart}"
 
-msgid "ChartLibre"
-msgstr "ChartLibre"
-
 msgid "ChartLibre packs (*{suffix})"
 msgstr "Pacchetti ChartLibre (*{suffix})"
 
@@ -1650,9 +1650,6 @@ msgstr "ChartLibre {version} è la versione più recente."
 
 msgid "Charts"
 msgstr "Grafici"
-
-msgid "Charts and analysis"
-msgstr "Grafici e analisi"
 
 msgid "Chebyshev I"
 msgstr "Chebyshev I"
@@ -2974,9 +2971,6 @@ msgstr "Modifica la tabella '{table}'"
 msgid "Edit table..."
 msgstr "Modifica tabella..."
 
-msgid "Edit the current chart"
-msgstr "Modifica il grafico corrente"
-
 msgid "Edit..."
 msgstr "Modifica..."
 
@@ -3300,9 +3294,6 @@ msgstr "Esporta script"
 
 msgid "Export script..."
 msgstr "Esporta script..."
-
-msgid "Export the selected cells, or every visible row, as CSV or Excel"
-msgstr "Esporta le celle selezionate, o ogni riga visibile, in formato CSV o Excel"
 
 msgid "Export view"
 msgstr "Esporta vista"
@@ -4032,9 +4023,6 @@ msgstr "Nascondi le righe selezionate"
 
 msgid "Hide takes the outliers off the chart (they stay in the table, flagged Hide). Colour keeps them on the chart and draws them in the colour below."
 msgstr "Nascondi toglie gli anomali dal grafico (restano nella tabella, con il flag Hide). Colora li tiene sul grafico e li disegna nel colore qui sotto."
-
-msgid "Hide the navigation labels"
-msgstr "Nascondi le etichette di navigazione"
 
 msgid "Hide the panel"
 msgstr "Nascondi il pannello"
@@ -5692,9 +5680,6 @@ msgstr "Nuova sessione"
 msgid "New table"
 msgstr "Nuova tabella"
 
-msgid "New table: blank, from a file, the clipboard, the web or a database"
-msgstr "Nuova tabella: vuota, da un file, il clipboard, il web o un database"
-
 msgid "New table: blank, from the clipboard, the web or a database"
 msgstr "Nuova tabella: vuota, dagli Appunti, dal Web o da un database"
 
@@ -6270,6 +6255,9 @@ msgstr "Oscilloscopi e logica"
 
 msgid "Other"
 msgstr "Altro"
+
+msgid "Other column"
+msgstr "Altra colonna"
 
 msgid "Other factors"
 msgstr "Altri fattori"
@@ -8065,9 +8053,6 @@ msgstr "Mostra la distribuzione stimata di uno o più campioni."
 msgid "Show the frame's value"
 msgstr "Mostra il valore del fotogramma"
 
-msgid "Show the navigation labels"
-msgstr "Mostra le etichette di navigazione"
-
 msgid "Show the sidebar"
 msgstr "Mostra la barra laterale"
 
@@ -8181,6 +8166,9 @@ msgstr "Risolutore"
 
 msgid "Some lie outside the data's range: there they are a guess, and the further out, the less to trust them."
 msgstr "Alcuni si trovano al di fuori della gamma dei dati: ci sono un'ipotesi, e più lontano, meno di fidarsi di loro."
+
+msgid "Sort by"
+msgstr "Ordina per"
 
 msgid "Sort by X ascending (ORDER BY in the query)"
 msgstr "Ordina per X ascending (ORDER BY in the query)"
@@ -10453,9 +10441,6 @@ msgstr "Calcolo in corso... premi Ferma per interromperlo."
 msgid "Workspace"
 msgstr "Area di lavoro"
 
-msgid "Workspace: hide the panel, or show it again"
-msgstr "Spazio di lavoro: nascondere il pannello, o mostrarlo di nuovo"
-
 msgid "Write SQL"
 msgstr "Scrivi SQL"
 
@@ -11571,6 +11556,30 @@ msgstr "▲ numero · ● categoria · ◐ categoria ordinata · ◷ data"
 
 msgid "⚠ Under development - not tested"
 msgstr "⚠ In fase di sviluppo - non testato"
+
+msgid "ChartLibre"
+msgstr "ChartLibre"
+
+msgid "Charts and analysis"
+msgstr "Grafici e analisi"
+
+msgid "Edit the current chart"
+msgstr "Modifica il grafico corrente"
+
+msgid "Export the selected cells, or every visible row, as CSV or Excel"
+msgstr "Esporta le celle selezionate, o ogni riga visibile, in formato CSV o Excel"
+
+msgid "Hide the navigation labels"
+msgstr "Nascondi le etichette di navigazione"
+
+msgid "New table: blank, from a file, the clipboard, the web or a database"
+msgstr "Nuova tabella: vuota, da un file, il clipboard, il web o un database"
+
+msgid "Show the navigation labels"
+msgstr "Mostra le etichette di navigazione"
+
+msgid "Workspace: hide the panel, or show it again"
+msgstr "Spazio di lavoro: nascondere il pannello, o mostrarlo di nuovo"
 
 msgid "Annotations"
 msgstr "Annotazioni"
