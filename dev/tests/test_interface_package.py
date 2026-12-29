@@ -38,3 +38,24 @@ def test_the_installed_package_is_at_least_the_one_required() -> None:
                     if line.startswith("libreui @"))
     tag = required.rsplit("/v", 1)[1].removesuffix(".tar.gz")
     assert tuple(map(int, libreui.__version__.split("."))) >= tuple(map(int, tag.split(".")))
+
+
+def test_every_name_is_there_in_a_fresh_copy(tmp_path) -> None:
+    """In a copy of the repository's files alone: a folder left empty by a move is not in it, and its names go too."""
+    import shutil
+    import subprocess
+    import sys
+
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "app", "config.json"],
+                            cwd=ROOT, capture_output=True, text=True)
+    if listed.returncode:
+        pytest.skip("not a git checkout")
+    for name in filter(None, listed.stdout.split("\0")):
+        if name.endswith((".py", ".json")) and (ROOT / name).is_file():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, tmp_path / name)
+    script = ("import importlib, app; from app.utils.interface import MODULES; print(app.__file__);"
+              "[importlib.import_module(name) for name in MODULES]")
+    done = subprocess.run([sys.executable, "-B", "-c", script], cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-1500:]
+    assert Path(done.stdout.splitlines()[0]).is_relative_to(tmp_path.resolve())
