@@ -144,3 +144,114 @@ def test_a_random_sample_draws_that_many_rows_of_each_group(con) -> None:
     assert len(drawn) == 2 and set(drawn["y"]) <= set(whole["y"])
     each = _run(con, sb.sample("long_t", ["time", "y"], 1, ["time"]))
     assert sorted(each["time"]) == sorted(whole["time"].unique())
+
+
+@pytest.fixture
+def rows(con) -> pd.DataFrame:
+    frame = pd.DataFrame({"g": ["a", "b", "a", "b", "a", "a"], "x": [3.0, 1.0, None, 1.0, 5.0, 2.0],
+                          "s": ["p", "", "q", "", None, "p"]})
+    frame.to_sql("t", con, index=False)
+    return frame
+
+
+COLUMNS = ["g", "x", "s"]
+
+
+def test_sort_and_top_are_pandas_with_empty_values_last(con, rows) -> None:
+    frame = _run(con, sb.sort("t", COLUMNS, [("g", True), ("x", False)]))
+    expected = rows.sort_values(["g", "x"], ascending=[False, True], kind="stable", na_position="last")
+    assert frame["x"].fillna(-1).tolist() == expected["x"].fillna(-1).tolist()
+    assert _run(con, sb.top("t", COLUMNS, "x", 2))["x"].tolist() == [5, 3]
+    assert _run(con, sb.top("t", COLUMNS, "x", 2, groups=["g"]))["x"].tolist() == [5, 3, 1, 1]
+    assert _run(con, sb.top("t", COLUMNS, "x", 1, lowest=True, groups=["g"]))["x"].tolist() == [2, 1]
+
+
+def test_duplicates_leave_the_first_or_the_last(con, rows) -> None:
+    assert len(_run(con, sb.unique("t", COLUMNS))) == len(rows.drop_duplicates()) == 5
+    assert _run(con, sb.unique("t", COLUMNS, ["g"]))["x"].tolist() == [3, 1]
+    assert _run(con, sb.unique("t", COLUMNS, ["g"], last=True))["x"].tolist() == [1, 2]
+
+
+def test_missing_values_are_left_out_or_filled_as_pandas_does(con, rows) -> None:
+    def x(way: str, **options: str) -> list[float]:
+        return _run(con, sb.missing("t", COLUMNS, ["x"], way, **options))["x"].tolist()
+
+    assert len(_run(con, sb.missing("t", COLUMNS, COLUMNS, "any"))) == 2  # an empty text is an empty cell
+    assert len(_run(con, sb.missing("t", COLUMNS, ["x", "s"], "all"))) == 6
+    assert len(x("any")) == 5
+    np.testing.assert_allclose(x("mean"), rows["x"].fillna(rows["x"].mean()))
+    np.testing.assert_allclose(x("median"), rows["x"].fillna(rows["x"].median()))
+    assert x("previous") == rows["x"].ffill().tolist() and x("next") == rows["x"].bfill().tolist()
+    assert x("value", value="9")[2] == 9
+    assert _run(con, sb.missing("t", COLUMNS, ["s"], "previous"))["s"].tolist() == ["p", "p", "q", "q", "q", "p"]
+
+
+def test_a_new_column_runs_along_the_rows_as_pandas_does(con, rows) -> None:
+    def made(way: str, **options) -> pd.Series:
+        return _run(con, sb.new_column("t", COLUMNS, "new", way, **options))["new"].astype(float)
+
+    same = lambda a, b: np.testing.assert_allclose(a, b.astype(float))  # noqa: E731
+    same(made("formula", formula='"x" * 2'), rows["x"] * 2)
+    same(made("difference", column="x"), rows["x"].diff())
+    same(made("difference", column="x", groups=["g"]), rows.groupby("g")["x"].diff())
+    same(made("moving", column="x", span=2), rows["x"].rolling(2).mean())
+    same(made("cumulative", column="x", groups=["g"]), rows["x"].fillna(0).groupby(rows["g"]).cumsum())
+    ordered = rows.dropna(subset="x").sort_values("x", kind="stable")["x"].cumsum().reindex(rows.index)
+    same(made("cumulative", column="x", order="x").drop(2), ordered.drop(2))
+    with pytest.raises(ValueError):
+        sb.new_column("t", COLUMNS, "X", "formula", formula="1")
+
+
+def test_compare_finds_the_rows_of_one_table_only(con) -> None:
+    pd.DataFrame({"k": [1, 2, None, 4], "v": ["a", "b", "c", "d"]}).to_sql("one", con, index=False)
+    pd.DataFrame({"k": [2, None, 1, 6], "v": ["b", "c", "z", "f"], "w": [1, 2, 3, 4]}).to_sql("two", con, index=False)
+    a, b = ("one", ["k", "v"]), ("two", ["k", "v", "w"])
+    assert _run(con, sb.compare(*a, *b, kind="first"))["v"].tolist() == ["a", "d"]
+    assert _run(con, sb.compare(*a, *b, kind="second"))["w"].tolist() == [3, 4]
+    assert _run(con, sb.compare(*a, *b, kind="both"))["v"].tolist() == ["b", "c"]
+    both = _run(con, sb.compare(*a, *b))
+    assert both["Source"].tolist() == ["one", "one", "two", "two"] and list(both.columns) == ["Source", "k", "v", "w"]
+    assert _run(con, sb.compare(*a, *b, ["k"], kind="first"))["v"].tolist() == ["d"]
+    with pytest.raises(ValueError):
+        sb.compare("one", ["k"], "one", ["k"])
+
+
+@pytest.mark.parametrize("separator", ["-", "--", "n", '"', "\\", "'", ",", "%"])
+def test_split_text_cuts_at_any_separator(con, separator: str) -> None:
+    texts = [separator.join(["L1", "3", ' say "x"\\y\n '.replace(separator, "")]), "L2", None, ""]
+    pd.DataFrame({"c": texts}).to_sql("texts", con, index=False)
+    count = con.execute(f'SELECT {sb.text_parts("c", separator)} FROM "texts"').fetchone()[0]
+    assert count == 3
+    frame = _run(con, sb.split_text("texts", ["c"], "c", separator, ["lot", "wafer", "die"], ["wafer"]))
+    assert frame["lot"].fillna("none").tolist() == ["L1", "L2", "none", ""]
+    assert frame["wafer"].tolist()[0] == 3 and frame["wafer"].isna().sum() == 3
+    assert frame["die"][0].strip() == texts[0].split(separator)[2].strip()
+
+
+@pytest.mark.parametrize("order,pattern", [("ymd", "%Y-%m-%d %H:%M:%S"), ("ymd", "%Y-%m-%dT%H:%M:%S+02:00"),
+                                           ("dmy", "%d/%m/%Y %H:%M"), ("dmy", "%d.%m.%Y"), ("mdy", "%m-%d-%Y %H:%M:%S")])
+def test_date_parts_are_pandas(con, order: str, pattern: str) -> None:
+    when = pd.Series(pd.date_range("2019-12-25 23:05", "2027-01-08", freq="37h13min"))
+    texts = when.dt.strftime(pattern)
+    pd.DataFrame({"d": [*texts, None, "soon", "12", ""]}).to_sql("dates", con, index=False)
+    count = _run(con, sb.dates_read("dates", "d", order)).iloc[0]
+    assert (count["read"], count["cells"]) == (len(when), len(when) + 2)
+    frame = _run(con, sb.date_parts("dates", ["d"], "d", list(sb.DATE_PARTS), order=order))
+    assert frame.iloc[len(when):, 1:].isna().all(axis=None)
+    frame = frame.iloc[:len(when)]
+    read = pd.to_datetime(texts.str.replace("+02:00", ""), format=pattern.replace("+02:00", ""))
+    expected = {"year": read.dt.year, "quarter": read.dt.quarter, "month": read.dt.month, "month_name": read.dt.month_name(),
+                "week": read.dt.isocalendar().week, "day": read.dt.day, "weekday": read.dt.day_name(),
+                "day_of_year": read.dt.dayofyear, "hour": read.dt.hour, "minute": read.dt.minute, "second": read.dt.second,
+                "year_month": read.dt.strftime("%Y-%m"), "year_quarter": read.dt.year.astype(str) + "-Q" + read.dt.quarter.astype(str),
+                "date": read.dt.strftime("%Y-%m-%d"), "time": read.dt.strftime("%H:%M:%S")}
+    assert set(expected) == set(sb.DATE_PARTS)
+    for part, values in expected.items():
+        assert frame[f"d_{part}"].tolist() == values.tolist(), part
+
+
+def test_a_date_with_one_digit_days_and_hours_is_read(con) -> None:
+    pd.DataFrame({"d": ["1/2/2026 9:05", "31/12/2026 23:59", "31/13/2026"]}).to_sql("dates", con, index=False)
+    frame = _run(con, sb.date_parts("dates", ["d"], "d", ["date", "hour"], order="dmy"))
+    assert frame["d_date"].tolist()[:2] == ["2026-02-01", "2026-12-31"] and frame["d_hour"].tolist()[:2] == [9, 23]
+    assert pd.isna(frame["d_date"][2])

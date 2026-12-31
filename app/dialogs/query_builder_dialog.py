@@ -168,10 +168,10 @@ class QueryBuilderDialog(ColumnsDialog):
         layout = QVBoxLayout(page)
         layout.setSpacing(12)
         grid = QGridLayout()
-        grid.setSpacing(6)
+        grid.setSpacing(4)
         self.operations = QButtonGroup(self)
         for place, form in enumerate(FORMS):
-            button = choice_button(page, form.KEY, _(form.NAME), _(form.DESCRIPTION), size=40)
+            button = choice_button(page, form.KEY, _(form.NAME), _(form.DESCRIPTION), size=28)
             self.operations.addButton(button, place)
             grid.addWidget(button, place // ICONS_PER_ROW, place % ICONS_PER_ROW)
         # A click, not a change: pressing the one already chosen goes on to its data too.

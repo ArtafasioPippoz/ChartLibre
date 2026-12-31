@@ -1,6 +1,6 @@
-"""SQL for the Tables operations of JMP and the like: join, union, stack, split, transpose, recode, bin.
+"""SQL for the Tables operations of JMP and the like: join, union, stack, split, transpose, recode, bin, sort...
 
-The Query Builder writes these statements into its editor, where they can
+Table Operations writes these statements into its editor, where they can
 be read, changed, run and saved as a query (read live) or as a table - so
 each operation is plain SQLite, not a hidden calculation. Every function
 takes names and values and returns the statement; nothing here reads the
@@ -23,6 +23,15 @@ statement holds them literally, as one written by hand would.
   column, or Row 1, Row 2...).
 * recode - a column's values mapped to new ones (a new column, or in place).
 * bin - a numeric column cut at the given edges into labelled intervals.
+* sort - the rows in the order of one or more columns, each up or down.
+* top - the N rows with the highest or the lowest values, of each group.
+* unique - one row of those that repeat, on all or some of the columns.
+* missing - rows with empty cells left out, or the cells filled.
+* new_column - a formula, or a difference, a running total, a moving average
+  along the rows.
+* compare - the rows one table has and another has not, or that both have.
+* split_text - a text column cut at a separator into columns.
+* date_parts - a date's year, quarter, month, hour... each in a column.
 """
 from __future__ import annotations
 
@@ -281,6 +290,285 @@ def sample(table: str, columns: Sequence[str], rows: int, groups: Sequence[str] 
     else:
         drawn = f"SELECT rowid FROM {q(table)} ORDER BY RANDOM() LIMIT {int(rows)}"
     return f"SELECT {', '.join(q(c) for c in columns)}\nFROM {q(table)}\nWHERE rowid IN ({drawn})"
+
+
+def _listed(columns: Sequence[str]) -> str:
+    return ", ".join(q(c) for c in columns)
+
+
+def _new_name(name: str, columns: Sequence[str]) -> str:
+    """*name* for a new column; ValueError when there is none, or *columns* has it (SQLite ignores case)."""
+    if not name.strip():
+        raise ValueError("Give the new column a name.")
+    if name.strip().lower() in {c.lower() for c in columns}:
+        raise ValueError(f"'{name.strip()}' is already a column.")
+    return name.strip()
+
+
+def sort(table: str, columns: Sequence[str], by: Sequence[tuple[str, bool]]) -> str:
+    """The rows in the order of each (column, descending) of *by*; empty values last, ties in the table's order."""
+    if not by:
+        raise ValueError("Choose the columns to sort by.")
+    order = ", ".join(f"{q(column)} {'DESC' if down else 'ASC'} NULLS LAST" for column, down in by)
+    return f"SELECT {_listed(columns)}\nFROM {q(table)}\nORDER BY {order}, rowid"
+
+
+def top(table: str, columns: Sequence[str], by: str, rows: int, *, lowest: bool = False,
+        groups: Sequence[str] = ()) -> str:
+    """The *rows* rows with the highest (or *lowest*) *by*, best first; with *groups*, that many of each."""
+    if rows < 1:
+        raise ValueError("Choose at least one row.")
+    partition = f"PARTITION BY {_listed(groups)} " if groups else ""
+    return (f"SELECT {_listed(columns)}\nFROM (SELECT *, ROW_NUMBER() OVER ({partition}ORDER BY {q(by)} "
+            f"{'ASC' if lowest else 'DESC'}, rowid) AS __place\n      FROM {q(table)} WHERE {q(by)} IS NOT NULL)\n"
+            f"WHERE __place <= {int(rows)}\nORDER BY {''.join(q(g) + ', ' for g in groups)}__place")
+
+
+def unique(table: str, columns: Sequence[str], keys: Sequence[str] = (), *, last: bool = False) -> str:
+    """One row - the first, or the *last* - of those equal on *keys* (none: on every column)."""
+    return (f"SELECT {_listed(columns)}\nFROM {q(table)}\nWHERE rowid IN (SELECT {'MAX' if last else 'MIN'}(rowid) "
+            f"FROM {q(table)} GROUP BY {_listed(keys or columns)})")
+
+
+#: What to do with empty cells: leave rows out (the first two), or fill the cells.
+MISSING_WAYS: tuple[str, ...] = ("any", "all", "mean", "median", "previous", "next", "value")
+
+
+def _blank(cell: str) -> str:
+    return f"({cell} IS NULL OR {cell} = '')"
+
+
+def missing(table: str, columns: Sequence[str], chosen: Sequence[str], way: str, *, value: str = "") -> str:
+    """The rows without empty cells in *chosen* ("any": not one, "all": not all of them), or with those cells filled.
+
+    Previous and next are in the table's order; a cell with none before (or
+    after) it stays empty. An empty text counts as an empty cell.
+    """
+    if way not in MISSING_WAYS:
+        raise ValueError(f"Unknown way '{way}'.")
+    if not chosen:
+        raise ValueError("Choose at least one column.")
+    if way in ("any", "all"):
+        tests = (" OR " if way == "any" else " AND ").join(_blank(q(c)) for c in chosen)
+        return f"SELECT {_listed(columns)}\nFROM {q(table)}\nWHERE NOT ({tests})"
+    if way == "value" and not value.strip():
+        raise ValueError("Give the value to put in the empty cells.")
+
+    def filled(column: str) -> str:
+        cell = f"t.{q(column)}"
+        if way == "value":
+            fill = _typed(value)
+        elif way == "mean":
+            fill = f"(SELECT AVG(NULLIF({q(column)}, '')) FROM {q(table)})"
+        elif way == "median":
+            fill = (f"(SELECT AVG(v) FROM (SELECT {q(column)} AS v, ROW_NUMBER() OVER (ORDER BY {q(column)}) AS n, "
+                    f"COUNT(*) OVER () AS total FROM {q(table)} WHERE NOT {_blank(q(column))}) "
+                    f"WHERE n IN ((total + 1) / 2, (total + 2) / 2))")
+        else:
+            side, order = ("<", "DESC") if way == "previous" else (">", "ASC")
+            other = f"o.{q(column)}"
+            fill = (f"(SELECT {other} FROM {q(table)} AS o WHERE o.rowid {side} t.rowid AND NOT {_blank(other)} "
+                    f"ORDER BY o.rowid {order} LIMIT 1)")
+        done = f"CASE WHEN {_blank(cell)} THEN {fill} ELSE {cell} END"
+        # The new table's column is then declared as numbers.
+        return f"CAST({done} AS REAL)" if way in ("mean", "median") else done
+
+    select = [f"{filled(c)} AS {q(c)}" if c in chosen else f"t.{q(c)}" for c in columns]
+    return "SELECT " + _LIST_SEPARATOR.join(select) + f"\nFROM {q(table)} AS t\nORDER BY t.rowid"
+
+
+#: What a new column holds: a formula, or a value worked out along the rows.
+NEW_COLUMN_WAYS: tuple[str, ...] = ("formula", "difference", "cumulative", "moving")
+
+
+def new_column(table: str, columns: Sequence[str], name: str, way: str, *, formula: str = "", column: str = "",
+               groups: Sequence[str] = (), order: str = "", span: int = 3) -> str:
+    """Every row with one column more: *formula*, or *column*'s difference, running total or mean of the last *span* rows.
+
+    Along the rows in the order of *order* (none: the table's), starting
+    again in each of *groups*. The moving average is empty until *span*
+    values are there.
+    """
+    name = _new_name(name, columns)
+    if way not in NEW_COLUMN_WAYS:
+        raise ValueError(f"Unknown way '{way}'.")
+    if way == "formula":
+        if not formula.strip():
+            raise ValueError("Type the formula.")
+        expression = f"({formula.strip()})"
+    else:
+        rows = ((f"PARTITION BY {_listed(groups)} " if groups else "")
+                + f"ORDER BY {q(order) + ', ' if order else ''}rowid")
+        if way == "difference":
+            worked = f"{q(column)} - LAG({q(column)}) OVER ({rows})"
+        elif way == "cumulative":
+            worked = f"SUM({q(column)}) OVER ({rows} ROWS UNBOUNDED PRECEDING)"
+        else:
+            if span < 2:
+                raise ValueError("A moving average needs at least two rows.")
+            window = f"({rows} ROWS BETWEEN {int(span) - 1} PRECEDING AND CURRENT ROW)"
+            worked = f"CASE WHEN COUNT({q(column)}) OVER {window} = {int(span)} THEN AVG({q(column)}) OVER {window} END"
+        expression = f"CAST({worked} AS REAL)"
+    return ("SELECT " + _LIST_SEPARATOR.join([q(c) for c in columns] + [f"{expression} AS {q(name)}"])
+            + f"\nFROM {q(table)}\nORDER BY rowid")
+
+
+#: The rows Compare shows, of a first and a second table.
+COMPARE_KINDS: tuple[str, ...] = ("first", "second", "differences", "both")
+
+
+def compare(first: str, first_columns: Sequence[str], second: str, second_columns: Sequence[str],
+            keys: Sequence[str] = (), *, kind: str = "differences") -> str:
+    """The rows of one table with no equal row in the other, or with one ("both": the first table's).
+
+    Equal on *keys* (none: every column both have); two empty cells are
+    equal. The differences have a Source column with each row's table.
+    """
+    if kind not in COMPARE_KINDS:
+        raise ValueError(f"Unknown comparison '{kind}'.")
+    if first == second:
+        raise ValueError("Choose two different tables.")
+    absent = [k for k in keys if k not in second_columns]
+    if absent:
+        raise ValueError(f"'{second}' has no column {', '.join(absent)}.")
+    keys = list(keys) or [c for c in first_columns if c in second_columns]
+    if not keys:
+        raise ValueError("The two tables have no column in common.")
+    every = [*first_columns, *(c for c in second_columns if c not in first_columns)]
+    parts = []
+    for side, (table, present) in enumerate(((first, set(first_columns)), (second, set(second_columns)))):
+        cells = ", ".join(q(c) if c in present else f"NULL AS {q(c)}" for c in every)
+        parts.append(f"SELECT {side} AS __side, rowid AS __row, {cells} FROM {q(table)}")
+    shown = {"first": list(first_columns), "second": list(second_columns), "both": list(first_columns)}.get(kind, every)
+    source = ""
+    if kind == "differences":
+        name = "Source"
+        while name.lower() in {c.lower() for c in every}:
+            name += "_2"
+        source = f"CASE __side WHEN 0 THEN {literal(first)} ELSE {literal(second)} END AS {q(name)}, "
+    test = {"first": "__side = 0 AND __last = 0", "second": "__side = 1 AND __first = 1",
+            "both": "__side = 0 AND __last = 1", "differences": "__first = __last"}[kind]
+    return (f"SELECT {source}{_listed(shown)}\nFROM (SELECT *, MIN(__side) OVER same AS __first, MAX(__side) OVER same AS __last\n"
+            f"      FROM ({parts[0]}\n            UNION ALL\n            {parts[1]})\n"
+            f"      WINDOW same AS (PARTITION BY {_listed(keys)}))\nWHERE {test}\nORDER BY __side, __row")
+
+
+def text_parts(column: str, separator: str) -> str:
+    """How many parts *separator* cuts *column* into, at most, over the rows it is read on."""
+    cell = f"CAST({q(column)} AS TEXT)"
+    return (f"MAX((LENGTH({cell}) - LENGTH(REPLACE({cell}, {literal(separator)}, ''))) "
+            f"/ LENGTH({literal(separator)})) + 1")
+
+
+def split_text(table: str, columns: Sequence[str], column: str, separator: str, names: Sequence[str],
+               numbers: Sequence[str] = ()) -> str:
+    """*column* cut at *separator* into the columns *names*, spaces around each part left out; those in *numbers* as numbers."""
+    if not separator:
+        raise ValueError("Give the separator.")
+    if not names:
+        raise ValueError("The column has no text to split.")
+    if len(names) > MAX_NEW_COLUMNS:
+        raise ValueError(f"{len(names)} parts: too many columns.")
+    taken = list(columns)
+    for name in names:
+        taken.append(_new_name(name, taken))
+    # A JSON list of the parts. The separator is first made a character no text has, which JSON then
+    # writes in one way: quotes and backslashes in the text stay what they are.
+    parts = (f"'[' || REPLACE(json_quote(REPLACE(CAST({q(column)} AS TEXT), {literal(separator)}, char(31))), "
+             f"'\\u001f', '\",\"') || ']'")
+    select = [q(c) for c in columns]
+    for place, name in enumerate(names):
+        part = f"TRIM(json_extract(__parts, '$[{place}]'))"
+        select.append((f"CAST(NULLIF({part}, '') AS NUMERIC)" if name in numbers else part) + f" AS {q(name)}")
+    return ("SELECT " + _LIST_SEPARATOR.join(select)
+            + f"\nFROM (SELECT *, rowid AS __row, {parts} AS __parts FROM {q(table)})\nORDER BY __row")
+
+
+#: How the dates of a column are written: 2026-12-31, 31/12/2026 or 12/31/2026, with or without the time.
+DATE_ORDERS: tuple[str, ...] = ("ymd", "dmy", "mdy")
+MONTHS: tuple[str, ...] = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+                           "October", "November", "December")
+WEEKDAYS: tuple[str, ...] = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _numbered(code: str) -> str:
+    return f"CAST(strftime('{code}', __when) AS INTEGER)"
+
+
+def _named(number: str, names: Sequence[str], first: int) -> str:
+    cases = " ".join(f"WHEN {place} THEN {literal(name)}" for place, name in enumerate(names, first))
+    return f"CASE {number} {cases} END"
+
+
+_QUARTER = f"(({_numbered('%m')} + 2) / 3)"
+#: What a date gives, by name; the names of months and days are put in by date_parts.
+DATE_PARTS: dict[str, str] = {
+    "year": _numbered("%Y"),
+    "quarter": _QUARTER,
+    "month": _numbered("%m"),
+    "month_name": "",
+    # ISO: the week of the year its Thursday is in.
+    "week": "(CAST(strftime('%j', __when, '-3 days', 'weekday 4') AS INTEGER) - 1) / 7 + 1",
+    "day": _numbered("%d"),
+    "weekday": "",
+    "day_of_year": _numbered("%j"),
+    "hour": _numbered("%H"),
+    "minute": _numbered("%M"),
+    "second": _numbered("%S"),
+    "year_month": "strftime('%Y-%m', __when)",
+    "year_quarter": f"strftime('%Y-Q', __when) || {_QUARTER}",
+    "date": "strftime('%Y-%m-%d', __when)",
+    "time": "strftime('%H:%M:%S', __when)",
+}
+
+
+def _dated(table: str, column: str, order: str, first: int = 0) -> str:
+    """*table* with each row's date as text SQLite reads (__when: empty when the cell is no date) and its __row.
+
+    The first 19 characters: the hour is the one written, not moved to
+    Greenwich by a time zone after it. Of the *first* rows only, when given.
+    """
+    if order not in DATE_ORDERS:
+        raise ValueError(f"Unknown date order '{order}'.")
+    text = f"TRIM(CAST({q(column)} AS TEXT))"
+    # The OFFSET keeps SQLite from working the date out again for every part of it.
+    once = " LIMIT -1 OFFSET 0"
+    source = q(table) + (f" LIMIT {int(first)} OFFSET 0" if first else once)
+    if order == "ymd":
+        return (f"(SELECT *, rowid AS __row, CASE WHEN {text} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' "
+                f"THEN datetime(substr({text}, 1, 19)) END AS __when FROM {source})")
+    # The numbers before the first two marks, the year after them and the time after it.
+    day, month = ("__a", "__b") if order == "dmy" else ("__b", "__a")
+    marked = f"REPLACE(REPLACE({text}, '.', '/'), '-', '/')"
+    return (f"(SELECT *, CASE WHEN __text GLOB '[0-9]*/[0-9]*/[0-9][0-9][0-9][0-9]*' "
+            f"AND {month} BETWEEN 1 AND 12 AND {day} BETWEEN 1 AND 31\n"
+            f"        THEN datetime(printf('%s-%02d-%02d', substr(__c, 1, 4), {month}, {day}) || CASE WHEN __time = '' THEN '' "
+            f"WHEN __time LIKE '_:%' THEN ' 0' || __time ELSE ' ' || __time END) END AS __when\n"
+            f"  FROM (SELECT *, CAST(__c2 AS INTEGER) AS __b, substr(__c2, instr(__c2, '/') + 1) AS __c,\n"
+            f"               TRIM(REPLACE(substr(__c2, instr(__c2, '/') + 5, 9), 'T', ' ')) AS __time\n"
+            f"        FROM (SELECT *, CAST(__text AS INTEGER) AS __a, substr(__text, instr(__text, '/') + 1) AS __c2\n"
+            f"              FROM (SELECT *, rowid AS __row, {marked} AS __text FROM {source})\n             {once}){once}){once})")
+
+
+def dates_read(table: str, column: str, order: str, *, first: int = 0) -> str:
+    """How many cells of *column* (of the *first* rows) are dates written in *order* (read), of how many not empty (cells)."""
+    return (f"SELECT COUNT(__when) AS read, COUNT(NULLIF({q(column)}, '')) AS cells FROM {_dated(table, column, order, first)}")
+
+
+def date_parts(table: str, columns: Sequence[str], column: str, parts: Sequence[str], *, order: str = "ymd",
+               months: Sequence[str] = MONTHS, weekdays: Sequence[str] = WEEKDAYS) -> str:
+    """Every row with a column for each of *parts* (DATE_PARTS) of the date in *column*; empty where it is no date."""
+    if not parts:
+        raise ValueError("Choose at least one part of the date.")
+    unknown = [part for part in parts if part not in DATE_PARTS]
+    if unknown:
+        raise ValueError(f"Unknown part '{unknown[0]}'.")
+    # SQLite's week starts on Sunday, day 0.
+    named = {"month_name": _named(_numbered("%m"), months, 1),
+             "weekday": _named(f"({_numbered('%w')} + 6) % 7", weekdays, 0)}
+    select = [q(c) for c in columns]
+    select += [f"{named.get(part) or DATE_PARTS[part]} AS {q(_new_name(f'{column}_{part}', columns))}" for part in parts]
+    return "SELECT " + _LIST_SEPARATOR.join(select) + f"\nFROM {_dated(table, column, order)}\nORDER BY __row"
 
 
 def select_rows(table: str, columns: Sequence[str] | None = None, rowids: Sequence[int] | None = None, *,

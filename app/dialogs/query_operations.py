@@ -1,15 +1,16 @@
 """The table operations: a form for each - its columns cast into roles, as every analysis' - that writes its SQL.
 
-Select, Join, Union, Stack, Split, Transpose, Recode, Bin, Group, Random sample - and User
-query, which has only the SQL typed by hand: each form
+Each form
 collects the choices JMP's Tables menu asks for and returns the statement
 app.data.sql_builders writes, which the window (query_builder_dialog) puts on
 its Query page and runs. Where the statement needs values from the data -
 split's and transpose's labels, recode's values, the bins' edges - the form
-reads them here, through the repository, as plain SQL.
+reads them here, through the repository, as plain SQL. User query has only the
+SQL typed by hand.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import ClassVar
 
@@ -41,12 +42,14 @@ from PySide6.QtWidgets import (
 )
 
 from app.data import sql_builders as sb
+from app.data.repo._common import check_sql_expression
 from app.data.repo.project import AGGREGATES
 from app.data.sqlite_repo import ROW_ID, SqliteRepo
 from app.dialogs.query_icons import operation_icon
 from app.plugin_api.data_operations.column_roles import ColumnRole, ColumnRolesWidget
 from app.styles.style import TitledCard, apply_fusion_for_item_view_styling, field_label, stdSizeAndlayout
 from app.utils.config import get_constant
+from app.utils.date_format import localized_strftime
 from app.utils.i18n import _
 from app.utils.logger import applogger
 from app.widgets.sf_widgets import mark_list
@@ -54,6 +57,10 @@ from app.widgets.sf_widgets import mark_list
 #: The most distinct values Recode lists.
 RECODE_LIMIT = get_constant("query_recode_values", 200)
 _NONE = "(none)"
+#: A part of a text that is a number, and one that is a code: its zeros in front would be lost.
+_NUMBER, _CODE = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"), re.compile(r"[+-]?0\d")
+#: The separators Split text looks for, in this order.
+_SEPARATORS = (";", "|", "\t", ",", "_", "-", "/", ":", " ")
 #: An icon over its name, blue when chosen; the text's own colour under both themes.
 CHOICE_STYLE = """
 QToolButton[operationChoice="true"] { border: 1px solid transparent; border-radius: 8px; padding: 4px 2px; background: transparent; }
@@ -215,7 +222,27 @@ class OperationForm(QWidget):
             declared = str(row[2]).upper()
             if any(token in declared for token in ("INT", "REAL", "NUM", "DEC", "FLOA", "DOUB")):
                 numeric.append(str(row[1]))
+            elif not declared and self._holds_numbers(table, str(row[1])):
+                numeric.append(str(row[1]))  # computed: a new table's column says no type
         return [c for c in numeric if c not in ("Hide", ROW_ID)]
+
+    def _holds_numbers(self, table: str, column: str) -> bool:
+        kinds = self._repo.query_df(f"SELECT DISTINCT typeof({sb.q(column)}) AS k FROM {sb.q(table)}")["k"]
+        return bool(set(kinds) & {"integer", "real"}) and set(kinds) <= {"integer", "real", "null"}
+
+    def numeric_one(self, role: str) -> str:
+        """The one column in *role*, which must hold numbers."""
+        column = self.cast_one(role)
+        if column not in self.numeric_columns(self.table.currentText()):
+            raise ValueError("Choose a numeric column.")
+        return column
+
+    def choice(self, *choices: tuple[str, str]) -> QComboBox:
+        """A combo of (value, label), the value as its data."""
+        combo = self.combo()
+        for value, label in choices:
+            combo.addItem(label, value)
+        return combo
 
     def row(self, *widgets: QWidget | tuple[QWidget, int]) -> QWidget:
         """Widgets side by side in one form row, as tall as they are (a (widget, stretch) pair stretches)."""
@@ -599,9 +626,7 @@ class BinForm(OperationForm):
         self.form.setRowVisible(self.edges, edges)
 
     def sql(self) -> str:
-        table, column = self.table.currentText(), self.cast_one("column")
-        if column not in self.numeric_columns(table):
-            raise ValueError("Choose a numeric column.")
+        table, column = self.table.currentText(), self.numeric_one("column")
         values = self._repo.query_df(f"SELECT CAST({sb.q(column)} AS REAL) AS v FROM {sb.q(table)}")["v"]
         edges = [part for part in self.edges.text().replace(";", ",").split(",") if part.strip()]
         try:
@@ -658,6 +683,277 @@ class SampleForm(OperationForm):
         return sb.sample(table, self.columns(table), self.count.value(), self.cast("groups"))
 
 
+class SortForm(OperationForm):
+    KEY = "sort"
+    NAME = "Sort"
+    DESCRIPTION = "The rows in the order of one or more columns, each ascending or descending."
+    ROLES = (ColumnRole("by", "Sort by", "The first column first; the next ones order its ties.", minimum=1),)
+
+    def build(self) -> None:
+        self.descending = _check_list(self)
+        self.descending.setFixedHeight(96)
+        self.descending.setToolTip(_("Ticked: from the highest to the lowest, or from Z to A."))
+        self.descending.itemChanged.connect(lambda _item: self.changed.emit())
+        self.form.addRow(field_label(_("Descending")), self.descending)
+
+    def cast_changed(self) -> None:
+        _fill_checks(self.descending, self.cast("by"), set(_checked(self.descending)))
+
+    def sql(self) -> str:
+        self.cast_one("by")
+        table, down = self.table.currentText(), _checked(self.descending)
+        return sb.sort(table, self.columns(table), [(column, column in down) for column in self.cast("by")])
+
+
+class TopForm(OperationForm):
+    KEY = "top"
+    NAME = "Top N"
+    DESCRIPTION = "The rows with the highest or the lowest values of a column; with a group, as many from each."
+    ROLES = (ColumnRole("by", "Values", "The column whose highest or lowest values are kept.", minimum=1, maximum=1),
+             ColumnRole("groups", "Group by", "None: of the whole table; else as many rows from each group."))
+
+    def build(self) -> None:
+        self.count = QSpinBox(self)
+        self.count.setRange(1, 10_000_000)
+        self.count.setValue(10)
+        self.side = self.choice(("highest", _("Highest")), ("lowest", _("Lowest")))
+        self.form.addRow(field_label(_("Rows")), self.count)
+        self.form.addRow(field_label(_("Keep")), self.side)
+
+    def sql(self) -> str:
+        table = self.table.currentText()
+        return sb.top(table, self.columns(table), self.cast_one("by"), self.count.value(),
+                      lowest=self.side.currentData() == "lowest", groups=self.cast("groups"))
+
+
+class UniqueForm(OperationForm):
+    KEY = "unique"
+    NAME = "Duplicates"
+    DESCRIPTION = "Rows that repeat are left out: one of each stays."
+    ROLES = (ColumnRole("keys", "Same", "Rows equal on these columns are duplicates; none: on every column."),)
+
+    def build(self) -> None:
+        self.keep = self.choice(("first", _("The first")), ("last", _("The last")))
+        self.form.addRow(field_label(_("Keep")), self.keep)
+
+    def sql(self) -> str:
+        table = self.table.currentText()
+        return sb.unique(table, self.columns(table), self.cast("keys"), last=self.keep.currentData() == "last")
+
+
+class MissingForm(OperationForm):
+    KEY = "no_missing"
+    NAME = "Missing values"
+    DESCRIPTION = "Rows with empty cells left out, or the empty cells filled."
+    ROLES = (ColumnRole("columns", "Columns", "Where to look for empty cells; none: every column (for the mean and the "
+                                              "median, every numeric one)."),)
+
+    def build(self) -> None:
+        self.way = self.choice(
+            ("any", _("Leave out rows with any empty")), ("all", _("Leave out rows all empty")), ("mean", _("Fill with the mean")),
+            ("median", _("Fill with the median")), ("previous", _("Fill with the value before")),
+            ("next", _("Fill with the value after")), ("value", _("Fill with this value")))
+        self.value = QLineEdit(self)
+        self.form.addRow(field_label(_("Empty cells")), self.way)
+        self.form.addRow(field_label(_("Value")), self.value)
+        self.way.currentIndexChanged.connect(self._show_rows)
+        self._show_rows()
+
+    def _show_rows(self, *_args: object) -> None:
+        self.form.setRowVisible(self.value, self.way.currentData() == "value")
+
+    def sql(self) -> str:
+        table, way, chosen = self.table.currentText(), str(self.way.currentData()), self.cast("columns")
+        if way in ("mean", "median"):
+            numeric = self.numeric_columns(table)
+            if set(chosen) - set(numeric):
+                raise ValueError("Choose numeric columns only.")
+            chosen = chosen or numeric
+        return sb.missing(table, self.columns(table), chosen or self.columns(table), way, value=self.value.text())
+
+
+class NewColumnForm(OperationForm):
+    KEY = "new_column"
+    NAME = "New column"
+    DESCRIPTION = "One column more: a formula of the others, or a difference, a running total, a moving average along the rows."
+    ROLES = (ColumnRole("column", "Column", "What the difference, the total or the average is of.", maximum=1),
+             ColumnRole("order", "Order by", "The order of the rows; none: the table's.", maximum=1),
+             ColumnRole("groups", "Group by", "Starts again in each group."))
+
+    def build(self) -> None:
+        self._proposed = ""
+        self.way = self.choice(("formula", _("Formula")), ("difference", _("Difference from the row before")),
+                               ("cumulative", _("Running total")), ("moving", _("Moving average")))
+        self.formula = QLineEdit(self)
+        self.formula.setPlaceholderText('"weight" / ("height" * "height")')
+        self.formula.setToolTip(_("Column names in double quotes, + - * /, and SQLite's functions: ROUND, ABS, SQRT, LN, "
+                                  "UPPER, CASE WHEN..."))
+        self.span = QSpinBox(self)
+        self.span.setRange(2, 100_000)
+        self.span.setValue(3)
+        self.name = QLineEdit(self)
+        self.form.addRow(field_label(_("New column")), self.name)
+        self.form.addRow(field_label(_("Contents")), self.way)
+        self.form.addRow(field_label(_("Formula")), self.formula)
+        self.form.addRow(field_label(_("Rows")), self.span)
+        self.way.currentIndexChanged.connect(self._show_rows)
+        self._show_rows()
+
+    def _show_rows(self, *_args: object) -> None:
+        self.form.setRowVisible(self.formula, self.way.currentData() == "formula")
+        self.form.setRowVisible(self.span, self.way.currentData() == "moving")
+        self._propose()
+
+    def cast_changed(self) -> None:
+        self._propose()
+
+    def _propose(self) -> None:
+        """A name from the column and what is worked out, until one is typed."""
+        if self.name.text() != self._proposed:
+            return
+        way, column = str(self.way.currentData()), next(iter(self.cast("column")), "")
+        self._proposed = "computed" if way == "formula" else f"{column}_{way}" if column else ""
+        self.name.setText(self._proposed)
+
+    def sql(self) -> str:
+        table, way = self.table.currentText(), str(self.way.currentData())
+        if way != "formula":
+            return sb.new_column(table, self.columns(table), self.name.text(), way, column=self.numeric_one("column"),
+                                 groups=self.cast("groups"), order=next(iter(self.cast("order")), ""), span=self.span.value())
+        formula = self.formula.text().strip()
+        check_sql_expression(formula)
+        # AVG("y") alone would make the whole table one row.
+        ok, message = self._repo.validate_query(f"SELECT 1 AS one FROM {sb.q(table)} WHERE ({formula}) IS NULL")
+        if not ok and "misuse of aggregate" in message:
+            raise ValueError('For a value of the whole table add OVER (): "y" - AVG("y") OVER ()')
+        return sb.new_column(table, self.columns(table), self.name.text(), way, formula=formula)
+
+
+class CompareForm(OperationForm):
+    KEY = "compare"
+    NAME = "Compare"
+    DESCRIPTION = "The rows one table has and another has not, or the ones both have."
+    ROLES = (ColumnRole("keys", "Same", "Rows equal on these columns are the same row; none: on every column both tables have."),)
+
+    def build(self) -> None:
+        self.other = self.table_combo()
+        self.kind = self.choice(("differences", _("The differences, with their table")), ("first", _("Only in the table")),
+                                ("second", _("Only in the other")), ("both", _("In both")))
+        self.form.addRow(field_label(_("Other table")), self.other)
+        self.form.addRow(field_label(_("Rows")), self.kind)
+
+    def reload(self, table: str) -> None:
+        if self.other.currentText() == table and self.other.count() > 1:  # not a table with itself
+            self.other.setCurrentIndex((self.other.currentIndex() + 1) % self.other.count())
+
+    def sql(self) -> str:
+        table, other = self.table.currentText(), self.other.currentText()
+        return sb.compare(table, self.columns(table), other, self.columns(other), self.cast("keys"),
+                          kind=str(self.kind.currentData()))
+
+
+class SplitTextForm(OperationForm):
+    KEY = "split_text"
+    NAME = "Split text"
+    DESCRIPTION = "A text column cut at a separator into columns: lot-wafer-die into three."
+    ROLES = (ColumnRole("column", "Column", "The text to cut.", minimum=1, maximum=1),)
+
+    def build(self) -> None:
+        self._listed: tuple[str, str] | None = None
+        self.separator = QLineEdit("-", self)
+        self.separator.setToolTip(_("One or more characters; \\t is a tab."))
+        self.names = QLineEdit(self)
+        self.names.setPlaceholderText(_("optional: lot, wafer, die"))
+        self.form.addRow(field_label(_("Separator")), self.separator)
+        self.form.addRow(field_label(_("New columns")), self.names)
+
+    def cast_changed(self) -> None:
+        """The separator the column's first values have."""
+        table, column = self.table.currentText(), next(iter(self.cast("column")), "")
+        if not column or (table, column) == self._listed:
+            return
+        self._listed = (table, column)
+        first = [str(value) for value in self.values(table, column, limit=20)]
+        found = next((mark for mark in _SEPARATORS if first and all(mark in text.strip() for text in first)), None)
+        if found:
+            self.separator.setText(found.replace("\t", "\\t"))
+
+    def sql(self) -> str:
+        table, column = self.table.currentText(), self.cast_one("column")
+        separator, columns = self.separator.text().replace("\\t", "\t"), self.columns(table)
+        if not separator:
+            raise ValueError("Give the separator.")
+        parts = self._repo.query_df(f"SELECT {sb.text_parts(column, separator)} AS n FROM {sb.q(table)}")["n"].iloc[0]
+        count = 0 if pd.isna(parts) else int(parts)
+        names = [name.strip() for name in self.names.text().split(",")][:count]
+        names += [""] * (count - len(names))
+        names = [name or f"{column}_{place}" for place, name in enumerate(names, 1)]
+        cut = self._repo.query_df(sb.split_text(table, columns, column, separator, names))
+        return sb.split_text(table, columns, column, separator, names, [name for name in names if self._numbers(cut[name])])
+
+    @staticmethod
+    def _numbers(part: pd.Series) -> bool:
+        """Every text of *part* is a number, and none a code such as 007."""
+        texts = [text for text in part.dropna().astype(str).unique() if text]
+        return bool(texts) and all(_NUMBER.fullmatch(text) and not _CODE.match(text) for text in texts)
+
+
+class DatePartsForm(OperationForm):
+    KEY = "date_parts"
+    NAME = "Date parts"
+    DESCRIPTION = "A date and time split into columns: year, quarter, month, week, day, hour..."
+    ROLES = (ColumnRole("column", "Date", "The column with the dates.", minimum=1, maximum=1),)
+
+    def build(self) -> None:
+        self._listed: tuple[str, str] | None = None
+        self.parts = _check_list(self)
+        self.parts.setFixedHeight(170)
+        labels = {"year": _("Year"), "quarter": _("Quarter"), "month": _("Month (1 to 12)"), "month_name": _("Month's name"),
+                  "week": _("Week (ISO)"), "day": _("Day"), "weekday": _("Weekday's name"), "day_of_year": _("Day of the year"),
+                  "hour": _("Hour"), "minute": _("Minute"), "second": _("Second"), "year_month": _("Year and month (2026-12)"),
+                  "year_quarter": _("Year and quarter (2026-Q4)"), "date": _("Date alone"), "time": _("Time alone")}
+        _fill_checks(self.parts, [labels[part] for part in sb.DATE_PARTS],
+                     {labels[part] for part in ("year", "quarter", "month")})
+        self.parts.itemChanged.connect(lambda _item: self.changed.emit())
+        self.order = self.choice(("ymd", _("Year-month-day")), ("dmy", _("Day/month/year")), ("mdy", _("Month/day/year")))
+        self.order.setToolTip(_("How the dates are written; found from the column when it is chosen."))
+        self.form.addRow(field_label(_("Columns")), self.parts)
+        self.form.addRow(field_label(_("Written as")), self.order)
+
+    def reload(self, table: str) -> None:
+        dates = [column for column in self.columns(table) if self._best(table, column, usual=True)[1]]
+        if dates:
+            self.roles.set_casting({"column": dates[:1]})
+
+    def cast_changed(self) -> None:
+        table, column = self.table.currentText(), next(iter(self.cast("column")), "")
+        if not column or (table, column) == self._listed:
+            return
+        self._listed = (table, column)
+        self.order.setCurrentIndex(self.order.findData(self._best(table, column)[0]))
+
+    def _best(self, table: str, column: str, *, usual: bool = False) -> tuple[str, int]:
+        """The order that reads the most of *column*'s cells (the first of equals), and how many; *usual*: only the first tried.
+
+        On the first rows: a long table is not read for every column of it.
+        """
+        first = 100 if usual else 10_000
+        counts = [(order, int(self._repo.query_df(sb.dates_read(table, column, order, first=first))["read"].iloc[0]))
+                  for order in (sb.DATE_ORDERS[:1] if usual else sb.DATE_ORDERS)]
+        return max(counts, key=lambda each: each[1])
+
+    def sql(self) -> str:
+        table, column, order = self.table.currentText(), self.cast_one("column"), str(self.order.currentData())
+        if not int(self._repo.query_df(sb.dates_read(table, column, order))["read"].iloc[0]):
+            raise ValueError(f"No date written this way in '{column}'.")
+        parts = [part for place, part in enumerate(sb.DATE_PARTS)
+                 if self.parts.item(place).checkState() == Qt.CheckState.Checked]
+        # The names in the language of the numbers and dates (a date in it, asked for its month and its day).
+        month = [localized_strftime(pd.Timestamp(2026, place, 1), "%B") for place in range(1, 13)]
+        day = [localized_strftime(pd.Timestamp(2026, 6, place), "%A") for place in range(1, 8)]  # 1 June 2026: a Monday
+        return sb.date_parts(table, self.columns(table), column, parts, order=order, months=month, weekdays=day)
+
+
 class UserForm(OperationForm):
     """No choices: the statement is the one on the Query page."""
 
@@ -666,5 +962,12 @@ class UserForm(OperationForm):
     DESCRIPTION = "Your own SELECT, typed on the Query page. It can only read: anything that would change the data is refused."
 
 
-FORMS: tuple[type[OperationForm], ...] = (SelectForm, JoinForm, UnionForm, StackForm, SplitForm, TransposeForm, RecodeForm,
-                                          BinForm, GroupForm, SampleForm, UserForm)
+FORMS: tuple[type[OperationForm], ...] = (
+    SelectForm, SortForm, TopForm,  # rows and columns picked
+    SampleForm, UniqueForm, MissingForm,
+    JoinForm, UnionForm, CompareForm,  # two tables
+    StackForm, SplitForm, TransposeForm,  # another shape
+    NewColumnForm, RecodeForm, BinForm,  # a column made
+    SplitTextForm, DatePartsForm,
+    GroupForm, UserForm,
+)

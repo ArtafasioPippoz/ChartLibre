@@ -4,6 +4,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from PySide6.QtCore import Qt
+
 from app.data.sqlite_repo import SqliteRepo
 from app.dialogs.query_builder_dialog import DATA_PAGE, OPERATION_PAGE, QUERY_PAGE, STATE_KEY, QueryBuilderDialog
 from app.dialogs.query_operations import FORMS
@@ -31,7 +33,7 @@ def test_an_icon_for_each_operation_and_a_click_goes_on_to_its_data(window, qapp
     assert len(buttons) == len(FORMS)
     pictures = [button.icon().pixmap(40, 40).toImage() for button in buttons]
     assert all(a != b for i, a in enumerate(pictures) for b in pictures[i + 1:])
-    buttons[3].click()
+    buttons[[form.KEY for form in FORMS].index("stack")].click()
     assert window.operation == "stack" and window._shown is window.form("stack")
     QTest.qWait(250)
     assert window.tabs.currentIndex() == DATA_PAGE
@@ -157,3 +159,71 @@ def test_a_user_query_only_reads_and_starts_with_select(window, repo: SqliteRepo
 def test_user_query_starts_from_the_operation_before(window) -> None:
     window.set_operation("user")
     assert window.sql == 'SELECT *\nFROM "t"' and window.preview()
+
+
+@pytest.fixture
+def lots(repo: SqliteRepo) -> SqliteRepo:
+    repo.import_dataframe(pd.DataFrame({"id": ["L1-3-007", "L1-4-008", "L2-3-007", "L2-3-007"], "g": ["a", "a", "b", "b"],
+                                        "y": [4.0, None, 1.0, 1.0]}), table_name="lots", normalize_columns=False)
+    repo.import_dataframe(pd.DataFrame({"id": ["L1-3-007"], "g": ["a"], "y": [4.0]}), table_name="older",
+                          normalize_columns=False)
+    return repo
+
+
+@pytest.mark.parametrize("key,roles,rows", [
+    ("sort", {"by": ["g", "y"]}, 4), ("top", {"by": ["y"], "groups": ["g"]}, 3), ("unique", {}, 3), ("no_missing", {}, 3),
+    ("new_column", {"column": ["y"]}, 4), ("compare", {}, 3), ("split_text", {"column": ["id"]}, 4),
+])
+def test_the_operations_on_rows_become_a_table(lots: SqliteRepo, key: str, roles: dict, rows: int) -> None:
+    dialog = QueryBuilderDialog(lots, table="lots")
+    try:
+        dialog.set_operation(key)
+        form = dialog.form(key)
+        form.roles.set_casting(roles)
+        if key == "compare":
+            form.other.setCurrentText("older")
+        if key == "new_column":
+            form.formula.setText('"y" - AVG("y")')
+            assert not dialog.preview() and "OVER ()" in dialog._status.text()
+            form.formula.setText('"y" - AVG("y") OVER ()')
+        assert dialog.preview(), dialog._status.text()
+        assert dialog.save(), dialog._status.text()
+        made = lots.query_df(f'SELECT * FROM "lots_{key}" ORDER BY rowid')
+        assert len(made) == rows
+        if key == "sort":
+            assert made["y"].fillna(-1).tolist() == [4, -1, 1, 1]
+        if key == "split_text":  # a wafer is a number, a die such as 007 stays a code
+            assert form.separator.text() == "-"
+            assert made["id_2"].tolist() == [3, 4, 3, 3] and made["id_3"].tolist()[0] == "007"
+    finally:
+        dialog.close()
+
+
+def test_sort_keeps_the_ticks_and_the_table_its_order(lots: SqliteRepo) -> None:
+    dialog = QueryBuilderDialog(lots, table="lots")
+    dialog.set_operation("sort")
+    form = dialog.form("sort")
+    form.roles.set_casting({"by": ["y"]})
+    form.descending.item(0).setCheckState(Qt.CheckState.Checked)
+    form.roles.set_casting({"by": ["y", "id"]})
+    assert 'ORDER BY "y" DESC NULLS LAST, "id" ASC' in form.sql()
+    assert dialog.save()
+    assert lots.query_df('SELECT * FROM "lots_sort" ORDER BY rowid')["y"].fillna(-1).tolist() == [4, 1, 1, -1]
+    dialog.close()
+
+
+def test_date_parts_finds_the_dates_and_how_they_are_written(repo: SqliteRepo) -> None:
+    repo.import_dataframe(pd.DataFrame({"n": [1, 2], "day": ["2026-01-31 10:00:00", "2026-12-01 11:30:00"],
+                                        "american": ["1/31/2026", "12/1/2026"]}), table_name="log", normalize_columns=False)
+    dialog = QueryBuilderDialog(repo, table="log")
+    dialog.set_operation("date_parts")
+    form = dialog.form("date_parts")
+    assert form.cast("column") == ["day"] and form.order.currentData() == "ymd"
+    assert dialog.save(), dialog._status.text()
+    made = repo.query_df('SELECT * FROM "log_date_parts"')
+    assert made["day_quarter"].tolist() == [1, 4] and made["day_month"].tolist() == [1, 12]
+    form.roles.set_casting({"column": ["american"]})
+    assert form.order.currentData() == "mdy" and dialog.preview()
+    form.roles.set_casting({"column": ["n"]})
+    assert not dialog.preview() and "No date" in dialog._status.text()
+    dialog.close()

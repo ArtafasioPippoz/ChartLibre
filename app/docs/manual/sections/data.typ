@@ -109,17 +109,24 @@ The operations:
 
 #defs(
   [*Select*], [Some columns of a table (none in the role: all), the rows that pass a test — a column, a comparison (`=`, `<>`, `<`, `>`, `LIKE`, `IS NULL`, ...) and a value — in the order of a column, ascending or descending.],
+  [*Sort*], [The rows in the order of one or more columns: the first orders them, the next ones its ties. Tick a column under *Descending* to go from the highest to the lowest. Empty cells go last.],
+  [*Top N*], [The rows with the highest, or the lowest, values of a column, best first; with *Group by*, as many from each group.],
+  [*Random sample*], [The number of rows you ask for drawn at random, from the whole table or from each group. A saved query draws again each time it is read, and so does *Preview*: save as a table to keep the same rows.],
+  [*Duplicates*], [One of each set of rows that repeat stays, the first or the last. Rows are equal on the columns under *Same*; with none, on every column.],
+  [*Missing values*], [Leaves out the rows with any empty cell, or with all of them empty, or fills the empty cells: with the column's mean or median, with the value before or after in the table's order, or with a value you give. An empty text counts as an empty cell.],
   [*Join*], [Rows of two tables matched on one or more pairs of columns: pick one on each side and press *Match*. The four icons say which rows are kept: inner (matched rows only), left, right or full outer (every row, empty where there is no match). A column both tables have gets the suffix `_2`; *Add a Match column* says where each row came from (Both, Left only, Right only).],
   [*Union*], [Two or more tables one under the other (concatenate), columns matched by name — empty where a table lacks one — with a *Source* column naming each row's table. UNION ALL keeps repeated rows; *Drop repeated rows* writes UNION.],
+  [*Compare*], [The rows one table has and another has not: both ways, with a *Source* column naming each row's table, or one way only; or the rows both have. Rows are the same when equal on the columns under *Same*; with none, on every column both tables have.],
   [*Stack*], [Wide to long: each chosen column becomes a row of two, *Label* (the column's name) and *Data* (its value); the other columns are repeated. Optionally without the empty values.],
   [*Split*], [Long to wide, the opposite of Stack: the values of *Split by* become columns, filled from *Values*. With *Group by* columns, one row per combination of them; with none, the n-th value of every label goes in row n. *Combine* says how two values for the same row and label are combined.],
   [*Transpose*], [Columns become rows and rows columns; the new columns are named by a label column, or Row 1, Row 2...],
+  [*New column*], [A formula of the other columns (names in double quotes, `"weight" / ("height" * "height")`, with SQLite's functions), or a value worked out along the rows: the difference from the row before, a running total, a moving average of the last rows (empty until there are enough). *Order by* gives the rows' order, *Group by* starts again in each group. In a formula, a value of the whole table needs `OVER ()`: `"y" - AVG("y") OVER ()`.],
   [*Recode*], [A column's values replaced by new ones, typed against each distinct value; the ones left empty stay as they are. Into a new column, or the column itself.],
   [*Bin*], [A numeric column cut into intervals: equal width, equal counts (quantiles) or your edges, labelled `[a, b)`, 1, 2, 3... or by midpoint. A new column.],
+  [*Split text*], [A text column cut at a separator into columns, as `lot-wafer-die` into three. The separator is proposed from the column's first values. A part becomes a number when all its values are numbers; codes such as `007` stay text.],
+  [*Date parts*], [A date and time split into columns, those you tick: year, quarter, month (number or name), ISO week, day, weekday, day of the year, hour, minute, second, year and month, year and quarter, the date or the time alone. Dates written year-month-day, day/month/year or month/day/year are read; *Written as* is found from the column — check it when no day is over 12, as the two are then written alike. The new cell is empty where there is no date.],
   [*Group*], [One row per combination of the grouping columns, with the row count and a statistic (sum, average, minimum, maximum, count, distinct count) of the chosen columns.],
 )
-
-*Random sample* draws the number of rows you ask for, from the whole table or from each group. A saved query draws again each time it is read, and so does *Preview*: save as a table to keep the same rows.
 
 *User query* is for a statement of your own. It opens on the *Query* page, with the statement of the operation chosen before to start from. It must be a single statement that starts with `SELECT` and only reads: anything that would change the data or the project is refused, by ChartLibre and again by the database itself.
 

@@ -62,6 +62,39 @@ _DRAWINGS: dict[str, str] = {
     "sample": '<rect x="5" y="5" width="22" height="22" rx="4.5"/><g fill="{blue}" stroke="none">'
               '<circle cx="11" cy="11" r="2.3"/><circle cx="21" cy="11" r="2.3"/><circle cx="16" cy="16" r="2.3"/>'
               '<circle cx="11" cy="21" r="2.3"/><circle cx="21" cy="21" r="2.3"/></g>',
+    # Rows from the shortest to the longest, downwards.
+    "sort": '<path d="M4 8H9M4 13.3H12M4 18.7H15M4 24H18" stroke-width="2"/>'
+            '<path d="M25 7V25M21.2 21.2L25 25L28.8 21.2" stroke="{blue}" stroke-width="2"/>',
+    # The highest rows, over a line, kept.
+    "top": '<g fill="{blue}" fill-opacity=".85" stroke="none"><rect x="4" y="4.5" width="24" height="4.6" rx="1"/>'
+           '<rect x="4" y="10.6" width="19" height="4.6" rx="1"/></g><path d="M3 18H29" stroke-dasharray="2.4 2.6"/>'
+           '<rect x="4" y="21" width="13" height="2.6" rx="1"/><rect x="4" y="26" width="8" height="2.6" rx="1"/>',
+    # Of two equal rows, one struck out.
+    "unique": '<rect x="4" y="5" width="24" height="9" rx="2" fill="{blue}" fill-opacity=".85" stroke="{blue}"/>'
+              '<path d="M12 5V14M20 5V14" stroke="#ffffff"/>'
+              '<rect x="4" y="18" width="24" height="9" rx="2" stroke-dasharray="2.4 2.4"/><path d="M12.5 19.5L19.5 25.5M19.5 19.5L12.5 25.5"/>',
+    # A table with an empty cell filled.
+    "no_missing": '<rect x="4" y="5" width="24" height="22" rx="2.5"/><path d="M4 12.3H28M4 19.6H28M12 5V27M20 5V27"/>'
+                  '<rect x="12" y="12.3" width="8" height="7.3" fill="{blue}" fill-opacity=".85" stroke="{blue}"/>'
+                  '<path d="M16 14V18M14 16H18" stroke="#ffffff"/>',
+    # A table and one column more.
+    "new_column": '<rect x="3" y="5" width="15" height="22" rx="2.5"/><path d="M3 12.3H18M3 19.6H18M10.5 5V27"/>'
+                  '<rect x="21" y="5" width="8" height="22" rx="2" fill="{blue}" fill-opacity=".85" stroke="{blue}"/>'
+                  '<path d="M25 13V19M22.8 16H27.2" stroke="#ffffff"/>',
+    # Two tables, not equal.
+    "compare": '<rect x="2.5" y="6" width="8.5" height="20" rx="2"/><path d="M2.5 12.7H11M2.5 19.3H11"/>'
+               '<rect x="21" y="6" width="8.5" height="20" rx="2"/><path d="M21 12.7H29.5M21 19.3H29.5"/>'
+               '<path d="M13.5 14H18.5M13.5 18H18.5M17.6 11L14.4 21" stroke="{blue}" stroke-width="1.8"/>',
+    # A text cut in three.
+    "split_text": '<rect x="3" y="4.5" width="26" height="8" rx="2"/><path d="M7 8.5H10M14.5 8.5H17.5M22 8.5H25"/>'
+                  '<path d="M16 14.5V18.5M13.9 16.6L16 18.7L18.1 16.6"/>'
+                  '<g fill="{blue}" fill-opacity=".85" stroke="{blue}"><rect x="3" y="20.5" width="6.6" height="7.5" rx="1.5"/>'
+                  '<rect x="12.7" y="20.5" width="6.6" height="7.5" rx="1.5"/><rect x="22.4" y="20.5" width="6.6" height="7.5" rx="1.5"/></g>',
+    # A calendar's page, one day picked.
+    "date_parts": '<rect x="4" y="6" width="24" height="21.5" rx="3"/><path d="M4 12.5H28M10 3.5V8M22 3.5V8"/>'
+                  '<g fill="#8a8a8e" stroke="none"><circle cx="10" cy="17" r="1.5"/><circle cx="16" cy="17" r="1.5"/>'
+                  '<circle cx="22" cy="17" r="1.5"/><circle cx="10" cy="23" r="1.5"/></g>'
+                  '<rect x="13.6" y="20" width="10.8" height="5.4" rx="1.6" fill="{blue}" stroke="none"/>',
     # A statement written by hand.
     "user": '<rect x="3.5" y="5" width="25" height="22" rx="3"/><path d="M3.5 10.5H28.5"/>'
             '<path d="M8.5 15L12 18.2L8.5 21.4M15 21.6H22" stroke="{blue}" stroke-width="2.2"/>',
