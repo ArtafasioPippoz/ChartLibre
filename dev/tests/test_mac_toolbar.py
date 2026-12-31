@@ -291,7 +291,7 @@ def test_the_one_toolbar_makes_charts_and_tables_and_edits(window, monkeypatch):
     monkeypatch.setattr(window, "_on_query_builder", lambda: calls.append("operations"))
     monkeypatch.setattr(window, "open_chart_builder", lambda: calls.append("chart builder"))
     buttons = window._tables_toolbar.findChildren(QToolButton)
-    assert len(buttons) == len(window.TABLES_SYMBOLS) + 1  # the Chart builder, first
+    assert len(buttons) == len(window.TABLES_SYMBOLS)
     pictures = [button.icon().pixmap(20, 20).toImage() for button in buttons]
     assert all(not picture.isNull() for picture in pictures)
     assert all(a != b for i, a in enumerate(pictures) for b in pictures[i + 1:])

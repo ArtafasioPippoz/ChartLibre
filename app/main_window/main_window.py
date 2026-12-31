@@ -717,11 +717,9 @@ class MainWindow(QMainWindow):
         )
         return self._create_tables_page()
 
-    #: The colour of the Chart builder's tile, the one filled button of the Tables toolbar.
-    CHART_BUILDER_TILE = "#2f6fe4"
-    #: The Tables toolbar after the Chart builder: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
+    #: The Tables toolbar: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
     TABLES_SYMBOLS: ClassVar[tuple[tuple[str, str], ...]] = (
-        ("chart", "plus"), ("chart", "column"),
+        ("chart", "sparkles"), ("chart", "plus"), ("chart", "column"),
         ("import", ""), ("clipboard", ""), ("table", "plus"),
         ("table", "pencil"), ("operations", ""), ("column", "gear"), ("more", ""),
     )
@@ -840,7 +838,7 @@ class MainWindow(QMainWindow):
     def _create_tables_bar(self) -> Capsule:
         """The one toolbar of the tables: the Chart builder, new charts, new tables, what is on view changed, More."""
         from app.dialogs.query_icons import operation_icon
-        from app.styles.icons import badged_symbol, drawn_symbol, tile_icon
+        from app.styles.icons import badged_symbol, drawn_symbol
 
         bar = self._title_buttons([
             ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
@@ -864,10 +862,7 @@ class MainWindow(QMainWindow):
             None,
             ("table_more", _("More"), lambda button: self._table_menu().run_below(button)),
         ])
-        builder, *others = bar.buttons()
-        builder.setIcon(tile_icon(badged_symbol("chart", "sparkles"), self.CHART_BUILDER_TILE, 22))
-        builder.setIconSize(QSize(22, 22))
-        for button, (symbol, badge) in zip(others, self.TABLES_SYMBOLS):
+        for button, (symbol, badge) in zip(bar.buttons(), self.TABLES_SYMBOLS):
             button.setIcon(badged_symbol(symbol, badge) if badge else drawn_symbol(symbol) if symbol != "operations"
                            else operation_icon("table_operations", self.palette().windowText().color().name(), size=22))
             button.setIconSize(QSize(22, 22))

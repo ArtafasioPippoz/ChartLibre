@@ -106,7 +106,8 @@ def test_a_saved_query_opens_on_its_statement_and_ok_leaves_it_as_it_was(window,
 
 def test_ok_makes_the_table_named_and_described_and_cancel_makes_nothing(window, repo: SqliteRepo) -> None:
     window.set_operation("group")
-    assert window._name.text() == "t_group" and window._as_table.isChecked()
+    assert window._name.text() == "t_group" and not window._as_table.isChecked()  # a query unless asked
+    window._as_table.setChecked(True)
     window._notes.setText("means by g")
     window.reject()
     assert repo.source_kind("t_group") == "" and list(repo.list_queries()) == []
@@ -187,6 +188,7 @@ def test_the_operations_on_rows_become_a_table(lots: SqliteRepo, key: str, roles
             assert not dialog.preview() and "OVER ()" in dialog._status.text()
             form.formula.setText('"y" - AVG("y") OVER ()')
         assert dialog.preview(), dialog._status.text()
+        dialog._as_table.setChecked(True)
         assert dialog.save(), dialog._status.text()
         made = lots.query_df(f'SELECT * FROM "lots_{key}" ORDER BY rowid')
         assert len(made) == rows
@@ -207,6 +209,7 @@ def test_sort_keeps_the_ticks_and_the_table_its_order(lots: SqliteRepo) -> None:
     form.descending.item(0).setCheckState(Qt.CheckState.Checked)
     form.roles.set_casting({"by": ["y", "id"]})
     assert 'ORDER BY "y" DESC NULLS LAST, "id" ASC' in form.sql()
+    dialog._as_table.setChecked(True)
     assert dialog.save()
     assert lots.query_df('SELECT * FROM "lots_sort" ORDER BY rowid')["y"].fillna(-1).tolist() == [4, 1, 1, -1]
     dialog.close()
@@ -219,6 +222,7 @@ def test_date_parts_finds_the_dates_and_how_they_are_written(repo: SqliteRepo) -
     dialog.set_operation("date_parts")
     form = dialog.form("date_parts")
     assert form.cast("column") == ["day"] and form.order.currentData() == "ymd"
+    dialog._as_table.setChecked(True)
     assert dialog.save(), dialog._status.text()
     made = repo.query_df('SELECT * FROM "log_date_parts"')
     assert made["day_quarter"].tolist() == [1, 4] and made["day_month"].tolist() == [1, 12]
@@ -248,6 +252,7 @@ def test_ambiguous_dates_follow_the_computer_and_a_format_reads_the_rest(repo: S
     assert not dialog.preview() and "format" in dialog._status.text()
     form.format.setText("YYYYMMDD")
     assert "2026-01-31" in form.example.text()
+    dialog._as_table.setChecked(True)
     assert dialog.save(), dialog._status.text()
     made = repo.query_df('SELECT * FROM "codes_date_parts"')
     assert made["odd_month"].tolist() == [1, 12]

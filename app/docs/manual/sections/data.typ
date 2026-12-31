@@ -135,7 +135,7 @@ The operations:
 #defs(
   [*Name*], [The new table's or the query's. One is suggested from the table and the operation until you type yours.],
   [*Description*], [Optional: it appears as the notes in the table list.],
-  [*Save as table*], [On: a new table, with fixed rows, which Undo removes. Off: a saved query.],
+  [*Save as table*], [Off, as the window opens: a saved query. On: a new table, with fixed rows, which Undo removes.],
 )
 
 *OK* makes it and closes the window, or stays open showing why it could not; *Cancel* makes nothing. To change, rename or delete a saved query, use the table list: *Edit query…* opens it here, on its *Query* page.

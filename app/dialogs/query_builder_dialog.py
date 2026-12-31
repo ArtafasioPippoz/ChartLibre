@@ -117,7 +117,8 @@ class QueryBuilderDialog(ColumnsDialog):
 
         restore_window_geometry(self, STATE_KEY)
         state = stored_dialog_state(STATE_KEY)
-        self._as_table.setChecked(state.get("as_table", True) is True)
+        # A saved query unless asked otherwise, each time: its rows follow the tables and take no space.
+        self._as_table.setChecked(False)
         self._on_as_table()
         remembered = str(state.get("operation", ""))
         self.set_operation(remembered if remembered in self._forms else FORMS[0].KEY)
@@ -485,7 +486,7 @@ class QueryBuilderDialog(ColumnsDialog):
 
     def _remember_state(self) -> None:
         """Persist the operation and the window geometry."""
-        save_dialog_state(self, STATE_KEY, {"operation": self.operation, "as_table": self._as_table.isChecked()})
+        save_dialog_state(self, STATE_KEY, {"operation": self.operation})
         save_window_geometry(self, STATE_KEY)
 
     def settings(self) -> dict[str, Any]:
