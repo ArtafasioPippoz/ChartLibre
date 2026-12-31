@@ -8,7 +8,10 @@ Datasets:
 
 - Dies: Lot, Wafer, Die X, Die Y, Site, Part ID, Hard bin, Soft bin, Bin name, Pass, Retest (how many times
   the die was tested before), then a column "<number> <name>" per test. A functional test is 1 (pass) or 0.
-  A retested die keeps every row, in the file's order: the last one is its result.
+  A retested die keeps every row, in the file's order: the last one is its result. A table holds at most
+  2000 columns, so only the first MAX_TEST_COLUMNS tests by number have one.
+- Measurements: the same first columns, then Test number, Test name and Result: one row per die and test
+  result, every test of the file.
 - Tests: number, name, unit, low and high limit (those of the test's first record, the standard's default).
 - Bins: hard or soft, number, name, P or F, count.
 """
@@ -21,11 +24,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from app.plugin_api.importers import ALL_DATASETS, FileImporter, ImportedData
 
-DIES, TESTS, BINS = "Dies", "Tests", "Bins"
+DIES, TESTS, BINS, MEASUREMENTS = "Dies", "Tests", "Bins", "Measurements"
+#: The test columns the dies get. SQLite holds 2000 columns in a table; the rest stay free for the die's
+#: own columns and for those added later (Part Average Testing adds three).
+MAX_TEST_COLUMNS = 1900
 #: WF_UNITS -> mm: inches, centimetres, millimetres, mils.
 _MM = {1: 25.4, 2: 10.0, 3: 1.0, 4: 0.0254}
 _NO_COORDINATE = -32768
@@ -103,8 +110,12 @@ def _records(path: str, notes: list[str]) -> Iterator[tuple[tuple[int, int], _Fi
         notes.append("The file is cut short: what was read before the cut is here.")
 
 
-def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any], list[str]]:
-    """The dies, the tests, the bins, the file's information and what to say about it."""
+def read_stdf(path: str, *, long: bool = False
+              ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any], list[str]]:
+    """The dies, the tests, the bins, the file's information and what to say about it.
+
+    The dies have a column per test (the first MAX_TEST_COLUMNS); with *long*, a row per die and test.
+    """
     notes: list[str] = []
     metadata: dict[str, Any] = {}
     tests: dict[int, dict[str, Any]] = {}
@@ -213,7 +224,7 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
     for number, info in tests.items():
         info["Name"] = info["Name"] or names.get(number, "")
     columns = {number: f"{number} {info['Name']}".strip() for number, info in sorted(tests.items())}
-    rows = []
+    rows, results = [], []
     seen: dict[tuple[str, int, int], int] = {}
     for die in dies:
         # Counted here, once every wafer has its name: it may come only at the wafer's end (WRR).
@@ -225,15 +236,20 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
         grade = bin_records.get(("Hard", die["Hard bin"]), {})
         if passed is None and grade.get("Pass or fail") in ("P", "F"):
             passed = int(grade["Pass or fail"] == "P")
-        results = die["_results"]
+        results.append(die["_results"])
         rows.append({"Lot": metadata.get("Lot", ""), "Wafer": die["Wafer"], "Die X": die["Die X"],
                      "Die Y": die["Die Y"], "Site": die["Site"], "Part ID": die["Part ID"],
                      "Hard bin": die["Hard bin"], "Soft bin": die["Soft bin"], "Bin name": grade.get("Name", ""),
-                     "Pass": passed, "Retest": retest,
-                     **{column: results.get(number) for number, column in columns.items()}})
+                     "Pass": passed, "Retest": retest})
     fixed = ["Lot", "Wafer", "Die X", "Die Y", "Site", "Part ID", "Hard bin", "Soft bin", "Bin name", "Pass",
              "Retest"]
-    frame = pd.DataFrame(rows, columns=fixed + list(columns.values()))
+    frame = pd.DataFrame(rows, columns=fixed)
+    if long:
+        frame = _measurements(frame, results, tests)
+    else:
+        kept = list(columns)[:MAX_TEST_COLUMNS]
+        frame = pd.concat([frame, pd.DataFrame({columns[number]: [found.get(number) for found in results]
+                                                for number in kept})], axis=1)
     test_table = pd.DataFrame([tests[number] for number in columns],
                               columns=["Number", "Name", "Unit", "Low limit", "High limit"])
     bin_table = pd.DataFrame(
@@ -241,6 +257,20 @@ def read_stdf(path: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict
           "Count": r["_all"] if r["_all"] is not None else r["_sites"]} for r in bin_records.values()],
         columns=["Type", "Number", "Name", "Pass or fail", "Count"])
     return frame, test_table, bin_table, metadata, notes
+
+
+def _measurements(dies: pd.DataFrame, results: list[dict[int, float]],
+                  tests: dict[int, dict[str, Any]]) -> pd.DataFrame:
+    """One row per die and test result: the die's columns repeated, then the test and its result."""
+    counts = [len(found) for found in results]
+    total = sum(counts)
+    numbers = np.fromiter((number for found in results for number in found), dtype=np.int64, count=total)
+    frame = dies.iloc[np.repeat(np.arange(len(dies)), counts)].reset_index(drop=True)
+    frame["Test number"] = numbers
+    frame["Test name"] = [tests[number]["Name"] for number in numbers.tolist()]
+    frame["Result"] = np.fromiter((value for found in results for value in found.values()), dtype=float,
+                                  count=total)
+    return frame
 
 
 class StdfImporter(FileImporter):
@@ -251,17 +281,24 @@ class StdfImporter(FileImporter):
     Order = 30
 
     def datasets(self, path: str) -> list[str]:
-        del path  # every STDF file holds the three
-        return [DIES, TESTS, BINS]
+        del path  # every STDF file holds the four
+        return [DIES, TESTS, BINS, MEASUREMENTS]
 
     def read(self, path: str, dataset: str | None = None) -> ImportedData:
-        dies, tests, bins, metadata, notes = read_stdf(str(Path(path)))
+        long = dataset == MEASUREMENTS
+        dies, tests, bins, metadata, notes = read_stdf(str(Path(path)), long=long)
         if dataset == TESTS:
             return ImportedData(frame=tests, metadata=metadata, notes=notes)
         if dataset == BINS:
             return ImportedData(frame=bins, metadata=metadata, notes=notes)
-        if dataset == ALL_DATASETS:  # three different tables do not stack: the dies, and say so
+        if long:
+            return ImportedData(frame=dies, metadata=metadata, notes=notes)
+        if len(tests) > MAX_TEST_COLUMNS:
+            notes.append(f"The file has {len(tests)} tests, more than a table holds: the dies have the first "
+                         f"{MAX_TEST_COLUMNS} by number. The Measurements dataset has every result.")
+        if dataset == ALL_DATASETS:  # the tables do not stack: the dies, and say so
             notes.append("These are the dies; choose Tests or Bins for the other tables.")
-        units = {f"{number} {name}".strip(): unit
-                 for number, name, unit in zip(tests["Number"], tests["Name"], tests["Unit"], strict=True) if unit}
+        labels = (f"{number} {name}".strip() for number, name in zip(tests["Number"], tests["Name"], strict=True))
+        units = {label: unit for label, unit in zip(labels, tests["Unit"], strict=True)
+                 if unit and label in dies.columns}
         return ImportedData(frame=dies, metadata=metadata, units=units, notes=notes)

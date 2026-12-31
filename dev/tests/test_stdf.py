@@ -7,7 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from dev.packs.semiconductors.importers.stdf import BINS, TESTS, StdfImporter
+from app.data.sqlite_repo import SqliteRepo
+from dev.packs.semiconductors.importers.stdf import (
+    BINS,
+    MAX_TEST_COLUMNS,
+    MEASUREMENTS,
+    TESTS,
+    StdfImporter,
+)
 
 
 def _write(path: Path, order: str, *, cut: int = 0, packed: bool = False) -> Path:
@@ -85,3 +92,39 @@ def test_wafers_named_only_at_their_end_are_not_retests(tmp_path: Path) -> None:
     path.write_bytes(data)
     frame = StdfImporter().read(str(path)).frame
     assert frame["Wafer"].tolist() == ["W01", "W02"] and frame["Retest"].tolist() == [0, 0]
+
+
+def test_measurements_have_a_row_per_die_and_test(tmp_path: Path) -> None:
+    path = str(_write(tmp_path / "a.stdf", "<"))
+    assert MEASUREMENTS in StdfImporter().datasets(path)
+    frame = StdfImporter().read(path, MEASUREMENTS).frame
+    assert frame[["Part ID", "Retest", "Test number", "Test name"]].values.tolist() == [
+        ["p0", 0, 1001, "Vth"], ["p0", 0, 2000, ""], ["p1", 0, 1001, "Vth"], ["p1", 0, 2000, ""],
+        ["p1", 1, 1001, "Vth"], ["p1", 1, 2000, ""]]
+    assert frame["Result"].tolist() == pytest.approx([0.7, 1, 1.2, 0, 0.8, 1])
+
+
+def test_more_tests_than_a_table_holds(tmp_path: Path) -> None:
+    def record(kind: int, sub: int, body: bytes) -> bytes:
+        return struct.pack("<HBB", len(body), kind, sub) + body
+
+    count = MAX_TEST_COLUMNS + 600  # more than the 2000 columns SQLite holds, too
+    data = record(0, 10, bytes((2, 4))) + record(5, 10, struct.pack("<BB", 1, 0))
+    data += b"".join(record(15, 10, struct.pack("<IBBBBf", number, 1, 0, 0, 0, number / 2))
+                     for number in range(1, count + 1))
+    data += record(5, 20, struct.pack("<BBBHHHhhI", 1, 0, 0, count, 1, 1, 3, 4, 0))
+    path = tmp_path / "a.stdf"
+    path.write_bytes(data)
+
+    dies = StdfImporter().read(str(path))
+    tests = [column for column in dies.frame.columns if column.isdigit()]
+    assert tests[0] == "1" and tests[-1] == str(MAX_TEST_COLUMNS) and len(tests) == MAX_TEST_COLUMNS
+    assert any(str(count) in note and "Measurements" in note for note in dies.notes)
+    assert len(StdfImporter().read(str(path), TESTS).frame) == count
+    long = StdfImporter().read(str(path), MEASUREMENTS)
+    assert len(long.frame) == count and long.frame["Result"].iloc[-1] == count / 2 and not long.notes
+
+    repo = SqliteRepo(db_path=tmp_path / "a.dhub")
+    repo.import_dataframe(dies.frame, table_name="lot", normalize_columns=False)
+    assert repo.row_count("lot") == 1
+    repo.close()
