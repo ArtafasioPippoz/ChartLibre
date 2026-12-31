@@ -1,0 +1,85 @@
+A precise audience: SPC and semiconductor test (approved 2026-12-31)
+=====================================================================
+One step = one commit on main, the tests of the area, the size line of todo.txt.
+
+Goal
+ChartLibre presented first for SPC and semiconductor test: the opening of the README and of the manual, a tutorial
+from the file to the report with its demo project, posts where those people are, and five people who use it on
+their own data (issue 42).
+
+What there is today (read in the code and tried, 2026-12-31)
+- STDF and KLARF readers, Wafer Map, Part Average Testing, Control Chart, Advanced SPC, the HTML and PDF report.
+  STDF -> PAT -> report works on the sample lot.
+- An STDF with more than about 1,989 tests does not import: one column per test, and SQLite stops at 2,000
+  columns. 1,900 tests import, 2,500 fail ("too many columns").
+- A report draws every figure at 6.5 x 4 in (app/utils/project_report.py): a figure with six wafers, the stacked
+  map and the Pareto is unreadable. The same figure at 11 x 8 in reads well.
+- No between/within chart (I-MR-R/S) for one machine. With more variation between wafers than inside them, X-bar
+  and R signals almost everything: the oxide demo, 18 points of 24. The three-way chart of Advanced SPC needs two
+  or more machines (spc_study_dialog.py, spc_groups.py).
+- app/docs/guides/control-charts-without-minitab.md is on GitHub, not linked, written for 0.5.0 (before the
+  interface of 2026-12-29). It ends at the chart, not at a report.
+
+Decided with the owner (2026-12-31)
+(1) The tutorial's case: NIST's lithography study (e-Handbook 6.6.1), with a short part on the STDF sample lot,
+    said to be invented.
+(2) Add the between/within chart.
+(3) Large STDF files: a long-format dataset with every test; the wide "Dies" keeps the first tests, with a note.
+(4) A real STDF file, if one turns up, takes the place of the invented lot and checks PAT.
+
+Steps
+1. STDF with thousands of tests (M).
+   dev/packs/semiconductors/importers/stdf.py, pack.json (version), app/packages/semiconductors.clpack (rebuilt
+   with dev/tools/make_pack.py), dev/tests/test_stdf.py, app/docs/manual/sections/packs.typ.
+   A "Measurements" dataset (one row per die and test) holds every test; "Dies" keeps as many test columns as a
+   table holds, with a note saying how many are left out.
+   Check: a generated STDF with 2,500 tests; test_stdf.py, test_pat.py, test_shipped_packs.py; import and PAT
+   offscreen.
+2. Figures of the report readable (S-M).
+   app/utils/project_report.py: the picture's size from the figure's rows of subplots, up to a page's height;
+   dev/tests/test_project_export.py; app/dialogs/project_report_dialog.py if the PDF needs it.
+   Check: the reports of the two wafer demos, looked at; no figure cut in the PDF.
+3. Between/within chart, I-MR-R/S (M).
+   app/analysis/control_charts.py, dev/packs/quality/data_operations/control_chart_dialog.py,
+   app/packages/quality.clpack, dev/tests/test_analysis_control_charts.py,
+   app/docs/manual/sections/operations.typ. New strings in English: the owner translates.
+   Check: limits against a calculation by hand, and the NIST cassette means; the dialog within 1280x720.
+4. Demo of the case (S-M).
+   dev/demo/demo_lithography.py, dev/demo/catalogue.py, the CSV and its source in
+   "user/Sample Files/semiconductors/", the built .dhub in app/demo. Downloading LITHOGRA.DAT from NIST needs the
+   owner's OK.
+   Check: test_demo_projects.py; open it, export the report; number of points and means against NIST.
+5. Tutorial from the file to the report (M).
+   app/docs/guides/spc-semiconductor.md with images/ and data/.
+   Check: follow the steps to the letter in the app, new screenshots, every link and file exists.
+6. Opening of the manual (M).
+   app/docs/manual/sections/intro.typ, start.typ (or a new section), user_manual.typ (cover), user_manual.pdf.
+   Check: typst compile without errors, cover and first pages looked at, test_manual_*.py.
+7. Release 0.8.2 (S, needs the owner's OK).
+   Version and dev/release_notes.md. Check: the installer tried on the Mac (a window opens: say so first).
+8. README and GitHub page (S-M; description and topics need their own OK).
+   README.md: title and first paragraph on SPC and wafer test, a picture with wafer maps and a control chart in
+   app/docs/images/, links to the tutorial and the demo. Topics: semiconductor, wafer-map, stdf,
+   part-average-testing, spc.
+   Check: links and pictures exist; every claim matches something tried.
+9. Posts (S; the owner publishes them, as Artafasio Pippoz, short and informal).
+   Candidates, rules to be checked: Elsmar Cove, r/semiconductors, r/SixSigma, LinkedIn groups on test and yield,
+   AlternativeTo. Say that the data stay on the computer (at start the app only asks whether there is a new
+   version, and that can be switched off).
+10. Five users (S for us).
+    .github/ISSUE_TEMPLATE/tried_on_my_data.yml and the text of issue 42 (needs the owner's OK). Ask how it went,
+    not for files: test data are confidential. Count different people who report a use on their own data; look
+    again after 4 weeks.
+
+Facts for the case (NIST e-Handbook, pmc611-614)
+450 rows: 30 cassettes, 3 wafers each, 5 sites each; line width, no unit and no specification limits given, so a
+capability needs limits said to be hypothetical. Published variance components: cassette 0.2645, wafer 0.0500,
+site 0.1755. NIST's data may be reused with the source acknowledged; no licence statement of the handbook itself
+was found.
+
+Risks
+- Test data are confidential, and a company's IT may block an unsigned installer (todo 13).
+- STDF-Viewer (GPL) and tsmap already show STDF files for free: present ChartLibre for PAT, SPC and reports.
+- MPR records are not read; PAT's numbers are not yet compared with another program; the STDF reader was tried on
+  files of one tester only.
+- The STDF file is read on the window's thread: about 20 s for 300 tests and 20,000 dies.
