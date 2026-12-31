@@ -16,13 +16,14 @@ from __future__ import annotations
 from app.styles.style import field_label
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QInputDialog,
     QLabel,
     QPlainTextEdit,
+    QScrollArea,
     QSizePolicy,
     QStackedWidget,
     QTableView,
@@ -54,6 +55,9 @@ from app.widgets.table_preview import DataFrameTableModel, add_copy, style_data_
 # that pressing Run on a full-table select is not a mistake.
 PREVIEW_ROW_LIMIT: int = get_constant("query_builder_preview_row_limit", 500)
 
+# The least of the Build form in view: the rest scrolls on a screen too short for it.
+FORM_MINIMUM_HEIGHT: int = 140
+
 # user.json key for the remembered entries and geometry of this dialog.
 STATE_KEY: str = "query_builder_dialog"
 
@@ -64,6 +68,32 @@ STATE_KEY: str = "query_builder_dialog"
 # unfinished fails validation instead of running against the wrong column.
 # Join, union and the summary are in the Build frame now, with the other
 # Tables operations (app.dialogs.query_operations).
+
+
+class _FormScroll(QScrollArea):
+    """The Build form: all of it where there is room, scrolling where there is not."""
+
+    def __init__(self, forms: QWidget, parent: QWidget) -> None:
+        super().__init__(parent)
+        self._form_height = FORM_MINIMUM_HEIGHT
+        self.setObjectName("queryFormScroll")
+        self.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setStyleSheet("QScrollArea#queryFormScroll, QScrollArea#queryFormScroll > QWidget > QWidget "
+                           "{ background: transparent; }")
+        self.setWidgetResizable(True)
+        self.setWidget(forms)
+        self.setMinimumHeight(FORM_MINIMUM_HEIGHT)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
+
+    def set_form_height(self, height: int) -> None:
+        """The shown form's own height: what this asks for, and no more."""
+        self._form_height = max(height, FORM_MINIMUM_HEIGHT)
+        self.updateGeometry()
+
+    def sizeHint(self) -> QSize:
+        """The whole form; QScrollArea's own stops at 24 lines."""
+        return QSize(super().sizeHint().width(), self._form_height)
 
 
 class QueryBuilderDialog(SettingsTableDialog):
@@ -83,7 +113,7 @@ class QueryBuilderDialog(SettingsTableDialog):
             title=_("Query Builder"),
             icon=load_icon("query_builder"),
             size="large",
-            settings_width=340,
+            settings_width=356,  # room for the Build form's scroll bar beside its fields
             sections=True,
         )
         self._repo = repo
@@ -178,7 +208,9 @@ class QueryBuilderDialog(SettingsTableDialog):
         self._operation_combo.currentIndexChanged.connect(self._on_operation_changed)
         layout.addWidget(self._operation_combo)
         layout.addWidget(self._operation_description)
-        layout.addWidget(self._operation_stack)
+        # The form scrolls on a short screen, and only the form: Write SQL and the dialog's buttons stay in view.
+        self._operation_scroll = _FormScroll(self._operation_stack, card)
+        layout.addWidget(self._operation_scroll)
         layout.addSpacing(12)  # room between the form's last row and Write SQL
         write = create_action_button(parent=card, action_id="sql_write", action=self.write_operation_sql,
                                      layout=None)
@@ -199,15 +231,19 @@ class QueryBuilderDialog(SettingsTableDialog):
     def _on_operation_changed(self, index: int) -> None:
         self._operation_stack.setCurrentIndex(index)
         self._operation_description.setText(_(FORMS[index].DESCRIPTION))
-        # Only the shown form takes height: the others would size the stack to the tallest.
+        # Only the shown form takes room: the others would size the stack to the tallest and the widest.
         for position, form in enumerate(self._operation_forms):
             # The shown form never below its own height: squeezed, its last row was cut.
-            form.setSizePolicy(QSizePolicy.Policy.Preferred,
-                               QSizePolicy.Policy.Minimum if position == index else QSizePolicy.Policy.Ignored)
+            if position == index:
+                form.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+            else:
+                form.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         # Never less than the shown form needs: its last row (Join's "Add a
         # Match column") was cut at the bottom when the column was short.
-        self._operation_stack.setMinimumHeight(self._operation_forms[index].sizeHint().height() + 12)
+        height = self._operation_forms[index].sizeHint().height() + 12
+        self._operation_stack.setMinimumHeight(height)
         self._operation_stack.adjustSize()
+        self._operation_scroll.set_form_height(height)
 
     def write_operation_sql(self) -> bool:
         """The chosen operation's statement into the editor, then run."""

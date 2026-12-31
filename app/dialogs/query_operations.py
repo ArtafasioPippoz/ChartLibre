@@ -256,8 +256,9 @@ class UnionForm(OperationForm):
         self.source.setChecked(True)
         self.distinct = QCheckBox(_("Drop repeated rows (UNION instead of UNION ALL)"), self)
         self.form.addRow(field_label(_("Tables")), self.tables_list)
-        self.form.addRow("", self.source)
-        self.form.addRow("", self.distinct)
+        # Under the label too: beside it the longer one was wider than the column.
+        self.form.addRow(self.source)
+        self.form.addRow(self.distinct)
 
     def sql(self) -> str:
         chosen = _checked(self.tables_list)
