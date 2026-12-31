@@ -1,6 +1,6 @@
 STATISTICS GAPS (scikit-learn, statsmodels) - PLAN
 Written 2026-12-27. Status 2026-12-31: steps 1-11 committed (the last on 2026-12-28, fc589fab);
-none tried by hand in the window.
+tried by hand by the owner on 2026-12-31: closed.
 The published-data checks of steps 3, 4 and 9 are done (see below).
 
 1. WHAT IT ADDS
@@ -48,7 +48,7 @@ For steps 3 and 4: Explain ("which analysis") and the catalog point to the new e
 glossary gets hazard ratio, concordance, ICC.
 
 Steps 5-11 - added 2026-12-27 (checked against the code: none of these calls existed in app/ or packs/).
-Proposed order: what a scientific or medical user meets first. Steps 5-11 committed 2026-12-28, not tried by hand. Manual and Sample Files updated.
+Proposed order: what a scientific or medical user meets first. Steps 5-11 committed 2026-12-28, tried by hand 2026-12-31. Manual and Sample Files updated.
 Differences from the text below: repeated measures, MANOVA and GEE are Fit Model personalities; mediation
 is by bootstrap; Granger causality was already there; imputation is a window of its own, not a Transform.
 Not checked against published data sets: the checks are against identities and simulated data.
@@ -61,7 +61,7 @@ lost when the two raters' levels came in another order or one was unused; ROC on
 cross-validated for every classifier; count models that do not need their extra parameter; responses outside
 their distribution; F test with more covariates than rows; a table filled twice; MSTL with exactly two seasons.
 Added: Greenhouse-Geisser correction, rolling-origin validation of Theta.
-Still open: a try by hand in the windows. Choosing C, gamma and k by cross-validation:
+Tried by hand in the windows 2026-12-31. Choosing C, gamma and k by cross-validation:
 done 2026-12-27 (app/analysis/tuning.py; Regression and Discriminant). Candidates: imputing categories; forecasts with two seasons; Hartung-Knapp and REML for the meta-analysis.
 
 Step 5 - Classifiers: SVM, k-NN, naive Bayes
