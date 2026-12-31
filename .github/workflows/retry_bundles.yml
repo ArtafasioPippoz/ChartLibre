@@ -1,0 +1,66 @@
+# GitHub sometimes finds no Mac for a build: after 15 minutes in the queue the
+# job is cancelled ("not acquired by Runner"), and for a version tag no release
+# is published - what happened to 0.7.0. This runs such a job again.
+# A build that failed on a machine is left alone: that is ours to correct.
+name: Retry bundles
+
+on:
+  workflow_run:
+    workflows: [Bundles]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The Bundles run to try again
+        required: true
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    # One job follows a run through all its attempts, so only the first starts it.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.conclusion != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+      BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Run again the jobs that got no machine
+        shell: bash
+        run: |
+          set -euo pipefail
+          run="repos/$GH_REPO/actions/runs/$RUN_ID"
+          # Cancelled after a long wait, with no runner ever assigned.
+          never_started='.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == ""
+            and ((.completed_at | fromdate) - (.started_at | fromdate)) >= 600) | .id'
+          for try in 1 2 3 4 5 6; do
+            jobs=$(gh api "$run/jobs" --jq "$never_started")
+            if [[ -z "$jobs" ]]; then
+              echo "No job is left without a machine."
+              exit 0
+            fi
+            if [[ "$try" == 6 ]]; then break; fi
+            # Running an old build again would cancel a newer one of the same branch.
+            branch=$(gh api "$run" --jq .head_branch)
+            newest=$(gh run list --workflow bundles.yml --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [[ "$BY_HAND" != true && "$newest" != "$RUN_ID" ]]; then
+              echo "A newer build of $branch exists: nothing to do."
+              exit 0
+            fi
+            attempt=$(gh api "$run" --jq .run_attempt)
+            # The first is enough: only the Mac waits this long. It takes the release job with it.
+            job=$(head -n 1 <<< "$jobs")
+            echo "Try $try: job $job again."
+            gh api -X POST "repos/$GH_REPO/actions/jobs/$job/rerun" --silent
+            until gh api "$run" --jq "select(.run_attempt > $attempt and .status == \"completed\") | .id" | grep -q .; do
+              sleep 30
+            done
+          done
+          echo "::error::GitHub found no machine in 5 more tries. Run it again later: gh run rerun $RUN_ID --failed"
+          exit 1
