@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import sys
+from typing import TYPE_CHECKING
 
 from app.utils.qt_plugins import ensure_visible_plugins
 
@@ -24,9 +25,11 @@ applogger.debug("Application starting...")
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app import APP_NAME, APP_VERSION
-from app.styles.style import apply_platform_style, ensure_icon_theme
 from app.utils.config import get_language, set_last_database
 from app.utils.i18n import install_qt_translations, set_language
+
+if TYPE_CHECKING:
+    from app.widgets.start_banner import StartBanner
 
 # ----------------------------------------------------------------------
 # CLI / bootstrap
@@ -88,6 +91,22 @@ def run_app() -> int:
     # the user's language and answered in English until this was installed.
     install_qt_translations(app)
 
+    # Before the long imports: on the first start they take many seconds, with nothing else on screen.
+    from app.widgets.start_banner import StartBanner, is_first_start
+
+    first_start = is_first_start()
+    banner = StartBanner(first_start)
+    banner.start()
+    try:
+        return _start(app, banner, first_start)
+    finally:
+        banner.stop()
+
+
+def _start(app: QApplication, banner: StartBanner, first_start: bool) -> int:
+    """Load the application behind *banner*, then show the main window and run."""
+    from app.styles.style import apply_platform_style, ensure_icon_theme
+
     apply_platform_style(app)
 
     # Icons come from the desktop's own theme wherever there is one. GNOME and
@@ -97,15 +116,24 @@ def run_app() -> int:
 
     # A first start asks which extension packs to switch on. Before the imports below: they scan the
     # plugin families, which installs the packs that are on at that moment.
-    from app.dialogs.first_run_packs_dialog import ask_if_first_run
+    from app.dialogs.first_run_packs_dialog import ask_if_first_run, is_needed
 
-    if ask_if_first_run():
+    if is_needed():
+        banner.stop()  # the question is alone on the screen
+    asked = ask_if_first_run()
+    banner.start()
+    if asked:
         from app.utils import packs
 
         packs.sync()
         set_language(get_language())  # the installed packs bring their own translations
 
     _install_pack_libraries()
+
+    if first_start:
+        from app.widgets.start_banner import prepare_fonts
+
+        prepare_fonts()
 
     from app.data.sqlite_repo import SqliteRepo
     from app.main_window.main_window import MainWindow
@@ -127,8 +155,14 @@ def run_app() -> int:
         applogger.info("Database selected: %s", db_path)
         set_last_database(db_path)
 
+        if first_start:
+            # Here, behind the banner: compiled later, they would freeze the new window.
+            from app.utils.warm_up import finish_now
+
+            finish_now()
         window = MainWindow(repo=repo, db_path=db_path)
         window.show()
+        banner.stop()
         from app.utils import updates
 
         if updates.check_at_start() and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
@@ -140,6 +174,7 @@ def run_app() -> int:
         return app.exec()
 
     except Exception as exc:
+        banner.stop()
         applogger.exception("Application startup failed: %s", exc)
         QMessageBox.critical(None, APP_NAME, f"Application startup failed:\n{exc}")
         return 1
