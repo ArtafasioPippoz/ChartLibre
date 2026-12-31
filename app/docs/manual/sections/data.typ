@@ -25,7 +25,7 @@ From left to right:
   [*New Chart*], [The chart with a green plus: opens New Chart on this table (see @creating-a-chart).],
   [*Chart of the selected columns*], [With exactly one column selected, a new figure with its histogram, and its statistics — mean with its 95% confidence interval, standard deviation, quartiles, skewness, kurtosis — in the figure's notes; with more, New Chart with those columns. Hidden rows are left out.],
   [*Import from file*, *Import from clipboard*], [See @importing.],
-  [*New table*], [A blank table, Table Operations, or an import from the clipboard, a database or the web.],
+  [*New table*], [A blank table; *Import Transposed*, the clipboard with its rows and columns exchanged, for data copied one series per row; an import from a database or from the web.],
   [*Edit*], [The table's columns, types and cells (see @table-editor); a function's formula; a saved query, in Table Operations.],
   [*Table Operations*], [Select, join, stack, split, group... (see @query-builder).],
   [*Column Info*], [The current column's name, types and description, beside its values.],

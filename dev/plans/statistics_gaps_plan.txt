@@ -1,5 +1,5 @@
 STATISTICS GAPS (scikit-learn, statsmodels) - PLAN
-Written 2026-12-27. Status 2026-12-27: steps 1-3 committed, step 4 written, not committed;
+Written 2026-12-27. Status 2026-12-31: steps 1-11 committed (the last on 2026-12-28, fc589fab);
 none tried by hand in the window.
 The published-data checks of steps 3, 4 and 9 are done (see below).
 
@@ -48,7 +48,7 @@ For steps 3 and 4: Explain ("which analysis") and the catalog point to the new e
 glossary gets hazard ratio, concordance, ICC.
 
 Steps 5-11 - added 2026-12-27 (checked against the code: none of these calls existed in app/ or packs/).
-Proposed order: what a scientific or medical user meets first. Steps 5-11 written, not committed, not tried by hand (2026-12-27). Manual and Sample Files updated.
+Proposed order: what a scientific or medical user meets first. Steps 5-11 committed 2026-12-28, not tried by hand. Manual and Sample Files updated.
 Differences from the text below: repeated measures, MANOVA and GEE are Fit Model personalities; mediation
 is by bootstrap; Granger causality was already there; imputation is a window of its own, not a Transform.
 Not checked against published data sets: the checks are against identities and simulated data.

@@ -55,9 +55,6 @@ msgstr "(ninguno)"
 msgid "(row number)"
 msgstr "(número de fila)"
 
-msgid "(row numbers)"
-msgstr "(números de fila)"
-
 msgid "(rows)"
 msgstr "(filas)"
 
@@ -331,6 +328,9 @@ msgstr "Un cociente de riesgo superior a 1 significa que el evento se produce an
 msgid "A lesson opens in a project of its own: yours is closed first, and not changed."
 msgstr "Una lección se abre en un proyecto propio: el suyo se cierra antes, sin modificarse."
 
+msgid "A line of text"
+msgstr "Una línea de texto"
+
 msgid "A log of what happened (maintenance, new lot, setting changed...): a table with a date, a machine and a kind of event. Its events are set against the charts."
 msgstr "Un registro de lo sucedido (mantenimiento, nuevo lote, cambio de configuración...): una tabla con una fecha, una máquina y un tipo de evento. Sus eventos se comparan con los gráficos."
 
@@ -369,6 +369,9 @@ msgstr "Un modelo que se ejecuta en este ordenador a través de Ollama (ollama.c
 
 msgid "A model to start from: the project's functions, common ones and the library's; it fills the formula and the parameters"
 msgstr "Un modelo para empezar: las funciones del proyecto, las comunes y las de la biblioteca; rellena la fórmula y los parámetros"
+
+msgid "A muted sentence under a control."
+msgstr "Una oración silenciada bajo un control."
 
 msgid "A neural network predicting a continuous or nominal response from many factors: hidden layers and activation of your choice, validation by holdout or k folds, early stopping, the profile of each factor."
 msgstr "Una red neuronal que predice una respuesta continua o nominal a partir de muchos factores: capas ocultas y activación a elegir, validación con filas apartadas o en k partes, parada temprana, el perfil de cada factor."
@@ -448,6 +451,9 @@ msgstr "Una regla entre dos puntos, con su dx/dy/pendiente escrita al lado, lo m
 msgid "A running total as floating bars: what each step added or took away between a start and an end, with subtotals where marked."
 msgstr "Un total acumulado como barras flotantes: lo que cada paso añadió o quitó entre un inicio y un final, con subtotales donde se marcan."
 
+msgid "A saved query draws again each time it is read: save as a table to keep the same rows."
+msgstr "Una consulta guardada se vuelve a generar cada vez que se lee: guárdela como tabla para mantener las mismas filas."
+
 msgid "A saved template also sets chart types, titles, labels and the figure's size."
 msgstr "Una plantilla guardada también establece los tipos de gráfico, los títulos, las etiquetas y el tamaño de la figura."
 
@@ -511,8 +517,14 @@ msgstr "Las columnas de una tabla, cada una en el rol en el que se lee la operac
 msgid "A term is significant when its p-value is at most this; the Stepwise personality adds or keeps only such terms."
 msgstr "Un término es significativo cuando su valor p es a lo sumo este; la personalidad Stepwise añade o mantiene solo dichos términos."
 
+msgid "A titled card"
+msgstr "Una tarjeta con título"
+
 msgid "A trajectory or parametric curve through three dimensions, points connected in row order rather than drawn as an unconnected cloud."
 msgstr "Una trayectoria o curva paramétrica en tres dimensiones, con los puntos unidos en el orden de las filas en lugar de dibujados como una nube sin unir."
+
+msgid "A user query must start with SELECT."
+msgstr "Una consulta de usuario debe comenzar con SELECT."
 
 msgid "A value per category"
 msgstr "Un valor por categoría"
@@ -669,6 +681,9 @@ msgstr "Añadir columna"
 
 msgid "Add computed column"
 msgstr "Añadir columna calculada"
+
+msgid "Add condition"
+msgstr "Añadir condición"
 
 msgid "Add ellipse"
 msgstr "Añadir elipse"
@@ -1024,6 +1039,9 @@ msgstr "Ánodo"
 msgid "Another ChartLibre project (.dhub)"
 msgstr "Otro proyecto de ChartLibre (.dhub)"
 
+msgid "Another condition, joined to those above it with AND, OR or XOR"
+msgstr "Otra condición, unida a las anteriores con Y, O o XOR"
+
 msgid "Another result, the same factors"
 msgstr "Otro resultado, los mismos factores"
 
@@ -1056,6 +1074,9 @@ msgstr "Aplicado en último lugar. El positivo gira x hacia y - la rotación 2D.
 
 msgid "Applied second. Positive turns z towards x."
 msgstr "Segundo aplicado. El positivo gira z hacia x."
+
+msgid "Applied to every window, not saved."
+msgstr "Aplicado a todas las ventanas, no guardado."
 
 msgid "Applied. Undo takes the whole of it back."
 msgstr "El deshacer lo lleva todo."
@@ -1384,6 +1405,9 @@ msgstr "Estilo del borde"
 msgid "Borders"
 msgstr "Bordes"
 
+msgid "Both hold"
+msgstr "Ambos mantienen"
+
 msgid "Bottom"
 msgstr "Inferior"
 
@@ -1435,14 +1459,14 @@ msgstr "Navegar..."
 msgid "Browse… Pick a .mplstyle file from the mplstyles folder"
 msgstr "Examinar… Seleccione un archivo .mplstyle de la carpeta mplstyles"
 
-msgid "Build"
-msgstr "Construir"
-
 msgid "Bullet Chart"
 msgstr "Gráfico de bala"
 
 msgid "Butterworth"
 msgstr "Butterworth"
+
+msgid "Button"
+msgstr "Botón"
 
 msgid "By"
 msgstr "Por"
@@ -1657,6 +1681,9 @@ msgstr "Chebyshev I"
 msgid "Chebyshev II"
 msgstr "Chebyshev II"
 
+msgid "Check box"
+msgstr "Casilla de verificación"
+
 msgid "Check for Updates"
 msgstr "Buscar actualizaciones"
 
@@ -1867,6 +1894,9 @@ msgstr "Cerrar el registro"
 msgid "Close to the R² of the fit ({r2}): what it learnt holds on rows it has not seen."
 msgstr "Cerca del R² del ajuste ({r2}): lo que aprendió se mantiene en filas que no ha visto."
 
+msgid "Close without saving {names}?"
+msgstr "¿Cerrar sin guardar {names}?"
+
 msgid "Closed"
 msgstr "Cerrado"
 
@@ -1968,6 +1998,9 @@ msgstr "Información de la columna: {column}"
 
 msgid "Column contributions"
 msgstr "Contribuciones de columna"
+
+msgid "Column names in double quotes, + - * /, and SQLite's functions: ROUND, ABS, SQRT, LN, UPPER, CASE WHEN..."
+msgstr "Nombres de columnas entre comillas dobles, + - * / y funciones de SQLite: ROUND, ABS, SQRT, LN, UPPER, CASE WHEN..."
 
 msgid "Column names must be unique."
 msgstr "Los nombres de las columnas deben ser únicos."
@@ -2245,14 +2278,8 @@ msgstr "Recuento"
 msgid "Counter-clockwise, about the centre below. The query spells this out as cos(radians(...)) rather than as a decimal, so it can be read and edited afterwards."
 msgstr "En sentido contrario a las agujas del reloj, alrededor del centro de abajo. La consulta lo explica como cos(radianes(...)) en lugar de como un decimal, por lo que se puede leer y editar después."
 
-msgid "Create Query Table"
-msgstr "Crear tabla de consulta"
-
 msgid "Create a DOE test matrix as a new table."
 msgstr "Crear una matriz de prueba del Doe como una nueva tabla."
-
-msgid "Create a table from a database query."
-msgstr "Cree una tabla a partir de una consulta de base de datos."
 
 msgid "Create a table from a database table."
 msgstr "Cree una tabla a partir de una tabla de base de datos."
@@ -2283,6 +2310,9 @@ msgstr "Crear subgráfico"
 
 msgid "Create table"
 msgstr "Crear tabla"
+
+msgid "Create the table"
+msgstr "Crear la tabla"
 
 msgid "Created"
 msgstr "Creado"
@@ -2371,6 +2401,9 @@ msgstr "Amortiguación (sigma)"
 msgid "Damping sigma of the Laplace variable s = sigma + i*omega. Zero reduces the transform to the Fourier transform; increasing it weights early samples more and suppresses late ones, which is what makes a decaying or unstable signal integrable."
 msgstr "Sigma de amortiguación de la variable de Laplace s = sigma + i*omega. El cero reduce la transformada a la transformada de Fourier; aumentarla pesa más las muestras tempranas y suprime las tardías, que es lo que hace que una señal en descomposición o inestable sea integrable."
 
+msgid "Dark"
+msgstr "Oscuro"
+
 msgid "Data"
 msgstr "Datos"
 
@@ -2398,6 +2431,12 @@ msgstr "Base de datos"
 msgid "Dataset"
 msgstr "Conjunto de datos"
 
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Date alone"
+msgstr "Solo la fecha"
+
 msgid "Date column"
 msgstr "Columna de fecha"
 
@@ -2409,6 +2448,12 @@ msgstr "Fechas"
 
 msgid "Day"
 msgstr "Día"
+
+msgid "Day of the year"
+msgstr "Día del año"
+
+msgid "Day/month/year"
+msgstr "Día/mes/año"
 
 msgid "Decision tree of a continuous or nominal response on many factors: split and prune a step at a time, or automatically on validation rows; leaves, column contributions and each row's leaf and prediction."
 msgstr "Árbol de decisión de una respuesta continua o nominal en muchos factores: dividir y podar un paso a la vez, o automáticamente en filas de validación; hojas, contribuciones de columnas y la hoja y predicción de cada fila."
@@ -2497,14 +2542,8 @@ msgstr "Eliminar la referencia abierta"
 msgid "Delete the selected tables, saved queries and stored functions, after confirmation"
 msgstr "Eliminar las tablas seleccionadas, las consultas guardadas y las funciones almacenadas, tras la confirmación"
 
-msgid "Delete the tables written by operations that no chart or saved query uses"
-msgstr "Eliminar las tablas escritas por las operaciones que ningún gráfico o consulta guardada utiliza"
-
 msgid "Delete this figure"
 msgstr "Eliminar esta figura"
-
-msgid "Delete unused generated tables…"
-msgstr "Eliminar las tablas generadas no utilizadas..."
 
 msgid "Delete {count} row(s)? This can be undone."
 msgstr "¿Eliminar {count} fila(s)? Esto se puede deshacer."
@@ -2614,6 +2653,9 @@ msgstr "Matrices"
 msgid "Dies (means, or defects per die)"
 msgstr "Troqueles (medios o defectos por troquel)"
 
+msgid "Difference from the row before"
+msgstr "Diferencia con respecto a la fila anterior"
+
 msgid "Difference of means"
 msgstr "Diferencia de medias"
 
@@ -2718,6 +2760,9 @@ msgstr "Haga doble clic en una columna para insertarla en el cursor."
 
 msgid "Double-click a column to take it out of this role."
 msgstr "Haga doble clic en una columna para quitarla de este rol."
+
+msgid "Double-click a pair to take it out."
+msgstr "Haga doble clic en un par para eliminarlo."
 
 msgid "Double-click an effect to remove it."
 msgstr "Haga doble clic en un efecto para eliminarlo."
@@ -3013,6 +3058,9 @@ msgstr "Valores propios"
 msgid "Eigenvectors"
 msgstr "Autovectores"
 
+msgid "Either holds, or both"
+msgstr "Uno u otro, o ambos"
+
 msgid "Elastic modulus"
 msgstr "Módulo de elasticidad"
 
@@ -3036,6 +3084,9 @@ msgstr "Función de distribución acumulada empírica."
 
 msgid "Empirical distribution"
 msgstr "Distribución empírica"
+
+msgid "Empty cells"
+msgstr "Celdas vacías"
 
 msgid "Empty or blank text is missing"
 msgstr "Falta texto vacío o en blanco"
@@ -3192,9 +3243,6 @@ msgstr "Cada figura se dibuja de nuevo, con sus notas."
 
 msgid "Every frame, at the figure's size, into an animated GIF"
 msgstr "Cada marco, en el tamaño de la figura, en un GIF animado"
-
-msgid "Every generated table is used by a chart or a saved query: nothing to delete."
-msgstr "Cada tabla generada es utilizada por un gráfico o una consulta guardada: nada para eliminar."
 
 msgid "Every numeric variable against every other in one grid, with each one's distribution on the diagonal and the correlations above it."
 msgstr "Cada variable numérica frente a todas las demás en una sola rejilla, con la distribución de cada una en la diagonal y las correlaciones encima."
@@ -3448,6 +3496,21 @@ msgstr "Rellena la forma que dibujan los puntos, en el orden de las filas, cerra
 msgid "Fill with"
 msgstr "Rellenar con"
 
+msgid "Fill with the mean"
+msgstr "Rellenar con la media"
+
+msgid "Fill with the median"
+msgstr "Rellenar con la mediana"
+
+msgid "Fill with the value after"
+msgstr "Rellenar con el valor posterior"
+
+msgid "Fill with the value before"
+msgstr "Rellenar con el valor anterior"
+
+msgid "Fill with this value"
+msgstr "Rellenar con este valor"
+
 msgid "Filled Contour"
 msgstr "Contorno relleno"
 
@@ -3483,6 +3546,9 @@ msgstr "Filtrado"
 
 msgid "Find"
 msgstr "Buscar"
+
+msgid "Find (Return: next)"
+msgstr "Buscar (Resultado: siguiente)"
 
 msgid "Find a column"
 msgstr "Buscar una columna"
@@ -3643,6 +3709,9 @@ msgstr "Olvidar las operaciones enumeradas aquí"
 msgid "Format"
 msgstr "Formato"
 
+msgid "Format..."
+msgstr "Formato..."
+
 msgid "Formula"
 msgstr "Fórmula"
 
@@ -3708,6 +3777,9 @@ msgstr "De p/p0"
 
 msgid "From x"
 msgstr "Desde x"
+
+msgid "Full"
+msgstr "Completo"
 
 msgid "Full factorial"
 msgstr "Factorial completo"
@@ -4048,6 +4120,9 @@ msgstr "Mayor o igual..."
 msgid "Higher than..."
 msgstr "Mayor que..."
 
+msgid "Highest"
+msgstr "Más alto"
+
 msgid "Highest frequency kept before measuring (same units as fs)."
 msgstr "La frecuencia más alta que se conserva antes de medir (mismas unidades que fs)."
 
@@ -4309,6 +4384,9 @@ msgstr "Cómo se escriben las fechas. Auto lo lee a partir de los valores - un p
 msgid "How the dates are written. Auto reads it from the values."
 msgstr "Cómo se escriben las fechas. Auto lo lee de los valores."
 
+msgid "How the dates are written; found from the column when it is chosen. When day and month cannot be told apart, this computer's own date order decides."
+msgstr "Cómo se escriben las fechas; se obtiene de la columna cuando se elige. Cuando no se puede distinguir entre el día y el mes, decide el propio orden de fechas de este ordenador."
+
 msgid "How the lines of a title or a label written on several lines stand against each other: centred, or all starting at the left, or all ending at the right. On one line it changes nothing."
 msgstr "Cómo se disponen las líneas de un título o una etiqueta escritos en varias líneas: centradas, todas empezando por la izquierda o todas terminando por la derecha. En una sola línea no cambia nada."
 
@@ -4335,6 +4413,9 @@ msgstr "Cómo se almacenan los valores. Cambiarlo los convierte; un valor que no
 
 msgid "How the values spread"
 msgstr "Cómo se distribuyen los valores"
+
+msgid "How this condition joins all those above it: they are read from the top down."
+msgstr "Cómo esta condición se une a todas las que están por encima de ella: se leen de arriba abajo."
 
 msgid "How to read this"
 msgstr "Cómo leer esto"
@@ -4420,6 +4501,9 @@ msgstr "En K/min."
 msgid "In a meta-analysis, the share of the spread between studies that is more than their sampling noise. High values mean the studies do not measure the same thing."
 msgstr "En un metanálisis, la parte de la dispersión entre los estudios que es superior a su ruido de muestreo. Los valores altos significan que los estudios no miden lo mismo."
 
+msgid "In both"
+msgstr "En ambos"
+
 msgid "In cm³/g at STP."
 msgstr "En cm³/g a STP."
 
@@ -4476,6 +4560,9 @@ msgstr "Valores iniciales actualizados."
 
 msgid "Inlier threshold"
 msgstr "Umbral de puntos válidos"
+
+msgid "Inner"
+msgstr "Interior"
 
 msgid "Inner radius"
 msgstr "Radio interior"
@@ -4605,6 +4692,12 @@ msgstr "Su propia escala Y a la derecha; si no, las escalas del eje de debajo."
 
 msgid "Its trend, season and forecast: Time Series of {measure}"
 msgstr "Su tendencia, temporada y previsión: Serie temporal de {measure}"
+
+msgid "Its values become the new columns."
+msgstr "Sus valores se convierten en las nuevas columnas."
+
+msgid "Its values name the new columns; none: row numbers."
+msgstr "Sus valores dan nombre a las nuevas columnas; ninguno: números de fila."
 
 msgid "Its width at half that height is {width} in x: the span to integrate for its area (Calculus)."
 msgstr "Su anchura a la mitad de esa altura es {width} en x: el lazo para integrarse para su área (Calculus)."
@@ -4849,6 +4942,12 @@ msgstr "Omitir valores vacíos"
 msgid "Leave out inductive points"
 msgstr "Omitir puntos inductivos"
 
+msgid "Leave out rows all empty"
+msgstr "Omitir las filas que estén todas vacías"
+
+msgid "Leave out rows with any empty"
+msgstr "Omitir filas con algún valor vacío"
+
 msgid "Leave out the values between two ends - 10, 90 - so the two sides fill the axis: a few points far from the rest. Linear scale only; x and y."
 msgstr "Omita los valores entre dos extremos - 10, 90 - para que los dos lados llenen el eje: unos pocos puntos lejos del resto. Solo escala lineal; x e y."
 
@@ -4932,6 +5031,9 @@ msgstr "Licencia"
 
 msgid "Licences"
 msgstr "Licencias"
+
+msgid "Light"
+msgstr "Claro"
 
 msgid "Likelihood-ratio G"
 msgstr "Ratio de probabilidad G"
@@ -5113,6 +5215,9 @@ msgstr "Inferior a..."
 msgid "Lower yield strength"
 msgstr "Límite de elasticidad inferior"
 
+msgid "Lowest"
+msgstr "Más bajo"
+
 msgid "Lowest frequency kept before measuring (same units as fs). Amplitude, phase and frequency are of one oscillation: with noise or several tones, set a band around the one you want."
 msgstr "La frecuencia más baja que se conserva antes de medir (mismas unidades que fs). Amplitud, fase y frecuencia son de una sola oscilación: con ruido o varios tonos, ponga una banda alrededor del que quiere."
 
@@ -5205,6 +5310,12 @@ msgstr "Marcadores"
 
 msgid "Match"
 msgstr "Coincidencia"
+
+msgid "Match columns"
+msgstr "Hacer coincidir columnas"
+
+msgid "Match the column picked on the left with the one picked on the right."
+msgstr "Relaciona la columna seleccionada a la izquierda con la seleccionada a la derecha."
 
 msgid "Materials science"
 msgstr "Ciencia de los materiales"
@@ -5362,6 +5473,9 @@ msgstr "Mediana"
 msgid "Mediation"
 msgstr "Mediación"
 
+msgid "Menu"
+msgstr "Menú"
+
 msgid "Message"
 msgstr "Mensaje"
 
@@ -5422,6 +5536,9 @@ msgstr "Ancho mínimo"
 msgid "Minor"
 msgstr "Menor"
 
+msgid "Minute"
+msgstr "Minuto"
+
 msgid "Mirror across"
 msgstr "Espejo a través de"
 
@@ -5479,6 +5596,15 @@ msgstr "Cúbico monótono (PCHIP)"
 msgid "Month"
 msgstr "Mes"
 
+msgid "Month (1 to 12)"
+msgstr "Mes (1 a 12)"
+
+msgid "Month's name"
+msgstr "Nombre del mes"
+
+msgid "Month/day/year"
+msgstr "Mes/día/año"
+
 msgid "Mood median test"
 msgstr "Prueba mediana del estado de ánimo"
 
@@ -5533,6 +5659,9 @@ msgstr "Mover y por"
 msgid "Move z by"
 msgstr "Mover z por"
 
+msgid "Moving average"
+msgstr "Media móvil"
+
 msgid "Multi-Vari Chart"
 msgstr "Gráfico multi-vari"
 
@@ -5562,9 +5691,6 @@ msgstr "NI TDMS"
 
 msgid "Name"
 msgstr "Nombre"
-
-msgid "Name columns by"
-msgstr "Nombrar columnas por"
 
 msgid "Name of the new column:"
 msgstr "Nombre de la nueva columna:"
@@ -5644,6 +5770,9 @@ msgstr "Nuevos ejes y figuras utilizan este tipo de gráfico. El mismo eje manti
 msgid "New column"
 msgstr "Nueva columna"
 
+msgid "New columns"
+msgstr "Nuevas columnas"
+
 msgid "New conversation: the settings or the project changed."
 msgstr "Nueva conversación: la configuración o el proyecto cambiaron."
 
@@ -5664,9 +5793,6 @@ msgstr "Nuevo nombre para '{column}"
 
 msgid "New name for '{name}'"
 msgstr "Nuevo nombre para '{name}"
-
-msgid "New query, not saved yet."
-msgstr "Nueva consulta, aún no se ha salvado."
 
 msgid "New reference"
 msgstr "Nueva referencia"
@@ -5742,6 +5868,9 @@ msgstr "No hay matriz de correlación disponible."
 
 msgid "No current figure selected."
 msgstr "No se ha seleccionado ninguna figura actual."
+
+msgid "No date written this way"
+msgstr "No hay ninguna fecha escrita de esta forma"
 
 msgid "No die place fails more often than chance explains."
 msgstr "Ninguna posición de troquel falla con más frecuencia de lo que explica el azar."
@@ -5821,9 +5950,6 @@ msgstr "No hay resultados."
 msgid "No saved markers"
 msgstr "No hay marcadores guardados"
 
-msgid "No saved query"
-msgstr "No hay ninguna consulta salva"
-
 msgid "No series yet"
 msgstr "Aún no hay series"
 
@@ -5851,14 +5977,20 @@ msgstr "Nivel de ruido"
 msgid "None"
 msgstr "Ninguno"
 
-msgid "None checked: the n-th value of every label goes in row n."
-msgstr "Ninguno comprobado: el valor n-th de cada etiqueta va en fila n."
-
 msgid "None found."
 msgstr "No se encontró ninguno."
 
 msgid "None in this interval."
 msgstr "Ninguno en este intervalo."
+
+msgid "None: from the whole table; else as many rows from each group."
+msgstr "Ninguno: de toda la tabla; de lo contrario, tantas filas como haya en cada grupo."
+
+msgid "None: of the whole table; else as many rows from each group."
+msgstr "Ninguno: de toda la tabla; de lo contrario, tantas filas como haya en cada grupo."
+
+msgid "None: the n-th value of every label goes in row n."
+msgstr "Ninguno: el enésimo valor de cada etiqueta va en la fila n."
 
 msgid "Normal"
 msgstr "Normal"
@@ -5907,6 +6039,9 @@ msgstr "Ahora no"
 
 msgid "Not run: the function '{name}' is not trusted on this computer."
 msgstr "No se ejecuta: la función '{name}' no es de confianza en este ordenador."
+
+msgid "Not saved: {error}"
+msgstr "No guardado: {error}"
 
 msgid "Not studied - {reason}."
 msgstr "No estudiado - {reason}."
@@ -6052,6 +6187,9 @@ msgstr "Ollama"
 msgid "On"
 msgstr "Sobre"
 
+msgid "On: a new table, its rows fixed. Off: a saved query, its rows computed each time it is read, so it follows its tables."
+msgstr "Activado: una tabla nueva, con sus filas fijas. Desactivado: una consulta guardada cuyas filas se calculan cada vez que se lee, por lo que sigue a sus tablas."
+
 msgid "One axis cannot hold this many series of this chart type."
 msgstr "Un eje no puede contener esta serie de este tipo de gráfico."
 
@@ -6073,6 +6211,9 @@ msgstr "Una por cada tasa."
 msgid "One for the figure"
 msgstr "Una para la figura"
 
+msgid "One holds, and not both"
+msgstr "Uno se mantiene, no ambos"
+
 msgid "One legend for the whole figure, each name once, outside the axes."
 msgstr "Una sola leyenda para toda la figura, cada nombre una vez, fuera de los ejes."
 
@@ -6085,11 +6226,17 @@ msgstr "Una división más: la que mejor separa la respuesta."
 msgid "One noise for all the series"
 msgstr "Un ruido para toda la serie"
 
+msgid "One or more characters; \\t is a tab."
+msgstr "Uno o más caracteres; \\t es una tabulación."
+
 msgid "One picture ="
 msgstr "Una imagen ="
 
 msgid "One report per column: continuous, or the groups."
 msgstr "Un informe por columna: continuo, o los grupos."
+
+msgid "One row for each of their combinations."
+msgstr "Una fila para cada una de sus combinaciones."
 
 msgid "One row per distinct combination. None checked: one row of totals."
 msgstr "Una fila por combinación distinta. Ninguno comprobado: una fila de totales."
@@ -6127,6 +6274,12 @@ msgstr "Unidireccional ANOVA"
 msgid "Only cells that match exactly"
 msgstr "Sólo células que coinciden exactamente"
 
+msgid "Only in the other"
+msgstr "Solo en la otra"
+
+msgid "Only in the table"
+msgstr "Solo en la tabla"
+
 msgid "Only the Selected rows of '{table}': {count} of {total}."
 msgstr "Sólo las filas seleccionadas de '{table}: {count} de {total}."
 
@@ -6144,6 +6297,9 @@ msgstr "Estilo de Matplotlib abierto"
 
 msgid "Open NumPy/SciPy documentation for the model."
 msgstr "Abrir la documentación NumPy/SciPy para el modelo."
+
+msgid "Open Table Operations on the selected columns and the rows marked Selected; with none marked, on the selected rows"
+msgstr "Abrir Operaciones de tabla en las columnas seleccionadas y en las filas marcadas como Seleccionadas; si no hay ninguna marcada, en las filas seleccionadas"
 
 msgid "Open application settings"
 msgstr "Configuración de aplicaciones abiertas"
@@ -6169,14 +6325,11 @@ msgstr "Abrir ajustes"
 msgid "Open settings..."
 msgstr "Abrir ajustes..."
 
-msgid "Open the Query Builder on the selected columns and rows of this table"
-msgstr "Abra el Editor de Consultas en las columnas y filas seleccionadas de esta tabla"
-
 msgid "Open this project"
 msgstr "Abrir este proyecto"
 
-msgid "Open this saved query in the Query Builder"
-msgstr "Abra esta consulta guardada en el Constructor de Query"
+msgid "Open this saved query in Table Operations"
+msgstr "Abrir esta consulta guardada en Operaciones de tabla"
 
 msgid "Open this stored function in Functions, to draw it over a range"
 msgstr "Abra esta función almacenada en «Funciones» para dibujarla sobre un rango."
@@ -6261,6 +6414,9 @@ msgstr "Otra columna"
 
 msgid "Other factors"
 msgstr "Otros factores"
+
+msgid "Other table"
+msgstr "Otra tabla"
 
 msgid "Outliers"
 msgstr "Aparatos"
@@ -6517,9 +6673,6 @@ msgstr "Energía de los fotones (eV)"
 msgid "Pick Role Variables"
 msgstr "Función de Pick Variables"
 
-msgid "Pick a saved query."
-msgstr "Escoge una consulta salva."
-
 msgid "Pick one to three columns of “{table}”."
 msgstr "Escoge una a tres columnas de “{table}”."
 
@@ -6694,8 +6847,14 @@ msgstr "Modelado predictivo y especializado"
 msgid "Prepare Data"
 msgstr "Preparar datos"
 
+msgid "Preparing ChartLibre for its first start. This can take a minute; the next starts are quicker."
+msgstr "Preparando ChartLibre para su primer inicio. Esto puede tardar un minuto; los siguientes inicios serán más rápidos."
+
 msgid "Press Find outliers: nothing is left out until it is ticked here."
 msgstr "Pulse «Buscar valores atípicos»: no se omite nada hasta que se marca aquí."
+
+msgid "Press Preview to see the result."
+msgstr "Pulse «Vista previa» para ver el resultado."
 
 msgid "Press Preview to see where the points move."
 msgstr "Presione Vista previa para ver dónde se mueven los puntos."
@@ -6829,9 +6988,6 @@ msgstr "Pon el resultado en f_numeric y devuélvelo."
 msgid "Put these right, or know why they are so, before reading the charts."
 msgstr "Corríjalos o averigüe por qué están así antes de leer los gráficos."
 
-msgid "Put this operation's statement in the editor and run it"
-msgstr "Ponga la declaración de esta operación en el editor y ejecutela"
-
 msgid "Python code"
 msgstr "Código Python"
 
@@ -6856,14 +7012,11 @@ msgstr "Quantiles"
 msgid "Quantity"
 msgstr "Cantidad"
 
+msgid "Quarter"
+msgstr "Trimestre"
+
 msgid "Query"
 msgstr "Query"
-
-msgid "Query Builder"
-msgstr "Query Builder"
-
-msgid "Query name"
-msgstr "Nombre de la consulta"
 
 msgid "Quick answers"
 msgstr "Respuestas rápidas"
@@ -6954,6 +7107,9 @@ msgstr "Leer"
 
 msgid "Read '{column}' as dates"
 msgstr "Leer '{column} como fechas"
+
+msgid "Read as"
+msgstr "Leer como"
 
 msgid "Read as the choice above says. Proportional: the fraction of each value (0.1 is 10%). Outliers: how many standard deviations a point is moved by."
 msgstr "Lea como dice la opción anterior. Proporcional: la fracción de cada valor (0.1 es 10%). Destacados: cuántas desviaciones estándar un punto se mueve."
@@ -7240,6 +7396,9 @@ msgstr "Respuestas"
 msgid "Restart now"
 msgstr "Reiniciar ahora"
 
+msgid "Restore the saved style"
+msgstr "Restaurar el estilo guardado"
+
 msgid "Restore the table?"
 msgstr "¿Restorear la mesa?"
 
@@ -7351,6 +7510,12 @@ msgstr "Filas y columnas intercambiadas (transpuestas)"
 msgid "Rows are the groups and the first column the outcome: the risk of a row is its first column's share."
 msgstr "Las filas son los grupos y la primera columna el resultado: el riesgo de una fila es la parte de su primera columna."
 
+msgid "Rows equal on these columns are duplicates; none: on every column."
+msgstr "Las filas iguales en estas columnas son duplicadas; ninguna: en todas las columnas."
+
+msgid "Rows equal on these columns are the same row; none: on every column both tables have."
+msgstr "Las filas iguales en estas columnas son la misma fila; ninguna: en todas las columnas que tienen ambas tablas."
+
 msgid "Rows grow"
 msgstr "Las filas crecen"
 
@@ -7398,6 +7563,9 @@ msgstr "¿Ejecutar {count} operación(es) de nuevo? Cada una escribe sus tablas 
 
 msgid "Running git pull…"
 msgstr "Ejecutando «git pull»…"
+
+msgid "Running total"
+msgstr "Total acumulado"
 
 msgid "Runs"
 msgstr "Corresponde"
@@ -7468,6 +7636,9 @@ msgstr "Ruta SVG, por ejemplo, M0,0 L10,0 L5,8 Z"
 msgid "Saddle"
 msgstr "Punto de silla"
 
+msgid "Same"
+msgstr "Igual"
+
 msgid "Same as the fill"
 msgstr "Igual que el relleno"
 
@@ -7519,11 +7690,17 @@ msgstr "Tasa de muestreo de x"
 msgid "Sankey Diagram"
 msgstr "Diagrama de Sankey"
 
+msgid "Save"
+msgstr "Guardar"
+
 msgid "Save Matplotlib Style"
 msgstr "Guardar estilo Matplotlib"
 
 msgid "Save animation"
 msgstr "Guardar la animación"
+
+msgid "Save as"
+msgstr "Guardar como"
 
 msgid "Save as CSV"
 msgstr "Guardar como CSV"
@@ -7576,9 +7753,6 @@ msgstr "Guardar marcador"
 msgid "Save parameters as CSV"
 msgstr "Guardar parámetros como CSV"
 
-msgid "Save query"
-msgstr "Guardar la consulta"
-
 msgid "Save settings"
 msgstr "Guardar ajustes"
 
@@ -7590,6 +7764,9 @@ msgstr "Guardar el gráfico como una imagen, en formato de imagen o vectorial"
 
 msgid "Save the function"
 msgstr "Guardar la función"
+
+msgid "Save the query"
+msgstr "Guardar la consulta"
 
 msgid "Save the result as a CSV file"
 msgstr "Guardar el resultado como un archivo CSV"
@@ -7638,6 +7815,9 @@ msgstr "Guardado en {path}."
 
 msgid "Saved {date} · {size:.1f} MB"
 msgstr "Se salvó {date} · {size:.1f} MB"
+
+msgid "Saved {name}; the one before is {name}.bak."
+msgstr "{name} guardado; el anterior es {name}.bak."
 
 msgid "Saved: Fit Curve lists {name} among the project's functions."
 msgstr "Guardado: Ajustar curva incluye {name} entre las funciones del proyecto."
@@ -7756,6 +7936,9 @@ msgstr "Estacional P"
 msgid "Seasonal Q"
 msgstr "Seasonal Q"
 
+msgid "Second"
+msgstr "Segundo"
+
 msgid "Second color"
 msgstr "Segundo color"
 
@@ -7852,6 +8035,9 @@ msgstr "Seleccione la fila para insertar primero encima."
 msgid "Select the rows to delete first."
 msgstr "Seleccione las filas para eliminar primero."
 
+msgid "Select, join, stack, split, group... as a query or a new table."
+msgstr "Seleccionar, unir, apilar, dividir, agrupar... como consulta o como tabla nueva."
+
 msgid "Selected marker size"
 msgstr "Tamaño del marcador seleccionado"
 
@@ -7869,6 +8055,9 @@ msgstr "Envia al proveedor la solicitud más pequeña que responde, con esta cla
 
 msgid "Separate axes by"
 msgstr "Los ejes separados por"
+
+msgid "Separator"
+msgstr "Separador"
 
 msgid "Series"
 msgstr "Serie"
@@ -8061,6 +8250,9 @@ msgstr "Mostrar las tablas escritas por las operaciones de ajuste, suavizado, at
 
 msgid "Showing the first {count} rows."
 msgstr "Se muestran las primeras {count} filas."
+
+msgid "Shown as its notes in the table list."
+msgstr "Se muestra como sus notas en la lista de tablas."
 
 msgid "Shows the trend and says whether it is real"
 msgstr "Muestra la tendencia e indica si es real"
@@ -8329,6 +8521,12 @@ msgstr "Comience params"
 msgid "Starting values"
 msgstr "Valores iniciales"
 
+msgid "Starting…"
+msgstr "Iniciando..."
+
+msgid "Starts again in each group."
+msgstr "Comienza de nuevo en cada grupo."
+
 msgid "Stata"
 msgstr "Stata"
 
@@ -8482,6 +8680,9 @@ msgstr "Estudio"
 msgid "Style"
 msgstr "Estilo"
 
+msgid "Style editor"
+msgstr "Editor de estilos"
+
 msgid "Style template"
 msgstr "Plantilla de estilo"
 
@@ -8581,6 +8782,12 @@ msgstr "Cuadro"
 msgid "Table '{name}' created."
 msgstr "Tabla '{name}' creada."
 
+msgid "Table Operations"
+msgstr "Operaciones con tablas"
+
+msgid "Table Operations: select, join, stack, split, group... as a query or a new table"
+msgstr "Operaciones con tablas: seleccionar, unir, apilar, dividir, agrupar... como consulta o como tabla nueva"
+
 msgid "Table name"
 msgstr "Nombre de la tabla"
 
@@ -8595,6 +8802,9 @@ msgstr "Tome la frecuencia de muestreo del espaciado del papel x."
 
 msgid "Take the selected row away"
 msgstr "Eliminar la fila seleccionada"
+
+msgid "Take this condition out"
+msgstr "Eliminar esta condición"
 
 msgid "Taper applied to each segment before the FFT."
 msgstr "Taper aplicado a cada segmento antes de la FFT."
@@ -8800,8 +9010,20 @@ msgstr "La columna para predecir: continua da un árbol de regresión, nominal u
 msgid "The column whose groups the rows are classified into."
 msgstr "La columna cuyos grupos se clasifican las filas."
 
+msgid "The column whose highest or lowest values are kept."
+msgstr "La columna cuyos valores más altos o más bajos se conservan."
+
+msgid "The column whose values change."
+msgstr "La columna cuyos valores cambian."
+
 msgid "The column whose values name the groups of rows that may be correlated."
 msgstr "La columna cuyos valores llaman los grupos de filas que pueden ser correlacionados."
+
+msgid "The column with the dates."
+msgstr "La columna con las fechas."
+
+msgid "The column's first date, as it is written and as it is read (year-month-day)."
+msgstr "La primera fecha de la columna, tal como está escrita y tal como se lee (año-mes-día)."
 
 msgid "The columns are"
 msgstr "Las columnas son"
@@ -8812,8 +9034,14 @@ msgstr "Las columnas se dibujan como un gráfico propio, que la operación luego
 msgid "The columns must have different names"
 msgstr "Las columnas deben tener nombres diferentes"
 
+msgid "The columns put one under the other."
+msgstr "Las columnas colocadas una debajo de la otra."
+
 msgid "The columns ranked by how much they matter"
 msgstr "Las columnas clasificadas según su importancia"
+
+msgid "The columns that become rows."
+msgstr "Las columnas que se convierten en filas."
 
 msgid "The columns that might drive it."
 msgstr "Las columnas que podrían conducirlo."
@@ -8823,6 +9051,9 @@ msgstr "Las columnas que la aplicación añade a una tabla: Ocultar, Seleccionad
 
 msgid "The columns the network reads."
 msgstr "Las columnas que lee la red."
+
+msgid "The columns the statistic is computed on."
+msgstr "Las columnas sobre las que se calcula la estadística."
 
 msgid "The columns the table has and which of them are random."
 msgstr "Las columnas que tiene la tabla y cuál de ellas es al azar."
@@ -8836,8 +9067,8 @@ msgstr "Las columnas a modelar: un modelo cada una."
 msgid "The columns to predict, each with a network of its own."
 msgstr "Las columnas que se quieren predecir, cada una con una red propia."
 
-msgid "The columns to show; none checked: all of them."
-msgstr "Las columnas para mostrar; ninguna comprobada: todas ellas."
+msgid "The columns to show, in this order; none: all of them."
+msgstr "Las columnas que se mostrarán, en este orden; ninguna: todas ellas."
 
 msgid "The command did not work."
 msgstr "El comando no ha funcionado."
@@ -8923,6 +9154,9 @@ msgstr "El índice de fila del dado."
 msgid "The difference between two means, counted in standard deviations. It says how large a difference is, whatever the units and the number of rows."
 msgstr "La diferencia entre dos medias, contada en desviaciones estándar. Dice lo grande que es una diferencia, sean cuales sean las unidades y el número de filas."
 
+msgid "The differences, with their table"
+msgstr "Las diferencias, con su tabla"
+
 msgid "The distribution of the noise, centred and scaled to the amount."
 msgstr "La distribución del ruido, centrada y escalada a la cantidad."
 
@@ -8991,6 +9225,12 @@ msgstr "El archivo no está escrito correctamente en Python."
 
 msgid "The filter family. Butterworth is maximally flat; Chebyshev/Elliptic trade ripple for a sharper roll-off."
 msgstr "La familia filtrante. Butterworth es máximamente plana; Chebyshev/Elliptic trade onple for a sharper roll-off."
+
+msgid "The first"
+msgstr "La primera"
+
+msgid "The first column first; the next ones order its ties."
+msgstr "La primera columna primero; las siguientes ordenan sus empates."
 
 msgid "The first values, as they are now and as they will be written: ISO text, which reads the same in any language."
 msgstr "Los primeros valores, ya que están ahora y como estarán escritos: texto ISO, que lee lo mismo en cualquier idioma."
@@ -9085,6 +9325,9 @@ msgstr "La mayor diferencia de medias que no importa, en las unidades de los dat
 msgid "The largest number of clusters tried."
 msgstr "El mayor número de grupos lo intentó."
 
+msgid "The last"
+msgstr "La última"
+
 msgid "The lesson from its first step, on a new copy of its data"
 msgstr "La lección desde su primer paso, con una nueva copia de sus datos"
 
@@ -9166,6 +9409,9 @@ msgstr "No se ha podido crear el nuevo gráfico."
 msgid "The new table holds each column filled beside a mark, 1 where the value was missing: colour or filter by it to see how much of a picture rests on guesses."
 msgstr "La nueva tabla contiene cada columna rellenada junto a una marca, 1 donde faltaba el valor: color o filtro por él para ver qué parte de una imagen se basa en suposiciones."
 
+msgid "The new table's name, or the saved query's."
+msgstr "El nombre de la nueva tabla o de la consulta guardada."
+
 msgid "The newest value's weight: 0.05-0.25 for small shifts (smaller, smaller shifts); 1 is an individuals chart. Limits at the sigma above (2.7-3 with 0.1-0.2)."
 msgstr "El peso del valor más nuevo: 0.05-0.25 para pequeños turnos (smaller, turnos más pequeños); 1 es un gráfico individual. Límites en el sigma anterior (2.7-3 con 0.1-0.2)."
 
@@ -9193,6 +9439,9 @@ msgstr "El ruido crece como X a esta potencia: 1 linealmente, 2 como cuadrado. E
 msgid "The noise is added to one column at a time."
 msgstr "El ruido se añade a una columna a la vez."
 
+msgid "The numeric column to cut."
+msgstr "La columna numérica que se va a cortar."
+
 msgid "The numeric columns to fill, and to fill from."
 msgstr "Las columnas numéricas que se van a rellenar y a partir de las cuales se van a rellenar."
 
@@ -9211,6 +9460,9 @@ msgstr "Las operaciones aplicadas a este cuadro o desde éste"
 msgid "The optical band gap from an absorbance, transmittance, reflectance or absorption spectrum."
 msgstr "La banda prohibida óptica a partir de un espectro de absorbancia, transmitancia, reflectancia o absorción."
 
+msgid "The order of the rows; none: the table's."
+msgstr "El orden de las filas; ninguno: el de la tabla."
+
 msgid "The original series are left as they are; the noisy ones are new. The signal-to-noise ratio is the variance of the original over the mean square of the noise actually added, in dB: 20 dB is noise a tenth of the signal."
 msgstr "La serie original se deja como son; los ruidosos son nuevos. La relación de señal a ruido es la varianza del original sobre la plaza media del ruido realmente añadido, en dB: 20 dB es ruido una décima parte de la señal."
 
@@ -9225,6 +9477,9 @@ msgstr "El valor p en una escala más fácil de comparar: -log10 de p, así que 
 
 msgid "The p-value: how often chance alone would give a result at least this strong, if there were nothing to find. It is not the probability that the result is false, nor the size of the effect: with many rows a tiny difference has a small p."
 msgstr "El valor p: con qué frecuencia el azar por sí solo daría un resultado al menos así de fuerte, si no hubiera nada que encontrar. No es la probabilidad de que el resultado sea falso, ni el tamaño del efecto: con muchas filas una diferencia minúscula tiene un p pequeño."
+
+msgid "The palette's tokens this sheet uses, with their values."
+msgstr "Los tokens de la paleta que utiliza esta hoja, con sus valores."
 
 msgid "The parameter of the figure's function that changes from frame to frame"
 msgstr "El parámetro de la función de la figura que cambia de marco a marco"
@@ -9376,6 +9631,9 @@ msgstr "La muestra no fue comprobada: tiene más de {limit:,} filas."
 msgid "The saved limits of {measure} have no pooled set to use."
 msgstr "Los límites guardados de {measure} no tienen un conjunto común que usar."
 
+msgid "The saved style again."
+msgstr "El estilo guardado de nuevo."
+
 msgid "The search found nothing better than the declared values, which are unchanged."
 msgstr "La búsqueda no encontró nada mejor que los valores declarados, que no son cambiados."
 
@@ -9471,6 +9729,9 @@ msgstr "La plantilla no se puede aplicar; vea el registro."
 
 msgid "The test the study will use."
 msgstr "La prueba que utilizará el estudio."
+
+msgid "The text to cut."
+msgstr "El texto que se va a cortar."
 
 msgid "The tree of a hierarchical clustering: which rows join first, at what distance, and where a cut gives a sensible number of groups."
 msgstr "El árbol de un agrupamiento jerárquico: qué filas se unen primero, a qué distancia, y dónde un corte da un número razonable de grupos."
@@ -9658,6 +9919,9 @@ msgstr "Multiplicador de Umbral aplicado a la estimación de propagación del m�
 msgid "Tick color"
 msgstr "Color de las marcas"
 
+msgid "Ticked: from the highest to the lowest, or from Z to A."
+msgstr "Marcado: de mayor a menor, o de la Z a la A."
+
 msgid "Ticks"
 msgstr "Marcas"
 
@@ -9675,6 +9939,9 @@ msgstr "Ancho de azul"
 
 msgid "Time Series"
 msgstr "Series temporales"
+
+msgid "Time alone"
+msgstr "Solo la hora"
 
 msgid "Time or order"
 msgstr "Tiempo o orden"
@@ -10195,8 +10462,14 @@ msgstr "Fuente de la Web"
 msgid "Week"
 msgstr "Semana"
 
+msgid "Week (ISO)"
+msgstr "Semana (ISO)"
+
 msgid "Weekday (1 = Monday)"
 msgstr "Día de la semana (1 = lunes)"
+
+msgid "Weekday's name"
+msgstr "Nombre del día de la semana"
 
 msgid "Weibull"
 msgstr "Weibull"
@@ -10227,6 +10500,9 @@ msgstr "Qué se puede usar aquí"
 
 msgid "What do you want to find out?"
 msgstr "¿Qué quieres averiguar?"
+
+msgid "What fills the new columns."
+msgstr "Qué rellena las nuevas columnas."
 
 msgid "What has the most impact on {measure} - {group} and the other columns, ranked"
 msgstr "¿Qué tiene el mayor impacto en {measure} - {group} y las otras columnas, clasificadas"
@@ -10266,6 +10542,9 @@ msgstr "Lo que las columnas se dibujan como, antes de que la operación se ejecu
 
 msgid "What the database answers"
 msgstr "Lo que la base de datos responde"
+
+msgid "What the difference, the total or the average is of."
+msgstr "De qué es la diferencia, el total o la media."
 
 msgid "What the function is, in a few words: Fit Curve shows it"
 msgstr "Cuál es la función, en pocas palabras: Fit Curve lo muestra"
@@ -10326,6 +10605,9 @@ msgstr "De donde provienen los números aleatorios de esta columna."
 
 msgid "Where to look first"
 msgstr "Dónde mirar primero"
+
+msgid "Where to look for empty cells; none: every column (for the mean and the median, every numeric one)."
+msgstr "Dónde buscar celdas vacías; ninguna: todas las columnas (para la media y la mediana, todas las numéricas)."
 
 msgid "Whether every neighbour counts the same, or the nearer ones more."
 msgstr "Si todos los vecinos cuentan lo mismo o los más cercanos cuentan más."
@@ -10441,9 +10723,6 @@ msgstr "Trabajando... imprenta Parar para terminarlo temprano."
 msgid "Workspace"
 msgstr "Espacio de trabajo"
 
-msgid "Write SQL"
-msgstr "Escribir SQL"
-
 msgid "Write a column's name"
 msgstr "Escriba el nombre de una columna"
 
@@ -10477,14 +10756,14 @@ msgstr "Escriba la fórmula, y en función de x."
 msgid "Write the frame's value at the top right of the figure"
 msgstr "Escriba el valor del marco en la parte superior derecha de la figura"
 
-msgid "Write what the statement returns as a new table: fixed rows, not read again like a saved query"
-msgstr "Escribe lo que la declaración vuelve como una nueva tabla: filas fijas, no lee de nuevo como una consulta salva"
-
 msgid "Write what was checked, the cause and the action in the SPC signal log."
 msgstr "Escriba lo que se ha comprobado, la causa y la acción en el registro de señales SPC."
 
 msgid "Writing the tables…"
 msgstr "Escribiendo las tablas..."
+
+msgid "Written as"
+msgstr "Escrito como"
 
 msgid "Written by"
 msgstr "Escrito por"
@@ -10584,6 +10863,18 @@ msgstr "Y, método probado"
 
 msgid "Y, time series"
 msgstr "Y, series de tiempo"
+
+msgid "Year"
+msgstr "Año"
+
+msgid "Year and month (2026-12)"
+msgstr "Año y mes (2026-12)"
+
+msgid "Year and quarter (2026-Q4)"
+msgstr "Año y trimestre (2026-T4)"
+
+msgid "Year-month-day"
+msgstr "Año-mes-día"
 
 msgid "Yeo-Johnson"
 msgstr "Yeo-Johnson"
@@ -10912,6 +11203,12 @@ msgstr "np (numpy) y sp (sympy) están listos para usar; sólo numpy y sympy pue
 msgid "of"
 msgstr "of of"
 
+msgid "optional"
+msgstr "opcional"
+
+msgid "optional: lot, wafer, die"
+msgstr "opcional: lote, oblea, dado"
+
 msgid "order"
 msgstr "orden"
 
@@ -11139,9 +11436,6 @@ msgstr "{count} figura(s), {date}"
 
 msgid "{count} further candidates fitted worse and are not shown."
 msgstr "{count} más candidatos empeoró y no se muestran."
-
-msgid "{count} generated tables are used by no chart and no saved query:\n\n{names}\n\nDelete them? Undo takes them back."
-msgstr "{count} las tablas generadas se utilizan por ninguna tabla y ninguna consulta guardada:\n\n{names}\n\nEl deshacer los lleva de vuelta."
 
 msgid "{count} of {total} points signal. The process is not in statistical control."
 msgstr "{count} de {total} puntos de señal. El proceso no está bajo control estadístico."
@@ -11410,6 +11704,9 @@ msgstr "{name}: mapa"
 msgid "{name}: screening"
 msgstr "{name}: cribado"
 
+msgid "{name}: {count} lines."
+msgstr "{name}: {count} líneas."
+
 msgid "{ndc} distinct categories: the system tells that many groups of parts apart - 5 or more is the usual minimum."
 msgstr "{ndc} categorías distintas: el sistema dice que muchos grupos de partes separadas - 5 o más es el mínimo habitual."
 
@@ -11557,6 +11854,72 @@ msgstr "Número de identificación · ● categoría ·  ⁇"
 msgid "⚠ Under development - not tested"
 msgstr "⚠ En desarrollo - no probado"
 
+msgid "(row numbers)"
+msgstr "(números de fila)"
+
+msgid "Build"
+msgstr "Construir"
+
+msgid "Create Query Table"
+msgstr "Crear tabla de consulta"
+
+msgid "Create a table from a database query."
+msgstr "Cree una tabla a partir de una consulta de base de datos."
+
+msgid "Delete the tables written by operations that no chart or saved query uses"
+msgstr "Eliminar las tablas escritas por las operaciones que ningún gráfico o consulta guardada utiliza"
+
+msgid "Delete unused generated tables…"
+msgstr "Eliminar las tablas generadas no utilizadas..."
+
+msgid "Every generated table is used by a chart or a saved query: nothing to delete."
+msgstr "Cada tabla generada es utilizada por un gráfico o una consulta guardada: nada para eliminar."
+
+msgid "Name columns by"
+msgstr "Nombrar columnas por"
+
+msgid "New query, not saved yet."
+msgstr "Nueva consulta, aún no se ha salvado."
+
+msgid "No saved query"
+msgstr "No hay ninguna consulta salva"
+
+msgid "None checked: the n-th value of every label goes in row n."
+msgstr "Ninguno comprobado: el valor n-th de cada etiqueta va en fila n."
+
+msgid "Open the Query Builder on the selected columns and rows of this table"
+msgstr "Abra el Editor de Consultas en las columnas y filas seleccionadas de esta tabla"
+
+msgid "Open this saved query in the Query Builder"
+msgstr "Abra esta consulta guardada en el Constructor de Query"
+
+msgid "Pick a saved query."
+msgstr "Escoge una consulta salva."
+
+msgid "Put this operation's statement in the editor and run it"
+msgstr "Ponga la declaración de esta operación en el editor y ejecutela"
+
+msgid "Query Builder"
+msgstr "Query Builder"
+
+msgid "Query name"
+msgstr "Nombre de la consulta"
+
+msgid "Save query"
+msgstr "Guardar la consulta"
+
+msgid "The columns to show; none checked: all of them."
+msgstr "Las columnas para mostrar; ninguna comprobada: todas ellas."
+
+msgid "Write SQL"
+msgstr "Escribir SQL"
+
+msgid "Write what the statement returns as a new table: fixed rows, not read again like a saved query"
+msgstr "Escribe lo que la declaración vuelve como una nueva tabla: filas fijas, no lee de nuevo como una consulta salva"
+
+msgid "{count} generated tables are used by no chart and no saved query:\n\n{names}\n\nDelete them? Undo takes them back."
+msgstr "{count} las tablas generadas se utilizan por ninguna tabla y ninguna consulta guardada:\n\n{names}\n\nEl deshacer los lleva de vuelta."
+
 msgid "ChartLibre"
 msgstr "ChartLibre"
 
@@ -11643,9 +12006,6 @@ msgstr "Proyectos"
 
 msgid "Report written: {path}"
 msgstr "Informe escrito: {path}"
-
-msgid "Save"
-msgstr "Guardar"
 
 msgid "Set Selected = 0 on the selected rows; the other rows keep their Selected value."
 msgstr "Establecer Seleccionado = 0 en las filas seleccionadas; las otras filas mantienen su valor de Seleccionado."

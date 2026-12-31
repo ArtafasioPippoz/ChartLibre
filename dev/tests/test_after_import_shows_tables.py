@@ -43,7 +43,7 @@ def test_switching_project_goes_to_tables(qapp, tmp_path: Path) -> None:
         window._repo.close()
 
 
-def test_import_from_clipboard_opens_the_dialog_on_it_and_honours_the_transposed_box(qapp, tmp_path: Path, monkeypatch) -> None:
+def test_import_from_clipboard_opens_the_dialog_on_it_and_can_be_transposed(qapp, tmp_path: Path, monkeypatch) -> None:
     from app.dialogs import import_data_dialog as dialog_module
 
     repo, window = _window(qapp, tmp_path)
@@ -52,10 +52,8 @@ def test_import_from_clipboard_opens_the_dialog_on_it_and_honours_the_transposed
         qapp.clipboard().setText("alpha\tbeta\n1\t2\n3\t4\n")
         monkeypatch.setattr(dialog_module.ImportDataDialog, "exec",
                             lambda self: opened.append((self._source_mode, self._clipboard_transposed)) or 0)
-        window._clipboard_transposed.setChecked(False)
         window._on_import_clipboard()
-        window._clipboard_transposed.setChecked(True)
-        window._on_import_clipboard()
+        next(action for action in window._new_table_menu().actions() if action.text() == "Import Transposed").trigger()
         assert opened == [("clipboard", False), ("clipboard", True)]
         # an empty clipboard says so and opens nothing
         qapp.clipboard().setText("")

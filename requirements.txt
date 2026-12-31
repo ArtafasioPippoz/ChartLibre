@@ -3,7 +3,7 @@
 PySide6==6.12.1
 # The look, the controls and the logger (app/utils/interface.py). To change them: github.com/ArtafasioPippoz/LibreUi,
 # cloned beside this folder and installed over this one with "pip install -e ../LibreUi".
-libreui @ https://github.com/ArtafasioPippoz/LibreUi/archive/refs/tags/v0.3.0.tar.gz
+libreui @ https://github.com/ArtafasioPippoz/LibreUi/archive/refs/tags/v0.3.2.tar.gz
 matplotlib==3.11.2
 numpy==2.6.0
 pandas==3.1.2

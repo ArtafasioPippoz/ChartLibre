@@ -6,9 +6,19 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.6.0
+## New since 0.8.0
 
-Version 0.7.0 was never published: what it added is listed here too.
+- **Table Operations** takes the place of the Query Builder: nineteen operations, each with its icon — select, sort, top N, random sample, duplicates, missing values, join, union, compare, stack, split, transpose, new column, recode, bin, split text, date parts, group, and a query of your own. Choose the operation, assign the columns, see the result; it is saved as a query that stays up to date, or as a new table.
+- **Select** joins several conditions with AND, OR and XOR.
+- **Date parts** splits a date into year, quarter, month, week, hour and more. It reads the usual ways of writing a date, follows the computer's own order when day and month cannot be told apart, and takes a format of your own.
+- **Create query from selection** uses the rows marked Selected.
+- **First start**: a small window says what is happening while ChartLibre loads, instead of a screen that seems stuck.
+- **Windows**: the Figure, Axis and Series pages have their new symbols, menus of choices are no longer transparent, and the windows fit a laptop's screen.
+- **Generated tables** that nothing uses any more are removed by Optimize and when a project is closed.
+- **Import**: a date format with the month's name is read on computers in any language.
+- **Manual**: the Tables page and Table Operations are described as they are now. German, Spanish, French and Italian are updated.
+
+## New in 0.8.0
 
 - **Statistics**: mixed and repeated-measures models, counts, classifiers, equivalence tests, meta-analysis, missing values, VECM and Theta forecasts.
 - **Fit Model**: proportional hazard (Cox) regression.

@@ -708,13 +708,6 @@ class MainWindow(QMainWindow):
 
     def _create_data_page(self) -> QWidget:
         """The table on view, its toolbar and its data."""
-        # Rows and columns swapped, an option of Import from clipboard.
-        self._clipboard_transposed = QAction(_("Rows and columns swapped (transposed)"), self)
-        self._clipboard_transposed.setCheckable(True)
-        self._clipboard_transposed.setObjectName("clipboardTransposed")
-        self._clipboard_transposed.setToolTip(
-            _("For data copied one series per row: the clipboard is read with rows and columns exchanged.")
-        )
         return self._create_tables_page()
 
     #: The Tables toolbar: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
@@ -852,7 +845,7 @@ class MainWindow(QMainWindow):
             ("paste", _("Create a table from the table copied to the clipboard."),
              lambda _button: self._on_import_clipboard()),
             ("table_new", _("New table: blank, from the clipboard, the web or a database"),
-             lambda button: self._new_table_menu(files=False).run_below(button)),
+             lambda button: self._new_table_menu().run_below(button)),
             None,
             ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
              lambda _button: self._table_panel.edit_selected()),
@@ -963,23 +956,15 @@ class MainWindow(QMainWindow):
         else:
             self.set_navigation_compact(True)
 
-    def _new_table_menu(self, *, files: bool = True) -> TidyMenu:
-        """The ways to make a table, under the Tables title's + (it was a page of the rail).
-
-        Without Import from file when *files* is False: it has a button of its own beside.
-        """
+    def _new_table_menu(self) -> TidyMenu:
+        """The ways to make a table that have no button of their own on the Tables toolbar, under its +."""
         menu = TidyMenu(self)
         entries = [
             ("new", _("New Blank Table"), _("Create an empty table with named columns."), self._on_new_blank_table),
-            ("query", _("Table Operations"), _("Select, join, stack, split, group... as a query or a new table."),
-             self._on_create_query_table),
             None,
-            ("paste", _("Import from clipboard"), _("Create a table from the table copied to the clipboard."),
-             self._on_import_clipboard),
-            "transposed",
-            None,
-            *([("import", _("Import from file"), _("Create a table from a file: CSV, Excel, JSON."),
-                self._on_import_data)] if files else []),
+            ("paste", _("Import Transposed"),
+             _("For data copied one series per row: the clipboard is read with rows and columns exchanged."),
+             lambda: self._on_import_clipboard(transposed=True)),
             ("import", _("Import Database Table"), _("Create a table from a database table."),
              self._on_database_table_import),
             ("web_sources", _("Import from the web"),
@@ -989,9 +974,6 @@ class MainWindow(QMainWindow):
         for entry in entries:
             if entry is None:
                 menu.addSeparator()
-            elif entry == "transposed":
-                # An option of Import from clipboard, which reads it when pressed: right under it.
-                menu.addAction(self._clipboard_transposed)
             else:
                 icon, text, tip, call = entry
                 # No icons on the Mac, as its own menus; Windows and Linux show them (CONTEXT_MENU_ICONS).
@@ -4565,9 +4547,9 @@ class MainWindow(QMainWindow):
         self._refresh_project_preview()
         return True
 
-    def _on_import_clipboard(self) -> None:
-        """Import what is on the clipboard: the dialog opens on it, for the preview."""
-        self._on_import_data(clipboard=True, transposed=self._clipboard_transposed.isChecked())
+    def _on_import_clipboard(self, *, transposed: bool = False) -> None:
+        """Import what is on the clipboard, *transposed* its rows as columns: the dialog opens on it, for the preview."""
+        self._on_import_data(clipboard=True, transposed=transposed)
 
     def _on_import_web(self) -> None:
         """Import from a web address or a listed web source: the dialog opens on its Web frame."""

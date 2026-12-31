@@ -298,8 +298,8 @@ def test_the_one_toolbar_makes_charts_and_tables_and_edits(window, monkeypatch):
     for place in (0, 2, 3, 4, 6, 7, 8):
         buttons[place].click()
     assert calls == ["chart builder", "column chart", "import", "clipboard", "table", "operations", "column"]
-    texts = [[action.text() for action in window._new_table_menu(files=files).actions()] for files in (True, False)]
-    assert "Import from file" in texts[0] and "Import from file" not in texts[1]
+    texts = [action.text() for action in window._new_table_menu().actions() if action.text()]
+    assert texts == ["New Blank Table", "Import Transposed", "Import Database Table", "Import from the web"]
 
 
 def test_a_menu_item_says_what_it_does_in_a_tooltip_only(window, qapp):
@@ -528,7 +528,7 @@ def test_a_menu_made_for_one_press_is_let_go(tables, qapp, monkeypatch):
     before = alive()
     for _time in range(3):
         bar.context_menu().run_once(QPoint(0, 0))
-        tables._new_table_menu(files=False).run_below(bar.restore_button)
+        tables._new_table_menu().run_below(bar.restore_button)
     assert alive() == before
     for button in bar.menu_buttons.values():
         button.menu().aboutToShow.emit()
