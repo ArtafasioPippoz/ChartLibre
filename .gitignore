@@ -87,3 +87,6 @@ dev/appsize.csv
 .update/
 # The demo projects of the extension packs are their source.
 !dev/packs/*/demo/*.dhub
+
+# Local notes, never published
+todo.txt
