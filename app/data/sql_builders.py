@@ -486,6 +486,9 @@ def split_text(table: str, columns: Sequence[str], column: str, separator: str, 
 
 #: How the dates of a column are written: 2026-12-31, 31/12/2026 or 12/31/2026, with or without the time.
 DATE_ORDERS: tuple[str, ...] = ("ymd", "dmy", "mdy")
+#: The order of dates written in a format of the user's own, read by DATE_FUNCTION (on every project connection).
+DATE_FORMAT = "format"
+DATE_FUNCTION = "chartlibre_date"
 MONTHS: tuple[str, ...] = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
                            "October", "November", "December")
 WEEKDAYS: tuple[str, ...] = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -522,18 +525,33 @@ DATE_PARTS: dict[str, str] = {
 }
 
 
-def _dated(table: str, column: str, order: str, first: int = 0) -> str:
+def sql_date(text: object, date_format: object) -> str | None:
+    """DATE_FUNCTION: *text*, written in *date_format*, as the text SQLite reads; None when it is not written so."""
+    from app.utils.import_cleaning import date_reader
+
+    when = date_reader(str(date_format))(text)
+    return None if when is None else when.isoformat(" ", "seconds")
+
+
+def _dated(table: str, column: str, order: str, first: int = 0, date_format: str = "") -> str:
     """*table* with each row's date as text SQLite reads (__when: empty when the cell is no date) and its __row.
 
     The first 19 characters: the hour is the one written, not moved to
     Greenwich by a time zone after it. Of the *first* rows only, when given.
     """
-    if order not in DATE_ORDERS:
+    if order not in (*DATE_ORDERS, DATE_FORMAT):
         raise ValueError(f"Unknown date order '{order}'.")
     text = f"TRIM(CAST({q(column)} AS TEXT))"
     # The OFFSET keeps SQLite from working the date out again for every part of it.
     once = " LIMIT -1 OFFSET 0"
     source = q(table) + (f" LIMIT {int(first)} OFFSET 0" if first else once)
+    if order == DATE_FORMAT:
+        from app.utils.import_cleaning import date_reader
+
+        if not date_format.strip():
+            raise ValueError("Type the format of the dates, such as DD.MM.YYYY HH:mm.")
+        date_reader(date_format)  # says what is wrong with it
+        return (f"(SELECT *, rowid AS __row, {DATE_FUNCTION}({text}, {literal(date_format)}) AS __when FROM {source})")
     if order == "ymd":
         return (f"(SELECT *, rowid AS __row, CASE WHEN {text} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' "
                 f"THEN datetime(substr({text}, 1, 19)) END AS __when FROM {source})")
@@ -550,13 +568,20 @@ def _dated(table: str, column: str, order: str, first: int = 0) -> str:
             f"              FROM (SELECT *, rowid AS __row, {marked} AS __text FROM {source})\n             {once}){once}){once})")
 
 
-def dates_read(table: str, column: str, order: str, *, first: int = 0) -> str:
+def dates_read(table: str, column: str, order: str, *, first: int = 0, date_format: str = "") -> str:
     """How many cells of *column* (of the *first* rows) are dates written in *order* (read), of how many not empty (cells)."""
-    return (f"SELECT COUNT(__when) AS read, COUNT(NULLIF({q(column)}, '')) AS cells FROM {_dated(table, column, order, first)}")
+    return (f"SELECT COUNT(__when) AS read, COUNT(NULLIF({q(column)}, '')) AS cells FROM "
+            f"{_dated(table, column, order, first, date_format)}")
+
+
+def first_date(table: str, column: str, order: str, *, date_format: str = "") -> str:
+    """The first cell of *column* that is a date written in *order*, and the date and time it is read as."""
+    return (f"SELECT {q(column)}, __when FROM {_dated(table, column, order, 10_000, date_format)}\n"
+            "WHERE __when IS NOT NULL ORDER BY __row LIMIT 1")
 
 
 def date_parts(table: str, columns: Sequence[str], column: str, parts: Sequence[str], *, order: str = "ymd",
-               months: Sequence[str] = MONTHS, weekdays: Sequence[str] = WEEKDAYS) -> str:
+               date_format: str = "", months: Sequence[str] = MONTHS, weekdays: Sequence[str] = WEEKDAYS) -> str:
     """Every row with a column for each of *parts* (DATE_PARTS) of the date in *column*; empty where it is no date."""
     if not parts:
         raise ValueError("Choose at least one part of the date.")
@@ -568,7 +593,7 @@ def date_parts(table: str, columns: Sequence[str], column: str, parts: Sequence[
              "weekday": _named(f"({_numbered('%w')} + 6) % 7", weekdays, 0)}
     select = [q(c) for c in columns]
     select += [f"{named.get(part) or DATE_PARTS[part]} AS {q(_new_name(f'{column}_{part}', columns))}" for part in parts]
-    return "SELECT " + _LIST_SEPARATOR.join(select) + f"\nFROM {_dated(table, column, order)}\nORDER BY __row"
+    return "SELECT " + _LIST_SEPARATOR.join(select) + f"\nFROM {_dated(table, column, order, date_format=date_format)}\nORDER BY __row"
 
 
 def select_rows(table: str, columns: Sequence[str] | None = None, rowids: Sequence[int] | None = None, *,

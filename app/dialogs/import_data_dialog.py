@@ -110,19 +110,6 @@ from app.widgets.table_preview import TablePreviewPanel
 # -----------------------------------------------------------------------------
 
 
-def local_date_order() -> str:
-    """This computer's own date order, for dates whose numbers do not tell (01/02/2024)."""
-    from PySide6.QtCore import QLocale
-
-    pattern = QLocale.system().dateFormat(QLocale.FormatType.ShortFormat).lower()
-    positions = {key: pattern.find(key) for key in ("d", "m", "y")}
-    if positions["y"] == 0:
-        return import_cleaning.YEAR_FIRST
-    if 0 <= positions["d"] < positions["m"]:
-        return import_cleaning.DAY_FIRST
-    return import_cleaning.MONTH_FIRST
-
-
 class DataFramePreviewModel(QAbstractTableModel):
     """Lightweight preview model for DataFrames."""
 
@@ -805,7 +792,7 @@ class ImportDataDialog(SettingsTableDialog):
     def _date_settings(self) -> tuple[str, str, str]:
         """(order, format, the computer's own order for dates that do not tell)."""
         return (str(self._date_order.currentData() or import_cleaning.AUTO), self._date_format.text().strip(),
-                local_date_order())
+                import_cleaning.local_date_order())
 
     def _apply_skip_last_and_clean(self) -> None:
         if self._df is None:

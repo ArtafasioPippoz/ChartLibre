@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from datetime import datetime
+from functools import lru_cache
 from typing import Any
 
 import pandas as pd
@@ -121,6 +123,89 @@ def english_names(text: pd.Series, locale_name: str | None = None) -> pd.Series:
     return text.map(swap).astype("string")
 
 
+def local_date_order() -> str:
+    """This computer's own date order, for dates whose numbers do not tell (01/02/2024)."""
+    from PySide6.QtCore import QLocale
+
+    pattern = QLocale.system().dateFormat(QLocale.FormatType.ShortFormat).lower()
+    positions = {key: pattern.find(key) for key in ("d", "m", "y")}
+    if positions["y"] == 0:
+        return YEAR_FIRST
+    if 0 <= positions["d"] < positions["m"]:
+        return DAY_FIRST
+    return MONTH_FIRST
+
+
+#: What each strftime code of a date format matches. A name is a word, looked up afterwards.
+_WORD = r"[^\W\d_]+\.?"
+_CODE_PATTERNS = {
+    "Y": r"\d{4}", "y": r"\d{2}", "m": r"1[0-2]|0?[1-9]", "d": r"3[01]|[12]\d|0?[1-9]", "H": r"2[0-3]|[01]?\d",
+    "I": r"1[0-2]|0?[1-9]", "M": r"[0-5]?\d", "S": r"[0-5]?\d", "f": r"\d{1,6}", "p": r"[AaPp]\.?[Mm]\.?",
+    "B": _WORD, "b": _WORD, "A": _WORD, "a": _WORD,
+}
+
+
+def _month_and_day_names() -> tuple[dict[str, int], set[str]]:
+    """Every month's name (its number) and every weekday's, long and short, in English and in this computer's language."""
+    from PySide6.QtCore import QLocale
+
+    months = {name[:size]: number for number, name in enumerate(_ENGLISH_MONTHS, 1) for size in (3, None)}
+    days = {name[:size] for name in _ENGLISH_DAYS for size in (3, None)}
+    locale = QLocale.system()
+    for form in (QLocale.FormatType.LongFormat, QLocale.FormatType.ShortFormat):
+        for number in range(1, 13):
+            months.setdefault(_fold(locale.monthName(number, form)), number)
+        days.update(_fold(locale.dayName(number, form)) for number in range(1, 8))
+    return months, days
+
+
+@lru_cache(maxsize=32)
+def date_reader(date_format: str) -> Callable[[Any], datetime | None]:
+    """A function reading one text written in *date_format* (None: it is not); ValueError for a format it cannot read.
+
+    Not strptime: that knows the month names of one language only, the one the system is set to.
+    """
+    pattern, codes = "", []
+    # A code, a run of blanks or any other character.
+    for piece in re.findall(r"%.|\s+|.", date_format_to_strftime(date_format)):
+        if piece.isspace():
+            pattern += r"\s+"
+        elif piece[0] != "%" or piece == "%%":
+            pattern += re.escape(piece[-1])
+        elif piece[1:] not in _CODE_PATTERNS:
+            raise ValueError(f"The date format has '{piece}', which cannot be read.")
+        else:
+            codes.append(piece[1:])
+            pattern += f"({_CODE_PATTERNS[piece[1:]]})"
+    if not {"Y", "y"} & set(codes):
+        raise ValueError("The date format needs the year: YYYY or YY.")
+    if len(set(codes)) < len(codes):
+        raise ValueError("The date format has the same part twice.")
+    compiled = re.compile(pattern)
+    months, days = _month_and_day_names()
+
+    def read(value: Any) -> datetime | None:
+        match = compiled.fullmatch(str(value).strip()) if value is not None else None
+        if match is None:
+            return None
+        found = dict(zip(codes, match.groups(), strict=True))
+        month = found.get("m") or months.get(_fold(found.get("B") or found.get("b") or "january"))
+        if month is None or any(_fold(found[code]) not in days for code in ("A", "a") if code in found):
+            return None
+        # Two digits: 69 to 99 are of the last century, as strptime reads them.
+        year = int(found["Y"]) if "Y" in found else int(found["y"]) + (1900 if int(found["y"]) >= 69 else 2000)
+        hour = int(found.get("H") or found.get("I") or 0)
+        if "p" in found and "H" not in found:
+            hour = hour % 12 + (12 if found["p"][0] in "Pp" else 0)
+        try:
+            return datetime(year, int(month), int(found.get("d") or 1), hour, int(found.get("M") or 0),
+                            int(found.get("S") or 0), int((found.get("f") or "0").ljust(6, "0")))
+        except ValueError:  # 31 February
+            return None
+
+    return read
+
+
 def parse_missing(text: str) -> list[str]:
     """The codes in a comma-separated field."""
     return [code.strip() for code in str(text or "").split(",") if code.strip()]
@@ -186,6 +271,14 @@ def parse_dates(series: pd.Series, order: str = AUTO, date_format: str = "", *,
                 default: str = MONTH_FIRST) -> pd.Series:
     """*series* as datetimes (NaT where a value is no date), in the *order* or *date_format* given."""
     text = series.astype("string")
+    if order == FORMAT and re.search("%[aAbB]", date_format_to_strftime(date_format)):
+        # Names of months and days: in English or in this computer's language, whatever the system is set to.
+        try:
+            read = date_reader(date_format)
+        except ValueError:
+            return pd.Series(pd.NaT, index=series.index, dtype="datetime64[ns]")
+        return pd.to_datetime(pd.Series([None if pd.isna(value) else read(value) for value in text],
+                                        index=series.index, dtype="object"), errors="coerce")
     if not pd.api.types.is_datetime64_any_dtype(series):
         text = english_names(text)
     if order == FORMAT and date_format.strip():

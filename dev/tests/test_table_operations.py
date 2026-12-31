@@ -227,3 +227,28 @@ def test_date_parts_finds_the_dates_and_how_they_are_written(repo: SqliteRepo) -
     form.roles.set_casting({"column": ["n"]})
     assert not dialog.preview() and "No date" in dialog._status.text()
     dialog.close()
+
+
+@pytest.mark.parametrize("language,order,month", [("it_IT", "dmy", 4), ("en_US", "mdy", 3)])
+def test_ambiguous_dates_follow_the_computer_and_a_format_reads_the_rest(repo: SqliteRepo, monkeypatch, language: str,
+                                                                         order: str, month: int) -> None:
+    from PySide6.QtCore import QLocale
+
+    monkeypatch.setattr(QLocale, "system", staticmethod(lambda: QLocale(language)))
+    repo.import_dataframe(pd.DataFrame({"day": ["03/04/2026", "05/06/2026"], "odd": ["20260131", "20261201"]}),
+                          table_name="log", normalize_columns=False)
+    repo._con.execute('CREATE TABLE "codes" AS SELECT "day", CAST("odd" AS TEXT) AS "odd" FROM "log"')
+    dialog = QueryBuilderDialog(repo, table="codes")
+    dialog.set_operation("date_parts")
+    form = dialog.form("date_parts")
+    form.roles.set_casting({"column": ["day"]})
+    assert form.order.currentData() == order and f"2026-0{month}-" in form.example.text()
+    form.roles.set_casting({"column": ["odd"]})
+    form.order.setCurrentIndex(form.order.findData("format"))
+    assert not dialog.preview() and "format" in dialog._status.text()
+    form.format.setText("YYYYMMDD")
+    assert "2026-01-31" in form.example.text()
+    assert dialog.save(), dialog._status.text()
+    made = repo.query_df('SELECT * FROM "codes_date_parts"')
+    assert made["odd_month"].tolist() == [1, 12]
+    dialog.close()

@@ -255,3 +255,48 @@ def test_a_date_with_one_digit_days_and_hours_is_read(con) -> None:
     frame = _run(con, sb.date_parts("dates", ["d"], "d", ["date", "hour"], order="dmy"))
     assert frame["d_date"].tolist()[:2] == ["2026-02-01", "2026-12-31"] and frame["d_hour"].tolist()[:2] == [9, 23]
     assert pd.isna(frame["d_date"][2])
+
+
+@pytest.mark.parametrize("written,date_format,read", [
+    ("31.12.26 14:05", "DD.MM.YY HH:mm", "2026-12-31 14:05:00"), ("20261231", "YYYYMMDD", "2026-12-31 00:00:00"),
+    ("5 March 2026", "D MMMM YYYY", "2026-03-05 00:00:00"), ("Thu 31-Dec-2026", "ddd DD-MMM-YYYY", "2026-12-31 00:00:00"),
+    ("12/31/2026 02:05 PM", "MM/DD/YYYY hh:mm A", "2026-12-31 14:05:00"), ("12/31/2026 12:05 am", "%m/%d/%Y %I:%M %p", "2026-12-31 00:05:00"),
+    ("31.02.2026", "DD.MM.YYYY", None), ("31.12.2026 x", "DD.MM.YYYY", None), (None, "DD.MM.YYYY", None)])
+def test_a_date_in_a_format_of_ones_own(con, written, date_format: str, read) -> None:
+    con.create_function(sb.DATE_FUNCTION, 2, sb.sql_date, deterministic=True)
+    con.execute('CREATE TABLE "dates" ("d" TEXT)')
+    con.execute('INSERT INTO "dates" VALUES (?)', (written,))
+    first = _run(con, sb.first_date("dates", "d", sb.DATE_FORMAT, date_format=date_format))
+    assert first["__when"].tolist() == ([read] if read else [])
+    year = _run(con, sb.date_parts("dates", ["d"], "d", ["year"], order=sb.DATE_FORMAT, date_format=date_format))["d_year"][0]
+    assert year == 2026 if read else pd.isna(year)
+
+
+@pytest.mark.parametrize("date_format", ["", "DD/MM", "%Y %Q", "YYYY YYYY"])
+def test_a_format_that_cannot_be_read_says_so(date_format: str) -> None:
+    with pytest.raises(ValueError, match="format"):
+        sb.dates_read("dates", "d", sb.DATE_FORMAT, date_format=date_format)
+
+
+def test_month_names_are_read_in_this_computers_language_and_in_english(monkeypatch) -> None:
+    import locale
+
+    from PySide6.QtCore import QLocale
+
+    from app.utils import import_cleaning as ic
+
+    monkeypatch.setattr(QLocale, "system", staticmethod(lambda: QLocale("it_IT")))
+    ic.date_reader.cache_clear()
+    before = locale.setlocale(locale.LC_TIME)
+    try:
+        try:
+            locale.setlocale(locale.LC_TIME, "it_IT.UTF-8")  # as Qt leaves it on an Italian computer
+        except locale.Error:
+            pass
+        texts = pd.Series(["31 dicembre 2026", "31 December 2026", "31 dic 2026", None, "31 smarch 2026"])
+        assert ic.parse_dates(texts, ic.FORMAT, "DD MMMM YYYY").notna().tolist() == [True, True, True, False, False]
+        assert ic.date_reader("dddd D MMM YYYY")("mar 3 mar 2026").isoformat() == "2026-03-03T00:00:00"
+        assert ic.local_date_order() == ic.DAY_FIRST
+    finally:
+        locale.setlocale(locale.LC_TIME, before)
+        ic.date_reader.cache_clear()

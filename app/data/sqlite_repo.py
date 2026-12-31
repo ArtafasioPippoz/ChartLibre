@@ -68,6 +68,7 @@ from app.data.select_sql import (
     has_projection_alias,
 )
 from app.data.series_frame import SeriesFrame
+from app.data.sql_builders import DATE_FUNCTION, sql_date
 from app.data.undo_store import UndoEntry, UndoStore
 from app.utils.logger import applogger
 from app.utils.config import get_constant, load_config
@@ -355,6 +356,8 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin, FiguresMi
         self._con.row_factory = sqlite3.Row
         # A function source's query evaluates its stored function, at each read.
         register_function_sql(self._con)
+        # Table Operations' dates in a format of the user's own.
+        self._con.create_function(DATE_FUNCTION, 2, sql_date, deterministic=True)
 
         # A new connection means new counters; nothing cached is trustworthy.
         self.invalidate_series_cache()

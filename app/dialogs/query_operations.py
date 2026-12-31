@@ -51,6 +51,7 @@ from app.styles.style import TitledCard, apply_fusion_for_item_view_styling, fie
 from app.utils.config import get_constant
 from app.utils.date_format import localized_strftime
 from app.utils.i18n import _
+from app.utils.import_cleaning import DAY_FIRST, local_date_order
 from app.utils.logger import applogger
 from app.widgets.sf_widgets import mark_list
 
@@ -915,10 +916,25 @@ class DatePartsForm(OperationForm):
         _fill_checks(self.parts, [labels[part] for part in sb.DATE_PARTS],
                      {labels[part] for part in ("year", "quarter", "month")})
         self.parts.itemChanged.connect(lambda _item: self.changed.emit())
-        self.order = self.choice(("ymd", _("Year-month-day")), ("dmy", _("Day/month/year")), ("mdy", _("Month/day/year")))
-        self.order.setToolTip(_("How the dates are written; found from the column when it is chosen."))
-        self.form.addRow(field_label(_("Columns")), self.parts)
+        self.order = self.choice(("ymd", _("Year-month-day")), ("dmy", _("Day/month/year")), ("mdy", _("Month/day/year")),
+                                 (sb.DATE_FORMAT, _("Format...")))
+        self.order.setToolTip(_("How the dates are written; found from the column when it is chosen. When day and month "
+                                "cannot be told apart, this computer's own date order decides."))
+        self.format = QLineEdit(self)
+        self.format.setPlaceholderText("DD.MM.YYYY HH:mm")
+        self.format.setToolTip(_("The dates' format: YYYY year, MM month, DD day, HH:mm:ss time, MMM month name "
+                                 "(or strftime codes: %Y, %m, %d, %H:%M:%S, %b)."))
+        self.example = QLabel(self)
+        self.example.setTextFormat(Qt.TextFormat.PlainText)
+        self.example.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)  # a long date does not widen the page
+        self.example.setToolTip(_("The column's first date, as it is written and as it is read (year-month-day)."))
         self.form.addRow(field_label(_("Written as")), self.order)
+        self.form.addRow(field_label(_("Format")), self.format)
+        self.form.addRow(field_label(_("Read as")), self.example)
+        self.form.addRow(field_label(_("Columns")), self.parts)
+        self.order.currentIndexChanged.connect(self._show_reading)
+        self.format.textChanged.connect(self._show_reading)
+        self._show_reading()
 
     def reload(self, table: str) -> None:
         dates = [column for column in self.columns(table) if self._best(table, column, usual=True)[1]]
@@ -931,27 +947,45 @@ class DatePartsForm(OperationForm):
             return
         self._listed = (table, column)
         self.order.setCurrentIndex(self.order.findData(self._best(table, column)[0]))
+        self._show_reading()
+
+    def _show_reading(self) -> None:
+        """The format's field when it is asked for, and the first date as it is read."""
+        order = str(self.order.currentData())
+        self.form.setRowVisible(self.format, order == sb.DATE_FORMAT)
+        table, column = self.table.currentText(), next(iter(self.cast("column")), "")
+        text = ""
+        if column:
+            try:
+                read = self._repo.query_df(sb.first_date(table, column, order, date_format=self.format.text()))
+                text = f"{read.iloc[0, 0]}  \u2192  {read.iloc[0, 1]}" if len(read) else _("No date written this way")
+            except ValueError as exc:  # the format is still being typed
+                text = str(exc)
+        self.example.setText(text)
 
     def _best(self, table: str, column: str, *, usual: bool = False) -> tuple[str, int]:
-        """The order that reads the most of *column*'s cells (the first of equals), and how many; *usual*: only the first tried.
+        """The order that reads the most of *column*'s cells (of equals, this computer's own), and how many; *usual*: only the first tried.
 
         On the first rows: a long table is not read for every column of it.
         """
         first = 100 if usual else 10_000
+        orders = ("ymd", "dmy", "mdy") if local_date_order() == DAY_FIRST else ("ymd", "mdy", "dmy")
         counts = [(order, int(self._repo.query_df(sb.dates_read(table, column, order, first=first))["read"].iloc[0]))
-                  for order in (sb.DATE_ORDERS[:1] if usual else sb.DATE_ORDERS)]
+                  for order in (orders[:1] if usual else orders)]
         return max(counts, key=lambda each: each[1])
 
     def sql(self) -> str:
         table, column, order = self.table.currentText(), self.cast_one("column"), str(self.order.currentData())
-        if not int(self._repo.query_df(sb.dates_read(table, column, order))["read"].iloc[0]):
+        written = self.format.text()
+        if not int(self._repo.query_df(sb.dates_read(table, column, order, date_format=written))["read"].iloc[0]):
             raise ValueError(f"No date written this way in '{column}'.")
         parts = [part for place, part in enumerate(sb.DATE_PARTS)
                  if self.parts.item(place).checkState() == Qt.CheckState.Checked]
         # The names in the language of the numbers and dates (a date in it, asked for its month and its day).
         month = [localized_strftime(pd.Timestamp(2026, place, 1), "%B") for place in range(1, 13)]
         day = [localized_strftime(pd.Timestamp(2026, 6, place), "%A") for place in range(1, 8)]  # 1 June 2026: a Monday
-        return sb.date_parts(table, self.columns(table), column, parts, order=order, months=month, weekdays=day)
+        return sb.date_parts(table, self.columns(table), column, parts, order=order, date_format=written,
+                             months=month, weekdays=day)
 
 
 class UserForm(OperationForm):
