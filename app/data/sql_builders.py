@@ -271,10 +271,14 @@ def select(table: str, columns: Sequence[str] | None = None, *, where: tuple[str
     return sql
 
 
-def select_rows(table: str, columns: Sequence[str] | None = None, rowids: Sequence[int] | None = None) -> str:
-    """The rows and columns picked in a table's preview: *columns* (None: all) of the rows *rowids* (None: all)."""
+def select_rows(table: str, columns: Sequence[str] | None = None, rowids: Sequence[int] | None = None, *,
+                marked: bool = False) -> str:
+    """The rows and columns picked in a table's preview: *columns* (None: all) of the rows *rowids* (None: all), or
+    with *marked* of those marked Selected, whichever they are when the query runs."""
     select = "*" if not columns else ", ".join(q(c) for c in columns)
     sql = f"SELECT {select}\nFROM {q(table)}"
-    if rowids:
+    if marked:
+        sql += f"\nWHERE {q('Selected')} = 1"
+    elif rowids:
         sql += f"\nWHERE rowid IN ({', '.join(str(int(r)) for r in sorted(set(rowids)))})"
     return sql

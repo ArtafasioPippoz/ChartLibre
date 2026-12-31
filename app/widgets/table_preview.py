@@ -647,7 +647,8 @@ class TablePreviewPanel(QWidget):
                     _("Create query from selection"),
                     callback=self._request_query,
                     icon="query",
-                    tooltip=_("Open the Query Builder on the selected columns and rows of this table"),
+                    tooltip=_("Open the Query Builder on the selected columns and the rows marked Selected; "
+                              "with none marked, on the selected rows"),
                 )
             )
         return items
@@ -774,17 +775,21 @@ class TablePreviewPanel(QWidget):
     # Table tools
     # ------------------------------------------------------------------
     def _request_query(self) -> None:
-        """A SELECT of what is selected: its columns (all when every column is), its rows (all when every row is)."""
+        """A SELECT of what is selected: its columns (all when every column is) of the rows marked Selected.
+
+        With none marked, of the rows that hold a selected cell (all when every row does).
+        """
         model = self._model()
-        if model is None or not self._table:
+        if model is None or self._repo is None or not self._table:
             return
         rows, positions = self._selected_block()
         shown = sum(not self.view.isColumnHidden(column) for column in range(model.columnCount()))
         columns = None if len(positions) >= shown else self._column_names(positions)
         rowids = None
-        if rows and len(rows) < model.rowCount():
+        marked = bool(self._repo.selected_row_ids(self._table))
+        if not marked and rows and len(rows) < model.rowCount():
             rowids = [rid for rid in (model.row_id(row) for row in rows) if rid is not None]
-        self.query_requested.emit(sql_builders.select_rows(str(self._table), columns, rowids))
+        self.query_requested.emit(sql_builders.select_rows(str(self._table), columns, rowids, marked=marked))
 
     def _request_chart(self) -> None:
         if not self._table:

@@ -148,6 +148,23 @@ def test_create_query_from_selection_selects_those_columns_and_rows(qapp, tmp_db
     assert asked[-1].strip() == 'SELECT *\nFROM "t1"'
 
 
+def test_create_query_from_selection_reads_the_rows_marked_selected(qapp, tmp_db_path: Path) -> None:
+    """Points marked on a chart are WHERE "Selected" = 1, whatever row the right-click was on."""
+    repo = _repo_with_table_and_query(tmp_db_path)
+    host = QWidget()
+    panel = TablePreviewPanel(parent=host, repo=repo)
+    repo.select_rows("t1", [1, 3])
+    panel.set_context(repo, "t1")
+    asked: list[str] = []
+    panel.query_requested.connect(asked.append)
+    model = panel.view.model()
+    column = next(i for i in range(model.columnCount()) if model.column_name(i) == "b")
+    panel.view.setCurrentIndex(model.index(1, column))  # an unmarked row
+    panel._request_query()
+    assert asked == ['SELECT "b"\nFROM "t1"\nWHERE "Selected" = 1']
+    assert repo.query_df(asked[0])["b"].tolist() == [4, 6]
+
+
 #: A right-click on no cell: the selection stays what the menu acts on.
 OUTSIDE_CELLS = QPoint(-1, -1)
 
