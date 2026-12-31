@@ -1,0 +1,61 @@
+MATERIALS SCIENCE PACK (materials.clpack) - PLAN
+Written 2026-12-27. CLOSED 2026-12-27: steps 1-5 and section 3 built, pack committed (955702b9); two literature demos added after; not tried by hand in the window. What is left open (XRD, AFM, ...) is in todo.txt.
+
+1. WHAT IT ADDS
+One pack, source in dev/packs/materials/, built into app/packages/ with dev/tools/make_pack.py.
+    functions/       fit models (base_function classes, category "Materials science")
+    data_operations/ XRD, tensile test, Tauc
+    importers/       only the formats no existing reader opens
+    demo/            one synthetic sample file and project per operation
+    locales/         de es fr it (the Italian is left to the owner)
+    docs/pack.md     the manual page
+
+Not repeated: peak finding and baseline (signal pack), ternary chart (charts_more), and the models already in
+app/functions/library.py (Arrhenius Kelvin, Langmuir, Freundlich, Temkin, Weibull CDF/survival, the peak
+shapes).
+
+The pack must run without the signal pack: XRD takes peak positions and widths from a table or from the
+peak-shape fits of the built-in library.
+
+2. STEPS
+Each step ends with the pack built, its tests passing and test_shipped_packs.py passing.
+
+Step 1 - skeleton and fit models
+    pack.json, functions/materials_models.py:
+        Vogel-Fulcher-Tammann, WLF, Avrami (JMAK), Hall-Petch, Hollomon, Paris law,
+        Debye and Einstein heat capacity, Cauchy, Sellmeier, Urbach tail, BET,
+        Cole-Cole and Havriliak-Negami (real and imaginary part as separate models), Bloch-Grueneisen.
+    Each with expression, parameter names, p0 and initial_guess where the data allow one.
+    Check: every model recovers its parameters from noisy synthetic data.
+    This is the first shipped pack with a functions/ folder: check that the models appear in the fit dialog
+    and in the function plotter, and disappear when the pack is off.
+
+Step 2 - XRD
+    One dialog: 2theta <-> d <-> q (anode list: Cu, Co, Mo, Cr, Fe, Ag, or a typed wavelength), Scherrer,
+    Williamson-Hall with its plot, instrumental width correction, cell parameters from hkl (cubic, tetragonal,
+    hexagonal), K-alpha2 stripping (Rachinger).
+    Check: Si reflections give a = 5.431 A; a synthetic Williamson-Hall set gives back size and strain.
+
+Step 3 - tensile test
+    Input: force-displacement (with section and gauge length) or stress-strain.
+    Output: Young's modulus (range chosen or automatic), 0.2 % proof stress, UTS, elongation at break,
+    toughness, true stress-strain, curve annotated with the values.
+    Check: synthetic curve with known modulus and proof stress.
+
+Step 4 - Tauc
+    Input: wavelength or energy with absorbance, transmittance or reflectance (Kubelka-Munk).
+    Direct / indirect, allowed / forbidden; linear range chosen or automatic; band gap with its uncertainty.
+    Check: synthetic absorption edge with a known gap.
+
+Step 5 - importers, demos, manual, coverage
+    First try .xy / .xye and tensile-machine CSV with the existing readers; write an importer only where they
+    fail, and add .xrdml. Demos, docs/pack.md, translations, preview.png, the pack's row in the manual.
+
+3. LATER (built 2026-12-27 as operations, with demo projects)
+Impedance spectroscopy (equivalent circuits), nanoindentation (Oliver-Pharr), van der Pauw and Hall,
+DSC (Kissinger), BET from a whole isotherm as an operation.
+
+4. TO DECIDE
+- The field to favour (metals, ceramics, polymers, thin films, semiconductors): it can change the order of
+  steps 2-4.
+- "default": true or false in pack.json. Proposed: false, a specialist pack.

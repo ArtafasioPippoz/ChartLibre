@@ -37,8 +37,10 @@ Free, no account, nothing else to install. Installation steps are [below](#insta
 
 - **Guided analysis** — say what you want to find out (compare groups, explain a response, predict, monitor a process) and it suggests the right analyses, or answers simple questions in words — *Are there differences?*, *What has the most impact?*, *Has it changed over time?*
 - **Charts** — dozens of Matplotlib chart types, from scatter plots and violins to surfaces, Kaplan-Meier curves and control charts. Several axes per figure, annotations, a style editor for every rcParam, and export to PNG, JPEG, SVG and PDF. The **Chart builder** draws as you select columns.
-- **Analysis of tables** — Fit Model (least squares, logistic, generalized regression), Partition with bootstrap forests and boosted trees, Discriminant, and Partial Least Squares. Results are written back beside the data.
+- **Analysis of tables** — Fit Model (least squares, logistic, generalized regression, mixed models, Cox proportional hazards), Partition with bootstrap forests and boosted trees, Discriminant, and Partial Least Squares. Results are written back beside the data.
 - **Data operations** — curve fitting, statistics and hypothesis tests, smoothing and filtering, spectral analysis, peaks, control charts, clustering, outliers and more, each previewed on the chart before it is applied.
+- **Planning and comparing studies** — sample size and power, equivalence tests and meta-analysis.
+- **Extension packs** — tools for a field, in the same lists as the rest. *Semiconductor analysis* has wafer and bin maps, Part Average Testing and STDF and KLARF readers; *Materials science*, off until you switch it on, has XRD, tensile, Tauc, impedance, nanoindentation, Hall, Kissinger and BET analyses.
 - **Calculus and function study** — derivatives, antiderivatives, extrema and asymptotes of a function, worked out exactly and drawn.
 - **Guided lessons** — statistics and calculus learnt by doing, a step at a time, on real charts.
 - **Layouts and publication** — zoomed subplots linked to their rectangle, clone an axis or a figure, one legend or letters for the whole figure, a background behind the data, style templates, and a *Standard publication* size for a journal's column width.
