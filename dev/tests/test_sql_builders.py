@@ -132,10 +132,10 @@ def test_every_table_operation_writes_sql_that_runs(qapp, repo) -> None:
 
 def test_select_writes_columns_a_test_and_an_order() -> None:
     assert sb.select("t") == 'SELECT *\nFROM "t"'
-    sql = sb.select("t", ["a", "b"], where=("a", ">=", "2.5"), order=("b", True))
+    sql = sb.select("t", ["a", "b"], where=[("", "a", ">=", "2.5")], order=("b", True))
     assert sql == 'SELECT "a", "b"\nFROM "t"\nWHERE "a" >= 2.5\nORDER BY "b" DESC'
-    assert sb.select("t", where=("name", "=", "O'Hara")).endswith("WHERE \"name\" = 'O''Hara'")
-    assert sb.select("t", where=("a", "IS NULL", "ignored")).endswith('WHERE "a" IS NULL')
+    assert sb.select("t", where=[("", "name", "=", "O'Hara")]).endswith("WHERE \"name\" = 'O''Hara'")
+    assert sb.select("t", where=[("", "a", "IS NULL", "ignored")]).endswith('WHERE "a" IS NULL')
 
 
 def test_a_random_sample_draws_that_many_rows_of_each_group(con) -> None:
@@ -300,3 +300,27 @@ def test_month_names_are_read_in_this_computers_language_and_in_english(monkeypa
     finally:
         locale.setlocale(locale.LC_TIME, before)
         ic.date_reader.cache_clear()
+
+
+@pytest.mark.parametrize("joins", [a + b for a in (("AND",), ("OR",), ("XOR",)) for b in ((), ("AND",), ("OR",), ("XOR",))])
+def test_conditions_are_joined_from_the_top_down(con, joins: tuple[str, ...]) -> None:
+    import operator
+
+    cells = [(a, b, c) for a in (0, 1, None) for b in (0, 1, None) for c in (0, 1, None)]
+    pd.DataFrame(cells, columns=["a", "b", "c"], dtype=object).to_sql("logic", con, index=False,
+                                                                      dtype=dict.fromkeys("abc", "INTEGER"))
+    tests = [(join, column, "=", "1") for join, column in zip(("AND", *joins), "abc")]
+    kept = _run(con, sb.select("logic", ["a", "b", "c"], where=tests))
+    how = {"AND": operator.and_, "OR": operator.or_, "XOR": operator.xor}
+    expected = 0
+    for row in cells:
+        held = row[0] == 1
+        for join, cell in zip(joins, row[1:]):
+            held = how[join](held, cell == 1)
+        expected += held
+    assert len(kept) == expected
+
+
+def test_conditions_take_only_the_known_joins() -> None:
+    with pytest.raises(ValueError):
+        sb.select("t", where=[("", "a", "=", "1"), ("; DROP", "b", "=", "1")])

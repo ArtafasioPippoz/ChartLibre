@@ -43,12 +43,33 @@ def test_select_reads_the_roles_the_test_and_the_order(window) -> None:
     form = window.form("select")
     assert form.table.currentText() == "t"
     form.roles.set_casting({"columns": ["v", "g"]})
-    form.where_column.setCurrentText("g")
-    form.value.setText("a")
+    form.conditions[0].column.setCurrentText("g")
+    form.conditions[0].value.setText("a")
     form.order_column.setCurrentText("v")
     assert window.preview()
     assert window.sql == 'SELECT "v", "g"\nFROM "t"\nWHERE "g" = \'a\'\nORDER BY "v" ASC'
     assert window._result_view.model().rowCount() == 2
+
+
+def test_select_joins_more_conditions_and_takes_them_out(window) -> None:
+    form = window.form("select")
+    form.conditions[0].column.setCurrentText("g")
+    form.conditions[0].value.setText("a")
+    form.add_button.click()
+    second = form.conditions[1]
+    second.column.setCurrentText("v")
+    second.operator.setCurrentText("IS NOT NULL")
+    said = []
+    form.changed.connect(lambda: said.append(1))
+    second.join.setCurrentText("OR")
+    assert said and window.preview()
+    assert "WHERE \"g\" = 'a'\n  OR \"v\" IS NOT NULL" in window.sql
+    form.add_button.click()  # with no column: not a condition yet
+    assert window.preview() and window.sql.count(" OR ") == 1
+    second.removed.emit()
+    assert len(form.conditions) == 2 and window.preview() and " OR " not in window.sql
+    form.set_table("names")
+    assert len(form.conditions) == 1
 
 
 def test_the_page_changed_last_is_the_one_run(window) -> None:

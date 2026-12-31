@@ -47,7 +47,7 @@ from app.data.repo.project import AGGREGATES
 from app.data.sqlite_repo import ROW_ID, SqliteRepo
 from app.dialogs.query_icons import operation_icon
 from app.plugin_api.data_operations.column_roles import ColumnRole, ColumnRolesWidget
-from app.styles.style import TitledCard, apply_fusion_for_item_view_styling, field_label, stdSizeAndlayout
+from app.styles.style import TitledCard, action_presentation, apply_fusion_for_item_view_styling, field_label, stdSizeAndlayout
 from app.utils.config import get_constant
 from app.utils.date_format import localized_strftime
 from app.utils.i18n import _
@@ -114,6 +114,8 @@ class OperationForm(QWidget):
     NAME: ClassVar[str] = ""
     DESCRIPTION: ClassVar[str] = ""
     ROLES: ClassVar[tuple[ColumnRole, ...]] = ()
+    #: The title over the options; none where they speak for themselves.
+    OPTIONS: ClassVar[str] = "Options"
 
     #: A choice changed: the statement written from the ones before is stale.
     changed = Signal()
@@ -133,7 +135,8 @@ class OperationForm(QWidget):
             row.addRow(QLabel(field_label(_("Table")), self), self.table)
             self.roles.columns_card_layout.insertLayout(0, row)
             self.page.addWidget(self.roles, 1)
-        options = TitledCard(self, _("Options"))
+        options = TitledCard(self, _(self.OPTIONS) if self.OPTIONS else "")
+        options.title_label.setVisible(bool(self.OPTIONS))
         self.form = QFormLayout()
         stdSizeAndlayout(self.form)
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -280,44 +283,117 @@ class OperationForm(QWidget):
         raise NotImplementedError
 
 
-class SelectForm(OperationForm):
-    KEY = "select"
-    NAME = "Select"
-    DESCRIPTION = "Some columns of a table, the rows that pass a test, in the order of a column."
-    ROLES = (ColumnRole("columns", "Columns", "The columns to show, in this order; none: all of them."),)
+class ConditionRow(QWidget):
+    """One test of Select: how it joins those above it, a column, a comparison and a value."""
 
-    def build(self) -> None:
-        self.where_column = self.combo()
+    changed = Signal()
+    removed = Signal()
+
+    def __init__(self, form: OperationForm, *, first: bool) -> None:
+        super().__init__(form)
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(6)
+        grid.setColumnStretch(2, 1)
+        self.join = QComboBox(self)
+        for join, tip in zip(sb.SELECT_JOINS, (_("Both hold"), _("Either holds, or both"), _("One holds, and not both"))):
+            self.join.addItem(join, join)
+            self.join.setItemData(self.join.count() - 1, tip, Qt.ItemDataRole.ToolTipRole)
+        self.join.setToolTip(_("How this condition joins all those above it: they are read from the top down."))
+        self.join.setFixedWidth(74)
+        self.column = form.combo()
         self.operator = QComboBox(self)
         self.operator.addItems(sb.SELECT_OPERATORS)
         self.operator.setCurrentText("=")
         self.value = QLineEdit(self)
         self.value.setPlaceholderText(_("value"))
-        self.operator.currentTextChanged.connect(
-            lambda text: self.value.setEnabled(not text.startswith("IS")))
+        if first:
+            self.join.hide()
+            grid.addWidget(QLabel(field_label(_("Where")), self), 0, 0)
+        else:
+            grid.addWidget(self.join, 0, 0)
+            remove = QToolButton(self)
+            remove.setIcon(action_presentation("delete")[0])
+            remove.setToolTip(_("Take this condition out"))
+            remove.setAutoRaise(True)
+            remove.clicked.connect(self.removed)
+            grid.addWidget(remove, 0, 3)
+        grid.setColumnMinimumWidth(0, 74)
+        grid.addWidget(self.column, 0, 1, 1, 3 if first else 2)
+        grid.addWidget(self.operator, 1, 1)
+        grid.addWidget(self.value, 1, 2, 1, 2)
+        self.operator.currentTextChanged.connect(lambda text: self.value.setEnabled(not text.startswith("IS")))
+        for combo in (self.join, self.column, self.operator):
+            combo.currentIndexChanged.connect(lambda _index: self.changed.emit())
+        self.value.textChanged.connect(lambda _text: self.changed.emit())
+
+    def test(self) -> tuple[str, str, str, str] | None:
+        """(join, column, operator, value); None when no column is chosen."""
+        column, operator, value = self.column.currentText(), self.operator.currentText(), self.value.text().strip()
+        if column in ("", _NONE):
+            return None
+        if not operator.startswith("IS") and not value:
+            raise ValueError(_("give the value to compare {column} with").format(column=column))
+        return self.join.currentText(), column, operator, value
+
+
+class SelectForm(OperationForm):
+    KEY = "select"
+    NAME = "Select"
+    DESCRIPTION = "Some columns of a table, the rows that pass one or more tests, in the order of a column."
+    OPTIONS = ""
+    ROLES = (ColumnRole("columns", "Columns", "The columns to show, in this order; none: all of them."),)
+
+    def build(self) -> None:
+        self.conditions: list[ConditionRow] = []
+        self._rows = QVBoxLayout()
+        self._rows.setContentsMargins(0, 0, 0, 0)
+        self._rows.setSpacing(10)
+        self.add_button = QPushButton(action_presentation("add")[0], _("Add condition"), self)
+        self.add_button.setToolTip(_("Another condition, joined to those above it with AND, OR or XOR"))
+        self.add_button.clicked.connect(lambda: self.add_condition())
         self.order_column = self.combo()
         self.descending = QCheckBox(_("Descending"), self)
-        self.form.addRow(field_label(_("Where")), self.where_column)
-        self.form.addRow("", self.row(self.operator, (self.value, 1)))
+        self.form.addRow(self._rows)
+        self.form.addRow("", self.add_button)
+        self.add_condition()
         self.form.addRow(field_label(_("Order by")), self.order_column)
         self.form.addRow("", self.descending)
 
     def reload(self, table: str) -> None:
-        for combo in (self.where_column, self.order_column):
-            combo.clear()
-            combo.addItem(_NONE)
-            combo.addItems(self.columns(table))
+        for row in self.conditions[1:]:  # of the other table's columns
+            self.remove_condition(row)
+        for combo in (self.conditions[0].column, self.order_column):
+            self._fill(combo, table)
+
+    def _fill(self, combo: QComboBox, table: str) -> None:
+        combo.clear()
+        combo.addItem(_NONE)
+        combo.addItems(self.columns(table))
+
+    def add_condition(self) -> ConditionRow:
+        """Another condition under the others."""
+        row = ConditionRow(self, first=not self.conditions)
+        self._fill(row.column, self.table.currentText())
+        row.changed.connect(self.changed)
+        row.removed.connect(lambda: self.remove_condition(row))
+        self.conditions.append(row)
+        self._rows.addWidget(row)
+        return row
+
+    def remove_condition(self, row: ConditionRow) -> None:
+        self.conditions.remove(row)
+        self._rows.removeWidget(row)
+        row.hide()
+        row.deleteLater()
+        self.changed.emit()
 
     def sql(self) -> str:
         table = self.table.currentText()
         if not table:
             raise ValueError(_("choose a table"))
-        where_column, order_column = self.where_column.currentText(), self.order_column.currentText()
-        where = None
-        if where_column not in ("", _NONE):
-            if not self.operator.currentText().startswith("IS") and not self.value.text().strip():
-                raise ValueError(_("give the value to compare {column} with").format(column=where_column))
-            where = (where_column, self.operator.currentText(), self.value.text().strip())
+        order_column = self.order_column.currentText()
+        where = [test for test in (row.test() for row in self.conditions) if test is not None]
         order = (order_column, self.descending.isChecked()) if order_column not in ("", _NONE) else None
         return sb.select(table, self.cast("columns") or None, where=where, order=order)
 

@@ -261,20 +261,45 @@ def bin_column(table: str, columns: Sequence[str], column: str, cuts: Sequence[f
 SELECT_OPERATORS: tuple[str, ...] = ("IS NULL", "IS NOT NULL", "=", "<>", "<", "<=", ">", ">=", "LIKE")
 
 
-def select(table: str, columns: Sequence[str] | None = None, *, where: tuple[str, str, str] | None = None,
-           order: tuple[str, bool] | None = None) -> str:
-    """*columns* of *table* (None: all), the rows where (column, operator, value) holds, ordered by (column, descending).
+#: How Select joins a condition to those before it; XOR: one of the two and not both.
+SELECT_JOINS: tuple[str, ...] = ("AND", "OR", "XOR")
 
-    The value is typed by a person: a number stays one, anything else is
+
+def _condition(column: str, operator: str, value: str) -> str:
+    if operator not in SELECT_OPERATORS:
+        raise ValueError(f"'{operator}' is not one of {', '.join(SELECT_OPERATORS)}")
+    return f"{q(column)} {operator}" + ("" if operator.startswith("IS") else f" {_typed(value)}")
+
+
+def conditions(tests: Sequence[tuple[str, str, str, str]]) -> str:
+    """The (join, column, operator, value) of *tests* as one, each joined to all those before it: A OR B AND C is
+    (A OR B) AND C, as it is read from the top, not as SQL would. The first one's join is not used."""
+    text, last = "", ""
+    for join, *test in tests:
+        condition = _condition(*test)
+        if not text:
+            text = condition
+            continue
+        if join not in SELECT_JOINS:
+            raise ValueError(f"'{join}' is not one of {', '.join(SELECT_JOINS)}")
+        if join == "XOR":  # SQLite has none; an empty cell passes no test, so it counts as a no
+            text = f"(IFNULL({text}, 0) <> IFNULL({condition}, 0))"
+        else:
+            text = f"{f'({text})' if last not in ('', join, 'XOR') else text}\n  {join} {condition}"
+        last = join
+    return text
+
+
+def select(table: str, columns: Sequence[str] | None = None, *, where: Sequence[tuple[str, str, str, str]] = (),
+           order: tuple[str, bool] | None = None) -> str:
+    """*columns* of *table* (None: all), the rows where the *conditions* hold, ordered by (column, descending).
+
+    A value is typed by a person: a number stays one, anything else is
     quoted text; LIKE takes % and _ as they are.
     """
-    if where is not None and where[1] not in SELECT_OPERATORS:
-        raise ValueError(f"'{where[1]}' is not one of {', '.join(SELECT_OPERATORS)}")
     sql = f"SELECT {'*' if not columns else ', '.join(q(c) for c in columns)}\nFROM {q(table)}"
-    if where is not None:
-        column, operator, value = where
-        test = operator if operator.startswith("IS") else f"{operator} {_typed(value)}"
-        sql += f"\nWHERE {q(column)} {test}"
+    if where:
+        sql += f"\nWHERE {conditions(where)}"
     if order is not None:
         sql += f"\nORDER BY {q(order[0])} {'DESC' if order[1] else 'ASC'}"
     return sql

@@ -108,7 +108,7 @@ The window is laid out as every analysis: the settings on the left, on three pag
 The operations:
 
 #defs(
-  [*Select*], [Some columns of a table (none in the role: all), the rows that pass a test — a column, a comparison (`=`, `<>`, `<`, `>`, `LIKE`, `IS NULL`, ...) and a value — in the order of a column, ascending or descending.],
+  [*Select*], [Some columns of a table (none in the role: all), the rows that pass a test — a column, a comparison (`=`, `<>`, `<`, `>`, `LIKE`, `IS NULL`, ...) and a value — in the order of a column, ascending or descending. *Add condition* joins another test to those above it: `AND` (both hold), `OR` (at least one), `XOR` (one and not both). They are read from the top down: A `OR` B `AND` C means (A or B) and C. An empty cell passes no test but `IS NULL`.],
   [*Sort*], [The rows in the order of one or more columns: the first orders them, the next ones its ties. Tick a column under *Descending* to go from the highest to the lowest. Empty cells go last.],
   [*Top N*], [The rows with the highest, or the lowest, values of a column, best first; with *Group by*, as many from each group.],
   [*Random sample*], [The number of rows you ask for drawn at random, from the whole table or from each group. A saved query draws again each time it is read, and so does *Preview*: save as a table to keep the same rows.],
