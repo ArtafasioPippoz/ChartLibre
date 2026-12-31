@@ -98,7 +98,7 @@ def Gaussian(A, mu, s):
     return f_numeric
 ```
 
-The range is typed as *xmin* and *xmax* (and *ymin* and *ymax* for a surface). If the code cannot be used, the report says how to write it. Tables, saved queries and stored functions share one set of names; the Tables list renames any of them, and renaming a function updates the charts that draw it. Deleting a function names the charts it would leave empty.
+The range is typed as *xmin* and *xmax* (and *ymin* and *ymax* for a surface). If the code cannot be used, the report says how to write it. Tables, saved queries and stored functions share one set of names; the *More* menu of the *Tables* page renames any of them, and renaming a function updates the charts that draw it. Deleting a function names the charts it would leave empty.
 
 #use[Seeing the shape of a model before choosing it, drawing a theoretical or reference curve beside measurements, checking starting values before a fit, generating synthetic test data.]
 
@@ -528,7 +528,7 @@ Rotates, translates, scales, mirrors or shears a series, or applies any matrix y
 The Results pane shows a picture with no axes or labels: the source points in blue, the result in red (at most 200 of each) and, with *Show the deformation grid*, a square mesh around the source before and after (a cube in 3D), which makes a shear or an uneven scale easy to read.
 
 #note[
-  Geometry computes nothing and writes no table. The new series carries a SQL query — the source series' own query wrapped in the transform's arithmetic, with a 2D rotation written as `cos(radians(30))` so it stays readable. The moved series therefore *follows its source* (change the source and the transform applies to the new data), costs no extra space, and can be adjusted afterwards in the Query Builder.
+  Geometry computes nothing and writes no table. The new series carries a SQL query — the source series' own query wrapped in the transform's arithmetic, with a 2D rotation written as `cos(radians(30))` so it stays readable. The moved series therefore *follows its source* (change the source and the transform applies to the new data), costs no extra space, and can be adjusted afterwards in *Table Operations* (see @query-builder).
 ]
 
 // ======================================================================

@@ -19,7 +19,7 @@ The window has three parts: the *navigation rail* at the far left, the *page* it
 #defs(
   [*Workspace*], [Collapses the page to give the chart panel the whole window; click another item of the rail — Tables, Analysis… — to bring a page back.],
   [*File*], [Projects, demos, import, save and export (see below).],
-  [*Tables*], [The tables and saved queries of the project, with a preview of the selected one (see @data-chapter).],
+  [*Tables*], [The project's tables and saved queries, one at a time, with the tools to import, edit, combine and chart them (see @data-chapter).],
   [*Chart properties*], [At the right of the chart, opened by the button at the end of its toolbar. The settings of the selected figure, axis and series (see @customizing). A click on the chart selects what it landed on: outside the axes the figure, on an axis that axis (on its ticks or label, that coordinate), on a line, points or bar that series; Shift-click adds a series to those edited together.],
   [*Analysis*], [*New chart* and *Function* at the top, then every analysis and data operation, a section per category as in JMP's Analyze menu, one open at a time: Distribution, Fit Y by X, Fit Model, the models, the multivariate methods, the control chart, the curve and signal operations, and the design of experiments (see @data-operations and @analysis-chapter).],
   [*Guided analysis*], [Search, quick answers and suggestions, starting from what you want to find out (see @guided-analysis).],
@@ -53,7 +53,7 @@ On Windows and Linux the rail ends with *Help* and *Settings*; on macOS these li
   [*Preview*], [A picture of the project's first figure, `<project>.preview.png` beside the project file, drawn again each time the project is saved. The Load demo window shows the demos' previews the same way.],
 )
 
-The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time. Closing a project checks it and compacts it, as *Optimize…* does, so the `.dhub` file stays small.
+The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time. Closing a project checks it and compacts it, as *Optimize…* does — the generated tables that nothing uses any more are removed then — so the `.dhub` file stays small.
 
 == The Project page
 

@@ -4,7 +4,7 @@
 
 **A free, open-source desktop application for analysing data and making scientific charts — a free alternative to JMP, Minitab and Origin for everyday work, without writing code.**
 
-Import a dataset, query it, test it, model it, fit it, plot it and export it at publication resolution. It runs on Windows and macOS, and it is MIT-licensed: no tiers, no account, no licence fee.
+Import a dataset, reshape it, test it, model it, fit it, plot it and export it at publication resolution. It runs on Windows and macOS, and it is MIT-licensed: no tiers, no account, no licence fee.
 
 Under the dialogs is the scientific Python stack — NumPy, pandas, SciPy, statsmodels, scikit-learn and SymPy — and the charts are Matplotlib charts. Every analysis can be copied out as the Python call that makes it.
 
@@ -41,6 +41,7 @@ Free, no account, nothing else to install. Installation steps are [below](#insta
 - **Data operations** — curve fitting, statistics and hypothesis tests, smoothing and filtering, spectral analysis, peaks, control charts, clustering, outliers and more, each previewed on the chart before it is applied.
 - **Planning and comparing studies** — sample size and power, equivalence tests and meta-analysis.
 - **Extension packs** — tools for a field, in the same lists as the rest. *Semiconductor analysis* has wafer and bin maps, Part Average Testing and STDF and KLARF readers; *Materials science*, off until you switch it on, has XRD, tensile, Tauc, impedance, nanoindentation, Hall, Kissinger and BET analyses.
+- **Table Operations** — join, stack, split, transpose, sort, filter, group, compare, recode, fill missing values, take dates apart and more: pick an icon, assign the columns, see the result. It writes the SQL for you and saves a query that stays up to date, or a new table.
 - **Calculus and function study** — derivatives, antiderivatives, extrema and asymptotes of a function, worked out exactly and drawn.
 - **Guided lessons** — statistics and calculus learnt by doing, a step at a time, on real charts.
 - **Layouts and publication** — zoomed subplots linked to their rectangle, clone an axis or a figure, one legend or letters for the whole figure, a background behind the data, style templates, and a *Standard publication* size for a journal's column width.
@@ -129,7 +130,6 @@ When ChartLibre opens, choose a new project, open one, or **load a demo**. The d
 |---|---|
 | [**User manual**](app/docs/manual/user_manual.pdf) | The whole application, chapter by chapter (PDF). |
 | [**Developer guide**](dev/DEVELOPMENT.md) | Architecture, and how to add a chart type or an operation. |
-| [`dev/todo.txt`](dev/todo.txt) | The plan: the open work, in the order to take it. |
 
 ## Built with
 

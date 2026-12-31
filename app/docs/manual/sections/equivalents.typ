@@ -76,6 +76,7 @@ too: typing "Fit Y by X", "Crosstabs" or "Control Chart Builder" finds the Chart
   [*Concatenate tables*], [Table Operations > Union], [Tables > Concatenate], [Data > Merge Files > Add Cases], [Data > Stack Worksheets], [Excel: Power Query > Append Queries],
   [*Stack, split, transpose*], [Table Operations > Stack / Split / Transpose], [Tables > Stack / Split / Transpose], [Data > Restructure], [Data > Stack / Unstack Columns; Data > Transpose Columns], [Excel: Power Query > Unpivot / Pivot Column; Paste Special > Transpose],
   [*Recode and bin*], [Table Operations > Recode / Bin], [Cols > Recode; Cols > Utilities > Make Binning Formula], [Transform > Recode into Different Variables; Transform > Visual Binning], [Data > Recode; Data > Code], [Excel: IFS / XLOOKUP; Data Analysis > Histogram bins],
-  [*Summary table (group and aggregate)*], [Edit table > Group and aggregate], [Tables > Summary], [Data > Aggregate], [Stat > Tables > Descriptive Statistics], [Excel: Insert > PivotTable],
+  [*Summary table (group and aggregate)*], [Table Operations > Group], [Tables > Summary], [Data > Aggregate], [Stat > Tables > Descriptive Statistics], [Excel: Insert > PivotTable],
+  [*Subset, sort, random sample*], [Table Operations > Select / Sort / Top N / Random sample], [Tables > Subset / Sort], [Data > Select Cases / Sort Cases], [Data > Subset Worksheet / Sort; Calc > Random Data > Sample From Columns], [Excel: Data > Filter / Sort],
   [*Charts*], [Analysis > New Chart], [Graph > Graph Builder], [Graphs > Chart Builder], [Graph], [Origin: Plot; Excel: Insert > Charts],
 )

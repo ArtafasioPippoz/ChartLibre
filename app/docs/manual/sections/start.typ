@@ -30,6 +30,8 @@ The first launch asks, then downloads what ChartLibre needs into the folder itse
 
 === The first start
 
+The first time, ChartLibre prepares itself: a small window says so while it loads, which can take a minute, longer on Windows when the antivirus reads each file. The next starts are quicker.
+
 The very first start asks which extension packs to enable — the packs add analyses, chart types and file readers for a field, such as medicine or meteorology. Untick what you do not need; *Settings > Packages* changes it at any time.
 
 == Opening a project

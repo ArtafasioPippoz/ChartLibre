@@ -4,7 +4,7 @@ This document is for anyone changing the code, not using the app. It covers
 the architecture, the extension points (new chart type, new data
 operation), the figure layout system, styling, localization and testing.
 
-For what is still to be done, see the master plan `dev/todo.txt`: it links the open plans in `dev/plans/`.
+The plans of the larger pieces of work are in `dev/plans/`.
 
 ## 1. What this app is
 
