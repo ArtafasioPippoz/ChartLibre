@@ -53,7 +53,7 @@ On Windows and Linux the rail ends with *Help* and *Settings*; on macOS these li
   [*Preview*], [A picture of the project's first figure, `<project>.preview.png` beside the project file, drawn again each time the project is saved. The Load demo window shows the demos' previews the same way.],
 )
 
-The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time.
+The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time. Closing a project checks it and compacts it, so the `.dhub` file stays small.
 
 == The Project page
 

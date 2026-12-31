@@ -6,7 +6,17 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.6.0
+## New since 0.7.0
+
+- **Statistics**: mixed and repeated-measures models, counts, classifiers, equivalence tests, meta-analysis, missing values, VECM and Theta forecasts.
+- **Fit Model**: proportional hazard (Cox) regression.
+- **Regression**: Theil-Sen, support vector and nearest-neighbour regression.
+- **Sample size and power**: a window for the t tests, ANOVA, proportions and correlation.
+- **Materials science pack**: XRD, tensile, Tauc, impedance, nanoindentation, Hall, Kissinger and BET analyses, with demos from the literature.
+- **Wafer test**: STDF and KLARF readers, bin maps, stacked wafers, Part Average Testing, reviewed limits and edge exclusion.
+- **Sample Files**: one folder of files to try, for the demos, the tests and the importers.
+- **Closing a project** checks and compacts it.
+- **Interface**: one window with New File, Project and Analysis pages; the chart editors, menus and fields come from LibreUi 0.3.0.
 
 - **Zoom subplots**: Create subplot makes a zoom of the axis you drew on, as one more axis of the same figure, with its rectangle marked on the original. Drag its border to move it, or a corner to resize it.
 - **Clone axis** to a new figure or to this figure, from the same menu as Clone figure; each lets you choose which axis when there is more than one.
