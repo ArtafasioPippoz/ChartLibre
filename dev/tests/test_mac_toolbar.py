@@ -288,14 +288,15 @@ def test_the_one_toolbar_makes_charts_and_tables_and_edits(window, monkeypatch):
     monkeypatch.setattr(window._preview, "column_info", lambda: calls.append("column"))
     monkeypatch.setattr(window, "_on_import_data", lambda: calls.append("import"))
     monkeypatch.setattr(window, "_on_import_clipboard", lambda: calls.append("clipboard"))
+    monkeypatch.setattr(window, "_on_query_builder", lambda: calls.append("query"))
     buttons = window._tables_toolbar.findChildren(QToolButton)
-    assert len(buttons) == len(window.TABLES_SYMBOLS)
+    assert len(buttons) == len(window.TABLES_SYMBOLS) + 1  # the Query Builder, first
     pictures = [button.icon().pixmap(20, 20).toImage() for button in buttons]
     assert all(not picture.isNull() for picture in pictures)
     assert all(a != b for i, a in enumerate(pictures) for b in pictures[i + 1:])
-    for place in (2, 3, 4, 6, 7):
+    for place in (0, 3, 4, 5, 7, 8):
         buttons[place].click()
-    assert calls == ["column chart", "import", "clipboard", "table", "column"]
+    assert calls == ["query", "column chart", "import", "clipboard", "table", "column"]
     texts = [[action.text() for action in window._new_table_menu(files=files).actions()] for files in (True, False)]
     assert "Import from file" in texts[0] and "Import from file" not in texts[1]
 
