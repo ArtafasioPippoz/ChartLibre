@@ -266,7 +266,6 @@ def test_statistics_of_a_column_opens_the_statistics_analysis(qapp, repo) -> Non
     entry = next(a for a in menu.actions() if a.text().startswith("Statistics of"))
     entry.trigger()
     assert asked == [("t", "a")]
-    assert not any("unused generated" in a.text() for a in menu.actions())  # the Tables list's
 
 
 def test_a_right_click_opens_the_menu_once(qapp, tmp_db_path: Path, monkeypatch) -> None:

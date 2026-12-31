@@ -114,8 +114,8 @@ TOOLS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
         ("prepare",),
     ),
     "query": (
-        "Create Query Table",
-        "Create a table from a database query.",
+        "Table Operations",
+        "Select, join, stack, split, group... as a query or a new table.",
         "query interrogazione sql join select filtro filter union unione concatenate concatena stack impila "
         "split dividi transpose trasponi recode ricodifica bin classi intervalli reshape wide long",
         ("prepare",),

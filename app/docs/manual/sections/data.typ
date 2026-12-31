@@ -21,7 +21,7 @@ Right-clicking a table offers:
 
 #defs(
   [*New Chart*], [Opens New Chart on this table.],
-  [*Query Builder…* / *Edit…*], [Opens the Query Builder; on a saved query, opens that query for editing.],
+  [*Edit query…*], [On a saved query: opens it in Table Operations (see @query-builder).],
   [*Rename…*, *Duplicate table*, *Delete…*], [Manage the table. Several tables can be selected and deleted at once.],
   [*Export → CSV…* / *Export → XLSX…*], [Save the table as a CSV text file or an Excel workbook.],
   [*Update link*], [Re-read the table from its source — the same file, database table, query or URL — replacing its contents.],
@@ -93,20 +93,23 @@ Every change is written as it is made, yet *Cancel* still puts the table back: t
   Inserting a row *above* another renumbers the rows below, and inserting a column *before* another rebuilds the table. Neither is offered when the table's row id is one of its own columns (an `INTEGER PRIMARY KEY`); add at the end instead.
 ]
 
-== The Query Builder <query-builder>
+== Table Operations <query-builder>
 
-The *Query Builder* (in the *Data* section of Data operations, or from the table list's menu) writes, tests and saves SQL queries. A saved query appears in the table list and can feed any chart, exactly like a table — but its rows are computed each time it is read, so it never goes out of date and takes no space.
+*Table Operations* — its icon is on the toolbar of the *Tables* page, after *Edit* — selects, joins, stacks, splits, groups... the columns of your tables, as JMP's Tables menu does, and writes the SQL that does it. The result is a new table, or a saved query, which appears in the table list and can feed any chart exactly like a table — its rows are computed each time it is read, so it never goes out of date and takes no space.
 
-The window has:
-
-- on the left, the *saved queries* (pick one to edit, *Add*, *Delete*) and *Build*, the Tables operations of JMP and the like, each a form that writes its SQL;
-- on the right, the *SQL* editor (*Clear* empties it) over the *result preview*.
-
-*Build* — choose the operation, fill its form, press *Write SQL*: the statement goes into the editor and runs, so the preview shows the result at once. It is ordinary SQL, to read, change, save as a query or as a table:
+The window is laid out as every analysis: the settings on the left, on three pages in the order of the work, and the result on the right.
 
 #defs(
-  [*Select*], [Some columns of a table (none checked: all), the rows that pass a test — a column, a comparison (`=`, `<>`, `<`, `>`, `LIKE`, `IS NULL`, ...) and a value — in the order of a column, ascending or descending.],
-  [*Join*], [Rows of two tables matched on one or two pairs of columns. *Keep*: inner (matched rows only), left, right or full outer (every row, empty where there is no match). A column both tables have gets the suffix `_2`; *Add a Match column* says where each row came from (Both, Left only, Right only).],
+  [*Operation*], [An icon for each operation. Click one to go on to its data.],
+  [*Data*], [The table and its columns, cast into the operation's roles: select columns, press a role's button; double-click a column in a role to take it out. Its options are below.],
+  [*Query*], [The SQL the first two pages make, to read or to change by hand; *Clear* empties it. *Preview* runs whichever page you changed last, and Undo in the editor brings back a statement written over.],
+)
+
+The operations:
+
+#defs(
+  [*Select*], [Some columns of a table (none in the role: all), the rows that pass a test — a column, a comparison (`=`, `<>`, `<`, `>`, `LIKE`, `IS NULL`, ...) and a value — in the order of a column, ascending or descending.],
+  [*Join*], [Rows of two tables matched on one or more pairs of columns: pick one on each side and press *Match*. The four icons say which rows are kept: inner (matched rows only), left, right or full outer (every row, empty where there is no match). A column both tables have gets the suffix `_2`; *Add a Match column* says where each row came from (Both, Left only, Right only).],
   [*Union*], [Two or more tables one under the other (concatenate), columns matched by name — empty where a table lacks one — with a *Source* column naming each row's table. UNION ALL keeps repeated rows; *Drop repeated rows* writes UNION.],
   [*Stack*], [Wide to long: each chosen column becomes a row of two, *Label* (the column's name) and *Data* (its value); the other columns are repeated. Optionally without the empty values.],
   [*Split*], [Long to wide, the opposite of Stack: the values of *Split by* become columns, filled from *Values*. With *Group by* columns, one row per combination of them; with none, the n-th value of every label goes in row n. *Combine* says how two values for the same row and label are combined.],
@@ -116,7 +119,19 @@ The window has:
   [*Group*], [One row per combination of the grouping columns, with the row count and a statistic (sum, average, minimum, maximum, count, distinct count) of the chosen columns.],
 )
 
-*Run* shows the first 500 rows of the result. *OK* saves the statement as a query — read again each time, so it follows its tables — and closes the window, or stays open showing why it could not. *Save as table* writes what the statement returns as a new table instead: fixed rows, undoable, for a result that should not change when its sources do.
+*Random sample* draws the number of rows you ask for, from the whole table or from each group. A saved query draws again each time it is read, and so does *Preview*: save as a table to keep the same rows.
+
+*User query* is for a statement of your own. It opens on the *Query* page, with the statement of the operation chosen before to start from. It must be a single statement that starts with `SELECT` and only reads: anything that would change the data or the project is refused, by ChartLibre and again by the database itself.
+
+*Preview* shows the first 500 rows of the result and saves nothing. Under it, *Save as* says what *OK* will make:
+
+#defs(
+  [*Name*], [The new table's or the query's. One is suggested from the table and the operation until you type yours.],
+  [*Description*], [Optional: it appears as the notes in the table list.],
+  [*Save as table*], [On: a new table, with fixed rows, which Undo removes. Off: a saved query.],
+)
+
+*OK* makes it and closes the window, or stays open showing why it could not; *Cancel* makes nothing. To change, rename or delete a saved query, use the table list: *Edit query…* opens it here, on its *Query* page.
 
 #note[
   By default ChartLibre refuses any SQL that would change the database — `UPDATE`, `DELETE`, `DROP` and the like — when a query is saved or typed. The data is changed only through the import window, the table editor and the operations, which all keep the undo history. The guard can be switched off in Settings (see @settings-chapter).

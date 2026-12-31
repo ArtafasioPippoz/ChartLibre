@@ -271,6 +271,18 @@ def select(table: str, columns: Sequence[str] | None = None, *, where: tuple[str
     return sql
 
 
+def sample(table: str, columns: Sequence[str], rows: int, groups: Sequence[str] = ()) -> str:
+    """*rows* rows of *table* drawn at random, in the table's order; with *groups*, that many of each combination."""
+    if rows < 1:
+        raise ValueError("Choose at least one row.")
+    if groups:
+        drawn = (f"SELECT id FROM (SELECT rowid AS id, ROW_NUMBER() OVER (PARTITION BY {', '.join(q(g) for g in groups)} "
+                 f"ORDER BY RANDOM()) AS place FROM {q(table)}) WHERE place <= {int(rows)}")
+    else:
+        drawn = f"SELECT rowid FROM {q(table)} ORDER BY RANDOM() LIMIT {int(rows)}"
+    return f"SELECT {', '.join(q(c) for c in columns)}\nFROM {q(table)}\nWHERE rowid IN ({drawn})"
+
+
 def select_rows(table: str, columns: Sequence[str] | None = None, rowids: Sequence[int] | None = None, *,
                 marked: bool = False) -> str:
     """The rows and columns picked in a table's preview: *columns* (None: all) of the rows *rowids* (None: all), or

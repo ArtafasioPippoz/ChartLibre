@@ -459,8 +459,8 @@
       "ThemeIcon": "edit-find"
     },
     "query_builder": {
-      "text": "Query Builder",
-      "description": "Write, validate and save SQL queries",
+      "text": "Table Operations",
+      "description": "Select, join, stack, split, group... a table's columns, as a query or a new table",
       "SFSymbol": "text.magnifyingglass",
       "SegoeFluent": "F003",
       "ThemeIcon": "edit-find"
@@ -621,20 +621,6 @@
       "SFSymbol": "gearshape",
       "SegoeFluent": "E713",
       "ThemeIcon": "preferences-system"
-    },
-    "save_as_table": {
-      "text": "Save as table",
-      "description": "Write what the statement returns as a new table",
-      "SFSymbol": "tablecells.badge.ellipsis",
-      "SegoeFluent": "E8A5",
-      "ThemeIcon": "document-save-as"
-    },
-    "sql_write": {
-      "text": "Write SQL",
-      "description": "Put this operation's statement in the editor and run it",
-      "SFSymbol": "square.and.pencil",
-      "SegoeFluent": "E70F",
-      "ThemeIcon": "document-edit"
     },
     "undo": {
       "text": "Undo",
@@ -1337,23 +1323,23 @@
     },
     "query.invalid": {
       "level": "warning",
-      "title": "Query Builder",
-      "text": "The query is not valid and was not saved:\n\n{error}"
+      "title": "Table Operations",
+      "text": "The query is not valid: nothing was saved.\n\n{error}"
     },
     "query.name_is_a_table": {
       "level": "warning",
-      "title": "Query Builder",
+      "title": "Table Operations",
       "text": "'{name}' is already a table name.\n\nA query with that name could never be selected, because a table of the same name always wins."
     },
     "query.needs_a_name": {
       "level": "warning",
-      "title": "Query Builder",
-      "text": "A query needs a name."
+      "title": "Table Operations",
+      "text": "Give it a name first."
     },
     "query.save_failed": {
       "level": "error",
-      "title": "Query Builder",
-      "text": "Could not save the query:\n{error}"
+      "title": "Table Operations",
+      "text": "Could not save it:\n{error}"
     },
     "series.confirm_delete": {
       "level": "question",

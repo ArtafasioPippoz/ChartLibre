@@ -1,7 +1,7 @@
 """Every window fits a laptop in the Windows style: 1280 x 720 (1920 x 1080 at 150 %) less the task bar and a title.
 
 fit_to_screen shrinks a window to the screen, never below what its layout asks for: past that, OK and Cancel are under
-the task bar, as the Query Builder's were.
+the task bar, as the Query Builder's (now Table Operations) were.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from PySide6.QtWidgets import QApplication, QComboBox, QStackedWidget, QTabWidget, QWidget
+from PySide6.QtWidgets import QApplication, QStackedWidget, QTabWidget, QWidget
 
 from app.data.sqlite_repo import SqliteRepo
 
@@ -101,7 +101,7 @@ WINDOWS = [
 
 
 def _needs(window: QWidget) -> tuple[int, int]:
-    """The least size *window* can be, over every page of its tabs and stacks and every choice that changes them."""
+    """The least size *window* can be, over every page of its tabs and stacks."""
     app = QApplication.instance()
     window.show()
     app.processEvents()
@@ -122,10 +122,6 @@ def _needs(window: QWidget) -> tuple[int, int]:
             pages.setCurrentIndex(index)
             note()
         pages.setCurrentIndex(first)
-    for combo in [c for c in (getattr(window, "_operation_combo", None),) if isinstance(c, QComboBox)]:
-        for index in range(combo.count()):
-            combo.setCurrentIndex(index)
-            note()
     return max(widths), max(heights)
 
 
@@ -139,28 +135,22 @@ def test_a_window_fits_a_laptop(qapp, repo: SqliteRepo, build) -> None:
         window.close()
 
 
-def test_the_query_builder_s_forms_scroll_and_are_never_cut(qapp, repo: SqliteRepo) -> None:
-    """The form scrolls on a laptop and is whole on a larger screen, always as wide as its column; Write SQL shows."""
-    from PySide6.QtWidgets import QPushButton
-
-    from app.dialogs.query_builder_dialog import QueryBuilderDialog
+def test_the_table_operations_pages_are_never_cut(qapp, repo: SqliteRepo) -> None:
+    """Each operation's page scrolls on a laptop, always as wide as its column."""
+    from app.dialogs.query_builder_dialog import DATA_PAGE, QueryBuilderDialog
+    from app.dialogs.query_operations import FORMS
 
     window = QueryBuilderDialog(repo)
     try:
         window.show()
-        write = next(b for b in window.findChildren(QPushButton) if b.text() == "Write SQL")
-        for height in (HEIGHT, 900):
-            window.setFixedHeight(height)
-            for index in range(window._operation_combo.count()):
-                window._operation_combo.setCurrentIndex(index)
-                for _turn in range(6):
-                    qapp.processEvents()
-                name = window._operation_combo.currentText()
-                view, form = window._operation_scroll.viewport(), window._operation_stack
-                assert form.width() <= view.width(), f"{name} at {height}: {form.width()} > {view.width()}"
-                assert write.mapTo(window, write.rect().bottomLeft()).y() < height, name
-                if height == 900:
-                    assert form.height() <= view.height(), f"{name}: {form.height()} > {view.height()}"
+        window.setFixedHeight(HEIGHT)
+        window.tabs.setCurrentIndex(DATA_PAGE)
+        for operation in FORMS:
+            window.set_operation(operation.KEY)
+            for _turn in range(6):
+                qapp.processEvents()
+            page = window._stack.currentWidget()
+            assert page.widget().width() <= page.viewport().width(), operation.KEY
     finally:
         window.close()
 

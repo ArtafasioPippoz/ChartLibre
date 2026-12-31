@@ -725,21 +725,27 @@ class ProjectMixin(_Host):
         return name
 
     @ensure_connection_wrapper
-    def create_table_from_query(self, name: str, sql: str) -> str:
-        """Write what *sql* returns as a new table *name* (undoable); its name.
+    def create_table_from_query(self, name: str, sql: str, *, notes: str = "") -> str:
+        """Write what *sql* returns as a new table *name*, described by *notes* (undoable); its name.
 
         The rows are fixed, unlike a saved query, which is read again each
-        time: the Query Builder's Save as table.
+        time: Table Operations' Save as table. A statement that does more than
+        read is refused.
         """
         name = name.strip()
         if not _is_ident(name):
             raise ValueError(f"'{name}' is not a usable table name")
-        if name != self.free_table_name(name):
+        if name != self.free_table_name(name) or self.source_kind(name):
             raise ValueError(f"a table or query named '{name}' already exists")
-        self.snapshot_for_undo([name], label=f"Save a query as '{name}'")
+        ok, reason = self.validate_query(sql)
+        if not ok:
+            raise ValueError(reason)
+        self.snapshot_for_undo([name, "__table_descriptors__"], label=f"Save a query as '{name}'")
         assert self._con is not None
         self._con.execute(f"CREATE TABLE {_quote_ident(name)} AS SELECT * FROM ({sql.strip().rstrip(';')})")
         self.ensure_row_id(name)
+        if notes.strip():
+            self.set_table_notes(name, notes.strip())
         self._commit()
         return name
 
@@ -1484,8 +1490,10 @@ class ProjectMixin(_Host):
 
     def _leftover_tables(self) -> list[str]:
         """The tables the application made that nothing uses: "__rebuild_" ones, hidden "_name_" ones no series
-        or saved query reads, and an analysis' "_name" results that no series reads and no recorded operation
-        wrote - what a Preview left behind when its savepoint was lost (a commit ended it)."""
+        or saved query reads, and an analysis' "_name" results that no series reads, once the figure or the axis
+        the analysis was made on is gone too. While that is there they are kept, charted or not: coefficients,
+        means and tests are results. With no recorded operation, they are what a Preview left behind when its
+        savepoint was lost (a commit ended it)."""
         assert self._con is not None
         names = [str(row[0]) for row in self._con.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").fetchall()]
@@ -1493,12 +1501,11 @@ class ProjectMixin(_Host):
                   or (len(n) > 1 and n.startswith("_") and not n.startswith("__"))]
         if not hidden:
             return []
-        sql_texts = [str(row[0] or "") for row in self._con.execute(
-            "SELECT sql_query FROM __series_descriptors__").fetchall()]
+        sql_texts = [f"{row[0] or ''} {row[1] or ''}" for row in self._con.execute(
+            "SELECT sql_query, style_json FROM __series_descriptors__").fetchall()]
         sql_texts += [str(saved.sql or "") for saved in self.list_queries()]
         used = " ".join(sql_texts)
-        written = " ".join(str(row[0] or "") for row in self._con.execute(
-            "SELECT results_json FROM __operations__").fetchall()) if "__operations__" in names else ""
+        written = " ".join(self._live_results()) if "__operations__" in names else ""
 
         def mentioned(name: str, text: str) -> bool:
             return bool(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
@@ -1506,6 +1513,24 @@ class ProjectMixin(_Host):
         return [n for n in hidden
                 if n.startswith("__rebuild_")
                 or (not mentioned(n, used) and (n.endswith("_") or not mentioned(n, written)))]
+
+    def _live_results(self) -> list[str]:
+        """What the recorded operations wrote, as text, of those whose figure or axis is still in the project
+        (or that made none: their tables are all there is of them)."""
+        assert self._con is not None
+        figures = {int(row[0]) for row in self._con.execute("SELECT id FROM __figure_descriptors__")}
+        axes = {int(row[0]) for row in self._con.execute("SELECT id FROM __axis_descriptors__")}
+        live = []
+        for (text,) in self._con.execute("SELECT results_json FROM __operations__").fetchall():
+            try:
+                results = [entry for entry in json.loads(text or "[]") if isinstance(entry, dict)]
+                drawn = [int(entry["figure"]) in figures for entry in results if entry.get("figure") is not None]
+                drawn += [int(entry["axis_id"]) in axes for entry in results if entry.get("axis_id") is not None]
+            except (TypeError, ValueError):
+                drawn = []  # not read: kept
+            if not drawn or any(drawn):
+                live.append(str(text or ""))
+        return live
 
     @ensure_connection_wrapper
     def repair_database(self) -> list[str]:

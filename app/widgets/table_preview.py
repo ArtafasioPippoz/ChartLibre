@@ -130,7 +130,7 @@ DATA_TABLE_ROW_HEIGHT = 32
 def copy_selected_cells(view: QTableView) -> None:
     """Copy *view*'s selected cells as tab-separated text, rows on lines, and say how much in the status bar.
 
-    Whole columns bring their header. The Data page's table and the Query Builder's result share it.
+    Whole columns bring their header. The Data page's table and Table Operations' result share it.
     """
     model = view.model()
     if model is None:
@@ -244,7 +244,7 @@ def style_data_table(view: QTableView) -> None:
 class DataFrameTableModel(QAbstractTableModel):
     """Read-only view over an already-materialised DataFrame.
 
-    Used for saved queries and for the query builder's Run preview.  A query
+    Used for saved queries and for Table Operations' preview.  A query
     result has no rowid, so the chunked model's rowid paging does not apply to
     it; a bounded page loaded up front is simpler and, for a preview, cheaper
     than inventing OFFSET paging that nobody scrolls through.
@@ -297,7 +297,7 @@ class TablePreviewPanel(QWidget):
     histogram_requested = Signal(str, str)
     #: Analysis > Statistics on (table, column): the column's statistics, as the analysis computes them.
     statistics_requested = Signal(str, str)
-    #: A SELECT of the selected cells' columns and rows, for the Query Builder.
+    #: A SELECT of the selected cells' columns and rows, for Table Operations.
     query_requested = Signal(str)
     #: Rows of these tables were marked Selected here: the charts ring them too.
     selected_rows_changed = Signal(list)
@@ -647,7 +647,7 @@ class TablePreviewPanel(QWidget):
                     _("Create query from selection"),
                     callback=self._request_query,
                     icon="query",
-                    tooltip=_("Open the Query Builder on the selected columns and the rows marked Selected; "
+                    tooltip=_("Open Table Operations on the selected columns and the rows marked Selected; "
                               "with none marked, on the selected rows"),
                 )
             )

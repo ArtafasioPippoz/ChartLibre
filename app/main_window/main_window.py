@@ -723,7 +723,7 @@ class MainWindow(QMainWindow):
     TABLES_SYMBOLS: ClassVar[tuple[tuple[str, str], ...]] = (
         ("chart", "plus"), ("chart", "column"),
         ("import", ""), ("clipboard", ""), ("table", "plus"),
-        ("table", "pencil"), ("column", "gear"), ("more", ""),
+        ("table", "pencil"), ("operations", ""), ("column", "gear"), ("more", ""),
     )
 
     def _create_tables_page(self) -> QWidget:
@@ -839,6 +839,7 @@ class MainWindow(QMainWindow):
 
     def _create_tables_bar(self) -> Capsule:
         """The one toolbar of the tables: the Chart builder, new charts, new tables, what is on view changed, More."""
+        from app.dialogs.query_icons import operation_icon
         from app.styles.icons import badged_symbol, drawn_symbol, tile_icon
 
         bar = self._title_buttons([
@@ -857,6 +858,8 @@ class MainWindow(QMainWindow):
             None,
             ("table_edit", _("The table's columns, types and cells; a function's formula; a query's SQL"),
              lambda _button: self._table_panel.edit_selected()),
+            ("query_builder", _("Table Operations: select, join, stack, split, group... as a query or a new table"),
+             lambda _button: self._on_query_builder()),
             ("column_info", _("Column Info..."), lambda _button: self._preview.column_info()),
             None,
             ("table_more", _("More"), lambda button: self._table_menu().run_below(button)),
@@ -865,7 +868,8 @@ class MainWindow(QMainWindow):
         builder.setIcon(tile_icon(badged_symbol("chart", "sparkles"), self.CHART_BUILDER_TILE, 22))
         builder.setIconSize(QSize(22, 22))
         for button, (symbol, badge) in zip(others, self.TABLES_SYMBOLS):
-            button.setIcon(badged_symbol(symbol, badge) if badge else drawn_symbol(symbol))
+            button.setIcon(badged_symbol(symbol, badge) if badge else drawn_symbol(symbol) if symbol != "operations"
+                           else operation_icon("table_operations", self.palette().windowText().color().name(), size=22))
             button.setIconSize(QSize(22, 22))
         return bar
 
@@ -972,7 +976,7 @@ class MainWindow(QMainWindow):
         menu = TidyMenu(self)
         entries = [
             ("new", _("New Blank Table"), _("Create an empty table with named columns."), self._on_new_blank_table),
-            ("query", _("Create Query Table"), _("Create a table from a database query."),
+            ("query", _("Table Operations"), _("Select, join, stack, split, group... as a query or a new table."),
              self._on_create_query_table),
             None,
             ("paste", _("Import from clipboard"), _("Create a table from the table copied to the clipboard."),
@@ -2385,10 +2389,12 @@ class MainWindow(QMainWindow):
             show_message(self, "manual.unavailable", path=str(USER_MANUAL_PATH))
 
     def _on_query_builder(self) -> None:
-        """Open the query builder and refresh the source lists afterwards."""
-        dialog = QueryBuilderDialog(self._repo, parent=self)
+        """Open Table Operations on the table on view; what it made is in the list, a new table shown."""
+        dialog = QueryBuilderDialog(self._repo, table=self._table_panel.current, parent=self)
         dialog.exec()
         self._table_panel.reload()
+        if dialog.created_table_name:
+            self._show_table(dialog.created_table_name)
 
     def _on_database_info(self) -> None:
         """Show the database overview, at the top of the Project page (the
@@ -4648,7 +4654,7 @@ class MainWindow(QMainWindow):
         self._show_table(table_name)
 
     def _on_create_query_table(self, *, sql: str | None = None) -> None:
-        dialog = QueryBuilderDialog(self._repo, initial_sql=sql, parent=self)
+        dialog = QueryBuilderDialog(self._repo, initial_sql=sql, table=self._table_panel.current, parent=self)
         dialog.exec()
         self._show_table(getattr(dialog, "created_table_name", None))
 

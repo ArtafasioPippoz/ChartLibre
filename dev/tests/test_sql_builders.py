@@ -99,7 +99,7 @@ def test_split_without_groups_lines_the_values_up_by_order(con) -> None:
     pd.testing.assert_frame_equal(frame, pd.DataFrame({"t1": [1.0, 3.0], "t2": [2.0, 4.0]}))
 
 
-def test_every_build_operation_writes_sql_that_runs(qapp, repo) -> None:
+def test_every_table_operation_writes_sql_that_runs(qapp, repo) -> None:
     from app.dialogs.query_builder_dialog import QueryBuilderDialog
 
     repo.import_dataframe(pd.DataFrame({"g": ["a", "b", "a", "b"], "t": ["x", "x", "y", "y"], "v": [1.0, 2.0, 3.0, 4.0]}),
@@ -108,15 +108,24 @@ def test_every_build_operation_writes_sql_that_runs(qapp, repo) -> None:
                           normalize_columns=False)
     dialog = QueryBuilderDialog(repo)
     try:
-        for index, form in enumerate(dialog._operation_forms):
-            dialog._operation_combo.setCurrentIndex(index)
-            if type(form).__name__ == "RecodeForm":
+        for key, roles in {"select": {}, "join": {}, "union": {}, "stack": None,
+                           "split": {"label": ["t"], "value": ["v"], "groups": ["g"]}, "transpose": None,
+                           "recode": {"column": ["g"]}, "bin": {"column": ["v"]}, "group": None, "sample": {"groups": ["g"]}}.items():
+            dialog.set_operation(key)
+            form = dialog.form(key)
+            form.set_table("facts")
+            if roles:
+                form.roles.set_casting(roles)
+            if key == "recode":
                 form.mapping.item(0, 1).setText("A")
-            assert dialog.write_operation_sql(), (type(form).__name__, dialog._status.text())
-        assert repo.create_table_from_query("grouped", dialog.sql) == "grouped"
+            assert dialog.preview(), (key, dialog._status.text())
+            assert dialog._result_view.model().rowCount() > 0, key
+            if key == "group":
+                grouped = dialog.sql
+        assert repo.create_table_from_query("grouped", grouped) == "grouped"
         assert len(repo.query_df('SELECT * FROM "grouped"')) == 1
         with pytest.raises(ValueError):
-            repo.create_table_from_query("grouped", dialog.sql)
+            repo.create_table_from_query("grouped", grouped)
     finally:
         dialog.close()
 
@@ -127,3 +136,11 @@ def test_select_writes_columns_a_test_and_an_order() -> None:
     assert sql == 'SELECT "a", "b"\nFROM "t"\nWHERE "a" >= 2.5\nORDER BY "b" DESC'
     assert sb.select("t", where=("name", "=", "O'Hara")).endswith("WHERE \"name\" = 'O''Hara'")
     assert sb.select("t", where=("a", "IS NULL", "ignored")).endswith('WHERE "a" IS NULL')
+
+
+def test_a_random_sample_draws_that_many_rows_of_each_group(con) -> None:
+    whole = _run(con, 'SELECT * FROM "long_t"')
+    drawn = _run(con, sb.sample("long_t", ["time", "y"], 2))
+    assert len(drawn) == 2 and set(drawn["y"]) <= set(whole["y"])
+    each = _run(con, sb.sample("long_t", ["time", "y"], 1, ["time"]))
+    assert sorted(each["time"]) == sorted(whole["time"].unique())

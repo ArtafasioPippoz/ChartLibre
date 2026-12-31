@@ -697,12 +697,6 @@ class TableListPanel(QWidget):
                 ),
                 None,
                 MenuItem(
-                    text=_("Delete unused generated tables…"),
-                    tooltip=_("Delete the tables written by operations that no chart or saved query uses"),
-                    callback=self.delete_unused_generated,
-                    icon="delete",
-                ),
-                MenuItem(
                     text=_("Show generated tables"),
                     tooltip=_(
                         "Show the tables written by fits, smoothing, outlier "
@@ -796,7 +790,7 @@ class TableListPanel(QWidget):
             items.append(
                 MenuItem(
                     text=_("Edit query…"),
-                    tooltip=_("Open this saved query in the Query Builder"),
+                    tooltip=_("Open this saved query in Table Operations"),
                     callback=self._edit_selected_query,
                     icon="query_builder",
                 )
@@ -820,7 +814,7 @@ class TableListPanel(QWidget):
         return None
 
     def _edit_selected_query(self) -> None:
-        """Open the selected saved query in the Query Builder.
+        """Open the selected saved query in Table Operations.
 
         Reload afterwards regardless of the dialog's own result - a rename
         or a delete from inside the builder should not leave a stale row
@@ -899,26 +893,6 @@ class TableListPanel(QWidget):
         dialog.exec()
         if dialog.created_table_name:
             self.changed.emit()
-
-    def delete_unused_generated(self) -> None:
-        """The generated tables nothing uses, listed and deleted once confirmed (Undo takes each back)."""
-        if self._repo is None:
-            return
-        names = self._repo.unused_generated_tables()
-        if not names:
-            QMessageBox.information(self._over(), _("Generated tables"), _("Every generated table is used by a chart or "
-                                                                   "a saved query: nothing to delete."))
-            return
-        shown = "\n".join(names[:20]) + (f"\n… (+{len(names) - 20})" if len(names) > 20 else "")
-        answer = QMessageBox.question(
-            self._over(), _("Generated tables"),
-            _("{count} generated tables are used by no chart and no saved query:\n\n{names}\n\n"
-              "Delete them? Undo takes them back.").format(count=len(names), names=shown))
-        if answer != QMessageBox.StandardButton.Yes:
-            return
-        for name in names:
-            self._repo.delete_table(name)
-        self.reload()
 
     def set_generated_visible(self, visible: bool) -> None:
         """Show or hide the tables written by data operations."""

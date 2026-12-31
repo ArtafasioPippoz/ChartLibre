@@ -1,4 +1,11 @@
-"""Dialog for writing, validating and saving SQL queries.
+"""The Table Operations window: join, stack, split... a table's columns, as a saved query or a new table.
+
+Three pages on the left, in the order of the work: Operation (an icon each,
+as JMP's Tables menu), Data (the table, its columns cast into roles, the
+options) and Query (the SQL they make, to read or to change by hand). The
+result is always on the right, and under it what OK makes of it: a new table or a
+saved query, its name and its description. User query has no Data page: its
+statement is typed.
 
 A saved query is stored as text in ``__queries__`` and executed every time it is
 read. It is deliberately *not* a SQLite VIEW: a view would freeze the statement
@@ -6,98 +13,73 @@ into the schema, would need a migration to change, and would make a query
 indistinguishable from a table in ``sqlite_master`` - which is exactly the
 distinction the table list has to show.
 
-The dialog does three things and keeps them separate: build the text, prove it
-runs, and give it a name. Validation is a ``LIMIT 0`` probe, so it is instant
-even against a table with millions of rows; Run is what actually reads data,
-and only on demand.
+Preview writes the statement from the Data page when that is what changed
+last, and runs the one on the Query page as it is when that was. Validation is
+a ``LIMIT 0`` probe, so it is instant even against a table with millions of
+rows; only Preview reads data. Saved queries are listed, renamed and deleted in
+the table list.
 """
 from __future__ import annotations
 
-from app.styles.style import field_label
-from typing import Any
+from typing import Any, cast
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
-    QComboBox,
+    QBoxLayout,
+    QButtonGroup,
+    QCheckBox,
+    QGridLayout,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
+    QLineEdit,
     QPlainTextEdit,
-    QScrollArea,
     QSizePolicy,
     QStackedWidget,
     QTableView,
+    QTabWidget,
+    QVBoxLayout,
     QWidget,
 )
 
 from app.data.sqlite_repo import SqliteRepo
-from app.dialogs.query_operations import FORMS, OperationForm
-from app.dialogs.two_panels_dialog_base import SettingsTableDialog
+from app.dialogs.query_operations import FORMS, OperationForm, choice_button
+from app.dialogs.two_panels_dialog_base import Column, ColumnsDialog
 from app.utils.logger import applogger
 from app.styles.style import (
+    TitledCard,
     create_action_button,
+    field_label,
     load_icon,
     mark_editor_panel,
-    stdSizeAndlayout,
 )
 from app.utils.config import get_constant
 from app.utils.dialog_state import (
-    restore_dialog_state,
     restore_window_geometry,
     save_dialog_state,
     save_window_geometry,
+    stored_dialog_state,
 )
 from app.utils.i18n import _
 from app.utils.messages import ask, show_message
 from app.widgets.table_preview import DataFrameTableModel, add_copy, style_data_table
 
-# Rows fetched by Run.  Enough to see whether the query is right, few enough
-# that pressing Run on a full-table select is not a mistake.
+# Rows fetched by Preview.  Enough to see whether the query is right, few enough
+# that pressing it on a full-table select is not a mistake.
 PREVIEW_ROW_LIMIT: int = get_constant("query_builder_preview_row_limit", 500)
 
-# The least of the Build form in view: the rest scrolls on a screen too short for it.
-FORM_MINIMUM_HEIGHT: int = 140
+# user.json key for the remembered operation and geometry of this window.
+STATE_KEY: str = "table_operations"
 
-# user.json key for the remembered entries and geometry of this dialog.
-STATE_KEY: str = "query_builder_dialog"
-
-# Snippet id -> (button label, tooltip).  The order here is the order of the
-# buttons, which runs from the most common to the least.
-# Each builder receives the already-quoted table name.  Placeholders are
-# written in <angle brackets>: they are invalid SQL, so a snippet left
-# unfinished fails validation instead of running against the wrong column.
-# Join, union and the summary are in the Build frame now, with the other
-# Tables operations (app.dialogs.query_operations).
+#: The pages, in their order.
+OPERATION_PAGE, DATA_PAGE, QUERY_PAGE = range(3)
+#: The operation whose statement is typed by hand.
+USER_QUERY = "user"
+#: The operations' icons in a row of the Operation page.
+ICONS_PER_ROW = 3
 
 
-class _FormScroll(QScrollArea):
-    """The Build form: all of it where there is room, scrolling where there is not."""
-
-    def __init__(self, forms: QWidget, parent: QWidget) -> None:
-        super().__init__(parent)
-        self._form_height = FORM_MINIMUM_HEIGHT
-        self.setObjectName("queryFormScroll")
-        self.setFrameShape(QScrollArea.Shape.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setStyleSheet("QScrollArea#queryFormScroll, QScrollArea#queryFormScroll > QWidget > QWidget "
-                           "{ background: transparent; }")
-        self.setWidgetResizable(True)
-        self.setWidget(forms)
-        self.setMinimumHeight(FORM_MINIMUM_HEIGHT)
-        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
-
-    def set_form_height(self, height: int) -> None:
-        """The shown form's own height: what this asks for, and no more."""
-        self._form_height = max(height, FORM_MINIMUM_HEIGHT)
-        self.updateGeometry()
-
-    def sizeHint(self) -> QSize:
-        """The whole form; QScrollArea's own stops at 24 lines."""
-        return QSize(super().sizeHint().width(), self._form_height)
-
-
-class QueryBuilderDialog(SettingsTableDialog):
-    """Create and edit saved queries, and run them to check the result."""
+class QueryBuilderDialog(ColumnsDialog):
+    """Rearrange tables into a saved query or a new table, and see the result."""
 
     def __init__(
         self,
@@ -105,201 +87,273 @@ class QueryBuilderDialog(SettingsTableDialog):
         *,
         query_name: str | None = None,
         initial_sql: str | None = None,
+        table: str | None = None,
         parent: QWidget | None = None,
     ) -> None:
-        """Open the builder, optionally on an existing saved query."""
+        """Open on *table*, or on an existing saved query, or on a statement made elsewhere."""
         super().__init__(
             parent,
-            title=_("Query Builder"),
+            title=_("Table Operations"),
             icon=load_icon("query_builder"),
             size="large",
-            settings_width=356,  # room for the Build form's scroll bar beside its fields
-            sections=True,
+            columns=(Column(minimum=360, stretch=0), Column(minimum=300, stretch=1)),
+            resizable=True,
         )
         self._repo = repo
+        #: The saved query being changed, if any.
         self._current_name: str | None = None
-        # False while the name is one this dialog picked for a draft nobody
-        # has saved yet, which is what makes Save ask for it once and never
-        # again. Loading a saved query sets it: that name is already the
-        # user's.
-        self._name_confirmed: bool = False
+        #: The name is the user's: it no longer follows the operation and the table.
+        self._named = False
+        self.created_table_name: str | None = None
+        #: The Data page changed after the statement was written: the next Preview writes it again.
+        self._stale = True
+        self._writing = False
 
+        self._build_settings()
+        self._build_result()
+        self.add_action("preview", self.preview, left=True)
+        self._ok = self.add_action("apply", self.accept, default=True)
+        self.add_action("close", self.reject)
 
-        self._build_ui()
-        self._reload_queries()
-
-        # Restore after the lists are populated so combo selections exist.
         restore_window_geometry(self, STATE_KEY)
-        restore_dialog_state(self, STATE_KEY)
-        # Restored quietly: the Build form follows its combo now - the form
-        # under "Group" was Join's.
-        self._on_operation_changed(self._operation_combo.currentIndex())
+        state = stored_dialog_state(STATE_KEY)
+        self._as_table.setChecked(state.get("as_table", True) is True)
+        self._on_as_table()
+        remembered = str(state.get("operation", ""))
+        self.set_operation(remembered if remembered in self._forms else FORMS[0].KEY)
+        if table:
+            self._form.set_table(table)
 
         if query_name:
             self.load_query(query_name)
         elif initial_sql:
             # A statement made elsewhere (the preview's selection): shown and run, not yet saved.
-            self._new_query()
+            self.set_operation(USER_QUERY)
             self._editor.setPlainText(initial_sql)
+            self.tabs.setCurrentIndex(QUERY_PAGE)
             self.run()
 
     # ------------------------------------------------------------------
-    # UI
+    # The window
     # ------------------------------------------------------------------
-    def _build_ui(self) -> None:
-        """Build the standard settings/editor two-column shell."""
-        self._build_side_panel()
-        self._build_editor_panel()
+    def _build_settings(self) -> None:
+        """The left column: the pages Operation, Data and Query, in the frame of every analysis' settings."""
+        card = self.add_column_card(0, _("Settings"), "operationSettingsCard", stretch=1)
+        cast(QBoxLayout, card.layout()).setContentsMargins(6, 6, 6, 6)
+        self._settings_title = cast(TitledCard, card.parentWidget()).title_label
+        self.tabs = QTabWidget(card)
+        self.tabs.setObjectName("operationTabs")
+        self.tabs.setDocumentMode(True)
+        self.tabs.setElideMode(Qt.TextElideMode.ElideNone)
+        self.tabs.tabBar().setExpanding(True)
+        self.tabs.addTab(self._scrolled(self._operation_page()), _("Operation"))
+        self.tabs.addTab(self._data_page(), _("Data"))
+        self.tabs.addTab(self._query_page(), _("Query"))
+        self.tabs.currentChanged.connect(self._on_page)
+        cast(QBoxLayout, card.layout()).addWidget(self.tabs, 1)
+        if self.splitter is not None:
+            self.splitter.setChildrenCollapsible(False)
+            self.splitter.setSizes([390, 600])
 
-        run_button = create_action_button(
-            parent=self, action_id="run", action=self.run, layout=None
-        )
-        self.action_row.insertWidget(0, run_button)
-        table_button = self.add_action("save_as_table", self.save_as_table)
-        table_button.setText(_("Save as table"))
-        table_button.setToolTip(_("Write what the statement returns as a new table: fixed rows, "
-                                  "not read again like a saved query"))
-        self.add_action("apply", self.accept, default=True)
-        self.add_action("close", self.reject)
+    def _scrolled(self, page: QWidget) -> QWidget:
+        """*page* as an analysis' own pages: scrolled where the window is too short for it."""
+        # Here, not above: the analyses' base reads the table list, which opens this window.
+        from app.plugin_api.data_operations.dialog_base import DataOperationDialogBase
 
-    def _build_side_panel(self) -> None:
-        """The settings column: saved queries, then Build - Select (the old snippets), Join and the other Tables operations."""
-        card = self.add_settings_card(_("Saved queries"))
-        layout = card.layout()
-        self._query_combo = QComboBox(card)
-        self._query_combo.setToolTip(_("Pick a saved query."))
-        self._query_combo.currentTextChanged.connect(self._on_saved_query_changed)
-        # The list of queries on a line of its own, its New and Delete under it.
-        self._query_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._query_combo.setMinimumContentsLength(8)
-        self._query_combo.setPlaceholderText(_("No saved query"))
-        layout.addWidget(self._query_combo)
-        add_row = QWidget(card)
-        add_layout = QHBoxLayout(add_row)
-        stdSizeAndlayout(add_layout)
-        add_layout.addStretch(1)
-        new_button = create_action_button(parent=add_row, action_id="add", action=self._new_query, layout=add_layout)
-        new_button.setText(_("New"))
-        create_action_button(
-            parent=add_row, action_id="delete",
-            action=self._delete_current_query, layout=add_layout
-        )
-        layout.addWidget(add_row)
+        return DataOperationDialogBase._scrolled(page, self)
 
-        self._build_operations_card()
+    def _operation_page(self) -> QWidget:
+        """An icon for each operation, and what the chosen one does."""
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+        layout.setSpacing(12)
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        self.operations = QButtonGroup(self)
+        for place, form in enumerate(FORMS):
+            button = choice_button(page, form.KEY, _(form.NAME), _(form.DESCRIPTION), size=40)
+            self.operations.addButton(button, place)
+            grid.addWidget(button, place // ICONS_PER_ROW, place % ICONS_PER_ROW)
+        # A click, not a change: pressing the one already chosen goes on to its data too.
+        self.operations.idClicked.connect(self._on_operation_clicked)
+        layout.addLayout(grid)
+        self._description = QLabel("", page)
+        self._description.setWordWrap(True)
+        self._description.setProperty("muted", True)
+        layout.addWidget(self._description)
+        layout.addStretch(1)
+        return page
 
-        self._settings_column.layout().addStretch(1)
+    def _data_page(self) -> QWidget:
+        """The chosen operation's form, under its name."""
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._stack = QStackedWidget(page)
+        #: The forms by operation, each made the first time it is chosen.
+        self._forms: dict[str, OperationForm | None] = {form.KEY: None for form in FORMS}
+        layout.addWidget(self._stack, 1)
+        return page
 
-    def _build_operations_card(self) -> None:
-        """Build: an operation of the Tables menu (join, stack, split...), its form, and Write SQL."""
-        card = self.add_settings_card(_("Build"))
-        layout = card.layout()
-        self._operation_combo = QComboBox(card)
-        self._operation_description = QLabel("", card)
-        self._operation_description.setWordWrap(True)
-        self._operation_description.setProperty("muted", True)
-        self._operation_stack = QStackedWidget(card)
-        self._operation_forms: list[OperationForm] = []
-        for form_class in FORMS:
-            self._operation_combo.addItem(_(form_class.NAME))
-            form = form_class(self._repo, self._operation_stack)
-            self._operation_forms.append(form)
-            self._operation_stack.addWidget(form)
-        self._operation_combo.currentIndexChanged.connect(self._on_operation_changed)
-        layout.addWidget(self._operation_combo)
-        layout.addWidget(self._operation_description)
-        # The form scrolls on a short screen, and only the form: Write SQL and the dialog's buttons stay in view.
-        self._operation_scroll = _FormScroll(self._operation_stack, card)
-        layout.addWidget(self._operation_scroll)
-        layout.addSpacing(12)  # room between the form's last row and Write SQL
-        write = create_action_button(parent=card, action_id="sql_write", action=self.write_operation_sql,
-                                     layout=None)
-        write.setText(_("Write SQL"))
-        write.setProperty("primary", True)  # the step the form leads to: the highlighted button
-        write.setToolTip(_("Put this operation's statement in the editor and run it"))
-        row = QHBoxLayout()
-        row.addStretch(1)
-        row.addWidget(write)
-        layout.addLayout(row)
-        self._on_operation_changed(0)
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        # Styled and with its fonts now: the shown form's height is its real one.
-        self._on_operation_changed(self._operation_combo.currentIndex())
-
-    def _on_operation_changed(self, index: int) -> None:
-        self._operation_stack.setCurrentIndex(index)
-        self._operation_description.setText(_(FORMS[index].DESCRIPTION))
-        # Only the shown form takes room: the others would size the stack to the tallest and the widest.
-        for position, form in enumerate(self._operation_forms):
-            # The shown form never below its own height: squeezed, its last row was cut.
-            if position == index:
-                form.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-            else:
-                form.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        # Never less than the shown form needs: its last row (Join's "Add a
-        # Match column") was cut at the bottom when the column was short.
-        height = self._operation_forms[index].sizeHint().height() + 12
-        self._operation_stack.setMinimumHeight(height)
-        self._operation_stack.adjustSize()
-        self._operation_scroll.set_form_height(height)
-
-    def write_operation_sql(self) -> bool:
-        """The chosen operation's statement into the editor, then run."""
-        form = self._operation_forms[self._operation_combo.currentIndex()]
-        try:
-            sql = form.sql()
-        except ValueError as exc:
-            self._status.setText(f"Error - {exc}")
-            return False
-        self._editor.setPlainText(sql)
-        return self.run()
-
-    def save_as_table(self) -> bool:
-        """Write the statement's rows as a new table, under a name asked for."""
-        if not self.validate():
-            show_message(self, "query.invalid", error=self._status.text())
-            return False
-        suggested = self._repo.free_table_name((self._current_name or "query_table").replace(" ", "_"))
-        name, accepted = QInputDialog.getText(self, _("Save as table"), field_label(_("Table name")), text=suggested)
-        if not accepted or not name.strip():
-            return False
-        try:
-            created = self._repo.create_table_from_query(name.strip(), self.sql)
-        except Exception as exc:
-            applogger.exception("Failed to save the query as a table")
-            self._status.setText(f"Error - {exc}")
-            return False
-        self.created_table_name = created
-        self._status.setText(_("Table '{name}' created.").format(name=created))
-        applogger.info("Created table '%s' from a query.", created)
-        return True
-
-    def _build_editor_panel(self) -> None:
-        """The content column: the SQL editor over the result preview, a titled frame each."""
-        card = self.add_content_card(_("SQL"), stretch=2)
-        self._editor = QPlainTextEdit(card)
+    def _query_page(self) -> QWidget:
+        """The statement, to read or to change."""
+        page = QWidget(self)
+        layout = QVBoxLayout(page)
+        self._editor = QPlainTextEdit(page)
         self._editor.setPlaceholderText(_("SELECT x, y FROM my_table WHERE ..."))
         self._editor.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._editor.textChanged.connect(self._on_text_changed)
         mark_editor_panel(self._editor)
-        card.layout().addWidget(self._editor, 1)
-
-        self._status = QLabel("", card)
-        self._status.setWordWrap(True)
-        self._status.setProperty("muted", True)
-        status_row = QHBoxLayout()
-        status_row.addWidget(self._status, 1)
-        clear = create_action_button(parent=card, action_id="clear", action=self._editor.clear, layout=status_row)
+        layout.addWidget(self._editor, 1)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        clear = create_action_button(parent=page, action_id="clear", action=self._editor.clear, layout=row)
         clear.setToolTip(_("Empty the editor"))
-        card.layout().addLayout(status_row)
+        layout.addLayout(row)
+        return page
 
-        card = self.add_content_card(_("Result preview"), stretch=3)
+    def _build_result(self) -> None:
+        """The right column: the first rows of the result, and what there is to say about them."""
+        card = self.add_column_card(1, _("Result preview"), "operationResultsCard", stretch=1)
         self._result_view = QTableView(card)
         style_data_table(self._result_view)  # the look of the Data page's table
         add_copy(self._result_view)  # Cmd+C and a right-click Copy
-        card.layout().addWidget(self._result_view, 1)
+        layout = cast(QBoxLayout, card.layout())
+        layout.addWidget(self._result_view, 1)
+        self._status = QLabel("", card)
+        self._status.setWordWrap(True)
+        self._status.setProperty("muted", True)
+        layout.addWidget(self._status)
+
+        card = self.add_column_card(1, _("Save as"), "operationOutputCard")
+        grid = QGridLayout()
+        self._name = QLineEdit(card)
+        self._name.setToolTip(_("The new table's name, or the saved query's."))
+        self._name.textEdited.connect(self._on_named)
+        self._notes = QLineEdit(card)
+        self._notes.setPlaceholderText(_("optional"))
+        self._notes.setToolTip(_("Shown as its notes in the table list."))
+        self._as_table = QCheckBox(_("Save as table"), card)
+        self._as_table.setToolTip(_("On: a new table, its rows fixed. Off: a saved query, its rows computed each time it "
+                                    "is read, so it follows its tables."))
+        self._as_table.toggled.connect(self._on_as_table)
+        grid.addWidget(QLabel(field_label(_("Name")), card), 0, 0)
+        grid.addWidget(self._name, 0, 1)
+        grid.addWidget(self._as_table, 0, 2)
+        grid.addWidget(QLabel(field_label(_("Description")), card), 1, 0)
+        grid.addWidget(self._notes, 1, 1, 1, 2)
+        grid.setColumnStretch(1, 1)
+        cast(QBoxLayout, card.layout()).addLayout(grid)
+
+    def _on_named(self, text: str) -> None:
+        self._named = bool(text.strip())  # emptied: it follows the operation again
+
+    def _on_as_table(self, *_args: object) -> None:
+        self._ok.setToolTip(_("Create the table") if self._as_table.isChecked() else _("Save the query"))
+
+    def _suggest_name(self) -> None:
+        """A free name from the table and the operation, until one is typed."""
+        if self._named:
+            return
+        table = self._shown_table
+        base = f"{table}_{self.operation}" if table else "query"
+        name, index = base, 2
+        while self._repo.source_kind(name):
+            name, index = f"{base}_{index}", index + 1
+        self._name.setText(name)
+
+    # ------------------------------------------------------------------
+    # The operation
+    # ------------------------------------------------------------------
+    @property
+    def _form(self) -> OperationForm:
+        """The chosen operation's form."""
+        return self.form(self.operation)
+
+    @property
+    def operation(self) -> str:
+        """The chosen operation's id."""
+        return FORMS[self.operations.checkedId()].KEY
+
+    def form(self, key: str) -> OperationForm:
+        """The form of the operation *key*."""
+        form = self._forms[key]
+        if form is None:
+            form = next(each for each in FORMS if each.KEY == key)(self._repo, self._stack)
+            form.changed.connect(self._on_form_changed)
+            self._forms[key] = form
+            self._stack.addWidget(self._scrolled(form))
+        return form
+
+    def set_operation(self, key: str) -> None:
+        """Choose the operation *key*, on the table the one before was reading.
+
+        User query starts from the statement of the one before, to change by hand.
+        """
+        place = next(i for i, form in enumerate(FORMS) if form.KEY == key)
+        before = self._stack.currentIndex() >= 0 and self.operations.checkedId() >= 0
+        table = self._shown_table if before else ""
+        if key == USER_QUERY and before and self._stale and self._shown.KEY != USER_QUERY:
+            self._write()
+        self.operations.button(place).setChecked(True)
+        form = self.form(key)
+        if table:
+            form.set_table(table)
+        self._stack.setCurrentIndex(self._stack.indexOf(self._page_of(form)))
+        self._shown = form
+        self._description.setText(_(FORMS[place].DESCRIPTION))
+        self._settings_title.setText(f"{_('Settings')} - {_(FORMS[place].NAME)}")  # in view on every page
+        self.tabs.setTabEnabled(DATA_PAGE, key != USER_QUERY)
+        self._on_form_changed()
+
+    @property
+    def _shown_table(self) -> str:
+        """The table the form on view reads."""
+        return self._shown.current_table()
+
+    def _page_of(self, form: QWidget) -> QWidget:
+        """The stack's page that holds *form*: its scroll area."""
+        return next(page for i in range(self._stack.count()) if (page := self._stack.widget(i)).isAncestorOf(form))
+
+    def _on_operation_clicked(self, place: int) -> None:
+        self.set_operation(FORMS[place].KEY)
+        # A moment to see the icon take the choice, then on to its data.
+        page = QUERY_PAGE if self.operation == USER_QUERY else DATA_PAGE
+        QTimer.singleShot(150, self, lambda: self.tabs.setCurrentIndex(page))
+
+    def _on_form_changed(self) -> None:
+        self._stale = self.operation != USER_QUERY  # its statement is the one typed
+        self._status.setText(_("Press Preview to see the result."))
+        self._suggest_name()
+
+    def _on_page(self, page: int) -> None:
+        """The Query page opens on what the Data page says now."""
+        if page == QUERY_PAGE and self._stale:
+            self._write()
+
+    def _write(self) -> bool:
+        """The operation's statement into the editor; False, and why, when a choice is missing."""
+        try:
+            sql = self._shown.sql()
+        except Exception as exc:
+            # A choice still to make (ValueError), or a column the statement could not be made from.
+            applogger.info("%s: no statement yet: %s", self.operation, exc)
+            self._status.setText(f"Error - {exc}")
+            return False
+        self._writing = True
+        try:
+            # Typed over, not replaced: Undo brings a statement changed by hand back.
+            cursor = self._editor.textCursor()
+            cursor.select(cursor.SelectionType.Document)
+            cursor.insertText(sql)
+        finally:
+            self._writing = False
+        self._stale = False
+        return True
+
+    def preview(self) -> bool:
+        """What the pages say now, run: the first rows of the result."""
+        return (not self._stale or self._write()) and self.run()
 
     # ------------------------------------------------------------------
     # State
@@ -309,106 +363,51 @@ class QueryBuilderDialog(SettingsTableDialog):
         """Return the SQL currently in the editor."""
         return self._editor.toPlainText().strip()
 
-
-    def _reload_queries(self) -> None:
-        """Refill the saved-query drop-down without synthetic entries."""
-        previous = self._current_name
-        self._query_combo.blockSignals(True)
-        try:
-            self._query_combo.clear()
-            selected = -1
-            for saved in self._repo.list_queries():
-                self._query_combo.addItem(saved.name, saved.name)
-                index = self._query_combo.count() - 1
-                self._query_combo.setItemData(index, saved.sql, Qt.ItemDataRole.ToolTipRole)
-                if saved.name == previous:
-                    selected = index
-            self._query_combo.setCurrentIndex(selected)
-        finally:
-            self._query_combo.blockSignals(False)
-
     def load_query(self, name: str) -> None:
-        """Load a saved query into the editor."""
+        """Open a saved query on the Query page, and show its rows."""
         saved = self._repo.get_query(name)
         if saved is None:
             applogger.warning("Saved query '%s' not found.", name)
             return
         self._current_name = saved.name
-        self._name_confirmed = True
+        self._named = True
+        self._name.setText(saved.name)
+        self._notes.setText(str(saved.settings.get("description") or ""))
+        self._as_table.setChecked(False)
+        self.set_operation(USER_QUERY)
+        self.setWindowTitle(f"{_('Table Operations')} - {saved.name}")
         self._editor.setPlainText(saved.sql)
-        self._reload_queries()
-        self.validate()
-
-    def _on_saved_query_changed(self, _text: str) -> None:
-        name = self._query_combo.currentData()
-        if name:
-            self.load_query(str(name))
-
-    def _delete_current_query(self) -> None:
-        """Delete the saved query the combo is on, after confirmation.
-
-        A saved query is not just a row: charts read through it, so deleting
-        one leaves them with no data - which is why this asks first, and why
-        the question says so.
-        """
-        name = str(self._query_combo.currentData() or "").strip()
-        if not name:
-            self._status.setText(_("Pick a saved query."))
-            return
-
-        if not ask(self, "query.confirm_delete", name=name):
-            return
-
-        self._repo.delete_query(name)
-        applogger.info("Deleted query '%s'.", name)
-
-        if self._current_name == name:
-            # The row is gone, so its name is free again and no longer the
-            # user's confirmed choice: whatever they type next gets asked
-            # about like any other new draft.
-            self._current_name = None
-            self._name_confirmed = False
-            self._editor.clear()
-            self._result_view.setModel(None)
-        self._reload_queries()
-
-    def _new_query(self) -> None:
-        """Start an empty draft. Nothing is asked, and nothing is written.
-
-        New query used to open a name prompt first and ask about overwriting
-        an existing query second - two decisions about storing something,
-        taken before there was anything to store. A statement that does not
-        validate can never be saved, so both questions belong at Save, where
-        :meth:`_resolve_name_for_save` now asks them.
-
-        The repository is still what names the draft: ``new_query`` picks the
-        first free ``Query <n>`` and writes no row, so the editor opens on a
-        blank statement under a name that is already known not to clash.
-        """
-        draft = self._repo.new_query()
-        self._current_name = draft.name
-        self._name_confirmed = False
-        self._editor.setPlainText(draft.sql)
-        self._result_view.setModel(None)
-        self._status.setText(_("New query, not saved yet."))
-        self._query_combo.blockSignals(True)
-        try:
-            self._query_combo.setCurrentIndex(-1)
-        finally:
-            self._query_combo.blockSignals(False)
-        self._editor.setFocus()
+        self.tabs.setCurrentIndex(QUERY_PAGE)
+        self.run()
 
     def _on_text_changed(self) -> None:
         self._status.setText("")
+        if not self._writing:
+            self._stale = False  # changed by hand: run as it is
 
     # ------------------------------------------------------------------
     # Actions
     # ------------------------------------------------------------------
     def validate(self) -> bool:
-        """Check the statement without reading rows; report either way."""
+        """Check the statement without reading rows; report either way.
+
+        One statement that only reads: a saved query's rules (validate_query,
+        with SQLite itself refusing what writes), and typed by hand it starts
+        with SELECT - but for a query saved earlier that starts with WITH.
+        """
+        if self.operation == USER_QUERY and not self._starts_with_select():
+            self._status.setText("Error - " + _("A user query must start with SELECT."))
+            return False
         ok, message = self._repo.validate_query(self.sql)
         self._status.setText(("OK - " if ok else "Error - ") + message)
         return ok
+
+    def _starts_with_select(self) -> bool:
+        first = self.sql.split(None, 1)[0].lower() if self.sql else ""
+        if first == "with" and self._current_name:
+            saved = self._repo.get_query(self._current_name)
+            return saved is not None and saved.sql.strip().lower().startswith("with")
+        return first == "select"
 
     def run(self) -> bool:
         """Execute the statement and show the first rows."""
@@ -433,70 +432,45 @@ class QueryBuilderDialog(SettingsTableDialog):
         return True
 
     def save(self) -> bool:
-        """Validate, settle the name, then write the row. In that order.
-
-        Validation first, because a statement that does not run is not worth
-        naming - and because the alternative, asking for a name and then
-        refusing to save under it, is the flow this dialog used to have.
-        """
+        """Create the table, or save the query, under the name given; False, and why, when it cannot be."""
+        if self._stale and not self._write():
+            return False
         if not self.validate():
             show_message(self, "query.invalid", error=self._status.text())
             return False
-
-        clean = self._resolve_name_for_save()
-        if clean is None:
+        name, notes = self._name.text().strip(), self._notes.text().strip()
+        if not name:
+            show_message(self, "query.needs_a_name")
             return False
-
         try:
-            self._repo.save_query(clean, self.sql)
+            return self._create_table(name, notes) if self._as_table.isChecked() else self._save_query(name, notes)
         except Exception as exc:
-            applogger.exception("Failed to save query '%s'", clean)
+            applogger.exception("Failed to save '%s'", name)
             show_message(self, "query.save_failed", error=exc)
             return False
 
-        self._current_name = clean
-        self._name_confirmed = True
-        self._reload_queries()
-        self._status.setText(f"Saved as '{clean}'.")
-        applogger.info("Saved query '%s'.", clean)
+    def _create_table(self, name: str, notes: str) -> bool:
+        self.created_table_name = self._repo.create_table_from_query(name, self.sql, notes=notes)
+        applogger.info("Created table '%s' from a query.", self.created_table_name)
         return True
 
-    def _resolve_name_for_save(self) -> str | None:
-        """Return the name to save under, asking for it once, or None to stop.
-
-        A draft is named the first time it is saved and never asked about
-        again, so editing a saved query and pressing Apply repeatedly does not
-        re-ask. The two checks that used to guard New query live here instead,
-        where they are about something real: a name a table already owns can
-        never be selected back (the table always wins), and a name another
-        query owns will replace it.
-        """
-        suggested = (self._current_name or "").strip()
-        if self._name_confirmed and suggested:
-            return suggested
-
-        name, accepted = QInputDialog.getText(
-            self, _("Save query"), field_label(_("Query name")), text=suggested
-        )
-        if not accepted:
-            return None
-
-        clean = name.strip()
-        if not clean:
-            show_message(self, "query.needs_a_name")
-            return None
-        if self._repo.check_if_table_exists(clean):
-            show_message(self, "query.name_is_a_table", name=clean)
-            return None
-        if self._repo.get_query(clean) is not None and not ask(
-            self, "query.confirm_overwrite", name=clean
-        ):
-            return None
-        return clean
+    def _save_query(self, name: str, notes: str) -> bool:
+        """The query under *name*: asked first when that is another query's."""
+        if self._repo.source_kind(name) in ("table", "function"):
+            show_message(self, "query.name_is_a_table", name=name)
+            return False
+        before = self._repo.get_query(name)
+        if before is not None and name != self._current_name and not ask(self, "query.confirm_overwrite", name=name):
+            return False
+        settings = {**(before.settings if before is not None else {}), "description": notes}
+        self._repo.save_query(name, self.sql, settings)
+        self._current_name = name
+        applogger.info("Saved query '%s'.", name)
+        return True
 
     def accept(self) -> None:
-        """Save, and close only if it was saved: a statement that does not
-        run, or a name prompt cancelled, leaves the dialog open to fix it."""
+        """Create the table or save the query, and close only if that was done: a
+        statement that does not run, or a name taken, leaves the window open to fix it."""
         self._remember_state()
         if self.save():
             super().accept()
@@ -510,8 +484,8 @@ class QueryBuilderDialog(SettingsTableDialog):
         super().closeEvent(event)
 
     def _remember_state(self) -> None:
-        """Persist the selected controls and window geometry."""
-        save_dialog_state(self, STATE_KEY)
+        """Persist the operation and the window geometry."""
+        save_dialog_state(self, STATE_KEY, {"operation": self.operation, "as_table": self._as_table.isChecked()})
         save_window_geometry(self, STATE_KEY)
 
     def settings(self) -> dict[str, Any]:

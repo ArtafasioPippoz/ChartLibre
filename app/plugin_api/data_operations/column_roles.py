@@ -123,9 +123,11 @@ class ColumnRolesWidget(QWidget):
     #: "Column Info..." was chosen on a column (its name): the window that owns the table opens it.
     column_info_requested = Signal(str)
 
-    def __init__(self, roles: Sequence[ColumnRole], parent: QWidget | None = None) -> None:
+    def __init__(self, roles: Sequence[ColumnRole], parent: QWidget | None = None, *, show_types: bool = True) -> None:
+        """*show_types* off: no modelling types, for what only moves the columns about (the table operations)."""
         super().__init__(parent)
         self._roles = tuple(roles)
+        self._show_types = show_types
         self._kinds: dict[str, str] = {}
         self._columns: list[str] = []
         self._boxes: dict[str, QListWidget] = {}
@@ -161,13 +163,16 @@ class ColumnRolesWidget(QWidget):
         self._column_list.customContextMenuRequested.connect(self._show_column_menu)
         columns.addWidget(self._column_list, 1)
         type_row = QHBoxLayout()
-        type_row.addWidget(QLabel(field_label(_("Type")), self))
+        type_label = QLabel(field_label(_("Type")), self)
+        type_row.addWidget(type_label)
         self._kind_combo = QComboBox(self)
         self._kind_combo.setToolTip(_("How the selected columns enter a model: as numbers, or as labels."))
         for value, label in KINDS:
             self._kind_combo.addItem(f"{_KIND_MARKS[value]} {_(label)}", value)
         self._kind_combo.activated.connect(self._apply_kind)
         type_row.addWidget(self._kind_combo, 1)
+        type_label.setVisible(show_types)
+        self._kind_combo.setVisible(show_types)
         columns.addLayout(type_row)
         columns.setStretchFactor(self._column_list, 1)
         columns_card.layout().setStretchFactor(columns_card.card, 1)
@@ -389,6 +394,8 @@ class ColumnRolesWidget(QWidget):
             self._kind_combo.setCurrentIndex(max(0, self._kind_combo.findData(selected.pop())))
 
     def _label(self, name: str) -> str:
+        if not self._show_types:
+            return name
         return f"{_KIND_MARKS.get(self._kinds.get(name, ''), '')} {name}"
 
     def _refresh_columns(self) -> None:

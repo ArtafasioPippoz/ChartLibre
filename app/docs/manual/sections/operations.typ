@@ -21,7 +21,7 @@ The data operations are on the *Analysis* page of the navigation rail, with the 
   [*Generate Data*], [Random data, Add noise, Create a table from a DOE.],
 )
 
-An operation added by you or a plugin (see @advanced-operation) names its own category and place (its `Category` and `Order`); without one it appears under *Other*. The Query Builder is on the *New table* page.
+An operation added by you or a plugin (see @advanced-operation) names its own category and place (its `Category` and `Order`); without one it appears under *Other*. *Table Operations* (@query-builder) is on the toolbar of the *Tables* page.
 
 #figure(
   image("../screenshots/screenshot_data_operations.png", width: 100%),

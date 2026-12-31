@@ -1,4 +1,4 @@
-"""The table list's context menu: Edit query opens the Query Builder on the selected query."""
+"""The table list's context menu: Edit query opens Table Operations on the selected query."""
 from __future__ import annotations
 
 import pandas as pd
@@ -55,14 +55,15 @@ def test_edit_query_opens_the_builder_on_the_selected_query(panel: TableListPane
 
 
 def test_ok_saves_and_closes_and_stays_open_on_a_bad_query(qapp, repo: SqliteRepo, monkeypatch: pytest.MonkeyPatch) -> None:
-    from PySide6.QtWidgets import QDialog, QInputDialog
+    from PySide6.QtWidgets import QDialog
 
     import app.dialogs.query_builder_dialog as builder_module
 
     repo.import_dataframe(pd.DataFrame({"a": [1, 2, 3]}), table_name="t", normalize_columns=False)
-    monkeypatch.setattr(QInputDialog, "getText", staticmethod(lambda *_a, **_k: ("big_ones", True)))
     monkeypatch.setattr(builder_module, "show_message", lambda *_a, **_k: None)
     dialog = builder_module.QueryBuilderDialog(repo)
+    dialog._name.setText("big_ones")
+    dialog._as_table.setChecked(False)
     dialog._editor.setPlainText('SELECT nope FROM "missing"')
     dialog.accept()
     assert dialog.result() != QDialog.DialogCode.Accepted and repo.get_query("big_ones") is None

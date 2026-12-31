@@ -53,7 +53,7 @@ On Windows and Linux the rail ends with *Help* and *Settings*; on macOS these li
   [*Preview*], [A picture of the project's first figure, `<project>.preview.png` beside the project file, drawn again each time the project is saved. The Load demo window shows the demos' previews the same way.],
 )
 
-The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time. Closing a project checks it and compacts it, so the `.dhub` file stays small.
+The window opens by itself when a project is created, and when a project is saved without an author or notes — once per session: close it to fill it in another time. Closing a project checks it and compacts it, as *Optimize…* does, so the `.dhub` file stays small.
 
 == The Project page
 
@@ -65,7 +65,7 @@ The window opens by itself when a project is created, and when a project is save
   [*Pictures*], [The project's pictures, the images that series can use as markers.],
 )
 
-The project file itself is checked and compacted by *Optimize…*: it offers to fix what it can — axes and series left from a deleted figure, series and import links of a table that is gone, the tables ChartLibre made for a chart since deleted (a table you made or imported is never touched; Undo puts everything back) — then compacts the file, which can shrink a project noticeably after large tables were deleted. The log is in *Settings > Log* (see @log). The tools for extending ChartLibre are in *ChartLibre Developer*, installed apart (see @advanced).
+The project file itself is checked and compacted by *Optimize…*: it offers to fix what it can — axes and series left from a deleted figure, series and import links of a table that is gone, the tables an analysis wrote that no chart or query reads, once the figure of the analysis is deleted too (while it is there they are kept: they are its results; a table you made or imported is never touched; Undo puts everything back) — then compacts the file, which can shrink a project noticeably after large tables were deleted. The log is in *Settings > Log* (see @log). The tools for extending ChartLibre are in *ChartLibre Developer*, installed apart (see @advanced).
 
 == The chart panel
 
