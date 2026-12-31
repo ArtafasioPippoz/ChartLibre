@@ -717,11 +717,11 @@ class MainWindow(QMainWindow):
         )
         return self._create_tables_page()
 
-    #: The colour of the Query Builder's tile, the one filled button of the Tables toolbar.
-    QUERY_TILE = "#2f6fe4"
-    #: The Tables toolbar after the Query Builder: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
+    #: The colour of the Chart builder's tile, the one filled button of the Tables toolbar.
+    CHART_BUILDER_TILE = "#2f6fe4"
+    #: The Tables toolbar after the Chart builder: each button's symbol and badge (icons.badged_symbol); no badge, a drawing.
     TABLES_SYMBOLS: ClassVar[tuple[tuple[str, str], ...]] = (
-        ("chart", "plus"), ("chart", "sparkles"), ("chart", "column"),
+        ("chart", "plus"), ("chart", "column"),
         ("import", ""), ("clipboard", ""), ("table", "plus"),
         ("table", "pencil"), ("column", "gear"), ("more", ""),
     )
@@ -838,15 +838,14 @@ class MainWindow(QMainWindow):
                                    self._repo.charts_reading(name) if shown is not None else [])
 
     def _create_tables_bar(self) -> Capsule:
-        """The one toolbar of the tables: the Query Builder, new charts, new tables, what is on view changed, More."""
-        from app.styles.icons import badged_symbol, drawn_symbol, load_icon, tile_icon
+        """The one toolbar of the tables: the Chart builder, new charts, new tables, what is on view changed, More."""
+        from app.styles.icons import badged_symbol, drawn_symbol, tile_icon
 
         bar = self._title_buttons([
-            ("query_builder", _("Query Builder"), lambda _button: self._on_query_builder()),
-            None,
-            ("chart_new", _("A new chart of this table"), lambda _button: self._on_new_plot_tab()),
             ("chart_builder", _("Chart builder: a new chart, made by pressing a role for the selected columns"),
              lambda _button: self.open_chart_builder()),
+            None,
+            ("chart_new", _("A new chart of this table"), lambda _button: self._on_new_plot_tab()),
             ("chart_from_columns", _("A chart of the selected columns: a histogram of one, else New plot"),
              lambda _button: self._preview.chart()),
             None,
@@ -862,9 +861,9 @@ class MainWindow(QMainWindow):
             None,
             ("table_more", _("More"), lambda button: self._table_menu().run_below(button)),
         ])
-        query, *others = bar.buttons()
-        query.setIcon(tile_icon(load_icon("query_builder"), self.QUERY_TILE, 22))
-        query.setIconSize(QSize(22, 22))
+        builder, *others = bar.buttons()
+        builder.setIcon(tile_icon(badged_symbol("chart", "sparkles"), self.CHART_BUILDER_TILE, 22))
+        builder.setIconSize(QSize(22, 22))
         for button, (symbol, badge) in zip(others, self.TABLES_SYMBOLS):
             button.setIcon(badged_symbol(symbol, badge) if badge else drawn_symbol(symbol))
             button.setIconSize(QSize(22, 22))
