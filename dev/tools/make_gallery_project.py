@@ -604,7 +604,6 @@ FIGURES["font_file"] = {"font_file": "DejaVuSansMono.ttf"}
 def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
     """Write the project - all the examples, or those of one gallery *section*; (figure id, example) for each figure."""
     from app.data.sqlite_repo import SqliteRepo
-    from app.plugin_api.charts.render_figure import OPT_DOWNSAMPLE_THRESHOLD
 
     path = SqliteRepo.ensure_dhub_extension(Path(path))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -617,7 +616,7 @@ def build(path: Path = PROJECT, section: str = "") -> list[tuple[int, str]]:
             continue
         axes, nrows, ncols = EXAMPLES[example]
         figure_id = repo.create_figure_descriptor(name=example if section else f"{row['section'].split('_')[0]} · {example}", nrows=nrows, ncols=ncols,
-                                                  options={"layout_mode": "constrained", OPT_DOWNSAMPLE_THRESHOLD: 0, **FIGURES.get(example, {})})
+                                                  options={"layout_mode": "constrained", **FIGURES.get(example, {})})
         first = None
         for index, (kind, series, options) in enumerate(axes):
             options = dict(options)
