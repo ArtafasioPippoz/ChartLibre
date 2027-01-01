@@ -50,6 +50,9 @@ REF_COLDITZ = reference("Colditz G. A. et al. (1994). Efficacy of BCG vaccine in
                         "meta-analysis of the published literature. JAMA 271(9), 698-702.", doi="10.1001/jama.1994.03510330076038")
 REF_OXIDE = reference("Pinheiro J. C., Bates D. M. (2000). Mixed-Effects Models in S and S-PLUS. Springer (the Oxide data, "
                       "from R's nlme package).", doi="10.1007/b98882")
+REF_LITHOGRAPHY = reference(
+    "NIST/SEMATECH e-Handbook of Statistical Methods, lithography process data (LITHOGRA.DAT), from Jack Prins of "
+    "Sematech.", url="https://www.itl.nist.gov/div898/handbook/")
 REF_NEWCOMB = reference("Newcomb S. (1891). Measures of the velocity of light made under the direction of the Navy "
                         "Department, 1880-1882; Stigler S. M. (1977). Do robust estimators work with real data? "
                         "Annals of Statistics 5(6), 1055-1098.", doi="10.1214/aos/1176343997")
@@ -512,6 +515,19 @@ DEMO_PROJECTS: tuple[DemoProject, ...] = (
         builder="dev.demo.demo_goals:build_spc_real_demo",
         preview="X-bar and R",
         references=(REF_OXIDE, REF_NEWCOMB),
+        category="Quality and Process",
+    ),
+    DemoProject(
+        "Lithography - line width of 30 cassettes, between and within",
+        "A real case from semiconductor manufacturing, NIST's lithography data: a line width measured at five "
+        "sites on three wafers from each of 30 cassettes. An X-bar and R chart with a wafer as the subgroup "
+        "signals all over, because cassettes differ for reasons of their own; I-MR-R/S charts the cassette means "
+        "against their own moving range, the spread inside a cassette apart, and splits sigma into between and "
+        "within. Each figure carries its report in its notes.",
+        (),
+        builder="dev.demo.demo_lithography:build_lithography_demo",
+        preview="I-MR-R/S",
+        references=(REF_LITHOGRAPHY,),
         category="Quality and Process",
     ),
     DemoProject(

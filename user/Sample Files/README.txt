@@ -3,6 +3,7 @@ Files to try File > Import from file.
 This folder     CSV and Excel tables the demo projects are built from.
 By analysis (the data of the demo projects, as CSV):
 semiconductors/           Wafer Map, Part Average Testing; "wafer test/" has STDF and KLARF (see its README)
+                          lithography_line_width: Control Chart, I-MR-R/S; measured, see SOURCES.txt
 materials/                Tensile, impedance, nanoindentation, BET, Hall, Tauc, XRD, Kissinger: published measurements, see SOURCES.txt
 quality/                  Control charts, SPC study, gauge study, Pareto
 design of experiments/    Fit Model on a Box-Behnken design

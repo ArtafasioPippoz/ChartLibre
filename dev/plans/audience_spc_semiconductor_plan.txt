@@ -45,12 +45,13 @@ Steps
    app/docs/manual/sections/operations.typ. New strings in English: the owner translates.
    Limits checked against calculations by hand; the dialog within 1280x720. The NIST cassette means are
    checked with step 4, once the data is there.
-4. Demo of the case (S-M).
-   dev/demo/demo_lithography.py, dev/demo/catalogue.py, the CSV and its source in
-   "user/Sample Files/semiconductors/", the built .dhub in app/demo. Downloading LITHOGRA.DAT from NIST needs the
-   owner's OK: https://www.itl.nist.gov/div898/handbook/datasets/LITHOGRA.DAT (the itl.nist.gov/div898/datasets
-   address now leads to NIST's home page).
-   Check: test_demo_projects.py; open it, export the report; number of points and means against NIST.
+4. Demo of the case (S-M). Done 2027-01-01.
+   dev/demo/demo_lithography.py (python -m dev.demo.demo_lithography writes this demo alone), dev/demo/catalogue.py,
+   the CSV and its source in "user/Sample Files/semiconductors/", the built .dhub in app/demo. Data:
+   https://www.itl.nist.gov/div898/handbook/datasets/LITHOGRA.DAT.
+   Checked: 450 points, the cassette means and NIST's three variance components from the CSV; 32 of 90 wafer means
+   signal on X-bar R, 1 of 30 cassette means on I-MR-R/S. The report PDF cut wide tables at the page's edge: fixed in
+   app/dialogs/project_report_dialog.py, test in dev/tests/test_publication_export.py.
 5. Tutorial from the file to the report (M).
    app/docs/guides/spc-semiconductor.md with images/ and data/.
    Check: follow the steps to the letter in the app, new screenshots, every link and file exists.
@@ -74,9 +75,9 @@ Steps
     again after 4 weeks.
 
 Facts for the case (NIST e-Handbook, pmc611-614)
-450 rows: 30 cassettes, 3 wafers each, 5 sites each; line width, no unit and no specification limits given, so a
-capability needs limits said to be hypothetical. Published variance components: cassette 0.2645, wafer 0.0500,
-site 0.1755. NIST's data may be reused with the source acknowledged; no licence statement of the handbook itself
+450 rows: 30 cassettes, 3 wafers each, 5 sites each; line width in micrometres (the data file says so), no
+specification limits given, so a capability needs limits said to be hypothetical. Published variance components:
+cassette 0.2645, wafer 0.0500, site 0.1755. NIST's data may be reused with the source acknowledged; no licence statement of the handbook itself
 was found.
 
 Risks

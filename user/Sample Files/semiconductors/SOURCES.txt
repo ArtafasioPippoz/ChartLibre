@@ -1,0 +1,4 @@
+Measured data from the literature.
+
+lithography_line_width.csv
+Width of a line on silicon wafers, micrometres: 30 cassettes, 3 wafers each, 5 sites on a wafer (1 top, 2 left, 3 centre, 4 right, 5 bottom), in the order measured. NIST/SEMATECH e-Handbook of Statistical Methods, data file LITHOGRA.DAT, received from Jack Prins of Sematech: https://www.itl.nist.gov/div898/handbook/datasets/LITHOGRA.DAT (US government work). The response as measured, not the "cleaned up" column of the file; wafer_number counts the 90 wafers and is ours. Variance components of these values: between cassettes 0.2645, between wafers 0.0500, between sites 0.1755.
