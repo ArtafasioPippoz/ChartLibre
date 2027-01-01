@@ -30,7 +30,7 @@
 #set par(justify: true, leading: 0.65em)
 #set heading(numbering: "1.1")
 
-#let version = "0.8.1"
+#let version = "0.8.2"
 
 #show heading.where(level: 1): it => {
   pagebreak(weak: true)

@@ -7,7 +7,7 @@ nowhere else.
 """
 
 APP_NAME: str = "ChartLibre"
-APP_VERSION: str = "0.8.1"
+APP_VERSION: str = "0.8.2"
 
 from app import SVG as _SVG  # noqa: E402
 

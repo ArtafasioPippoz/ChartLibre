@@ -63,6 +63,7 @@ Steps
    Check: typst compile without errors, cover and first pages looked at, test_manual_*.py.
 7. Release 0.8.2 (S, needs the owner's OK).
    The empty "Chart" tab left by an operation run from a table is fixed (2027-01-01).
+   Prepared 2027-01-01: version, release notes, manual PDF, translations. Still to do: the installer, push and tag.
    Version and dev/release_notes.md. Check: the installer tried on the Mac (a window opens: say so first).
 8. README and GitHub page (S-M; description and topics need their own OK).
    README.md: title and first paragraph on SPC and wafer test, a picture with wafer maps and a control chart in

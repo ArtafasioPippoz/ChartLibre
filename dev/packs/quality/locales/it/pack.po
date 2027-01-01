@@ -427,6 +427,12 @@ msgstr "Monitorare la stabilità del processo (I-MR, X-bar, p, np, c, u)"
 msgid "Month"
 msgstr "Mese"
 
+msgid "Moving range"
+msgstr "Intervallo mobile"
+
+msgid "Moving range of the means"
+msgstr "Intervallo mobile delle medie"
+
 msgid "Multi-Vari Chart"
 msgstr "Grafico multi-variabile"
 
@@ -550,6 +556,9 @@ msgstr "Qualità e processo"
 msgid "Quality and process"
 msgstr "Qualità e processo"
 
+msgid "Range"
+msgstr "Intervallo"
+
 msgid "Read the spread first: while it signals, the sigma behind the other limits is not to be trusted. Replaced limits stay in the SPC limits table, marked superseded."
 msgstr "Leggere prima lo spread: sebbene segnali, non ci si può fidare del sigma dietro gli altri limiti. I limiti sostituiti rimangono nella tabella dei limiti SPC, contrassegnati come sostituiti."
 
@@ -598,8 +607,17 @@ msgstr "Sigma (complessivo)"
 msgid "Sigma (within)"
 msgstr "Sigma (interno)"
 
+msgid "Sigma between"
+msgstr "Sigma tra"
+
+msgid "Sigma between/within"
+msgstr "Sigma tra/all'interno"
+
 msgid "Sigma estimate"
 msgstr "Stima sigma"
+
+msgid "Sigma within"
+msgstr "Sigma interno"
 
 msgid "Signal"
 msgstr "Segnale"
@@ -625,11 +643,20 @@ msgstr "Dispersione accanto (range mobile, R o S)"
 msgid "Standardised (in each machine's sigmas)"
 msgstr "Standardizzato (nei sigma di ciascuna macchina)"
 
+msgid "Std Dev"
+msgstr "Dev. std."
+
 msgid "Study"
 msgstr "Studio"
 
 msgid "Subgroup"
 msgstr "Sottogruppo"
+
+msgid "Subgroup mean"
+msgstr "Media del sottogruppo"
+
+msgid "Subgroup means"
+msgstr "Medie dei sottogruppi"
 
 msgid "Subgroup size"
 msgstr "Dimensione del sottogruppo"
@@ -657,6 +684,9 @@ msgstr "I dati sono cambiati: premere nuovamente Trova valori anomali."
 
 msgid "The decision interval: 4 or 5 sigmas, with k = 0.5."
 msgstr "L'intervallo decisionale: 4 o 5 sigma, con k = 0,5."
+
+msgid "The first two charts follow the subgroup means, with limits from their own moving range; the third, the spread inside each subgroup. Sigma between/within adds the two."
+msgstr "I primi due grafici seguono le medie dei sottogruppi, con limiti derivanti dal loro intervallo mobile; il terzo, la dispersione all'interno di ciascun sottogruppo. Sigma tra/all'interno somma i due."
 
 msgid "The level of every interval."
 msgstr "Il livello di ogni intervallo."
@@ -708,6 +738,9 @@ msgstr "Il peso del punto più recente: piccolo vede i piccoli spostamenti, 1 è
 
 msgid "The width of the specification: adds each source's share of it (% Tolerance)."
 msgstr "L'ampiezza della specifica: aggiunge la quota di ciascuna fonte (% di tolleranza)."
+
+msgid "There are signals: the process is not in statistical control."
+msgstr "Sono presenti segnali: il processo non è sotto controllo statistico."
 
 msgid "Three-way: S inside a period"
 msgstr "A tre vie: S all'interno di un periodo"
@@ -855,6 +888,18 @@ msgstr "{measure} partizionato"
 
 msgid "{measure} underneath"
 msgstr "{measure} sotto"
+
+msgid "{name}: moving range of the means"
+msgstr "{name}: intervallo mobile delle medie"
+
+msgid "{name}: range inside each subgroup"
+msgstr "{name}: intervallo all'interno di ciascun sottogruppo"
+
+msgid "{name}: spread inside each subgroup"
+msgstr "{name}: dispersione all'interno di ciascun sottogruppo"
+
+msgid "{name}: subgroup means"
+msgstr "{name}: medie dei sottogruppi"
 
 msgid "{y} - {x}"
 msgstr "{y} - {x}"

@@ -7,17 +7,26 @@ msgstr "Content-Type: text/plain; charset=UTF-8\n"
 msgid "0 censored, 1 the event, 2 or more competing events."
 msgstr "0 zensiert, 1 das Ereignis, 2 oder mehr konkurrierende Ereignisse."
 
-msgid "1 for equal arms, 2 for two to one."
-msgstr "1 für gleich große Arme, 2 für zwei zu eins."
-
 msgid "A standardised difference above 0.1 is often read as an imbalance between the arms. In a randomised trial it happens by chance, and no p-value is asked of the baseline."
 msgstr "Eine standardisierte Differenz über 0,1 wird oft als Ungleichgewicht zwischen den Armen gelesen. In einer randomisierten Studie entsteht es zufällig, und für die Ausgangswerte wird kein p-Wert verlangt."
 
-msgid "Accrual time"
-msgstr "Rekrutierungsdauer"
+msgid "Academic trials: baseline table, randomisation, time to event, sample size, means over visits, the CONSORT diagram, subgroups, adverse events, liver safety, patient-level charts and interim looks."
+msgstr "Akademische Studien: Ausgangsmerkmale, Randomisierung, Zeit bis zum Ereignis, Fallzahl, Mittelwerte je Visite, CONSORT-Diagramm, Subgruppen, unerwünschte Ereignisse, Lebersicherheit, Diagramme je Person und Zwischenauswertungen."
 
-msgid "After the last subject has entered."
-msgstr "Nach dem Einschluss der letzten Person."
+msgid "Adverse Event Dot Plot"
+msgstr "Punktdiagramm unerwünschter Ereignisse"
+
+msgid "Adverse events"
+msgstr "Unerwünschte Ereignisse"
+
+msgid "After an early stop the estimated effect tends to be too large, and its usual confidence interval and p-value do not hold."
+msgstr "Nach einem vorzeitigen Ende ist der geschätzte Effekt tendenziell zu groß, und sein übliches Konfidenzintervall und sein p-Wert gelten nicht."
+
+msgid "Against the trial without looks"
+msgstr "Gegenüber der Studie ohne Zwischenauswertungen"
+
+msgid "Alternative"
+msgstr "Alternative"
 
 msgid "Arm"
 msgstr "Arm"
@@ -28,11 +37,14 @@ msgstr "Arme"
 msgid "Assumptions"
 msgstr "Annahmen"
 
-msgid "At risk"
-msgstr "Unter Risiko"
+msgid "At each look compare the test's z with the boundary, or its p with the nominal p: beyond it, the trial may stop for efficacy."
+msgstr "Vergleichen Sie bei jeder Auswertung das z des Tests mit der Grenze oder sein p mit dem nominalen p: jenseits davon darf die Studie wegen Wirksamkeit enden."
 
 msgid "Baseline characteristics"
 msgstr "Ausgangsmerkmale"
+
+msgid "Best change from baseline (%)"
+msgstr "Beste Veränderung zum Ausgangswert (%)"
 
 msgid "Block sizes"
 msgstr "Blockgrößen"
@@ -40,8 +52,8 @@ msgstr "Blockgrößen"
 msgid "Blocks keep the arms balanced all along the trial."
 msgstr "Blöcke halten die Arme während der ganzen Studie ausgeglichen."
 
-msgid "CONSORT"
-msgstr "CONSORT"
+msgid "Boundary"
+msgstr "Grenze"
 
 msgid "CONSORT Diagram"
 msgstr "CONSORT-Diagramm"
@@ -49,17 +61,14 @@ msgstr "CONSORT-Diagramm"
 msgid "Categories to look within: sex, stage, centre."
 msgstr "Kategorien, innerhalb derer verglichen wird: Geschlecht, Stadium, Zentrum."
 
-msgid "Cause"
-msgstr "Ursache"
+msgid "Change from baseline (%)"
+msgstr "Veränderung zum Ausgangswert (%)"
 
 msgid "Characteristics"
 msgstr "Merkmale"
 
 msgid "Clinical trials"
 msgstr "Klinische Studien"
-
-msgid "Comparison"
-msgstr "Vergleich"
 
 msgid "Control"
 msgstr "Kontrolle"
@@ -70,6 +79,9 @@ msgstr "Kontrollarm"
 msgid "Control to enrol"
 msgstr "Einzuschließen, Kontrolle"
 
+msgid "Crossed at look {look}"
+msgstr "Bei Auswertung {look} überschritten"
+
 msgid "Cumulative incidence"
 msgstr "Kumulative Inzidenz"
 
@@ -79,20 +91,26 @@ msgstr "Studiendesign"
 msgid "Difference of restricted means"
 msgstr "Differenz der eingeschränkten Mittelwerte"
 
-msgid "Draw a legend naming each series."
-msgstr "Eine Legende mit dem Namen jeder Reihe zeichnen."
+msgid "Draw terms with at least (%)"
+msgstr "Begriffe zeichnen ab (%)"
 
-msgid "Dropout"
-msgstr "Ausfallquote"
+msgid "Each subject's best change from baseline as a bar, from the largest growth to the largest fall."
+msgstr "Die beste Veränderung jeder Person gegenüber dem Ausgangswert als Balken, vom größten Wachstum bis zum stärksten Rückgang."
 
-msgid "Each role takes columns of its own."
-msgstr "Jede Rolle braucht eigene Spalten."
+msgid "Each subject's change from baseline over time; missing visits break the line."
+msgstr "Die Veränderung jeder Person gegenüber dem Ausgangswert im Zeitverlauf; fehlende Visiten unterbrechen die Linie."
+
+msgid "Each subject's highest ALT against their highest bilirubin, with Hy's law's quadrant."
+msgstr "Der höchste ALT-Wert jeder Person gegen den höchsten Bilirubinwert, mit dem Quadranten nach Hys Gesetz."
+
+msgid "Effect"
+msgstr "Effekt"
+
+msgid "Empty for a subject without events."
+msgstr "Leer für eine Person ohne Ereignisse."
 
 msgid "Empty: the first arm in alphabetical order."
 msgstr "Leer: der alphabetisch erste Arm."
-
-msgid "Equivalence"
-msgstr "Äquivalenz"
 
 msgid "Events needed"
 msgstr "Benötigte Ereignisse"
@@ -100,14 +118,11 @@ msgstr "Benötigte Ereignisse"
 msgid "Excluded (n = {n})"
 msgstr "Ausgeschlossen (n = {n})"
 
-msgid "Expected difference"
-msgstr "Erwartete Differenz"
-
 msgid "For a hazard ratio: 1 the event, anything else censored."
 msgstr "Für ein Hazard Ratio: 1 ist das Ereignis, alles andere zensiert."
 
-msgid "Further follow-up"
-msgstr "Weitere Nachbeobachtung"
+msgid "For the number of terms compared."
+msgstr "Für die Anzahl der verglichenen Begriffe."
 
 msgid "Generator"
 msgstr "Generator"
@@ -115,32 +130,50 @@ msgstr "Generator"
 msgid "Group"
 msgstr "Gruppe"
 
-msgid "Hazard ratio (time to event)"
-msgstr "Hazard Ratio (Zeit bis zum Ereignis)"
+msgid "Hyperbilirubinaemia"
+msgstr "Hyperbilirubinämie"
 
 msgid "In blocks, rounded up to whole blocks."
 msgstr "Bei Blöcken auf ganze Blöcke aufgerundet."
 
+msgid "In one arm or the other. The table has them all."
+msgstr "In einem der Arme. Die Tabelle enthält alle."
+
 msgid "Incidence"
 msgstr "Inzidenz"
+
+msgid "Information fraction"
+msgstr "Informationsanteil"
+
+msgid "Information fractions"
+msgstr "Informationsanteile"
+
+msgid "Interim looks"
+msgstr "Zwischenauswertungen"
+
+msgid "Interval"
+msgstr "Intervall"
 
 msgid "Keep the list away from who enrols the subjects: knowing the next arm, or the block size, lets the choice of subjects be steered."
 msgstr "Halten Sie die Liste von den Personen fern, die einschließen: Wer den nächsten Arm oder die Blockgröße kennt, kann die Auswahl der Teilnehmenden steuern."
 
-msgid "Length of the interval's caps, in points."
-msgstr "Länge der Querstriche am Intervall, in Punkt."
-
-msgid "Level of the confidence interval."
-msgstr "Niveau des Konfidenzintervalls."
+msgid "Largest size"
+msgstr "Größter Umfang"
 
 msgid "Log-rank test"
 msgstr "Log-Rank-Test"
 
-msgid "Margin"
-msgstr "Grenze"
+msgid "Looks"
+msgstr "Auswertungen"
+
+msgid "Lower boundary"
+msgstr "Untere Grenze"
 
 msgid "Mean (SD)"
 msgstr "Mittelwert (SD)"
+
+msgid "Means"
+msgstr "Mittelwerte"
 
 msgid "Means over Visits"
 msgstr "Mittelwerte je Visite"
@@ -151,23 +184,395 @@ msgstr "Median [Q1, Q3]"
 msgid "Median and quartiles for skewed measures."
 msgstr "Median und Quartile für schiefe Messgrößen."
 
+msgid "Median survival, survival at chosen times, restricted mean survival time and, with competing events, the cumulative incidence."
+msgstr "Medianes Überleben, Überleben zu gewählten Zeitpunkten, eingeschränkte mittlere Überlebenszeit und bei konkurrierenden Ereignissen die kumulative Inzidenz."
+
+msgid "Method"
+msgstr "Methode"
+
+msgid "Needed when the table lists only subjects with events, e.g. Control: 150, Treatment: 148."
+msgstr "Nötig, wenn die Tabelle nur Personen mit Ereignissen enthält, z. B. Control: 150, Treatment: 148."
+
+msgid "Not crossed at the last look: no effect shown"
+msgstr "Bei der letzten Auswertung nicht überschritten: kein Effekt gezeigt"
+
+msgid "Not crossed up to look {look}: the trial goes on"
+msgstr "Bis Auswertung {look} nicht überschritten: die Studie geht weiter"
+
+msgid "Numbers as"
+msgstr "Zahlen als"
+
+msgid "O'Brien-Fleming is hard to cross early and costs little; Pocock is the same at every look. With Lan-DeMets, the looks may move during the trial."
+msgstr "O'Brien-Fleming ist früh schwer zu überschreiten und kostet wenig; Pocock ist bei jeder Auswertung gleich. Mit Lan-DeMets dürfen sich die Auswertungen während der Studie verschieben."
+
+msgid "Observed"
+msgstr "Beobachtet"
+
+msgid "Observed z"
+msgstr "Beobachtetes z"
+
+msgid "Of the risk difference."
+msgstr "Der Risikodifferenz."
+
+msgid "Of the whole trial, all looks together."
+msgstr "Der ganzen Studie, alle Auswertungen zusammen."
+
+msgid "One bar a subject along time, with markers for the events and an arrow for who goes on."
+msgstr "Ein Balken je Person entlang der Zeit, mit Markierungen für Ereignisse und einem Pfeil, wenn es weitergeht."
+
+msgid "One row an adverse event, one dot per arm at the percentage of its subjects."
+msgstr "Eine Zeile je Ereignis, ein Punkt je Arm beim Prozentsatz der Personen."
+
+msgid "One size, or several to draw from for blocks of random size. Each a multiple of the ratio's total."
+msgstr "Eine Größe oder mehrere, aus denen bei zufälliger Blockgröße gezogen wird. Jede ein Vielfaches der Summe des Verhältnisses."
+
+msgid "One-sided"
+msgstr "Einseitig"
+
+msgid "One-sided: the trial stops only for a positive z."
+msgstr "Einseitig: die Studie endet nur bei einem positiven z."
+
+msgid "Optional: one curve a group."
+msgstr "Optional: eine Kurve je Gruppe."
+
+msgid "Optional: the terms are grouped by it."
+msgstr "Optional: Die Begriffe werden danach gruppiert."
+
+msgid "Outcome"
+msgstr "Zielgröße"
+
+msgid "Outcome counted"
+msgstr "Gezählter Ausgang"
+
+msgid "Peak ALT (× ULN)"
+msgstr "Höchste ALT (× ULN)"
+
+msgid "Peak total bilirubin (× ULN)"
+msgstr "Höchstes Gesamtbilirubin (× ULN)"
+
+msgid "Percentage points, treatment minus control"
+msgstr "Prozentpunkte, Behandlung minus Kontrolle"
+
+msgid "Possible Hy's law"
+msgstr "Mögliche Fälle nach Hys Gesetz"
+
+msgid "Power"
+msgstr "Teststärke"
+
+msgid "Preferred term"
+msgstr "Bevorzugter Begriff"
+
+msgid "Probability of an event"
+msgstr "Wahrscheinlichkeit eines Ereignisses"
+
+msgid "Proportions"
+msgstr "Anteile"
+
+msgid "RMST horizon"
+msgstr "RMST-Horizont"
+
+msgid "Randomisation list"
+msgstr "Randomisierungsliste"
+
+msgid "Read the interaction's p-value, not each subgroup's interval: one interval that crosses the line of no effect and one that does not is no evidence that the effect differs."
+msgstr "Lesen Sie den p-Wert der Interaktion, nicht das Intervall jeder Subgruppe: Wenn ein Intervall die Linie ohne Effekt kreuzt und ein anderes nicht, belegt das keinen unterschiedlichen Effekt."
+
+msgid "Risk difference"
+msgstr "Risikodifferenz"
+
+msgid "Sample size"
+msgstr "Stichprobengröße"
+
+msgid "Seed"
+msgstr "Seed"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Significance level (α), one-sided"
+msgstr "Signifikanzniveau (α), einseitig"
+
+msgid "Significance level (α), two-sided"
+msgstr "Signifikanzniveau (α), zweiseitig"
+
+msgid "Size expected with no effect"
+msgstr "Erwarteter Umfang ohne Effekt"
+
+msgid "Size expected with the effect sought"
+msgstr "Erwarteter Umfang beim gesuchten Effekt"
+
+msgid "Size without looks"
+msgstr "Umfang ohne Zwischenauswertungen"
+
+msgid "Spider Plot"
+msgstr "Spider-Plot"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Strata"
+msgstr "Schichten"
+
+msgid "Subgroup analysis"
+msgstr "Subgruppenanalyse"
+
+msgid "Subgroups"
+msgstr "Subgruppen"
+
+msgid "Subgroups are exploratory unless planned: with many of them, some differ by chance."
+msgstr "Ungeplante Subgruppen sind explorativ: Bei vielen unterscheiden sich einige zufällig."
+
+msgid "Subject"
+msgstr "Person"
+
+msgid "Subjects (%)"
+msgstr "Personen (%)"
+
+msgid "Subjects (n = {n})"
+msgstr "Personen (n = {n})"
+
+msgid "Subjects for a non-inferiority, equivalence or survival trial"
+msgstr "Fallzahl für eine Nichtunterlegenheits-, Äquivalenz- oder Überlebenszeitstudie"
+
+msgid "Subjects in the list"
+msgstr "Personen in der Liste"
+
+msgid "Subjects per arm"
+msgstr "Personen je Arm"
+
+msgid "Subjects per stratum"
+msgstr "Personen je Stratum"
+
+msgid "Subjects with each adverse event by arm, by system organ class and preferred term, with risk differences, drawn as a dot plot and a forest plot."
+msgstr "Personen mit jedem unerwünschten Ereignis je Arm, nach Systemorganklasse und bevorzugtem Begriff, mit Risikodifferenzen, als Punktdiagramm und Forest Plot."
+
+msgid "Subjects with the event"
+msgstr "Personen mit Ereignis"
+
+msgid "Subjects, or events, of the trial with one analysis, at the same α and power. 0: leave the sizes out."
+msgstr "Personen oder Ereignisse der Studie mit einer einzigen Auswertung, bei gleichem α und gleicher Power. 0: ohne Umfänge."
+
+msgid "Summary (restricted mean up to {tau})"
+msgstr "Zusammenfassung (eingeschränkter Mittelwert bis {tau})"
+
+msgid "Superiority is in Sample size and power."
+msgstr "Überlegenheit finden Sie unter Stichprobenumfang und Teststärke."
+
+msgid "Survival"
+msgstr "Überleben"
+
+msgid "Survival (and incidence) at these times, separated by commas."
+msgstr "Überleben (und Inzidenz) zu diesen Zeitpunkten, durch Kommas getrennt."
+
+msgid "Survival at the times of interest"
+msgstr "Überleben zu den Zeitpunkten von Interesse"
+
+msgid "Swimmer Plot"
+msgstr "Swimmer-Plot"
+
+msgid "System organ class"
+msgstr "Systemorganklasse"
+
+msgid "Temple's corollary"
+msgstr "Temples Korollar"
+
+msgid "The CONSORT flow diagram of a randomised trial, its numbers checked."
+msgstr "Das CONSORT-Flussdiagramm einer randomisierten Studie mit geprüften Zahlen."
+
+msgid "The analyses, the last one included, equally spaced. Not used when the information fractions are given."
+msgstr "Die Auswertungen einschließlich der letzten, in gleichen Abständen. Nicht verwendet, wenn Informationsanteile angegeben sind."
+
+msgid "The first look is so early that nothing could cross it."
+msgstr "Die erste Auswertung ist so früh, dass nichts die Grenze überschreiten könnte."
+
+msgid "The mean at each visit, one line per arm, with its interval and the number of subjects."
+msgstr "Der Mittelwert je Visite, eine Linie je Arm, mit Intervall und Personenzahl."
+
+msgid "The measure of the treatment against the control."
+msgstr "Das Effektmaß der Behandlung gegenüber der Kontrolle."
+
+msgid "The numbers do not add up"
+msgstr "Die Zahlen gehen nicht auf"
+
+msgid "The numbers follow from the assumptions: see how they change with a smaller effect or more dropouts before fixing them."
+msgstr "Die Zahlen folgen aus den Annahmen: Prüfen Sie vor dem Festlegen, wie sie sich bei kleinerem Effekt oder mehr Ausfällen ändern."
+
+msgid "The restricted mean is up to this time. Empty: the longest time that every group reaches."
+msgstr "Der eingeschränkte Mittelwert reicht bis zu diesem Zeitpunkt. Leer: die längste Zeit, die jede Gruppe erreicht."
+
+msgid "The risk difference is treatment minus control, in percentage points. Check the numbers of subjects of each arm: they are the denominators of every percentage."
+msgstr "Die Risikodifferenz ist Behandlung minus Kontrolle, in Prozentpunkten. Prüfen Sie die Personenzahl je Arm: Sie ist der Nenner jedes Prozentwerts."
+
+msgid "The same seed and settings give the same list."
+msgstr "Derselbe Startwert und dieselben Einstellungen ergeben dieselbe Liste."
+
+msgid "The subjects of each arm before treatment: means or medians, counts and percentages, missing values and standardised differences."
+msgstr "Die Personen jedes Arms vor der Behandlung: Mittelwerte oder Mediane, Anzahlen und Prozente, fehlende Werte und standardisierte Differenzen."
+
+msgid "The time to the event, the yes-or-no outcome or the measure."
+msgstr "Die Zeit bis zum Ereignis, der Ja-Nein-Ausgang oder die Messgröße."
+
+msgid "The treatment each subject was assigned to."
+msgstr "Die jeder Person zugewiesene Behandlung."
+
+msgid "The treatment's effect in each subgroup - hazard ratio, odds ratio or difference of means - with the test of interaction, drawn as a forest plot."
+msgstr "Der Behandlungseffekt in jeder Subgruppe – Hazard Ratio, Odds Ratio oder Mittelwertdifferenz – mit Interaktionstest, als Forest Plot gezeichnet."
+
+msgid "The value the odds are of. Empty: the higher one."
+msgstr "Der Wert, dessen Odds berechnet werden. Leer: der höhere."
+
+msgid "The z statistics of the looks done so far, to see whether they crossed the boundary."
+msgstr "Die z-Statistiken der bisherigen Auswertungen, um zu sehen, ob sie die Grenze überschritten haben."
+
+msgid "Their names, with the parts of an unequal allocation: Control, Treatment:2."
+msgstr "Ihre Namen, bei ungleicher Zuteilung mit den Anteilen: Control, Treatment:2."
+
+msgid "There is no boundary for futility."
+msgstr "Es gibt keine Grenze für Aussichtslosigkeit."
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Time to event"
+msgstr "Zeit bis zum Ereignis"
+
+msgid "Time to the event or to the end of observation."
+msgstr "Zeit bis zum Ereignis oder bis zum Ende der Beobachtung."
+
+msgid "Times of interest"
+msgstr "Zeitpunkte von Interesse"
+
+msgid "Total"
+msgstr "Gesamt"
+
+msgid "Total to enrol"
+msgstr "Einzuschließen, gesamt"
+
+msgid "Treatment"
+msgstr "Behandlung"
+
+msgid "Treatment to enrol"
+msgstr "Einzuschließen, Behandlung"
+
+msgid "Trial sample size"
+msgstr "Fallzahl der Studie"
+
+msgid "Tumour Response"
+msgstr "Tumoransprechen"
+
+msgid "Two arms."
+msgstr "Zwei Arme."
+
+msgid "Two-sided"
+msgstr "Zweiseitig"
+
+msgid "Visit"
+msgstr "Visite"
+
+msgid "What is measured."
+msgstr "Was gemessen wird."
+
+msgid "What to summarise: numbers and categories."
+msgstr "Was zusammengefasst wird: Zahlen und Kategorien."
+
+msgid "When a trial looked at before its end may stop: group-sequential boundaries"
+msgstr "Wann eine vor ihrem Ende ausgewertete Studie enden darf: gruppensequenzielle Grenzen"
+
+msgid "When the looks are not equally spaced: the share of the subjects, or of the events, at each one. The last is 1."
+msgstr "Wenn die Auswertungen keine gleichen Abstände haben: der Anteil der Personen oder der Ereignisse bei jeder. Der letzte ist 1."
+
+msgid "Which arm each subject of a trial gets: permuted blocks, stratified"
+msgstr "Welchen Arm jede Person einer Studie erhält: permutierte Blöcke, stratifiziert"
+
+msgid "Who had the event."
+msgstr "Wer das Ereignis hatte."
+
+msgid "With many terms some differ by chance, and a trial sized for efficacy misses rare harms: no difference found is not safety shown."
+msgstr "Bei vielen Begriffen unterscheiden sich einige zufällig, und eine auf Wirksamkeit ausgelegte Studie übersieht seltene Schäden: Kein gefundener Unterschied belegt noch keine Sicherheit."
+
+msgid "cause {cause}"
+msgstr "Ursache {cause}"
+
+msgid "eDISH"
+msgstr "eDISH"
+
+msgid "factor: level, level; factor: level, level. Each combination gets a list of its own."
+msgstr "Faktor: Stufe, Stufe; Faktor: Stufe, Stufe. Jede Kombination bekommt eine eigene Liste."
+
+msgid "p-values adjusted"
+msgstr "p-Werte adjustiert"
+
+msgid "{measure}, {treatment} against {control}"
+msgstr "{measure}, {treatment} gegenüber {control}"
+
+msgid "{treatment} (n = {n_treatment}) against {control} (n = {n_control})"
+msgstr "{treatment} (n = {n_treatment}) gegenüber {control} (n = {n_control})"
+
+msgid "{where}: {have}, but {expected} expected from {before}."
+msgstr "{where}: {have}, aus {before} werden aber {expected} erwartet."
+
+msgid "1 for equal arms, 2 for two to one."
+msgstr "1 für gleich große Arme, 2 für zwei zu eins."
+
+msgid "Accrual time"
+msgstr "Rekrutierungsdauer"
+
+msgid "After the last subject has entered."
+msgstr "Nach dem Einschluss der letzten Person."
+
+msgid "At risk"
+msgstr "Unter Risiko"
+
+msgid "CONSORT"
+msgstr "CONSORT"
+
+msgid "Cause"
+msgstr "Ursache"
+
+msgid "Comparison"
+msgstr "Vergleich"
+
+msgid "Draw a legend naming each series."
+msgstr "Eine Legende mit dem Namen jeder Reihe zeichnen."
+
+msgid "Dropout"
+msgstr "Ausfallquote"
+
+msgid "Each role takes columns of its own."
+msgstr "Jede Rolle braucht eigene Spalten."
+
+msgid "Equivalence"
+msgstr "Äquivalenz"
+
+msgid "Expected difference"
+msgstr "Erwartete Differenz"
+
+msgid "Further follow-up"
+msgstr "Weitere Nachbeobachtung"
+
+msgid "Hazard ratio (time to event)"
+msgstr "Hazard Ratio (Zeit bis zum Ereignis)"
+
+msgid "Length of the interval's caps, in points."
+msgstr "Länge der Querstriche am Intervall, in Punkt."
+
+msgid "Level of the confidence interval."
+msgstr "Niveau des Konfidenzintervalls."
+
+msgid "Margin"
+msgstr "Grenze"
+
 msgid "Median high"
 msgstr "Median, Obergrenze"
 
 msgid "Median low"
 msgstr "Median, Untergrenze"
 
-msgid "Median survival, survival at chosen times, restricted mean survival time and, with competing events, the cumulative incidence."
-msgstr "Medianes Überleben, Überleben zu gewählten Zeitpunkten, eingeschränkte mittlere Überlebenszeit und bei konkurrierenden Ereignissen die kumulative Inzidenz."
-
 msgid "Median time, control"
 msgstr "Mediane Zeit, Kontrolle"
 
 msgid "Non-inferiority"
 msgstr "Nichtunterlegenheit"
-
-msgid "Numbers as"
-msgstr "Zahlen als"
 
 msgid "Odds ratio (yes or no)"
 msgstr "Odds Ratio (ja oder nein)"
@@ -184,18 +589,6 @@ msgstr "Der Messgröße, in beiden Armen gleich."
 msgid "Of the test against the margin."
 msgstr "Des Tests gegen die Grenze."
 
-msgid "One size, or several to draw from for blocks of random size. Each a multiple of the ratio's total."
-msgstr "Eine Größe oder mehrere, aus denen bei zufälliger Blockgröße gezogen wird. Jede ein Vielfaches der Summe des Verhältnisses."
-
-msgid "Optional: one curve a group."
-msgstr "Optional: eine Kurve je Gruppe."
-
-msgid "Outcome"
-msgstr "Zielgröße"
-
-msgid "Outcome counted"
-msgstr "Gezählter Ausgang"
-
 msgid "Over which subjects enter, evenly. Same unit as the median."
 msgstr "Zeitraum, in dem gleichmäßig eingeschlossen wird. Dieselbe Einheit wie der Median."
 
@@ -207,9 +600,6 @@ msgstr "Permutierte Blöcke"
 
 msgid "Permuted blocks of random size"
 msgstr "Permutierte Blöcke zufälliger Größe"
-
-msgid "Probability of an event"
-msgstr "Wahrscheinlichkeit eines Ereignisses"
 
 msgid "Proportion, control"
 msgstr "Anteil, Kontrolle"
@@ -229,29 +619,14 @@ msgstr "RMST-Differenz"
 msgid "RMST high"
 msgstr "RMST, Obergrenze"
 
-msgid "RMST horizon"
-msgstr "RMST-Horizont"
-
 msgid "RMST low"
 msgstr "RMST, Untergrenze"
-
-msgid "Randomisation list"
-msgstr "Randomisierungsliste"
-
-msgid "Read the interaction's p-value, not each subgroup's interval: one interval that crosses the line of no effect and one that does not is no evidence that the effect differs."
-msgstr "Lesen Sie den p-Wert der Interaktion, nicht das Intervall jeder Subgruppe: Wenn ein Intervall die Linie ohne Effekt kreuzt und ein anderes nicht, belegt das keinen unterschiedlichen Effekt."
 
 msgid "SE"
 msgstr "Standardfehler"
 
 msgid "Set the lines slightly apart, so that their bars do not cover each other."
 msgstr "Die Linien leicht versetzen, damit sich ihre Balken nicht verdecken."
-
-msgid "Significance level (α), one-sided"
-msgstr "Signifikanzniveau (α), einseitig"
-
-msgid "Significance level (α), two-sided"
-msgstr "Signifikanzniveau (α), zweiseitig"
 
 msgid "Simple"
 msgstr "Einfach"
@@ -262,45 +637,6 @@ msgstr "Textgröße in den Kästen, in Punkt."
 msgid "Std. difference"
 msgstr "Std. Differenz"
 
-msgid "Subgroup analysis"
-msgstr "Subgruppenanalyse"
-
-msgid "Subgroups"
-msgstr "Subgruppen"
-
-msgid "Subgroups are exploratory unless planned: with many of them, some differ by chance."
-msgstr "Ungeplante Subgruppen sind explorativ: Bei vielen unterscheiden sich einige zufällig."
-
-msgid "Subjects for a non-inferiority, equivalence or survival trial"
-msgstr "Fallzahl für eine Nichtunterlegenheits-, Äquivalenz- oder Überlebenszeitstudie"
-
-msgid "Subjects in the list"
-msgstr "Personen in der Liste"
-
-msgid "Subjects per arm"
-msgstr "Personen je Arm"
-
-msgid "Subjects per stratum"
-msgstr "Personen je Stratum"
-
-msgid "Summary (restricted mean up to {tau})"
-msgstr "Zusammenfassung (eingeschränkter Mittelwert bis {tau})"
-
-msgid "Superiority is in Sample size and power."
-msgstr "Überlegenheit finden Sie unter Stichprobenumfang und Teststärke."
-
-msgid "Survival"
-msgstr "Überleben"
-
-msgid "Survival (and incidence) at these times, separated by commas."
-msgstr "Überleben (und Inzidenz) zu diesen Zeitpunkten, durch Kommas getrennt."
-
-msgid "Survival at the times of interest"
-msgstr "Überleben zu den Zeitpunkten von Interesse"
-
-msgid "The CONSORT flow diagram of a randomised trial, its numbers checked."
-msgstr "Das CONSORT-Flussdiagramm einer randomisierten Studie mit geprüften Zahlen."
-
 msgid "The arm cannot also be a characteristic."
 msgstr "Der Arm kann nicht zugleich ein Merkmal sein."
 
@@ -310,68 +646,17 @@ msgstr "Der Balken um jeden Mittelwert: Konfidenzintervall, Standardfehler, Stan
 msgid "The largest difference still accepted, above 0."
 msgstr "Die größte noch akzeptierte Differenz, über 0."
 
-msgid "The mean at each visit, one line per arm, with its interval and the number of subjects."
-msgstr "Der Mittelwert je Visite, eine Linie je Arm, mit Intervall und Personenzahl."
-
-msgid "The measure of the treatment against the control."
-msgstr "Das Effektmaß der Behandlung gegenüber der Kontrolle."
-
-msgid "The numbers do not add up"
-msgstr "Die Zahlen gehen nicht auf"
-
-msgid "The numbers follow from the assumptions: see how they change with a smaller effect or more dropouts before fixing them."
-msgstr "Die Zahlen folgen aus den Annahmen: Prüfen Sie vor dem Festlegen, wie sie sich bei kleinerem Effekt oder mehr Ausfällen ändern."
-
 msgid "The probability of showing it when it is so."
 msgstr "Die Wahrscheinlichkeit, es zu zeigen, wenn es zutrifft."
-
-msgid "The restricted mean is up to this time. Empty: the longest time that every group reaches."
-msgstr "Der eingeschränkte Mittelwert reicht bis zu diesem Zeitpunkt. Leer: die längste Zeit, die jede Gruppe erreicht."
-
-msgid "The same seed and settings give the same list."
-msgstr "Derselbe Startwert und dieselben Einstellungen ergeben dieselbe Liste."
 
 msgid "The share expected to be lost: more are enrolled."
 msgstr "Der erwartete Anteil an Ausfällen: Es werden entsprechend mehr eingeschlossen."
 
-msgid "The subjects of each arm before treatment: means or medians, counts and percentages, missing values and standardised differences."
-msgstr "Die Personen jedes Arms vor der Behandlung: Mittelwerte oder Mediane, Anzahlen und Prozente, fehlende Werte und standardisierte Differenzen."
-
-msgid "The time to the event, the yes-or-no outcome or the measure."
-msgstr "Die Zeit bis zum Ereignis, der Ja-Nein-Ausgang oder die Messgröße."
-
 msgid "The time, the status and the group must be different columns."
 msgstr "Zeit, Status und Gruppe müssen verschiedene Spalten sein."
 
-msgid "The treatment each subject was assigned to."
-msgstr "Die jeder Person zugewiesene Behandlung."
-
-msgid "The treatment's effect in each subgroup - hazard ratio, odds ratio or difference of means - with the test of interaction, drawn as a forest plot."
-msgstr "Der Behandlungseffekt in jeder Subgruppe – Hazard Ratio, Odds Ratio oder Mittelwertdifferenz – mit Interaktionstest, als Forest Plot gezeichnet."
-
-msgid "The value the odds are of. Empty: the higher one."
-msgstr "Der Wert, dessen Odds berechnet werden. Leer: der höhere."
-
-msgid "Their names, with the parts of an unequal allocation: Control, Treatment:2."
-msgstr "Ihre Namen, bei ungleicher Zuteilung mit den Anteilen: Control, Treatment:2."
-
 msgid "Time by which half the control arm has the event."
 msgstr "Zeit, nach der die Hälfte des Kontrollarms das Ereignis hat."
-
-msgid "Time to event"
-msgstr "Zeit bis zum Ereignis"
-
-msgid "Time to the event or to the end of observation."
-msgstr "Zeit bis zum Ereignis oder bis zum Ende der Beobachtung."
-
-msgid "Times of interest"
-msgstr "Zeitpunkte von Interesse"
-
-msgid "Total to enrol"
-msgstr "Einzuschließen, gesamt"
-
-msgid "Treatment"
-msgstr "Behandlung"
 
 msgid "Treatment against control."
 msgstr "Behandlung gegenüber Kontrolle."
@@ -382,15 +667,6 @@ msgstr "Behandlung minus Kontrolle, höher ist besser."
 msgid "Treatment per control"
 msgstr "Behandlung je Kontrolle"
 
-msgid "Treatment to enrol"
-msgstr "Einzuschließen, Behandlung"
-
-msgid "Trial sample size"
-msgstr "Fallzahl der Studie"
-
-msgid "Two arms."
-msgstr "Zwei Arme."
-
 msgid "Under the axis, the number of values of each line at each visit."
 msgstr "Unter der Achse die Anzahl der Werte jeder Linie je Visite."
 
@@ -400,20 +676,8 @@ msgstr "Um eine Messgröße der Studienarme von Visite zu Visite zu verfolgen."
 msgid "Use it to report how the subjects of a randomised trial went from screening to analysis."
 msgstr "Um zu berichten, wie die Personen einer randomisierten Studie vom Screening zur Auswertung gelangten."
 
-msgid "Visit"
-msgstr "Visite"
-
 msgid "Visits"
 msgstr "Visiten"
-
-msgid "What is measured."
-msgstr "Was gemessen wird."
-
-msgid "What to summarise: numbers and categories."
-msgstr "Was zusammengefasst wird: Zahlen und Kategorien."
-
-msgid "Which arm each subject of a trial gets: permuted blocks, stratified"
-msgstr "Welchen Arm jede Person einer Studie erhält: permutierte Blöcke, stratifiziert"
 
 msgid "Width of the lines."
 msgstr "Breite der Linien."
@@ -427,12 +691,6 @@ msgstr "Arm"
 msgid "block"
 msgstr "Block"
 
-msgid "cause {cause}"
-msgstr "Ursache {cause}"
-
-msgid "factor: level, level; factor: level, level. Each combination gets a list of its own."
-msgstr "Faktor: Stufe, Stufe; Faktor: Stufe, Stufe. Jede Kombination bekommt eine eigene Liste."
-
 msgid "number"
 msgstr "Nummer"
 
@@ -444,48 +702,6 @@ msgstr "optional, z. B. site: A, B; sex: F, M"
 
 msgid "p interaction"
 msgstr "p Interaktion"
-
-msgid "{measure}, {treatment} against {control}"
-msgstr "{measure}, {treatment} gegenüber {control}"
-
-msgid "{where}: {have}, but {expected} expected from {before}."
-msgstr "{where}: {have}, aus {before} werden aber {expected} erwartet."
-
-msgid "Adverse events"
-msgstr "Unerwünschte Ereignisse"
-
-msgid "Subjects with each adverse event by arm, by system organ class and preferred term, with risk differences, drawn as a dot plot and a forest plot."
-msgstr "Personen mit jedem unerwünschten Ereignis je Arm, nach Systemorganklasse und bevorzugtem Begriff, mit Risikodifferenzen, als Punktdiagramm und Forest Plot."
-
-msgid "Subject"
-msgstr "Person"
-
-msgid "Who had the event."
-msgstr "Wer das Ereignis hatte."
-
-msgid "Preferred term"
-msgstr "Bevorzugter Begriff"
-
-msgid "Empty for a subject without events."
-msgstr "Leer für eine Person ohne Ereignisse."
-
-msgid "System organ class"
-msgstr "Systemorganklasse"
-
-msgid "Optional: the terms are grouped by it."
-msgstr "Optional: Die Begriffe werden danach gruppiert."
-
-msgid "Needed when the table lists only subjects with events, e.g. Control: 150, Treatment: 148."
-msgstr "Nötig, wenn die Tabelle nur Personen mit Ereignissen enthält, z. B. Control: 150, Treatment: 148."
-
-msgid "Of the risk difference."
-msgstr "Der Risikodifferenz."
-
-msgid "p-values adjusted"
-msgstr "p-Werte adjustiert"
-
-msgid "For the number of terms compared."
-msgstr "Für die Anzahl der verglichenen Begriffe."
 
 msgid "Newcombe"
 msgstr "Newcombe"
@@ -499,44 +715,14 @@ msgstr "Holm"
 msgid "Benjamini-Hochberg"
 msgstr "Benjamini-Hochberg"
 
-msgid "Draw terms with at least (%)"
-msgstr "Begriffe zeichnen ab (%)"
-
-msgid "In one arm or the other. The table has them all."
-msgstr "In einem der Arme. Die Tabelle enthält alle."
-
-msgid "{treatment} (n = {n_treatment}) against {control} (n = {n_control})"
-msgstr "{treatment} (n = {n_treatment}) gegenüber {control} (n = {n_control})"
-
-msgid "The risk difference is treatment minus control, in percentage points. Check the numbers of subjects of each arm: they are the denominators of every percentage."
-msgstr "Die Risikodifferenz ist Behandlung minus Kontrolle, in Prozentpunkten. Prüfen Sie die Personenzahl je Arm: Sie ist der Nenner jedes Prozentwerts."
-
-msgid "With many terms some differ by chance, and a trial sized for efficacy misses rare harms: no difference found is not safety shown."
-msgstr "Bei vielen Begriffen unterscheiden sich einige zufällig, und eine auf Wirksamkeit ausgelegte Studie übersieht seltene Schäden: Kein gefundener Unterschied belegt noch keine Sicherheit."
-
-msgid "Subjects with the event"
-msgstr "Personen mit Ereignis"
-
-msgid "Subjects (%)"
-msgstr "Personen (%)"
-
-msgid "Percentage points, treatment minus control"
-msgstr "Prozentpunkte, Behandlung minus Kontrolle"
-
 msgid "p adjusted"
 msgstr "p adjustiert"
 
 msgid "Term"
 msgstr "Begriff"
 
-msgid "Adverse Event Dot Plot"
-msgstr "Punktdiagramm unerwünschter Ereignisse"
-
 msgid "Use it to compare how often each adverse event happens in the arms of a trial."
 msgstr "Um zu vergleichen, wie oft jedes unerwünschte Ereignis in den Studienarmen auftritt."
-
-msgid "One row an adverse event, one dot per arm at the percentage of its subjects."
-msgstr "Eine Zeile je Ereignis, ein Punkt je Arm beim Prozentsatz der Personen."
 
 msgid "Dots"
 msgstr "Punkte"
@@ -544,14 +730,8 @@ msgstr "Punkte"
 msgid "Size of the dots, in points."
 msgstr "Größe der Punkte, in Punkt."
 
-msgid "eDISH"
-msgstr "eDISH"
-
 msgid "Use it to look for drug-induced liver injury among the subjects of a trial."
 msgstr "Um unter den Studienteilnehmenden nach arzneimittelbedingten Leberschäden zu suchen."
-
-msgid "Each subject's highest ALT against their highest bilirubin, with Hy's law's quadrant."
-msgstr "Der höchste ALT-Wert jeder Person gegen den höchsten Bilirubinwert, mit dem Quadranten nach Hys Gesetz."
 
 msgid "Hy's law"
 msgstr "Hys Gesetz"
@@ -565,32 +745,8 @@ msgstr "Bilirubin über diesem Vielfachen der oberen Normgrenze."
 msgid "Alkaline phosphatase from this multiple on is cholestasis, not Hy's law."
 msgstr "Alkalische Phosphatase ab diesem Vielfachen gilt als Cholestase, nicht als Hys Gesetz."
 
-msgid "Possible Hy's law"
-msgstr "Mögliche Fälle nach Hys Gesetz"
-
-msgid "Hyperbilirubinaemia"
-msgstr "Hyperbilirubinämie"
-
-msgid "Temple's corollary"
-msgstr "Temples Korollar"
-
-msgid "Peak ALT (× ULN)"
-msgstr "Höchste ALT (× ULN)"
-
-msgid "Peak total bilirubin (× ULN)"
-msgstr "Höchstes Gesamtbilirubin (× ULN)"
-
-msgid "Academic trials: baseline table, randomisation, time to event, sample size, means over visits, the CONSORT diagram, subgroups, adverse events, liver safety, patient-level charts and interim looks."
-msgstr "Akademische Studien: Ausgangsmerkmale, Randomisierung, Zeit bis zum Ereignis, Fallzahl, Mittelwerte je Visite, CONSORT-Diagramm, Subgruppen, unerwünschte Ereignisse, Lebersicherheit, Diagramme je Person und Zwischenauswertungen."
-
-msgid "Swimmer Plot"
-msgstr "Swimmer-Plot"
-
 msgid "Use it to show how long each subject was treated or followed, and when things happened."
 msgstr "Um zu zeigen, wie lange jede Person behandelt oder beobachtet wurde und wann etwas geschah."
-
-msgid "One bar a subject along time, with markers for the events and an arrow for who goes on."
-msgstr "Ein Balken je Person entlang der Zeit, mit Markierungen für Ereignisse und einem Pfeil, wenn es weitergeht."
 
 msgid "Subjects"
 msgstr "Personen"
@@ -604,14 +760,8 @@ msgstr "Der längste Balken oben; sonst in der Reihenfolge der Daten."
 msgid "Size of the events' markers, in points."
 msgstr "Größe der Ereignismarkierungen, in Punkt."
 
-msgid "Spider Plot"
-msgstr "Spider-Plot"
-
 msgid "Use it to follow each subject's tumour size, or another measure, from its baseline."
 msgstr "Um die Tumorgröße oder eine andere Messgröße jeder Person ab dem Ausgangswert zu verfolgen."
-
-msgid "Each subject's change from baseline over time; missing visits break the line."
-msgstr "Die Veränderung jeder Person gegenüber dem Ausgangswert im Zeitverlauf; fehlende Visiten unterbrechen die Linie."
 
 msgid "Break a subject's line at a visit that they missed and most others had."
 msgstr "Die Linie einer Person an einer Visite unterbrechen, die ihr fehlt und die die meisten anderen haben."
@@ -622,35 +772,14 @@ msgstr "Größe der Punkte, in Punkt."
 msgid "Lines at +20% and -30%, the limits of RECIST 1.1."
 msgstr "Linien bei +20 % und -30 %, den Grenzen von RECIST 1.1."
 
-msgid "Change from baseline (%)"
-msgstr "Veränderung zum Ausgangswert (%)"
-
-msgid "Tumour Response"
-msgstr "Tumoransprechen"
-
 msgid "Use it to show how much each subject's tumour shrank or grew at its best."
 msgstr "Um zu zeigen, wie stark der Tumor jeder Person bestenfalls schrumpfte oder wuchs."
-
-msgid "Each subject's best change from baseline as a bar, from the largest growth to the largest fall."
-msgstr "Die beste Veränderung jeder Person gegenüber dem Ausgangswert als Balken, vom größten Wachstum bis zum stärksten Rückgang."
 
 msgid "Width of each bar."
 msgstr "Breite jedes Balkens."
 
 msgid "Write each subject's name under the axis."
 msgstr "Den Namen jeder Person unter die Achse schreiben."
-
-msgid "Subjects (n = {n})"
-msgstr "Personen (n = {n})"
-
-msgid "Best change from baseline (%)"
-msgstr "Beste Veränderung zum Ausgangswert (%)"
-
-msgid "Interim looks"
-msgstr "Zwischenauswertungen"
-
-msgid "When a trial looked at before its end may stop: group-sequential boundaries"
-msgstr "Wann eine vor ihrem Ende ausgewertete Studie enden darf: gruppensequenzielle Grenzen"
 
 msgid "Lan-DeMets, O'Brien-Fleming type"
 msgstr "Lan-DeMets, Typ O'Brien-Fleming"
@@ -664,53 +793,14 @@ msgstr "O'Brien-Fleming"
 msgid "Pocock"
 msgstr "Pocock"
 
-msgid "O'Brien-Fleming is hard to cross early and costs little; Pocock is the same at every look. With Lan-DeMets, the looks may move during the trial."
-msgstr "O'Brien-Fleming ist früh schwer zu überschreiten und kostet wenig; Pocock ist bei jeder Auswertung gleich. Mit Lan-DeMets dürfen sich die Auswertungen während der Studie verschieben."
-
-msgid "Looks"
-msgstr "Auswertungen"
-
-msgid "The analyses, the last one included, equally spaced. Not used when the information fractions are given."
-msgstr "Die Auswertungen einschließlich der letzten, in gleichen Abständen. Nicht verwendet, wenn Informationsanteile angegeben sind."
-
-msgid "Information fractions"
-msgstr "Informationsanteile"
-
-msgid "Information fraction"
-msgstr "Informationsanteil"
-
 msgid "Information"
 msgstr "Information"
-
-msgid "When the looks are not equally spaced: the share of the subjects, or of the events, at each one. The last is 1."
-msgstr "Wenn die Auswertungen keine gleichen Abstände haben: der Anteil der Personen oder der Ereignisse bei jeder. Der letzte ist 1."
 
 msgid "optional, e.g. 0.5, 0.75, 1"
 msgstr "optional, z. B. 0.5, 0.75, 1"
 
 msgid "optional, e.g. 1.2, 2.6"
 msgstr "optional, z. B. 1.2, 2.6"
-
-msgid "One-sided: the trial stops only for a positive z."
-msgstr "Einseitig: die Studie endet nur bei einem positiven z."
-
-msgid "Of the whole trial, all looks together."
-msgstr "Der ganzen Studie, alle Auswertungen zusammen."
-
-msgid "Size without looks"
-msgstr "Umfang ohne Zwischenauswertungen"
-
-msgid "Subjects, or events, of the trial with one analysis, at the same α and power. 0: leave the sizes out."
-msgstr "Personen oder Ereignisse der Studie mit einer einzigen Auswertung, bei gleichem α und gleicher Power. 0: ohne Umfänge."
-
-msgid "Observed z"
-msgstr "Beobachtetes z"
-
-msgid "The z statistics of the looks done so far, to see whether they crossed the boundary."
-msgstr "Die z-Statistiken der bisherigen Auswertungen, um zu sehen, ob sie die Grenze überschritten haben."
-
-msgid "Lower boundary"
-msgstr "Untere Grenze"
 
 msgid "Z boundary"
 msgstr "z-Grenze"
@@ -723,39 +813,3 @@ msgstr "Verbrauchtes Alpha"
 
 msgid "Power reached"
 msgstr "Erreichte Power"
-
-msgid "Observed"
-msgstr "Beobachtet"
-
-msgid "Crossed at look {look}"
-msgstr "Bei Auswertung {look} überschritten"
-
-msgid "Not crossed at the last look: no effect shown"
-msgstr "Bei der letzten Auswertung nicht überschritten: kein Effekt gezeigt"
-
-msgid "Not crossed up to look {look}: the trial goes on"
-msgstr "Bis Auswertung {look} nicht überschritten: die Studie geht weiter"
-
-msgid "Largest size"
-msgstr "Größter Umfang"
-
-msgid "Size expected with no effect"
-msgstr "Erwarteter Umfang ohne Effekt"
-
-msgid "Size expected with the effect sought"
-msgstr "Erwarteter Umfang beim gesuchten Effekt"
-
-msgid "Against the trial without looks"
-msgstr "Gegenüber der Studie ohne Zwischenauswertungen"
-
-msgid "At each look compare the test's z with the boundary, or its p with the nominal p: beyond it, the trial may stop for efficacy."
-msgstr "Vergleichen Sie bei jeder Auswertung das z des Tests mit der Grenze oder sein p mit dem nominalen p: jenseits davon darf die Studie wegen Wirksamkeit enden."
-
-msgid "After an early stop the estimated effect tends to be too large, and its usual confidence interval and p-value do not hold."
-msgstr "Nach einem vorzeitigen Ende ist der geschätzte Effekt tendenziell zu groß, und sein übliches Konfidenzintervall und sein p-Wert gelten nicht."
-
-msgid "There is no boundary for futility."
-msgstr "Es gibt keine Grenze für Aussichtslosigkeit."
-
-msgid "The first look is so early that nothing could cross it."
-msgstr "Die erste Auswertung ist so früh, dass nichts die Grenze überschreiten könnte."

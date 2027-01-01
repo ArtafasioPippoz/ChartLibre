@@ -6,7 +6,21 @@ ChartLibre is looking for people to join in, and much of the help needed takes n
 
 Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/CONTRIBUTING.md) or the [open issues](https://github.com/ArtafasioPippoz/ChartLibre/issues).
 
-## New since 0.8.0
+## New since 0.8.1
+
+- **Control Chart, I-MR-R/S**: the between/within chart, for subgroups that differ by nature, such as wafers, lots or set-ups.
+- **STDF files with thousands of tests** now import: a Measurements dataset holds every test, and the dies keep the first 1,900 as columns.
+- **Semiconductor SPC and wafer test**: a [guide from the file to the report](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/app/docs/guides/spc-semiconductor.md), a demo on NIST's lithography data, and a manual that opens with process control.
+- **Clinical trials pack**: baseline table, randomisation, time to event, sample size, means over visits, CONSORT diagram, subgroups, adverse events, liver safety, patient-level charts and interim looks.
+- **Try a change**: two links in a report compute the same analysis without its most extreme value, or on half the rows, and show both side by side. The table is never changed.
+- **Fast**: a switch above the charts draws large series with fewer points; the number of points and the method are in Settings > Charts. It takes the place of the downsample option of each figure and axis.
+- **Report**: figures with three or more rows of charts are drawn taller, and in the PDF a wide table wraps its words instead of being cut.
+- **Corrected, control limits**: with "Exclude flagged points", the limits of X-bar charts came out far too wide and those of moving range charts used the wrong formula. If you used that option, compute those charts again.
+- **Corrected, median survival time**: where the curve is exactly 0.5 for a step, the median is now the middle of the step, as in R and JMP.
+- **No empty "Chart" tab** is left by an analysis without a chart after a Preview.
+- German, Spanish, French and Italian are updated; part of the Clinical trials pack is still in English in the Italian version.
+
+## New in 0.8.1
 
 - **Table Operations** takes the place of the Query Builder: nineteen operations, each with its icon — select, sort, top N, random sample, duplicates, missing values, join, union, compare, stack, split, transpose, new column, recode, bin, split text, date parts, group, and a query of your own. Choose the operation, assign the columns, see the result; it is saved as a query that stays up to date, or as a new table.
 - **Select** joins several conditions with AND, OR and XOR.
