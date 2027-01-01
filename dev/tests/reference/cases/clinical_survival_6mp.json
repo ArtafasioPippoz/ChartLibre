@@ -1,0 +1,439 @@
+{
+  "analysis": "Clinical survival",
+  "table": "dev/tests/reference/data/leukaemia_6mp.csv",
+  "about": "The 6-MP leukaemia trial (Freireich et al. 1963): Kaplan-Meier, median times and the log-rank test.",
+  "roles": {
+    "time": "weeks",
+    "status": "status",
+    "events": [
+      1
+    ],
+    "arm": "arm"
+  },
+  "min_digits": 10,
+  "numbers": [
+    {
+      "name": "6-MP: events",
+      "chartlibre": "6-MP: events",
+      "jmp": {
+        "outline": "Summary",
+        "column": "Number failed",
+        "row": 1
+      }
+    },
+    {
+      "name": "6-MP: median",
+      "chartlibre": "6-MP: median",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Median Time",
+        "row": 1
+      }
+    },
+    {
+      "name": "6-MP: median lower 95%",
+      "chartlibre": "6-MP: median lower 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Lower 95%",
+        "row": 1
+      }
+    },
+    {
+      "name": "6-MP: survival at 6",
+      "chartlibre": "6-MP: survival at 6",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 2
+      }
+    },
+    {
+      "name": "6-MP: at risk at 6",
+      "chartlibre": "6-MP: at risk at 6",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 2
+      }
+    },
+    {
+      "name": "6-MP: survival at 7",
+      "chartlibre": "6-MP: survival at 7",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 3
+      }
+    },
+    {
+      "name": "6-MP: at risk at 7",
+      "chartlibre": "6-MP: at risk at 7",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 3
+      }
+    },
+    {
+      "name": "6-MP: survival at 10",
+      "chartlibre": "6-MP: survival at 10",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 5
+      }
+    },
+    {
+      "name": "6-MP: at risk at 10",
+      "chartlibre": "6-MP: at risk at 10",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 5
+      }
+    },
+    {
+      "name": "6-MP: survival at 13",
+      "chartlibre": "6-MP: survival at 13",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 7
+      }
+    },
+    {
+      "name": "6-MP: at risk at 13",
+      "chartlibre": "6-MP: at risk at 13",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 7
+      }
+    },
+    {
+      "name": "6-MP: survival at 16",
+      "chartlibre": "6-MP: survival at 16",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 8
+      }
+    },
+    {
+      "name": "6-MP: at risk at 16",
+      "chartlibre": "6-MP: at risk at 16",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 8
+      }
+    },
+    {
+      "name": "6-MP: survival at 22",
+      "chartlibre": "6-MP: survival at 22",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 12
+      }
+    },
+    {
+      "name": "6-MP: at risk at 22",
+      "chartlibre": "6-MP: at risk at 22",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 12
+      }
+    },
+    {
+      "name": "6-MP: survival at 23",
+      "chartlibre": "6-MP: survival at 23",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "Survival",
+        "row": 13
+      }
+    },
+    {
+      "name": "6-MP: at risk at 23",
+      "chartlibre": "6-MP: at risk at 23",
+      "jmp": {
+        "outline": "6-MP",
+        "column": "At Risk",
+        "row": 13
+      }
+    },
+    {
+      "name": "placebo: events",
+      "chartlibre": "placebo: events",
+      "jmp": {
+        "outline": "Summary",
+        "column": "Number failed",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: median",
+      "chartlibre": "placebo: median",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Median Time",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: median lower 95%",
+      "chartlibre": "placebo: median lower 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Lower 95%",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: median upper 95%",
+      "chartlibre": "placebo: median upper 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Upper 95%",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: survival at 1",
+      "chartlibre": "placebo: survival at 1",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: at risk at 1",
+      "chartlibre": "placebo: at risk at 1",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 2
+      }
+    },
+    {
+      "name": "placebo: survival at 2",
+      "chartlibre": "placebo: survival at 2",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 3
+      }
+    },
+    {
+      "name": "placebo: at risk at 2",
+      "chartlibre": "placebo: at risk at 2",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 3
+      }
+    },
+    {
+      "name": "placebo: survival at 3",
+      "chartlibre": "placebo: survival at 3",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 4
+      }
+    },
+    {
+      "name": "placebo: at risk at 3",
+      "chartlibre": "placebo: at risk at 3",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 4
+      }
+    },
+    {
+      "name": "placebo: survival at 4",
+      "chartlibre": "placebo: survival at 4",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 5
+      }
+    },
+    {
+      "name": "placebo: at risk at 4",
+      "chartlibre": "placebo: at risk at 4",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 5
+      }
+    },
+    {
+      "name": "placebo: survival at 5",
+      "chartlibre": "placebo: survival at 5",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 6
+      }
+    },
+    {
+      "name": "placebo: at risk at 5",
+      "chartlibre": "placebo: at risk at 5",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 6
+      }
+    },
+    {
+      "name": "placebo: survival at 8",
+      "chartlibre": "placebo: survival at 8",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 7
+      }
+    },
+    {
+      "name": "placebo: at risk at 8",
+      "chartlibre": "placebo: at risk at 8",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 7
+      }
+    },
+    {
+      "name": "placebo: survival at 11",
+      "chartlibre": "placebo: survival at 11",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 8
+      }
+    },
+    {
+      "name": "placebo: at risk at 11",
+      "chartlibre": "placebo: at risk at 11",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 8
+      }
+    },
+    {
+      "name": "placebo: survival at 12",
+      "chartlibre": "placebo: survival at 12",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 9
+      }
+    },
+    {
+      "name": "placebo: at risk at 12",
+      "chartlibre": "placebo: at risk at 12",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 9
+      }
+    },
+    {
+      "name": "placebo: survival at 15",
+      "chartlibre": "placebo: survival at 15",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 10
+      }
+    },
+    {
+      "name": "placebo: at risk at 15",
+      "chartlibre": "placebo: at risk at 15",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 10
+      }
+    },
+    {
+      "name": "placebo: survival at 17",
+      "chartlibre": "placebo: survival at 17",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 11
+      }
+    },
+    {
+      "name": "placebo: at risk at 17",
+      "chartlibre": "placebo: at risk at 17",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 11
+      }
+    },
+    {
+      "name": "placebo: survival at 22",
+      "chartlibre": "placebo: survival at 22",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 12
+      }
+    },
+    {
+      "name": "placebo: at risk at 22",
+      "chartlibre": "placebo: at risk at 22",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 12
+      }
+    },
+    {
+      "name": "placebo: survival at 23",
+      "chartlibre": "placebo: survival at 23",
+      "jmp": {
+        "outline": "placebo",
+        "column": "Survival",
+        "row": 13
+      }
+    },
+    {
+      "name": "placebo: at risk at 23",
+      "chartlibre": "placebo: at risk at 23",
+      "jmp": {
+        "outline": "placebo",
+        "column": "At Risk",
+        "row": 13
+      }
+    },
+    {
+      "name": "Log-rank ChiSquare",
+      "chartlibre": "Log-rank ChiSquare",
+      "jmp": {
+        "outline": "Tests Between Groups",
+        "column": "ChiSquare",
+        "row": 1
+      }
+    },
+    {
+      "name": "Log-rank Prob>ChiSq",
+      "chartlibre": "Log-rank Prob>ChiSq",
+      "jmp": {
+        "outline": "Tests Between Groups",
+        "column": "Prob>ChiSq",
+        "row": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "analysis": "Clinical survival",
+  "table": "dev/tests/reference/data/clinical_outcomes.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): time to any event. The control curve is exactly 0.5 for a step: the median is the middle of it.",
+  "roles": {
+    "time": "months",
+    "status": "status",
+    "events": [
+      1,
+      2
+    ],
+    "arm": "arm"
+  },
+  "min_digits": 10,
+  "numbers": [
+    {
+      "name": "Control: events",
+      "chartlibre": "Control: events",
+      "jmp": {
+        "outline": "Summary",
+        "column": "Number failed",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: median",
+      "chartlibre": "Control: median",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Median Time",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: median lower 95%",
+      "chartlibre": "Control: median lower 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Lower 95%",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: median upper 95%",
+      "chartlibre": "Control: median upper 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Upper 95%",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: survival at 0.08",
+      "chartlibre": "Control: survival at 0.08",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: at risk at 0.08",
+      "chartlibre": "Control: at risk at 0.08",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: survival at 1.81",
+      "chartlibre": "Control: survival at 1.81",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 22
+      }
+    },
+    {
+      "name": "Control: at risk at 1.81",
+      "chartlibre": "Control: at risk at 1.81",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 22
+      }
+    },
+    {
+      "name": "Control: survival at 4.16",
+      "chartlibre": "Control: survival at 4.16",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 42
+      }
+    },
+    {
+      "name": "Control: at risk at 4.16",
+      "chartlibre": "Control: at risk at 4.16",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 42
+      }
+    },
+    {
+      "name": "Control: survival at 5.99",
+      "chartlibre": "Control: survival at 5.99",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 62
+      }
+    },
+    {
+      "name": "Control: at risk at 5.99",
+      "chartlibre": "Control: at risk at 5.99",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 62
+      }
+    },
+    {
+      "name": "Control: survival at 9.18",
+      "chartlibre": "Control: survival at 9.18",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 82
+      }
+    },
+    {
+      "name": "Control: at risk at 9.18",
+      "chartlibre": "Control: at risk at 9.18",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 82
+      }
+    },
+    {
+      "name": "Control: survival at 14.54",
+      "chartlibre": "Control: survival at 14.54",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 108
+      }
+    },
+    {
+      "name": "Control: at risk at 14.54",
+      "chartlibre": "Control: at risk at 14.54",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 108
+      }
+    },
+    {
+      "name": "Control: survival at 27.65",
+      "chartlibre": "Control: survival at 27.65",
+      "jmp": {
+        "outline": "Control",
+        "column": "Survival",
+        "row": 141
+      }
+    },
+    {
+      "name": "Control: at risk at 27.65",
+      "chartlibre": "Control: at risk at 27.65",
+      "jmp": {
+        "outline": "Control",
+        "column": "At Risk",
+        "row": 141
+      }
+    },
+    {
+      "name": "Treatment: events",
+      "chartlibre": "Treatment: events",
+      "jmp": {
+        "outline": "Summary",
+        "column": "Number failed",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: median",
+      "chartlibre": "Treatment: median",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Median Time",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: median lower 95%",
+      "chartlibre": "Treatment: median lower 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Lower 95%",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: median upper 95%",
+      "chartlibre": "Treatment: median upper 95%",
+      "jmp": {
+        "outline": "Quantiles",
+        "column": "Upper 95%",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: survival at 0.06",
+      "chartlibre": "Treatment: survival at 0.06",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: at risk at 0.06",
+      "chartlibre": "Treatment: at risk at 0.06",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: survival at 2.39",
+      "chartlibre": "Treatment: survival at 2.39",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 19
+      }
+    },
+    {
+      "name": "Treatment: at risk at 2.39",
+      "chartlibre": "Treatment: at risk at 2.39",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 19
+      }
+    },
+    {
+      "name": "Treatment: survival at 4.91",
+      "chartlibre": "Treatment: survival at 4.91",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 36
+      }
+    },
+    {
+      "name": "Treatment: at risk at 4.91",
+      "chartlibre": "Treatment: at risk at 4.91",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 36
+      }
+    },
+    {
+      "name": "Treatment: survival at 6.6",
+      "chartlibre": "Treatment: survival at 6.6",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 53
+      }
+    },
+    {
+      "name": "Treatment: at risk at 6.6",
+      "chartlibre": "Treatment: at risk at 6.6",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 53
+      }
+    },
+    {
+      "name": "Treatment: survival at 9.11",
+      "chartlibre": "Treatment: survival at 9.11",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 70
+      }
+    },
+    {
+      "name": "Treatment: at risk at 9.11",
+      "chartlibre": "Treatment: at risk at 9.11",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 70
+      }
+    },
+    {
+      "name": "Treatment: survival at 14.45",
+      "chartlibre": "Treatment: survival at 14.45",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 94
+      }
+    },
+    {
+      "name": "Treatment: at risk at 14.45",
+      "chartlibre": "Treatment: at risk at 14.45",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 94
+      }
+    },
+    {
+      "name": "Treatment: survival at 25.41",
+      "chartlibre": "Treatment: survival at 25.41",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "Survival",
+        "row": 132
+      }
+    },
+    {
+      "name": "Treatment: at risk at 25.41",
+      "chartlibre": "Treatment: at risk at 25.41",
+      "jmp": {
+        "outline": "Treatment",
+        "column": "At Risk",
+        "row": 132
+      }
+    },
+    {
+      "name": "Log-rank ChiSquare",
+      "chartlibre": "Log-rank ChiSquare",
+      "jmp": {
+        "outline": "Tests Between Groups",
+        "column": "ChiSquare",
+        "row": 1
+      }
+    },
+    {
+      "name": "Log-rank Prob>ChiSq",
+      "chartlibre": "Log-rank Prob>ChiSq",
+      "jmp": {
+        "outline": "Tests Between Groups",
+        "column": "Prob>ChiSq",
+        "row": 1
+      }
+    }
+  ]
+}

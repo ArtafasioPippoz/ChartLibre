@@ -1,0 +1,31 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2027-01-01",
+  "values": {
+    "Nausea: difference": 0.0600000000000001,
+    "Nausea: lower 95%": -0.0172962996151475,
+    "Nausea: upper 95%": 0.135717352246727,
+    "Nausea: Fisher p": 0.169033158617271,
+    "Diarrhoea: difference": 0.08,
+    "Diarrhoea: lower 95%": 0.012486522242852,
+    "Diarrhoea: upper 95%": 0.145408214599253,
+    "Diarrhoea: Fisher p": 0.0275047350475026,
+    "Fatigue: difference": 0.12,
+    "Fatigue: lower 95%": 0.0277363841259705,
+    "Fatigue: upper 95%": 0.209105721137187,
+    "Fatigue: Fisher p": 0.0149179808939155,
+    "Headache: difference": 0.02,
+    "Headache: lower 95%": -0.0600729361495281,
+    "Headache: upper 95%": 0.0995466203600544,
+    "Headache: Fisher p": 0.742089984154847,
+    "Rash: difference": 0.0666666666666667,
+    "Rash: lower 95%": 0.00561716067457137,
+    "Rash: upper 95%": 0.12596178669385,
+    "Rash: Fisher p": 0.0440692310587599,
+    "ALT increased: difference": 0.0,
+    "ALT increased: lower 95%": -0.0400997233560878,
+    "ALT increased: upper 95%": 0.0400997233560878,
+    "ALT increased: Fisher p": 1.0
+  }
+}

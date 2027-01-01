@@ -1,0 +1,221 @@
+{
+  "analysis": "Clinical baseline",
+  "table": "dev/tests/reference/data/clinical_subjects.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): the table of baseline characteristics, all subjects.",
+  "roles": {
+    "continuous": [
+      "age",
+      "bmi"
+    ],
+    "nominal": [
+      "sex",
+      "stage"
+    ]
+  },
+  "numbers": [
+    {
+      "name": "All: age n",
+      "chartlibre": "All: age n",
+      "jmp": {
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "All: age mean",
+      "chartlibre": "All: age mean",
+      "jmp": {
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "All: age SD",
+      "chartlibre": "All: age SD",
+      "jmp": {
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "All: age median",
+      "chartlibre": "All: age median",
+      "jmp": {
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "All: age Q1",
+      "chartlibre": "All: age Q1",
+      "jmp": {
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "All: age Q3",
+      "chartlibre": "All: age Q3",
+      "jmp": {
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "All: bmi n",
+      "chartlibre": "All: bmi n",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "All: bmi mean",
+      "chartlibre": "All: bmi mean",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "All: bmi SD",
+      "chartlibre": "All: bmi SD",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "All: bmi median",
+      "chartlibre": "All: bmi median",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "All: bmi Q1",
+      "chartlibre": "All: bmi Q1",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "All: bmi Q3",
+      "chartlibre": "All: bmi Q3",
+      "jmp": {
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "All: sex F",
+      "chartlibre": "All: sex F",
+      "jmp": {
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "All: sex M",
+      "chartlibre": "All: sex M",
+      "jmp": {
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "All: stage II",
+      "chartlibre": "All: stage II",
+      "jmp": {
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "All: stage III",
+      "chartlibre": "All: stage III",
+      "jmp": {
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "All: stage IV",
+      "chartlibre": "All: stage IV",
+      "jmp": {
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 3
+      }
+    }
+  ]
+}

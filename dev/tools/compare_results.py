@@ -29,6 +29,7 @@ import pandas as pd
 import statsmodels.tools.sm_exceptions  # noqa: F401 - its "always" filters, set before ours can override them
 
 from dev.tests._nist_strd import lre
+from dev.tools import compare_clinical
 
 REFERENCE_DIR = PROJECT_DIR / "dev" / "tests" / "reference"
 CASES_DIR = REFERENCE_DIR / "cases"
@@ -195,7 +196,7 @@ def _fit_y_by_x(case: dict[str, Any], frame: pd.DataFrame) -> dict[str, float]:
 
 CHARTLIBRE = {"Distribution": _distribution, "Oneway": _oneway, "Fit Model": _fit_model, "Nonlinear": _nonlinear,
               "Hierarchical Cluster": _hierarchical, "Partition": _partition, "Bivariate": _fit_y_by_x,
-              "Contingency": _fit_y_by_x, "Logistic": _fit_y_by_x}
+              "Contingency": _fit_y_by_x, "Logistic": _fit_y_by_x, **compare_clinical.CHARTLIBRE}
 
 
 def chartlibre_values(case: dict[str, Any]) -> dict[str, float]:
@@ -364,7 +365,8 @@ def _named(case: dict[str, Any]) -> dict[str, str]:
 PYTHON_REFERENCE = {"Distribution": _python_distribution, "Oneway": _python_oneway, "Fit Model": _python_fit_model,
                     "Nonlinear": _python_nonlinear, "Hierarchical Cluster": _python_hierarchical,
                     "Partition": _python_partition, "Bivariate": _python_bivariate,
-                    "Contingency": _python_contingency, "Logistic": _python_logistic}
+                    "Contingency": _python_contingency, "Logistic": _python_logistic,
+                    **compare_clinical.PYTHON_REFERENCE}
 
 
 def reference_values(case: dict[str, Any], program: str = PYTHON) -> dict[str, float]:

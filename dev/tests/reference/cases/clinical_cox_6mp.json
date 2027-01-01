@@ -1,0 +1,47 @@
+{
+  "analysis": "Clinical hazard ratio",
+  "table": "dev/tests/reference/data/leukaemia_6mp.csv",
+  "about": "The 6-MP leukaemia trial (Freireich et al. 1963): the hazard ratio of placebo against 6-MP; many ties.",
+  "roles": {
+    "time": "weeks",
+    "status": "status",
+    "events": [
+      1
+    ],
+    "arm": "arm"
+  },
+  "numbers": [
+    {
+      "name": "All: hazard ratio",
+      "chartlibre": "All: hazard ratio",
+      "jmp": {
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "All: lower 95%",
+      "chartlibre": "All: lower 95%",
+      "jmp": {
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "All: upper 95%",
+      "chartlibre": "All: upper 95%",
+      "jmp": {
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    }
+  ],
+  "differences": {
+    "All: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "All: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "All: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py)."
+  }
+}

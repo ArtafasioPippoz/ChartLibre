@@ -1,0 +1,462 @@
+{
+  "analysis": "Clinical baseline",
+  "table": "dev/tests/reference/data/clinical_subjects.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): the table of baseline characteristics, by arm.",
+  "roles": {
+    "continuous": [
+      "age",
+      "bmi"
+    ],
+    "nominal": [
+      "sex",
+      "stage"
+    ],
+    "by": [
+      "arm"
+    ]
+  },
+  "numbers": [
+    {
+      "name": "Control: age n",
+      "chartlibre": "Control: age n",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control: age mean",
+      "chartlibre": "Control: age mean",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: age SD",
+      "chartlibre": "Control: age SD",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: age median",
+      "chartlibre": "Control: age median",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control: age Q1",
+      "chartlibre": "Control: age Q1",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "Control: age Q3",
+      "chartlibre": "Control: age Q3",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "Control: bmi n",
+      "chartlibre": "Control: bmi n",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control: bmi mean",
+      "chartlibre": "Control: bmi mean",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: bmi SD",
+      "chartlibre": "Control: bmi SD",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: bmi median",
+      "chartlibre": "Control: bmi median",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control: bmi Q1",
+      "chartlibre": "Control: bmi Q1",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "Control: bmi Q3",
+      "chartlibre": "Control: bmi Q3",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "Control: sex F",
+      "chartlibre": "Control: sex F",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: sex M",
+      "chartlibre": "Control: sex M",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: stage II",
+      "chartlibre": "Control: stage II",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "Control: stage III",
+      "chartlibre": "Control: stage III",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "Control: stage IV",
+      "chartlibre": "Control: stage IV",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment: age n",
+      "chartlibre": "Treatment: age n",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment: age mean",
+      "chartlibre": "Treatment: age mean",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment: age SD",
+      "chartlibre": "Treatment: age SD",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: age median",
+      "chartlibre": "Treatment: age median",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment: age Q1",
+      "chartlibre": "Treatment: age Q1",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "Treatment: age Q3",
+      "chartlibre": "Treatment: age Q3",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "age",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "Treatment: bmi n",
+      "chartlibre": "Treatment: bmi n",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment: bmi mean",
+      "chartlibre": "Treatment: bmi mean",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment: bmi SD",
+      "chartlibre": "Treatment: bmi SD",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: bmi median",
+      "chartlibre": "Treatment: bmi median",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment: bmi Q1",
+      "chartlibre": "Treatment: bmi Q1",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 7
+      }
+    },
+    {
+      "name": "Treatment: bmi Q3",
+      "chartlibre": "Treatment: bmi Q3",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "bmi",
+          "Quantiles"
+        ],
+        "column": 1,
+        "row": 5
+      }
+    },
+    {
+      "name": "Treatment: sex F",
+      "chartlibre": "Treatment: sex F",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment: sex M",
+      "chartlibre": "Treatment: sex M",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "sex",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: stage II",
+      "chartlibre": "Treatment: stage II",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment: stage III",
+      "chartlibre": "Treatment: stage III",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment: stage IV",
+      "chartlibre": "Treatment: stage IV",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "stage",
+          "Frequencies"
+        ],
+        "column": "Count",
+        "row": 3
+      }
+    }
+  ]
+}

@@ -32,7 +32,13 @@ at hand). The power counts only the crossings on the effect's side: that is what
 boundary, no estimate adjusted for the early stop.
 Step 11 done 2027-01-01, not committed: version 1.1.0, the manual's section covers every analysis and chart (PDF
 rebuilt), pack.md; every text the pack shows is in the de es fr catalogues; preview.png unchanged (CONSORT). Italian is left
-to the owner. The plan is complete; still to do: JMP's checks, trying the windows by hand, the commit.
+to the owner. The plan is complete; still to do: trying the windows by hand.
+JMP's checks done 2027-01-01 (JMP Pro 17.0.0): 12 cases in dev/tests/reference/cases/clinical_*.json, run by
+"Compare with JMP" with the others; the pack's numbers for them are in dev/tools/compare_clinical.py. All agree but two
+things. (1) The median survival time where the curve is exactly 0.5 for a step: JMP and R take the middle of the step, we
+took its start (7.63 against 7.49 in the demo's control arm, by rounding even its end): corrected. (2) Ties in the Cox model:
+Efron here and in R, Breslow in JMP (6-MP: 4.817 against 4.523); kept, and with Breslow's ties JMP's numbers come out.
+Reading a proportional hazards report with Get Text crashes JMP 17.0.0 on macOS; reading its columns does not.
 
 Decided (owner, 2026-12-31): off by default; the Kaplan-Meier chart may be changed, with its compatibility
 checked; academic research first, industry after; every number is compared with published data or with JMP.

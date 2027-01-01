@@ -1,0 +1,536 @@
+{
+  "analysis": "Clinical visits",
+  "table": "dev/tests/reference/data/clinical_visits.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): means over visits, as the chart of that name draws them.",
+  "roles": {
+    "continuous": [
+      "score"
+    ],
+    "by": [
+      "arm",
+      "week"
+    ]
+  },
+  "numbers": [
+    {
+      "name": "Control, 0: score n",
+      "chartlibre": "Control, 0: score n",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control, 0: score mean",
+      "chartlibre": "Control, 0: score mean",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control, 0: score SD",
+      "chartlibre": "Control, 0: score SD",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control, 0: score SE",
+      "chartlibre": "Control, 0: score SE",
+      "jmp": {
+        "group": 1,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Control, 4: score n",
+      "chartlibre": "Control, 4: score n",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control, 4: score mean",
+      "chartlibre": "Control, 4: score mean",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control, 4: score SD",
+      "chartlibre": "Control, 4: score SD",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control, 4: score SE",
+      "chartlibre": "Control, 4: score SE",
+      "jmp": {
+        "group": 2,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Control, 8: score n",
+      "chartlibre": "Control, 8: score n",
+      "jmp": {
+        "group": 3,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control, 8: score mean",
+      "chartlibre": "Control, 8: score mean",
+      "jmp": {
+        "group": 3,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control, 8: score SD",
+      "chartlibre": "Control, 8: score SD",
+      "jmp": {
+        "group": 3,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control, 8: score SE",
+      "chartlibre": "Control, 8: score SE",
+      "jmp": {
+        "group": 3,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Control, 12: score n",
+      "chartlibre": "Control, 12: score n",
+      "jmp": {
+        "group": 4,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control, 12: score mean",
+      "chartlibre": "Control, 12: score mean",
+      "jmp": {
+        "group": 4,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control, 12: score SD",
+      "chartlibre": "Control, 12: score SD",
+      "jmp": {
+        "group": 4,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control, 12: score SE",
+      "chartlibre": "Control, 12: score SE",
+      "jmp": {
+        "group": 4,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Control, 24: score n",
+      "chartlibre": "Control, 24: score n",
+      "jmp": {
+        "group": 5,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Control, 24: score mean",
+      "chartlibre": "Control, 24: score mean",
+      "jmp": {
+        "group": 5,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Control, 24: score SD",
+      "chartlibre": "Control, 24: score SD",
+      "jmp": {
+        "group": 5,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Control, 24: score SE",
+      "chartlibre": "Control, 24: score SE",
+      "jmp": {
+        "group": 5,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment, 0: score n",
+      "chartlibre": "Treatment, 0: score n",
+      "jmp": {
+        "group": 6,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment, 0: score mean",
+      "chartlibre": "Treatment, 0: score mean",
+      "jmp": {
+        "group": 6,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment, 0: score SD",
+      "chartlibre": "Treatment, 0: score SD",
+      "jmp": {
+        "group": 6,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment, 0: score SE",
+      "chartlibre": "Treatment, 0: score SE",
+      "jmp": {
+        "group": 6,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment, 4: score n",
+      "chartlibre": "Treatment, 4: score n",
+      "jmp": {
+        "group": 7,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment, 4: score mean",
+      "chartlibre": "Treatment, 4: score mean",
+      "jmp": {
+        "group": 7,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment, 4: score SD",
+      "chartlibre": "Treatment, 4: score SD",
+      "jmp": {
+        "group": 7,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment, 4: score SE",
+      "chartlibre": "Treatment, 4: score SE",
+      "jmp": {
+        "group": 7,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment, 8: score n",
+      "chartlibre": "Treatment, 8: score n",
+      "jmp": {
+        "group": 8,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment, 8: score mean",
+      "chartlibre": "Treatment, 8: score mean",
+      "jmp": {
+        "group": 8,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment, 8: score SD",
+      "chartlibre": "Treatment, 8: score SD",
+      "jmp": {
+        "group": 8,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment, 8: score SE",
+      "chartlibre": "Treatment, 8: score SE",
+      "jmp": {
+        "group": 8,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment, 12: score n",
+      "chartlibre": "Treatment, 12: score n",
+      "jmp": {
+        "group": 9,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment, 12: score mean",
+      "chartlibre": "Treatment, 12: score mean",
+      "jmp": {
+        "group": 9,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment, 12: score SD",
+      "chartlibre": "Treatment, 12: score SD",
+      "jmp": {
+        "group": 9,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment, 12: score SE",
+      "chartlibre": "Treatment, 12: score SE",
+      "jmp": {
+        "group": 9,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    },
+    {
+      "name": "Treatment, 24: score n",
+      "chartlibre": "Treatment, 24: score n",
+      "jmp": {
+        "group": 10,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 6
+      }
+    },
+    {
+      "name": "Treatment, 24: score mean",
+      "chartlibre": "Treatment, 24: score mean",
+      "jmp": {
+        "group": 10,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Treatment, 24: score SD",
+      "chartlibre": "Treatment, 24: score SD",
+      "jmp": {
+        "group": 10,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 2
+      }
+    },
+    {
+      "name": "Treatment, 24: score SE",
+      "chartlibre": "Treatment, 24: score SE",
+      "jmp": {
+        "group": 10,
+        "outline": [
+          "score",
+          "Summary Statistics"
+        ],
+        "column": 1,
+        "row": 3
+      }
+    }
+  ]
+}

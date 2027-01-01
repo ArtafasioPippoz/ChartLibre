@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import stats
 
-from app.analysis.diagnostics import SurvivalCurve, kaplan_meier
+from app.analysis.diagnostics import SurvivalCurve, kaplan_meier, median_time
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,11 +37,7 @@ class Incidence:
 
 
 def median(curve: SurvivalCurve) -> Estimate:
-    def first(values: np.ndarray) -> float:
-        found = np.nonzero(values[1:] <= 0.5)[0]
-        return float(curve.time[1:][found[0]]) if found.size else float("nan")
-
-    return Estimate(first(curve.survival), first(curve.lower), first(curve.upper))
+    return Estimate(*(median_time(curve.time, values) for values in (curve.survival, curve.lower, curve.upper)))
 
 
 def survival_at(curve: SurvivalCurve, t: float) -> Estimate:

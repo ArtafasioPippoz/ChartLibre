@@ -206,9 +206,26 @@ class SurvivalCurve:
     #: Censored observations, and the curve's height at each.
     censored_time: np.ndarray
     censored_survival: np.ndarray
-    #: The first time the curve reaches 0.5 or below; NaN if it never does.
+    #: See median_time.
     median: float
     n: int
+
+
+def median_time(time: np.ndarray, survival: np.ndarray) -> float:
+    """The time a survival curve, stepping to survival[i] at time[i], falls below 0.5; NaN if it never reaches it.
+
+    A curve that is exactly 0.5 between two steps has the middle of them, as in R and JMP. The product of the steps
+    misses an exact 0.5 by rounding, hence the tolerance.
+    """
+    reached = np.nonzero(survival <= 0.5 + 1e-9)[0]
+    if not reached.size:
+        return float("nan")
+    first = reached[0]
+    if survival[first] >= 0.5 - 1e-9:
+        later = np.nonzero(survival < 0.5 - 1e-9)[0]
+        if later.size:
+            return float((time[first] + time[later[0]]) / 2.0)
+    return float(time[first])
 
 
 def kaplan_meier(time: np.ndarray, event: np.ndarray, *, confidence: float = 0.95) -> SurvivalCurve:
@@ -256,7 +273,6 @@ def kaplan_meier(time: np.ndarray, event: np.ndarray, *, confidence: float = 0.9
     censored = np.sort(times[~observed])
     # The curve's height at each censored time: the last step at or before it.
     censored_index = np.maximum(np.searchsorted(step_time, censored, side="right") - 1, 0)
-    below = np.nonzero(survival <= 0.5)[0]
     return SurvivalCurve(
         time=step_time,
         survival=step_survival,
@@ -266,7 +282,7 @@ def kaplan_meier(time: np.ndarray, event: np.ndarray, *, confidence: float = 0.9
         events=np.concatenate(([0.0], deaths)),
         censored_time=censored,
         censored_survival=step_survival[censored_index],
-        median=float(distinct[below[0]]) if below.size else float("nan"),
+        median=median_time(distinct, survival),
         n=int(times.size),
     )
 

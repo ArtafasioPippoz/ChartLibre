@@ -1,0 +1,119 @@
+{
+  "analysis": "Clinical hazard ratio",
+  "table": "dev/tests/reference/data/clinical_outcomes.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): the hazard ratio in each subgroup, by stage.",
+  "roles": {
+    "time": "months",
+    "status": "status",
+    "events": [
+      1
+    ],
+    "arm": "arm",
+    "by": [
+      "stage"
+    ]
+  },
+  "numbers": [
+    {
+      "name": "II: hazard ratio",
+      "chartlibre": "II: hazard ratio",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "II: lower 95%",
+      "chartlibre": "II: lower 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "II: upper 95%",
+      "chartlibre": "II: upper 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    },
+    {
+      "name": "III: hazard ratio",
+      "chartlibre": "III: hazard ratio",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "III: lower 95%",
+      "chartlibre": "III: lower 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "III: upper 95%",
+      "chartlibre": "III: upper 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    },
+    {
+      "name": "IV: hazard ratio",
+      "chartlibre": "IV: hazard ratio",
+      "jmp": {
+        "group": 3,
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "IV: lower 95%",
+      "chartlibre": "IV: lower 95%",
+      "jmp": {
+        "group": 3,
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "IV: upper 95%",
+      "chartlibre": "IV: upper 95%",
+      "jmp": {
+        "group": 3,
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    }
+  ],
+  "differences": {
+    "II: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "II: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "II: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "III: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "III: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "III: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "IV: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "IV: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "IV: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py)."
+  }
+}

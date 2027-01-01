@@ -1,0 +1,259 @@
+{
+  "analysis": "Clinical risk difference",
+  "table": "dev/tests/reference/data/clinical_adverse_events.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): adverse events, the difference in risk (treatment - control), Agresti and Caffo's interval and Fisher's exact test. JMP's interval is its adjusted Wald one.",
+  "roles": {
+    "arm": "arm",
+    "terms": [
+      "Nausea",
+      "Diarrhoea",
+      "Fatigue",
+      "Headache",
+      "Rash",
+      "ALT increased"
+    ]
+  },
+  "min_digits": 9,
+  "numbers": [
+    {
+      "name": "Nausea: difference",
+      "chartlibre": "Nausea: difference",
+      "jmp": {
+        "group": 1,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Nausea: lower 95%",
+      "chartlibre": "Nausea: lower 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "Nausea: upper 95%",
+      "chartlibre": "Nausea: upper 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "Nausea: Fisher p",
+      "chartlibre": "Nausea: Fisher p",
+      "jmp": {
+        "group": 1,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    },
+    {
+      "name": "Diarrhoea: difference",
+      "chartlibre": "Diarrhoea: difference",
+      "jmp": {
+        "group": 2,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Diarrhoea: lower 95%",
+      "chartlibre": "Diarrhoea: lower 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "Diarrhoea: upper 95%",
+      "chartlibre": "Diarrhoea: upper 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "Diarrhoea: Fisher p",
+      "chartlibre": "Diarrhoea: Fisher p",
+      "jmp": {
+        "group": 2,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    },
+    {
+      "name": "Fatigue: difference",
+      "chartlibre": "Fatigue: difference",
+      "jmp": {
+        "group": 3,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Fatigue: lower 95%",
+      "chartlibre": "Fatigue: lower 95%",
+      "jmp": {
+        "group": 3,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "Fatigue: upper 95%",
+      "chartlibre": "Fatigue: upper 95%",
+      "jmp": {
+        "group": 3,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "Fatigue: Fisher p",
+      "chartlibre": "Fatigue: Fisher p",
+      "jmp": {
+        "group": 3,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    },
+    {
+      "name": "Headache: difference",
+      "chartlibre": "Headache: difference",
+      "jmp": {
+        "group": 4,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Headache: lower 95%",
+      "chartlibre": "Headache: lower 95%",
+      "jmp": {
+        "group": 4,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "Headache: upper 95%",
+      "chartlibre": "Headache: upper 95%",
+      "jmp": {
+        "group": 4,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "Headache: Fisher p",
+      "chartlibre": "Headache: Fisher p",
+      "jmp": {
+        "group": 4,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    },
+    {
+      "name": "Rash: difference",
+      "chartlibre": "Rash: difference",
+      "jmp": {
+        "group": 5,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "Rash: lower 95%",
+      "chartlibre": "Rash: lower 95%",
+      "jmp": {
+        "group": 5,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "Rash: upper 95%",
+      "chartlibre": "Rash: upper 95%",
+      "jmp": {
+        "group": 5,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "Rash: Fisher p",
+      "chartlibre": "Rash: Fisher p",
+      "jmp": {
+        "group": 5,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    },
+    {
+      "name": "ALT increased: difference",
+      "chartlibre": "ALT increased: difference",
+      "jmp": {
+        "group": 6,
+        "outline": "Two Sample Test for Proportions",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "ALT increased: lower 95%",
+      "chartlibre": "ALT increased: lower 95%",
+      "jmp": {
+        "group": 6,
+        "outline": "Two Sample Test for Proportions",
+        "column": 2,
+        "row": 1
+      }
+    },
+    {
+      "name": "ALT increased: upper 95%",
+      "chartlibre": "ALT increased: upper 95%",
+      "jmp": {
+        "group": 6,
+        "outline": "Two Sample Test for Proportions",
+        "column": 3,
+        "row": 1
+      }
+    },
+    {
+      "name": "ALT increased: Fisher p",
+      "chartlibre": "ALT increased: Fisher p",
+      "jmp": {
+        "group": 6,
+        "outline": "Tests",
+        "column": "Prob",
+        "row": 3
+      }
+    }
+  ]
+}

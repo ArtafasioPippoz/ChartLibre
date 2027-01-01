@@ -119,3 +119,14 @@ def test_mosaic_tiles_are_the_joint_proportions_and_the_test_is_pearsons() -> No
     weighted = dg.mosaic(np.array(["a", "a", "b", "b"], dtype=object), np.array(["x", "y", "x", "y"], dtype=object),
                          np.array([20.0, 10, 20, 50]), gap=0.0)
     assert weighted.chi_square == pytest.approx(chi2)
+
+
+def test_a_curve_exactly_at_one_half_has_the_middle_of_the_step_as_its_median() -> None:
+    """As R's survfit and JMP: 1, 2, 3, 4 without censoring is 2.5, whatever the product's rounding leaves."""
+    kaplan_meier = dg.kaplan_meier
+    assert kaplan_meier(np.arange(1.0, 5.0), np.ones(4)).median == 2.5
+    for n in range(2, 200, 2):
+        times = np.arange(1.0, n + 1)
+        assert kaplan_meier(times, np.ones(n)).median == np.median(times)
+    assert kaplan_meier(np.arange(1.0, 6.0), np.ones(5)).median == 3.0
+    assert kaplan_meier(np.array([1.0, 2.0, 3.0, 4.0]), np.array([1.0, 1.0, 0.0, 0.0])).median == 2.0

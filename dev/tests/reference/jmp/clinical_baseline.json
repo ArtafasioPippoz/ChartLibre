@@ -1,0 +1,24 @@
+{
+  "program": "JMP",
+  "version": "17.0.0",
+  "date": "2027-01-01",
+  "values": {
+    "All: age n": 300.0,
+    "All: age mean": 60.7233333333333,
+    "All: age SD": 9.4150020233253,
+    "All: age median": 61.0,
+    "All: age Q1": 54.0,
+    "All: age Q3": 67.0,
+    "All: bmi n": 293.0,
+    "All: bmi mean": 26.0750853242321,
+    "All: bmi SD": 3.71495871161393,
+    "All: bmi median": 25.8,
+    "All: bmi Q1": 23.3,
+    "All: bmi Q3": 28.75,
+    "All: sex F": 142.0,
+    "All: sex M": 158.0,
+    "All: stage II": 78.0,
+    "All: stage III": 139.0,
+    "All: stage IV": 83.0
+  }
+}

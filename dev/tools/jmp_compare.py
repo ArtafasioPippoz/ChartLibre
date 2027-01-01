@@ -12,7 +12,8 @@ heading, which JMP matches in every language it speaks - and the row's place: jm
 "name, value" line a number, "FAIL" where the report has no such cell. Reading it keeps JMP's numbers, version and
 the date in dev/tests/reference/jmp/<case>.json, so the comparison runs without JMP from then on.
 
-A case's "jmp" is {"outline": title, "column": heading or place, "row": place}, places counted from 1, or
+A case's "jmp" is {"outline": title (or titles, outer first), "column": heading or place, "row": place}, places
+counted from 1 - with "group": place when the platform gives one report per By group or per response - or
 {"jsl": expression} for a number no table shows (a cluster's size, from the saved clusters): the case's
 "jmp_prepare" lines run first and leave what the expressions read.
 """
@@ -86,6 +87,37 @@ def _launch(case: dict[str, Any]) -> str:
         factors = ", ".join(_column(name) for name in roles["factors"])
         return (f"obj = dt << Partition( Y( {_column(roles['y'])} ), X( {factors} ),\n"
                 f"\t\tMinimum Size Split( {int(roles['min_leaf'])} ) );")
+    if case["analysis"].startswith("Clinical "):
+        return _launch_clinical(case)
+    raise ValueError(f"No JMP platform for {case['analysis']}.")
+
+
+def _launch_clinical(case: dict[str, Any]) -> str:
+    """The platforms of the clinical trials cases; with a By, or several terms, obj is a list."""
+    roles = case["roles"]
+    by = f", By( {', '.join(_column(name) for name in roles['by'])} )" if roles.get("by") else ""
+    if case["analysis"] in ("Clinical baseline", "Clinical visits"):
+        parts = [f"Continuous Distribution( Column( {_column(name)} ) )" for name in roles["continuous"]]
+        parts += [f"Nominal Distribution( Column( {_column(name)} ) )" for name in roles.get("nominal", [])]
+        return f"obj = dt << Distribution( {', '.join(parts)}{by} );"
+    arm = _column(roles["arm"])
+    if case["analysis"] == "Clinical risk difference":
+        terms = ", ".join(_column(name) for name in roles["terms"])
+        return (f"obj = dt << Contingency( Y( {terms} ), X( {arm} ), Two Sample Test for Proportions( 1 ),\n"
+                "\t\tFisher's Exact Test( 1 ) );")
+    events = ", ".join(str(int(code)) for code in roles["events"])
+    censored = (f'dt << New Column( "ChartLibre censored", Numeric, "Nominal",\n\t\tSet Each Value( '
+                f'If( Contains( {{{events}}}, {_column(roles["status"])} ), 0, 1 ) ) );\n')
+    time = f'Y( {_column(roles["time"])} ), Censor( :Name( "ChartLibre censored" ) ), Censor Code( 1 )'
+    if case["analysis"] == "Clinical survival":
+        return censored + f"obj = dt << Survival( {time}, Grouping( {arm} ) );"
+    if case["analysis"] == "Clinical hazard ratio":
+        # No Get Text on this report: it crashes JMP 17.0.0 on macOS. Reading its columns does not.
+        other = _column(roles["interaction"]) if "interaction" in roles else ""
+        effects = f"{arm}, {other}, {arm} * {other}" if other else arm
+        return censored + (f"obj = dt << Fit Model( {time}, Effects( {effects} ){by},\n"
+                           '\t\tPersonality( "Proportional Hazard" ), '
+                           "Run( Likelihood Ratio Tests( 1 ), Risk Ratios( 1 ) ) );")
     raise ValueError(f"No JMP platform for {case['analysis']}.")
 
 
@@ -117,7 +149,10 @@ def _cell(jmp: dict[str, Any]) -> str:
         return f"({jmp['jsl']})"
     column = jmp["column"]
     column_box = f"Number Col Box( {int(column)} )" if isinstance(column, int) else f"Number Col Box( {_string(column)} )"
-    return f"(rep[Outline Box( {_string(jmp['outline'])} )][{column_box}] << Get)[{int(jmp['row'])}]"
+    outlines = [jmp["outline"]] if isinstance(jmp["outline"], str) else jmp["outline"]
+    path = "".join(f"[Outline Box( {_string(title)} )]" for title in outlines)
+    report = f"Report( obj[{int(jmp['group'])}] )" if "group" in jmp else "rep"
+    return f"({report}{path}[{column_box}] << Get)[{int(jmp['row'])}]"
 
 
 def case_script(case: dict[str, Any]) -> str:
@@ -125,13 +160,13 @@ def case_script(case: dict[str, Any]) -> str:
     body = [f'dt = Open( here || "{case["name"]}.csv" );',
             *_modelling_types(case, cr.case_table(case)),
             _launch(case),
-            "rep = Report( obj );",
+            "If( !Is List( obj ), rep = Report( obj ) );",
             *case.get("jmp_prepare", []),
             'text = "JMP\\!t" || JMP Version() || "\\!N";']
     for number in case["numbers"]:
         body.append(f'text ||= {_string(number["name"])} || "\\!t" || '
                     f'Try( Char( {_cell(number["jmp"])} ), "{FAILED}" ) || "\\!N";')
-    body += [f"Save Text File( {out}, text );", "obj << Close Window;", "Close( dt, No Save );"]
+    body += [f"Save Text File( {out}, text );", "If( Is List( obj ), obj[1], obj ) << Close Window;", "Close( dt, No Save );"]
     # A case that fails writes why, and the others still run.
     return "\n".join([f"// {case['name']}: {case['analysis']}", "Try(",
                       *("\t" + line.replace("\n", "\n\t") for line in body),

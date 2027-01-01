@@ -9,8 +9,10 @@ import json
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
+from dev.tools import compare_clinical as cc
 from dev.tools import compare_results as cr
 from dev.tools import jmp_compare as jc
 
@@ -142,6 +144,28 @@ def test_chartlibre_agrees_with_the_values_jmp_gave() -> None:
         for row in cr.compare(case, "jmp"):
             assert row["other"] is not None, f"{case['name']}: {row['name']} has no JMP value"
             assert row["difference"] or row["digits"] >= min(case.get("min_digits", 11), 11), row
+
+
+def test_the_hazard_ratios_differ_from_jmps_by_the_ties_alone() -> None:
+    """The reason the Cox cases give: with Breslow's ties the same model gives JMP's numbers."""
+    cases = [cr.load_case(path) for path in cr.case_paths() if "_cox_" in path.stem]
+    assert len(cases) == 6
+    for case in cases:
+        ours = cc.hazard_ratios(case, cr.case_table(case), "breslow")
+        for name, jmp in cr.reference_values(case, "jmp").items():
+            assert cr.lre(ours[name], jmp) >= 10, f"{case['name']}: {name}"
+
+
+def test_the_clinical_cases_analyse_the_packs_demo_trial() -> None:
+    from clinical_trials import demo
+
+    tables = demo.trial()
+    for name in ("subjects", "visits"):
+        kept = pd.read_csv(cr.REFERENCE_DIR / "data" / f"clinical_{name}.csv")
+        pd.testing.assert_frame_equal(kept, tables[name][list(kept.columns)].reset_index(drop=True), check_dtype=False)
+    kept = pd.read_csv(cr.REFERENCE_DIR / "data" / "clinical_outcomes.csv")
+    pd.testing.assert_frame_equal(kept[list(tables["outcomes"].columns)], tables["outcomes"].reset_index(drop=True),
+                                  check_dtype=False)
 
 
 def test_each_number_gets_a_verdict_and_the_page_one_overall() -> None:

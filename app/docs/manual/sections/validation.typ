@@ -69,6 +69,12 @@ number, past anything either prints.
   [Partition], [7], [15], ok,
 )
 
+The *Clinical trials* pack has 12 cases more, 223 numbers, on its demo trial and on the 6-MP leukaemia trial:
+baseline characteristics, means over visits, Kaplan--Meier curves with numbers at risk, median times and the log-rank
+test, risk differences with Fisher's test, hazard ratios by subgroup and their interaction. They agree to 9 digits or
+more, except the hazard ratios: ChartLibre breaks tied times by Efron's method, as R does, JMP by Breslow's. With few
+ties the third digit at most moves; on the 6-MP trial, which has many, the ratio is 4.82 against 4.52.
+
 The quartiles differ by definition: ChartLibre interpolates between the (n−1)p-th values (NumPy's default), JMP
 takes the (n+1)p-th. The logistic and nonlinear fits are iterated by both programs until they converge, which
 leaves the last digits to each one's stopping rule.

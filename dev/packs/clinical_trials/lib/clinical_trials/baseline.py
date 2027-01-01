@@ -41,14 +41,19 @@ def _number(value: float) -> str:
     return "" if not np.isfinite(value) else f"{value:.3g}" if abs(value) < 1000 else f"{value:.0f}"
 
 
+def centre(values: np.ndarray, summary: str) -> tuple[float, ...]:
+    """(median, Q1, Q3) or (mean, standard deviation)."""
+    if summary == MEDIAN:
+        q1, median, q3 = np.quantile(values, (0.25, 0.5, 0.75), method="weibull")
+        return float(median), float(q1), float(q3)
+    return float(values.mean()), float(values.std(ddof=1)) if values.size > 1 else float("nan")
+
+
 def describe(values: np.ndarray, summary: str) -> str:
     if values.size == 0:
         return ""
-    if summary == MEDIAN:
-        q1, median, q3 = np.quantile(values, (0.25, 0.5, 0.75), method="weibull")
-        return f"{_number(median)} [{_number(q1)}, {_number(q3)}]"
-    spread = values.std(ddof=1) if values.size > 1 else float("nan")
-    return f"{_number(values.mean())} ({_number(spread)})"
+    middle, *spread = map(_number, centre(values, summary))
+    return f"{middle} [{', '.join(spread)}]" if summary == MEDIAN else f"{middle} ({spread[0]})"
 
 
 def baseline_table(frame: pd.DataFrame, arm: str, variables: Sequence[str], continuous: Sequence[str],

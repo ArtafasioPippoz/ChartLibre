@@ -1,0 +1,28 @@
+{
+  "analysis": "Clinical hazard ratio",
+  "table": "dev/tests/reference/data/clinical_outcomes.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): the test of treatment by sex, two models' likelihoods compared.",
+  "roles": {
+    "time": "months",
+    "status": "status",
+    "events": [
+      1
+    ],
+    "arm": "arm",
+    "interaction": "sex"
+  },
+  "numbers": [
+    {
+      "name": "Interaction Prob>ChiSq",
+      "chartlibre": "Interaction Prob>ChiSq",
+      "jmp": {
+        "outline": "Effect Likelihood Ratio Tests",
+        "column": "Prob>ChiSq",
+        "row": 3
+      }
+    }
+  ],
+  "differences": {
+    "Interaction Prob>ChiSq": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py)."
+  }
+}

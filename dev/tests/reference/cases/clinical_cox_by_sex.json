@@ -1,0 +1,86 @@
+{
+  "analysis": "Clinical hazard ratio",
+  "table": "dev/tests/reference/data/clinical_outcomes.csv",
+  "about": "The clinical trials pack's demo trial (synthetic, 150 subjects an arm): the hazard ratio in each subgroup, by sex.",
+  "roles": {
+    "time": "months",
+    "status": "status",
+    "events": [
+      1
+    ],
+    "arm": "arm",
+    "by": [
+      "sex"
+    ]
+  },
+  "numbers": [
+    {
+      "name": "F: hazard ratio",
+      "chartlibre": "F: hazard ratio",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "F: lower 95%",
+      "chartlibre": "F: lower 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "F: upper 95%",
+      "chartlibre": "F: upper 95%",
+      "jmp": {
+        "group": 1,
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    },
+    {
+      "name": "M: hazard ratio",
+      "chartlibre": "M: hazard ratio",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 1,
+        "row": 1
+      }
+    },
+    {
+      "name": "M: lower 95%",
+      "chartlibre": "M: lower 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 4,
+        "row": 1
+      }
+    },
+    {
+      "name": "M: upper 95%",
+      "chartlibre": "M: upper 95%",
+      "jmp": {
+        "group": 2,
+        "outline": "Risk Ratios",
+        "column": 5,
+        "row": 1
+      }
+    }
+  ],
+  "differences": {
+    "F: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "F: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "F: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "M: hazard ratio": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "M: lower 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py).",
+    "M: upper 95%": "ChartLibre breaks ties by Efron's method, as R's coxph does, JMP by Breslow's. With Breslow's the same model gives JMP's number (dev/tests/test_jmp_compare.py)."
+  }
+}
