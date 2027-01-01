@@ -90,6 +90,27 @@ def test_excluding_everything_keeps_every_point_and_says_so() -> None:
     assert chart.center == pytest.approx(5.0)
 
 
+@pytest.mark.parametrize(("chart", "sigma"), [(cc.CHART_XBAR_R, 2.0 / 1.693), (cc.CHART_XBAR_S, 1.0 / 0.8862)])
+def test_revised_xbar_limits_use_the_spread_of_the_subgroups_kept(chart: str, sigma: float) -> None:
+    # Eight subgroups around 10 and one around 15, which signals; without it the spread is the eight's.
+    y = np.array([9.0, 10.0, 11.0] * 8 + [13.0, 14.0, 18.0])
+    revised = cc.variables_chart(chart, np.arange(27.0), y, subgroup=3, nelson=False, exclude_violations=True)
+    assert revised.details["excluded"] == 1
+    assert revised.center == pytest.approx(10.0)
+    assert revised.sigma == pytest.approx(sigma)
+    assert revised.upper == pytest.approx(10.0 + 3.0 * sigma / np.sqrt(3.0))
+
+
+def test_revised_moving_range_limits_are_still_those_of_a_range() -> None:
+    y = np.array([0.0, 1.0] * 10 + [20.0] + [0.0, 1.0] * 10)  # up to 20 and back: two ranges signal
+    revised = cc.variables_chart(cc.CHART_MOVING_RANGE, np.arange(y.size, dtype=float), y, nelson=False,
+                                 exclude_violations=True)
+    assert revised.details["excluded"] == 2
+    assert revised.center == pytest.approx(1.0)
+    assert revised.upper == pytest.approx(3.267)
+    assert revised.lower == 0.0
+
+
 def test_p_chart_limits_vary_with_the_sample_size() -> None:
     counts = np.array([5.0, 10.0, 5.0, 20.0])
     sizes = np.array([50.0, 100.0, 50.0, 200.0])

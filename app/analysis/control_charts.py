@@ -243,6 +243,19 @@ def individuals_chart(
     )
 
 
+def _range_limits(mean_range: float, sigma_limit: float) -> tuple[float, float, float]:
+    """(upper, lower, sigma) of a moving-range chart whose centre is *mean_range*.
+
+    D3/D4 rather than centre +/- k sigma: a range is non-negative and its
+    distribution is skewed, so symmetric limits would put the lower one below
+    zero and never signal.
+    """
+    _d2, _d3, _c4, _a2, d3_limit, d4_limit, _b3, _b4 = SPC_CONSTANTS[2]
+    upper = d4_limit * mean_range
+    sigma = (upper - mean_range) / sigma_limit if sigma_limit else 0.0
+    return upper, d3_limit * mean_range, sigma
+
+
 def moving_range_chart(
     x_values: np.ndarray,
     y_values: np.ndarray,
@@ -250,14 +263,7 @@ def moving_range_chart(
 ) -> tuple[np.ndarray, np.ndarray, float, float, float, float, int, dict[str, Any]]:
     moving_range = np.abs(np.diff(y_values))
     mean_range = float(np.mean(moving_range)) if moving_range.size else 0.0
-    _d2, _d3, _c4, _a2, d3_limit, d4_limit, _b3, _b4 = SPC_CONSTANTS[2]
-
-    # The MR chart uses D3/D4 rather than centre +/- k sigma: a range is
-    # non-negative and its distribution is skewed, so symmetric limits
-    # would put the lower one below zero and never signal.
-    upper = d4_limit * mean_range
-    lower = d3_limit * mean_range
-    sigma = (upper - mean_range) / sigma_limit if sigma_limit else 0.0
+    upper, lower, sigma = _range_limits(mean_range, sigma_limit)
 
     return (
         # One shorter than the source: the first point has no predecessor.
@@ -309,6 +315,30 @@ def limits_from_subgroup_stats(
     )
 
 
+def _grouped(x_values: np.ndarray, y_values: np.ndarray, size: int) -> tuple[np.ndarray, np.ndarray]:
+    """Consecutive values in subgroups of *size*: each one's x (the midpoint of its points) and its values.
+
+    What is left over at the end is not a subgroup; two subgroups at least.
+    """
+    count = y_values.size // size
+    if count < 2:
+        raise ValueError(
+            f"a subgroup size of {size} gives {count} subgroup(s); "
+            f"at least 2 are needed"
+        )
+    used = count * size
+    return x_values[:used].reshape(count, size).mean(axis=1), y_values[:used].reshape(count, size)
+
+
+def _dispersions(grouped: np.ndarray, by_std: bool) -> np.ndarray:
+    """Each subgroup's standard deviation, or its range."""
+    if by_std:
+        # ddof=1: the within-subgroup standard deviation is an estimate
+        # from a sample, and c4 is tabulated for the ddof=1 form.
+        return grouped.std(axis=1, ddof=1)
+    return grouped.max(axis=1) - grouped.min(axis=1)
+
+
 def subgrouped_chart(
     x_values: np.ndarray,
     y_values: np.ndarray,
@@ -317,32 +347,15 @@ def subgrouped_chart(
     sigma_limit: float,
 ) -> tuple[np.ndarray, np.ndarray, float, float, float, float, int, dict[str, Any]]:
     size = max(2, int(subgroup))
-    count = y_values.size // size
-    if count < 2:
-        raise ValueError(
-            f"a subgroup size of {size} gives {count} subgroup(s); "
-            f"at least 2 are needed"
-        )
-
-    used = count * size
-    remainder = y_values.size - used
-    grouped = y_values[:used].reshape(count, size)
+    # One x per subgroup, so the chart still lines up with the source's axis.
+    subgroup_x, grouped = _grouped(x_values, y_values, size)
+    count = grouped.shape[0]
+    remainder = y_values.size - count * size
 
     means = grouped.mean(axis=1)
-    if chart == CHART_XBAR_S:
-        # ddof=1: the within-subgroup standard deviation is an estimate
-        # from a sample, and c4 is tabulated for the ddof=1 form.
-        dispersions = grouped.std(axis=1, ddof=1)
-    else:
-        dispersions = grouped.max(axis=1) - grouped.min(axis=1)
-
     center, upper, lower, sigma = limits_from_subgroup_stats(
-        means, dispersions, size, sigma_limit, chart
+        means, _dispersions(grouped, chart == CHART_XBAR_S), size, sigma_limit, chart
     )
-
-    # One x per subgroup: the midpoint of the points it covers, so the
-    # chart still lines up with the source's axis.
-    subgroup_x = x_values[:used].reshape(count, size).mean(axis=1)
 
     _constants, exact = spc_constants(size)
     meta: dict[str, Any] = {
@@ -609,9 +622,13 @@ def variables_chart(
             # estimator robust to them.
             sub_y = plot_y[keep]
             if chart in SUBGROUPED_CHARTS:
+                spread = _dispersions(_grouped(x, y, size)[1], chart == CHART_XBAR_S)
                 center, upper, lower, sigma = limits_from_subgroup_stats(
-                    sub_y, meta.get("dispersion_kept", sub_y), size, sigma_limit, chart
+                    sub_y, spread[keep], size, sigma_limit, chart
                 )
+            elif chart == CHART_MOVING_RANGE:
+                center = float(np.mean(sub_y))
+                upper, lower, sigma = _range_limits(center, sigma_limit)
             else:
                 center, upper, lower, sigma = limits_from_individuals(sub_y, sigma_limit)
             upper_band = np.full(plot_y.size, upper)
