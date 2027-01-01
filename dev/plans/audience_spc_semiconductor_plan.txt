@@ -57,7 +57,8 @@ Steps
    or after step 7.
    Checked: the steps run in the real main window, drawn without showing it, screenshots from that run; every local
    link exists. Not clicked through by hand.
-6. Opening of the manual (M).
+6. Opening of the manual (M). Text and cover done 2027-01-01; user_manual.pdf still to be rebuilt, once the manual
+   changes of the other work in progress are committed (before step 7).
    app/docs/manual/sections/intro.typ, start.typ (or a new section), user_manual.typ (cover), user_manual.pdf.
    Check: typst compile without errors, cover and first pages looked at, test_manual_*.py.
 7. Release 0.8.2 (S, needs the owner's OK).

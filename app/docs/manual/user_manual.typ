@@ -62,6 +62,13 @@
   fill: white, stroke: 1.2pt + white.transparentize(30%),
   image("examples/" + name + ".png", width: 100%, height: 100%, fit: fit),
 )
+// The two large cards, of process control and wafer test, drawn from the demos;
+// shown whole.
+#let shot(name) = box(
+  width: 100%, height: 100%, radius: 7pt, clip: true, inset: 3pt,
+  fill: white, stroke: 1.2pt + white.transparentize(30%),
+  image("screenshots/" + name + ".png", width: 100%, height: 100%, fit: "contain"),
+)
 
 #page(margin: 0pt, header: none, footer: none, numbering: none,
   fill: gradient.linear(rgb("#0b1f3a"), rgb("#0d5c73"), rgb("#14a38b"), angle: 60deg),
@@ -78,15 +85,16 @@
     #text(size: 18pt, fill: rgb("#f5d27a"), style: "italic")[User Manual]
     #v(0.35cm)
     #text(size: 11.5pt, fill: white.transparentize(15%))[
-      Explore your data, run the analysis, publish the chart.
+      Process control and wafer test, from the file to the report — \
+      and charts and analyses for any other data.
     ]
     #v(0.6cm)
 
     #grid(
       columns: (1fr, 1fr, 1fr), rows: (3.15cm, 3.15cm, 3.15cm, 3.15cm), gutter: 0.35cm,
-      grid.cell(rowspan: 2, card("chart_surface_plot", 100%, 100%)),
-      grid.cell(colspan: 2, rowspan: 2, card("analysis_pls", 100%, 100%)),
-      card("chart_kaplan_meier", 100%, 100%), card("chart_violin_plot", 100%, 100%),
+      grid.cell(rowspan: 2, shot("cover_wafer_map")),
+      grid.cell(colspan: 2, rowspan: 2, shot("cover_control_chart")),
+      card("chart_surface_plot", 100%, 100%), card("chart_violin_plot", 100%, 100%),
       grid.cell(rowspan: 2, card("chart_3d_bar_chart", 100%, 100%)),
       card("chart_contour_plot", 100%, 100%), card("chart_heatmap", 100%, 100%),
     )

@@ -2,7 +2,7 @@
 
 = Introduction
 
-ChartLibre is a desktop application for Windows and macOS for importing tabular data, querying it with SQL, analysing it and turning it into scientific charts — from histograms to survival curves and 3D surfaces — without writing code. It is free and open source (MIT licence). It was written mostly by Claude, Anthropic's AI model, in conversation with its author, who designed it, set its direction and tested it. It is young software: test it on your own data before relying on it.
+ChartLibre is a desktop application for Windows and macOS for statistical process control and wafer test: from a measurement file or a tester's STDF file to control charts, wafer maps and a report, without writing code and with the data staying on your computer. It is also a general tool for importing tabular data, querying it with SQL, analysing it and turning it into scientific charts, from histograms to survival curves and 3D surfaces. It is free and open source (MIT licence). It was written mostly by Claude, Anthropic's AI model, in conversation with its author, who designed it, set its direction and tested it. It is young software: test it on your own data before relying on it.
 It should also work under Linux but it has never been tested.
 It uses the power of SQLite to store the data, the Qt6 GUI multiplatform library, the charting capability of Matplotlib and powerful mathematical and statistical analysis tools such as SciPy, NumPy, scikit-learn and statsmodels.
 
@@ -85,6 +85,17 @@ It uses the power of SQLite to store the data, the Qt6 GUI multiplatform library
   kind: image,
   caption: [From your data to charts and results: what ChartLibre is built on.],
 )
+
+== Process control and wafer test <intro-spc>
+
+Two packs hold what this needs, _Quality and process_ and _Semiconductor analysis_ (see @packs-switch):
+
+- *Control charts*, from individuals and X-bar and R to I-MR-R/S for variation between and inside subgroups, with the Nelson rules and the process capability; _Advanced SPC_ for several machines, their events and their limits.
+- *Gage R&R* and *Method Comparison* for the measuring system.
+- *Wafer test*: STDF tester files and KLARF inspection files, wafer maps and bin maps, yield, the Pareto of the failing bins, and Part Average Testing.
+- *The report*: the figures and the results, as HTML or PDF.
+
+@spc-first-steps says where to start.
 
 == What it does
 
