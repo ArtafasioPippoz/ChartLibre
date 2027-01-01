@@ -39,15 +39,17 @@ Steps
    app/utils/project_report.py: from three rows of charts the picture is taller, up to a page's height, and under a
    picture that fills its page the results start on the next one; dev/tests/test_publication_export.py.
    Check: the reports of the two wafer demos, looked at; no figure cut in the PDF.
-3. Between/within chart, I-MR-R/S (M).
-   app/analysis/control_charts.py, dev/packs/quality/data_operations/control_chart_dialog.py,
-   app/packages/quality.clpack, dev/tests/test_analysis_control_charts.py,
+3. Between/within chart, I-MR-R/S (M). Done 2027-01-01.
+   app/analysis/control_charts.py, dev/packs/quality/data_operations/control_chart_dialog.py (pack 1.2.0),
+   app/packages/quality.clpack, dev/tests/test_analysis_control_charts.py and test_spc_study_dialog.py,
    app/docs/manual/sections/operations.typ. New strings in English: the owner translates.
-   Check: limits against a calculation by hand, and the NIST cassette means; the dialog within 1280x720.
+   Limits checked against calculations by hand; the dialog within 1280x720. The NIST cassette means are
+   checked with step 4, once the data is there.
 4. Demo of the case (S-M).
    dev/demo/demo_lithography.py, dev/demo/catalogue.py, the CSV and its source in
    "user/Sample Files/semiconductors/", the built .dhub in app/demo. Downloading LITHOGRA.DAT from NIST needs the
-   owner's OK.
+   owner's OK: https://www.itl.nist.gov/div898/handbook/datasets/LITHOGRA.DAT (the itl.nist.gov/div898/datasets
+   address now leads to NIST's home page).
    Check: test_demo_projects.py; open it, export the report; number of points and means against NIST.
 5. Tutorial from the file to the report (M).
    app/docs/guides/spc-semiconductor.md with images/ and data/.

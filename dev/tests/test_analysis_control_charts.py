@@ -111,6 +111,51 @@ def test_revised_moving_range_limits_are_still_those_of_a_range() -> None:
     assert revised.lower == 0.0
 
 
+def test_between_within_splits_the_variation_into_its_two_parts() -> None:
+    # Four subgroups of 3, each spread by 2 around 10, 16, 10, 16: means move by 6, values inside by 2.
+    y = np.array([9.0, 10.0, 11.0, 15.0, 16.0, 17.0] * 2)
+    study = cc.between_within_chart(np.arange(12.0), y, subgroup=3)
+    np.testing.assert_allclose(study.means.y, [10.0, 16.0, 10.0, 16.0])
+    assert (study.means.center, study.means.sigma) == (pytest.approx(13.0), pytest.approx(6.0 / 1.128))
+    assert study.means.upper == pytest.approx(13.0 + 3.0 * 6.0 / 1.128)
+    np.testing.assert_allclose(study.moving_range.y, [6.0, 6.0, 6.0])
+    assert study.moving_range.upper == pytest.approx(3.267 * 6.0)
+    assert not study.by_std
+    np.testing.assert_allclose(study.spread.y, [2.0, 2.0, 2.0, 2.0])
+    # D4 for n = 3 is 2.574 in the tables: 1 + 3 d3 / d2.
+    assert study.spread.upper == pytest.approx(2.574 * 2.0, abs=0.002)
+    assert study.spread.lower == 0.0
+    within = 2.0 / 1.693
+    between = np.sqrt((6.0 / 1.128) ** 2 - within ** 2 / 3)
+    assert study.sigma_within == pytest.approx(within)
+    assert study.sigma_between == pytest.approx(between)
+    assert study.sigma_between_within == pytest.approx(np.hypot(between, within))
+
+
+def test_between_within_uses_the_standard_deviation_past_eight_values() -> None:
+    rng = np.random.default_rng(7)
+    y = rng.normal(5.0, 1.0, 150).reshape(10, 15)
+    y[4] = rng.normal(5.0, 6.0, 15)  # one subgroup much wider than the others
+    study = cc.between_within_chart(np.arange(150.0), y.ravel(), subgroup=15)
+    assert study.by_std
+    np.testing.assert_allclose(study.spread.y, y.std(axis=1, ddof=1))
+    s_bar = y.std(axis=1, ddof=1).mean()
+    assert study.spread.upper == pytest.approx(1.572 * s_bar, rel=0.001)  # B4 for n = 15
+    assert study.spread.lower == pytest.approx(0.428 * s_bar, rel=0.001)  # B3
+    assert [v.index for v in study.spread.violations] == [4]
+    assert study.sigma_within == pytest.approx(s_bar / 0.9823)
+    revised = cc.between_within_chart(np.arange(150.0), y.ravel(), subgroup=15, exclude_violations=True)
+    assert revised.spread.details["excluded"] == 1
+    assert revised.spread.center == pytest.approx(np.delete(y, 4, axis=0).std(axis=1, ddof=1).mean())
+
+
+def test_between_within_has_no_negative_between_variation() -> None:
+    y = np.array([0.0, 10.0, 1.0, 9.0, 0.0, 10.0])  # the means barely move, the values inside do
+    study = cc.between_within_chart(np.arange(6.0), y, subgroup=2)
+    assert study.sigma_between == 0.0
+    assert study.sigma_between_within == pytest.approx(study.sigma_within)
+
+
 def test_p_chart_limits_vary_with_the_sample_size() -> None:
     counts = np.array([5.0, 10.0, 5.0, 20.0])
     sizes = np.array([50.0, 100.0, 50.0, 200.0])

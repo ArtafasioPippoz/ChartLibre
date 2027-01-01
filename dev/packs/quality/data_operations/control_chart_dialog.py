@@ -5,8 +5,8 @@ process varies, or has something changed?  It answers it by drawing limits
 around the process's *own* variation and flagging the points that fall
 outside.
 
-Eight charts, in two families, because that is one decision a user should
-not have to make before they can find the tool:
+The charts come in two families, in one list, because that is one decision a
+user should not have to make before they can find the tool:
 
 **Variables** - the measurement charts.  What makes these control charts
 rather than a scatter plot with error bars is where sigma comes from.  It is
@@ -17,7 +17,9 @@ declares the process fine.  Sigma is estimated instead from variation
 *within* subgroups - the average moving range for individual measurements,
 the average range or standard deviation within subgroups otherwise - which
 is unaffected by shifts between them.  That is the whole idea, and it is the
-one thing easy to get wrong.
+one thing easy to get wrong.  Where the subgroups themselves differ by nature
+(a wafer, a lot, a set-up), I-MR-R/S charts the subgroup means against their
+own moving range and the spread inside them apart, three charts in all.
 
 **Attributes** - the count charts, the half the variables charts do not
 cover.  These plot a proportion or a count rather than a measurement, so the
@@ -68,6 +70,7 @@ from app.analysis import special_charts as special
 from app.analysis import spc_study
 from app.analysis.capability import Capability, capability, parse_limit
 from app.analysis.control_charts import (
+    CHART_BETWEEN_WITHIN,
     CHART_C,
     CHART_INDIVIDUALS,
     CHART_MOVING_RANGE,
@@ -76,8 +79,10 @@ from app.analysis.control_charts import (
     CHART_U,
     CHART_XBAR_R,
     CHART_XBAR_S,
+    BetweenWithin,
     Violation,
     attribute_chart,
+    between_within_chart,
     variables_chart,
 )
 from app.data.data_source import parse_roles, resolve_role_column, row_value
@@ -138,6 +143,11 @@ CONTROL_CHARTS: dict[str, ControlChartModel] = {
     CHART_XBAR_S: ControlChartModel(
         doc_title="X-bar and s chart",
         doc_url="https://en.wikipedia.org/wiki/X%CC%84_and_s_chart",
+        subgrouped=True,
+    ),
+    CHART_BETWEEN_WITHIN: ControlChartModel(
+        doc_title="Between/within charts",
+        doc_url="https://support.minitab.com/en-us/minitab/help-and-how-to/quality-and-process-improvement/control-charts/how-to/variables-charts-for-subgroups/i-mr-r-s-chart/before-you-start/overview/",
         subgrouped=True,
     ),
     CHART_P: ControlChartModel(
@@ -288,6 +298,24 @@ class ControlChartResult(TableResult):
         )
 
 
+@dataclass(slots=True)
+class BetweenWithinResult(ControlChartResult):
+    """The I-MR-R/S chart of one series. Its own fields are the chart of the subgroup means; *parts* are the three
+    charts in the order they are drawn, each on an axis of its own (report_panels)."""
+
+    parts: tuple[ControlChartResult, ...] = ()
+    sigma_within: float = 0.0
+    sigma_between: float = 0.0
+    sigma_between_within: float = 0.0
+    #: The third chart plots standard deviations, not ranges.
+    by_std: bool = False
+    #: The tables of the three charts, named when first asked for.
+    tables: dict[str, str] = field(default_factory=dict)
+
+    def report_panels(self, dialog: SeriesControlChartDialog) -> list[tuple[Any, ...]]:
+        return dialog.between_within_panels(self)
+
+
 class SeriesControlChartDialog(DataOperationDialogBase):
     """Draw a Shewhart control chart - variables or attributes - for a series."""
 
@@ -358,7 +386,7 @@ class SeriesControlChartDialog(DataOperationDialogBase):
                 "X-bar charts; the limits' own sigma multiple is used."
             ),
             default_value=False,
-            visible_for={"model": (CHART_INDIVIDUALS, *SUBGROUPED)},
+            visible_for={"model": (CHART_INDIVIDUALS, CHART_XBAR_R, CHART_XBAR_S)},
         ),
         BoolParam(
             "nelson",
@@ -446,6 +474,7 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     Keywords: str = (
         "carta di controllo spc statistical process control controllo statistico di processo shewhart "
         "i-mr x-bar xbar r chart p chart c chart u chart limits limiti stability stabilita capability "
+        "i-mr-r/s between within tra ed entro sottogruppi "
         "capacità di processo process capability cp cpk pp ppk cpm spec limits limiti di specifica "
         "lsl usl ppm"
     )
@@ -460,6 +489,8 @@ class SeriesControlChartDialog(DataOperationDialogBase):
         self._saved_limits: pd.DataFrame | None = None
         super().__init__(**kwargs)
         self._refresh_size_columns()
+        self._moved_destination = (self._chart() == CHART_BETWEEN_WITHIN
+                                   and self.destination_chosen() == self.DEST_NEW_FIGURE)
 
     def prepare_job(self) -> Any:
         """Read the saved limits here, on the dialog's thread, for compute_series to use."""
@@ -495,6 +526,8 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     def init_operation_widgets(self) -> None:
         self._size_column_combo = QComboBox(self)
         self._parameter_form = None
+        #: "Draw on" was moved to a new figure for a chart of three (_suggest_destination).
+        self._moved_destination = False
 
     def build_parameter_selector(self) -> QWidget:
         """The declared parameters, plus the one that cannot be declared.
@@ -531,6 +564,22 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     def connect_operation_signals(self) -> None:
         super().connect_operation_signals()
         self._size_column_combo.currentIndexChanged.connect(self.mark_results_stale)
+        if self.model_combo is not None:
+            self.model_combo.currentIndexChanged.connect(self._suggest_destination)
+
+    def _suggest_destination(self, *_args: Any) -> None:
+        """Three charts under the source's make four thin rows: I-MR-R/S moves "Same figure" to a figure of its
+        own, and another chart moves it back."""
+        combo = self.destination_combo
+        if combo is None:
+            return
+        three = self._chart() == CHART_BETWEEN_WITHIN
+        before, after = self.DEST_NEW_AXIS, self.DEST_NEW_FIGURE
+        if not three:
+            before, after = after, before
+        if combo.currentData() == before and (three or self._moved_destination):
+            combo.setCurrentIndex(combo.findData(after))
+            self._moved_destination = three
 
     def _refresh_visibility(self, *_ignored: Any) -> None:
         super()._refresh_visibility()
@@ -675,6 +724,8 @@ class SeriesControlChartDialog(DataOperationDialogBase):
         x_values, y_values = data
         if chart in special.SPECIAL_CHARTS:
             return self._special(chart, x_values, y_values, params)
+        if chart == CHART_BETWEEN_WITHIN:
+            return between_within_chart(x_values, y_values, subgroup=int(params.get("subgroup", 5)), **common)
         fixed = None
         if params.get("use_saved") and chart != CHART_MOVING_RANGE:
             centre, sigma, multiple = self._saved_for(name)
@@ -710,7 +761,9 @@ class SeriesControlChartDialog(DataOperationDialogBase):
     def finish_series(
         self, name: str, outcome: Any, settings: tuple[str, dict[str, Any]]
     ) -> ControlChartResult:
-        chart, _params = settings
+        chart, params = settings
+        if isinstance(outcome, BetweenWithin):
+            return self._between_within_result(name, outcome, int(params.get("subgroup", 5)))
         outcome, capable = outcome if isinstance(outcome, tuple) else (outcome, None)
         for note in outcome.notes:
             applogger.warning(f"{name}: {note}")
@@ -733,6 +786,90 @@ class SeriesControlChartDialog(DataOperationDialogBase):
             metadata=outcome.details,
             capability=capable,
         )
+
+    def _between_within_result(self, name: str, study: BetweenWithin, size: int) -> BetweenWithinResult:
+        """The three charts as results of their own, and the means' one as the series' result."""
+        parts = []
+        for label, outcome in (("means", study.means), ("moving range", study.moving_range),
+                               ("S" if study.by_std else "R", study.spread)):
+            for note in outcome.notes:
+                applogger.warning(f"{name}: {note}")
+            parts.append(ControlChartResult(
+                source_name=name, result_name=f"{name} - {label}", chart=CHART_BETWEEN_WITHIN,
+                x=outcome.x, y=outcome.y, center=outcome.center, upper=outcome.upper, lower=outcome.lower,
+                sigma=outcome.sigma, upper_band=outcome.upper_band, lower_band=outcome.lower_band,
+                sigma_band=outcome.sigma_band, subgroup_size=size, violations=outcome.violations,
+                metadata=outcome.details,
+            ))
+        means = parts[0]
+        return BetweenWithinResult(
+            source_name=name, result_name=f"{name} - I-MR-R/S", chart=CHART_BETWEEN_WITHIN, x=means.x, y=means.y,
+            center=means.center, upper=means.upper, lower=means.lower, sigma=means.sigma,
+            upper_band=means.upper_band, lower_band=means.lower_band, sigma_band=means.sigma_band,
+            subgroup_size=size, violations=means.violations, metadata=study.details, parts=tuple(parts),
+            sigma_within=study.sigma_within, sigma_between=study.sigma_between,
+            sigma_between_within=study.sigma_between_within, by_std=study.by_std,
+        )
+
+    # ------------------------------------------------------------------
+    # The three charts of I-MR-R/S, each on an axis of its own
+    # ------------------------------------------------------------------
+
+    def _part_tables(self, result: BetweenWithinResult) -> dict[str, str]:
+        if not result.tables:
+            source = "".join(c if c.isalnum() else "_" for c in result.source_name)[:40]
+            stem = self.output_stem() or f"ControlChart_{source}"
+            result.tables = {key: self._repo.free_table_name(f"{stem}_{key}") for key in ("means", "mr", "spread")}
+        return result.tables
+
+    def between_within_panels(self, result: BetweenWithinResult) -> list[tuple[Any, ...]]:
+        """The tables written, and a panel for each of the three charts."""
+        spread = (_("Std Dev"), _("{name}: spread inside each subgroup")) if result.by_std else (
+            _("Range"), _("{name}: range inside each subgroup"))
+        labels = ((_("Subgroup mean"), _("{name}: subgroup means")),
+                  (_("Moving range"), _("{name}: moving range of the means")), spread)
+        panels: list[tuple[Any, ...]] = []
+        for part, table, (y_label, title) in zip(result.parts, self._part_tables(result).values(), labels):
+            self.write_result_table(table, part)
+            # Out of the legend: the panel's title names what is drawn.
+            series = [(spec.name, spec.sql_query, spec.roles, {**spec.style, "show_in_legend": False})
+                      for spec in self.result_series_specs(0, table, part)]
+            options = {"grid": True, "show_rolling": False}
+            x = self._repo.query_df(f'SELECT x FROM "{table}" ORDER BY x').iloc[:, 0]
+            if not pd.api.types.is_numeric_dtype(x):
+                options.update(tsa.gap_options(x))
+            panels.append(("Scatter Plot", title.format(name=result.source_name), "", y_label, series, options))
+        return panels
+
+    def draw_report_panels(self, results: Sequence[Any]) -> None:
+        """One figure of the three charts of every series: in a new figure, a column for each series."""
+        panels = [result.report_panels(self) for result in results]
+        columns = 0
+        self.current_figure_id = self._figure_id  # "Same figure": the one the data is drawn on
+        if self.draw_on() == self.DEST_NEW_FIGURE:
+            columns = len(panels)
+            ordered = [panel for row in zip(*panels) for panel in row]  # every means, then every range...
+        else:
+            ordered = [panel for three in panels for panel in three]
+        names = ", ".join(result.source_name for result in results)
+        self.create_report_figure(f"{_(self.Name)} · {names}", self.format_results(results), ordered,
+                                  columns=columns)
+
+    def resolve_target_axis_id(self, selected_axis_id: int, results: Sequence[Any]) -> int:
+        if not self._draws_report_panels(results):
+            return super().resolve_target_axis_id(selected_axis_id, results)
+        # The three charts make their own axes: none here, and one a Preview of another chart made is taken back.
+        self.discard_result_target()
+        return selected_axis_id
+
+    def recorded_table(self, axis_id: int, result: Any) -> str:
+        if isinstance(result, BetweenWithinResult):
+            return self._part_tables(result)["means"]
+        return super().recorded_table(axis_id, result)
+
+    def undo_tables(self, results: Sequence[Any]) -> list[str]:
+        return [table for result in results if isinstance(result, BetweenWithinResult)
+                for table in self._part_tables(result).values()]
 
     # ------------------------------------------------------------------
     # Results
@@ -907,8 +1044,12 @@ class SeriesControlChartDialog(DataOperationDialogBase):
 
     def how_to_read(self, results: Sequence[ControlChartResult]) -> list[str]:
         result = results[0]
-        lines = [reading_guide.control_limits(result.center, result.lower, result.upper,
-                                              signals=len(result.violations or ()))]
+        three = isinstance(result, BetweenWithinResult)
+        signals = sum(len(part.violations) for part in result.parts) if three else len(result.violations or ())
+        lines = [reading_guide.control_limits(result.center, result.lower, result.upper, signals=signals)]
+        if three:
+            lines.append(_("The first two charts follow the subgroup means, with limits from their own moving range; "
+                           "the third, the spread inside each subgroup. Sigma between/within adds the two."))
         indices = result.capability.indices if result.capability is not None else {}
         for name in ("Cpk", "Ppk"):
             if name in indices:
@@ -918,6 +1059,8 @@ class SeriesControlChartDialog(DataOperationDialogBase):
 
     def result_section(self, result: ControlChartResult) -> str:
         """The chart of one series: its limits, zones, signals, the verdict and the capability."""
+        if isinstance(result, BetweenWithinResult):
+            return self._between_within_section(result)
         varies = result.limits_vary
         summary_rows: list[tuple[str, Any]] = [
             (_("Control chart"), result.chart),
@@ -991,6 +1134,43 @@ class SeriesControlChartDialog(DataOperationDialogBase):
 
         return report_html.section(result.source_name, summary, zones, verdict, table,
                                    self._capability_html(result))
+
+    @staticmethod
+    def _between_within_section(result: BetweenWithinResult) -> str:
+        """The variation between and inside the subgroups, then each of the three charts' limits and signals."""
+        number = report_html.format_number
+        titles = (_("Subgroup means"), _("Moving range of the means"),
+                  _("Std Dev") if result.by_std else _("Range"))
+        summary = report_html.summary_table([
+            (_("Control chart"), result.chart),
+            (_("Points plotted"), result.y.size),
+            (_("Subgroup size"), result.subgroup_size),
+            (_("Sigma within"), number(result.sigma_within)),
+            (_("Sigma between"), number(result.sigma_between)),
+            (_("Sigma between/within"), number(result.sigma_between_within)),
+            *result.metadata.items(),
+        ])
+        limits = report_html.table(
+            (_("Chart"), _("Centre line"), _("Lower control limit"), _("Upper control limit"), _("Signals")),
+            [(title, number(part.center), number(part.lower), number(part.upper), str(len(part.violations)))
+             for title, part in zip(titles, result.parts)],
+            align=("left", "right", "right", "right", "right"),
+        )
+        signals = [
+            (title, str(violation.index + 1), number(violation.x), number(violation.y),
+             ", ".join(str(rule) for rule in violation.rules),
+             "; ".join(_(text) for text in violation.descriptions))
+            for title, part in zip(titles, result.parts) for violation in part.violations
+        ]
+        if signals:
+            table = report_html.table((_("Chart"), _("Point"), "x", "y", _("Rule"), _("Signal")), signals,
+                                      align=("left", "right", "right", "right", "right", "left"))
+            verdict = report_html.note(_("There are signals: the process is not in statistical control."))
+        else:
+            table = ""
+            verdict = report_html.note(_("No points signal. The process is in statistical control - which says it "
+                                         "is stable, not that it meets any specification."))
+        return report_html.section(result.source_name, summary, limits, verdict, table)
 
     @staticmethod
     def _capability_html(result: ControlChartResult) -> str:

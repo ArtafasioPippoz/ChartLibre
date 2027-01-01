@@ -242,6 +242,49 @@ def test_a_control_chart_on_daily_values_draws_its_limits(qapp, repo):
         built.close()
 
 
+@pytest.mark.parametrize(("draw_on", "grid"), [("", (3, 1, 3)), ("new_axis", (4, 1, 4))])
+def test_between_within_draws_its_three_charts(qapp, repo, draw_on, grid):
+    """I-MR-R/S: a figure of its own by default, or three axes under the source's; the tables go with an undo."""
+    from app.analysis.control_charts import CHART_BETWEEN_WITHIN, CHART_XBAR_R
+    from app.data_operations.quality.control_chart_dialog import SeriesControlChartDialog
+
+    hours = pd.date_range("2026-04-01", periods=40, freq="h").strftime("%Y-%m-%d %H:%M:%S")
+    repo.import_dataframe(pd.DataFrame({"at": hours, "y": np.random.default_rng(2).normal(10.0, 1.0, 40)}),
+                          table_name="shift", normalize_columns=False)
+    figure = repo.create_figure_descriptor(name="shift")
+    axis = repo.create_axis_descriptor(figure_id=figure, axis_index=0, chart_type="Time Series", title="y",
+                                       x_label="at", y_label="y", options={})
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="y", roles={"x": "x", "y": "y"},
+                                  sql_query='SELECT "at" AS x, y FROM "shift"', style={})
+    built = SeriesControlChartDialog(repo=repo, figure_id=figure, parent=None)
+
+    def choose(chart: str) -> None:  # from the list, as a user does
+        built.model_combo.setCurrentIndex(built.model_combo.findText(chart))
+        assert built.current_model() == chart
+
+    try:
+        built.series_selector.select_all_series()
+        choose(CHART_BETWEEN_WITHIN)
+        # Three charts: "Draw on" moves to a new figure, and back for a chart of one.
+        assert built.destination_chosen() == built.DEST_NEW_FIGURE
+        choose(CHART_XBAR_R)
+        assert built.destination_chosen() == built.DEST_NEW_AXIS
+        choose(CHART_BETWEEN_WITHIN)
+        if draw_on:
+            built.destination_combo.setCurrentIndex(built.destination_combo.findData(draw_on))
+        assert _run(qapp, built, commit=True)
+        drawn = repo.load_figure_descriptor(repo.load_figures_from_db()[-1][0])
+        assert (drawn.nrows, drawn.ncols, len(drawn.axes)) == grid
+        assert drawn.axes[-1].options["show_rolling"] is False
+        tables = {"ControlChart_y_means": 8, "ControlChart_y_mr": 7, "ControlChart_y_spread": 8}
+        assert {name: repo.row_count(name) for name in tables} == tables
+        assert not pd.api.types.is_numeric_dtype(repo.table_frame("ControlChart_y_means")["x"])  # dates again
+        assert repo.undo_last() is not None
+        assert not set(tables) & _tables(repo)
+    finally:
+        built.close()
+
+
 def test_ewma_and_cusum_are_charts_to_choose_and_keep_their_limits(qapp, repo, dialog):
     from app.analysis import special_charts as special
     for chart in (special.CHART_EWMA, special.CHART_CUSUM):

@@ -217,6 +217,7 @@ The key point of a control chart is where its limits come from: never from the s
   [*Moving range (MR)*], [The companion chart of point-to-point ranges.],
   [*X-bar and R*], [Means of consecutive *subgroups* of size n (2–25), sigma from the average range. For n up to about 8.],
   [*X-bar and S*], [The same, sigma from the subgroup standard deviations. Better for larger subgroups.],
+  [*I-MR-R/S (between/within)*], [Subgroups that differ by nature, as wafers, lots or set-ups: three charts, in a figure of their own (see below).],
   [*p*], [Fraction defective per sample. Needs a *sample size column*; limits widen and narrow with the sample size.],
   [*np*], [Count defective per sample, constant sample size.],
   [*c*], [Defects per unit, constant area of opportunity.],
@@ -234,6 +235,8 @@ The key point of a control chart is where its limits come from: never from the s
 The report lists each signalling point and the rule it broke. A chart with no signals says the process is *stable* — which is not the same as meeting a specification.
 
 With a specification limit the report adds the *process capability*, from the chart's own within sigma (moving range or subgroups): *Cp* = (USL − LSL) / 6σ#sub[within] and *Cpk*, the nearer limit's distance from the mean over 3σ#sub[within] (with *Cpl* and *Cpu*); *Pp* and *Ppk*, the same with the overall standard deviation; *Cpm* with a target; and the share below LSL and above USL — observed, and expected under a normal, in % and parts per million. On an Individuals chart the limits are drawn as lines. Capability describes a stable process: when points signal, the report says to read the indices with care.
+
+An X-bar chart takes its limits from the spread inside the subgroups: where the subgroups differ from one another for reasons of their own, it signals all the time. *I-MR-R/S* draws three charts instead: the subgroup means as individuals, with limits from their own moving range; that moving range; and the range inside each subgroup (its standard deviation above 8 values). The report splits the variation into _sigma within_ (R̄/d2 or s̄/c4), _sigma between_ (√(σ#sub[means]² − σ#sub[within]²/n), never below 0) and _sigma between/within_, the two together. The Nelson rules apply to the means; the two charts of spreads signal only beyond their limits.
 
 With *Use the limits saved by Advanced SPC* an Individuals or X-bar chart is judged by the limits kept in the _SPC limits_ table for the measurement of the same name (the pooled-within set, or the machine's when there is only one) instead of the data's own: new data against limits set earlier. The limits' sigma multiple replaces the one above.
 

@@ -1,13 +1,14 @@
 """Control charts: the arithmetic behind the Control chart operation.
 
 Shewhart charts for measurements (individuals and moving range, X-bar with R
-or S) and for counts (p, np, c, u), the Nelson rules that flag what stays
+or S, between/within) and for counts (p, np, c, u), the Nelson rules that flag what stays
 inside the limits, and the second pass that recomputes the limits without the
 flagged points. Plain arrays in, no Qt, nothing logged: what the
 caller should tell the user comes back as notes.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -20,6 +21,11 @@ CHART_INDIVIDUALS = "Individuals (I-MR)"
 CHART_MOVING_RANGE = "Moving range (MR)"
 CHART_XBAR_R = "X-bar and R"
 CHART_XBAR_S = "X-bar and S"
+CHART_BETWEEN_WITHIN = "I-MR-R/S (between/within)"
+
+#: A between/within chart draws subgroups of up to this many values by their range, larger ones by their
+#: standard deviation.
+RANGE_CHART_MAX_SIZE = 8
 
 # Attribute charts - a count per point.
 CHART_P = "p (fraction defective)"
@@ -643,6 +649,97 @@ def variables_chart(
         plot_x, plot_y, center, upper, lower, sigma, upper_band, lower_band, sigma_band,
         size, violations, meta, tuple(notes),
     )
+
+
+@dataclass(slots=True)
+class BetweenWithin:
+    """The three charts of a between/within study, and the variation they separate."""
+
+    #: The subgroup means as individuals, and their moving range.
+    means: ControlChart
+    moving_range: ControlChart
+    #: Each subgroup's range, or its standard deviation (by_std).
+    spread: ControlChart
+    sigma_within: float
+    sigma_between: float
+    by_std: bool
+    details: dict[str, Any]
+
+    @property
+    def sigma_between_within(self) -> float:
+        """The sigma of one value with both: the root of the sum of the two variances."""
+        return math.hypot(self.sigma_between, self.sigma_within)
+
+
+def _spread_chart(
+    x: np.ndarray, grouped: np.ndarray, by_std: bool, sigma_limit: float, exclude_violations: bool,
+) -> ControlChart:
+    """The R chart of the subgroups *grouped*, or the S chart; only rule 1, as these spreads are skewed."""
+    count, size = grouped.shape
+    (d2, d3, c4, *_rest), _exact = spc_constants(size)
+    values = _dispersions(grouped, by_std)
+    # The standard deviation of a subgroup's range is d3 sigma, of its deviation sigma times sqrt(1 - c4 squared).
+    ratio = math.sqrt(1.0 - c4 * c4) / c4 if by_std else d3 / d2
+
+    def judged(kept: np.ndarray) -> tuple[float, float, float, float, list[Violation]]:
+        center = float(np.mean(kept))
+        sigma = center * ratio
+        upper, lower = center + sigma_limit * sigma, max(0.0, center - sigma_limit * sigma)
+        found = find_violations(values, x, center, np.full(count, sigma), np.full(count, upper),
+                                np.full(count, lower), False)
+        return center, upper, lower, sigma, found
+
+    center, upper, lower, sigma, violations = judged(values)
+    meta: dict[str, Any] = {}
+    notes: list[str] = []
+    if exclude_violations and violations:
+        keep = np.ones(count, dtype=bool)
+        keep[[violation.index for violation in violations]] = False
+        if int(keep.sum()) >= 3:
+            center, upper, lower, sigma, violations = judged(values[keep])
+            meta["excluded"] = int(count - keep.sum())
+        else:
+            notes.append(_TOO_FEW_LEFT)
+    return ControlChart(
+        x, values, center, upper, lower, sigma, np.full(count, upper), np.full(count, lower),
+        np.full(count, sigma), size, violations, meta, tuple(notes),
+    )
+
+
+def between_within_chart(
+    x: np.ndarray,
+    y: np.ndarray,
+    *,
+    subgroup: int = 5,
+    sigma_limit: float = 3.0,
+    nelson: bool = True,
+    exclude_violations: bool = False,
+) -> BetweenWithin:
+    """I-MR-R/S: the subgroup means as individuals with their moving range, and the spread inside each subgroup.
+
+    Where something differs from one subgroup to the next - a wafer, a lot, a set-up - the means move more than
+    the spread inside them accounts for, and an X-bar chart, whose limits come from that spread, signals all the
+    time. Here the means have limits from their own moving range and the spread inside is charted apart. The two
+    sigmas are separated as sigma between² = sigma of the means² - sigma within² / subgroup size (never below 0).
+    """
+    size = max(2, int(subgroup))
+    subgroup_x, grouped = _grouped(x, y, size)
+    means = grouped.mean(axis=1)
+    by_std = size > RANGE_CHART_MAX_SIZE
+    common: dict[str, Any] = {"sigma_limit": sigma_limit, "exclude_violations": exclude_violations}
+    individuals = variables_chart(CHART_INDIVIDUALS, subgroup_x, means, nelson=nelson, **common)
+    moving = variables_chart(CHART_MOVING_RANGE, subgroup_x, means, nelson=False, **common)
+    spread = _spread_chart(subgroup_x, grouped, by_std, sigma_limit, exclude_violations)
+
+    (d2, _d3, c4, *_rest), exact = spc_constants(size)
+    sigma_within = spread.center / (c4 if by_std else d2)
+    sigma_between = math.sqrt(max(individuals.sigma ** 2 - sigma_within ** 2 / size, 0.0))
+    details: dict[str, Any] = {}
+    if y.size % size:
+        details["dropped"] = int(y.size % size)
+    if not exact:
+        details["constants"] = f"approximated for n={size}"
+    return BetweenWithin(individuals, moving, spread, sigma_within, sigma_between, by_std, details)
 
 
 def attribute_chart(

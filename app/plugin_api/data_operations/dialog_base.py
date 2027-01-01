@@ -1253,8 +1253,9 @@ class DataOperationDialogBase(QDialog):
             return self.DEST_NEW_FIGURE
         return chosen
 
-    def create_report_figure(self, name: str, notes_html: str, panels: Sequence[tuple[Any, ...]]) -> int | None:
-        """A figure of *panels*, two to a row, with *notes_html* in its notes; its id.
+    def create_report_figure(self, name: str, notes_html: str, panels: Sequence[tuple[Any, ...]], *,
+                             columns: int = 0) -> int | None:
+        """A figure of *panels*, two to a row (or *columns*), with *notes_html* in its notes; its id.
 
         Each panel is ``(chart type, title, x label, y label, series)``, and
         optionally the axis options last (annotations, reference lines); each
@@ -1306,7 +1307,7 @@ class DataOperationDialogBase(QDialog):
             repo.set_figure_grid(figure_id, nrows=rows, ncols=columns)
         else:
             first = 0
-            columns = 2 if len(panels) > 1 else 1
+            columns = columns or (2 if len(panels) > 1 else 1)
             rows = max(1, math.ceil(len(panels) / columns))
             figure_id = int(repo.create_figure_descriptor(
                 name=name, nrows=rows, ncols=columns,
