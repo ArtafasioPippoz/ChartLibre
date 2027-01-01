@@ -1,0 +1,139 @@
+CLINICAL TRIALS PACK (clinical_trials.clpack) - PLAN
+Written 2026-12-31, revised 2026-12-31. Status 2026-12-31: step 0 done, not committed; JMP's check of it still to run
+(dev/test_results/jmp_at_risk/at_risk.jsl; JMP is not on this Mac).
+Status 2026-12-31: steps 1-5 done, not committed; not tried by hand in the window; JMP's checks still to run
+(dev/test_results/jmp_clinical/clinical.jsl). As done, differences from the text below:
+ - checked: published 6-MP survival and log-log limits; identities for restricted mean and incidence (no
+   published R values for them: the data is not here); sample sizes by simulation and Schoenfeld's 247 events
+   (not against the books' tables); baseline table by hand.
+ - Kaplan-Meier, Means over Visits and CONSORT are never downsampled (core: render_figure.py); before, a
+   Kaplan-Meier of more than 1000 rows was estimated on a sample.
+ - left to step 7: manual chapter, the pack's translations.
+Step 6 done 2027-01-01, not committed: Subgroup analysis. Checked against R's coxph on the 6-MP data (Efron),
+the cross-product odds ratio, statsmodels' formula likelihood-ratio test and the t test of the difference of two
+differences; JMP's lines are added to clinical.jsl, not yet run.
+Step 7 done 2027-01-01, not committed: manual (sections/packs.typ, PDF rebuilt), pack.md, de es fr catalogues
+(Italian by hand, later), preview.png as made in step 1. The library's error messages are in English, as in the
+other packs. Phase A is complete.
+Step 8 done 2027-01-01, not committed: Adverse events (table, dot plot, forest plot) and eDISH; de es fr strings
+already added (the translation test asks for them). Checked: counts by hand, Newcombe's 1998 example, Agresti-Caffo
+by formula, R's p.adjust values, Hy's law thresholds; JMP's lines are in clinical.jsl, not yet run. Manual chapter
+for phase B left to step 11.
+Step 8 rechecked and closed 2027-01-01: Hy's law read in the FDA's text (ALT 3-fold or greater, now inclusive;
+bilirubin above 2 x ULN; no number for ALP, 2 x ULN is a convention and said so); an arm whose listed subjects all
+have events is refused without its size; an arm without events is counted when its size is given.
+Step 9 done 2027-01-01, not committed: Swimmer Plot, Spider Plot and Tumour Response, three demo figures, de es fr
+strings. Checked by test: a missed visit (no row, or a row without value) breaks the spider's line; the best change
+leaves the baseline out. They do not classify responses by RECIST.
+Step 10 done 2027-01-01, not committed: Interim looks (efficacy boundaries, sizes, observed z), a demo figure, de es
+fr strings. Checked against Stata's manual (gs, gsbounds), SAS's paper 311-2009, gsDesign's technical manual and
+rpact's vignettes; Jennison and Turnbull's constants as quoted by University of Minnesota lectures (the book itself was not
+at hand). The power counts only the crossings on the effect's side: that is what gives the published sizes. No futility
+boundary, no estimate adjusted for the early stop.
+Step 11 done 2027-01-01, not committed: version 1.1.0, the manual's section covers every analysis and chart (PDF
+rebuilt), pack.md; every text the pack shows is in the de es fr catalogues; preview.png unchanged (CONSORT). Italian is left
+to the owner. The plan is complete; still to do: JMP's checks, trying the windows by hand, the commit.
+
+Decided (owner, 2026-12-31): off by default; the Kaplan-Meier chart may be changed, with its compatibility
+checked; academic research first, industry after; every number is compared with published data or with JMP.
+
+1. WHAT IT ADDS
+One pack, source in dev/packs/clinical_trials/, built into app/packages/ with dev/tools/make_pack.py.
+    charts/          the figures of a trial report
+    data_operations/ baseline table, randomisation, time to event, sample size, subgroups, adverse events,
+                     interim looks
+    demo/            one synthetic two-arm trial (no real patient data)
+    locales/         de es fr it (the Italian is left to the owner)
+    docs/pack.md     the manual page
+"default": false. No new library: scipy, statsmodels, pandas.
+Separate from medicine (charts of the clinic); a pack may not need another pack.
+
+Already there, not repeated: Kaplan-Meier and log-rank, Cox, mixed models, repeated measures, GEE, sample size
+and power for superiority (t, ANOVA, proportions, correlation), TOST, kappa, risk difference / relative risk /
+odds ratio, McNemar, meta-analysis, forest plot, ROC, imputation; Bland-Altman (quality pack).
+
+Limit, said in docs/pack.md: the pack is not validated software for a regulatory submission.
+
+2. HOW THE NUMBERS ARE CHECKED (every step)
+ - Published values: written in the test, with the source (article, book table, R's documented output).
+   Data under GPL/LGPL stays out of the repository and its test skips, as in test_published_values.py.
+ - JMP: a case in dev/tests/reference/cases/, run with dev/tools/jmp_compare.py; JMP's numbers, version and
+   date are kept in dev/tests/reference/jmp/, so the test runs without JMP.
+   To verify in step 1: that the comparison tool reaches an analysis of a pack (today's cases are built-in ones).
+ - Where neither has the number, the step says so and checks by hand or by property.
+ - A difference of method (JMP's interval against ours) is written down with both values, not forced to agree.
+
+3. PHASE A - ACADEMIC, INVESTIGATOR-LED TRIALS (version 1.0)
+Each step ends with the pack built, its tests passing and test_shipped_packs.py passing.
+
+Step 0 - number at risk (core: app/charts/survival.py)
+    A new option "at_risk": off by default; under the axis, one row per curve, at the x ticks.
+    Compatibility, each checked by a test or by comparing pictures before and after:
+      - a saved project without the option draws exactly as before (PNG compared), the demo
+        "Diagnostic plots" among them;
+      - a project saved with the option opens in the released version, which ignores it;
+      - the Survival chart made by the Statistics window is unchanged;
+      - with the option on: several subplots, shared or twin axes, x limits changed or zoomed, as_percent,
+        many groups, long group names, legend, styles, export to PNG, SVG and PDF, a 1280x720 window.
+    Checked against: published R values (summary(survfit), lung data); the 6-MP leukaemia data already in the
+    tests; JMP's Survival platform (number at risk and estimate).
+    As done: the lung values are not in the tests (the data is not in the checkout); the 6-MP values of Klein
+    and Moeschberger (table 4.1) and statsmodels' counts are.
+
+Step 1 - skeleton, demo trial, baseline table
+    pack.json; the synthetic trial (subjects, visits, events, adverse events, as separate tables).
+    Baseline characteristics by arm: mean (SD) or median (IQR), n (%), missing, standardised differences.
+    Checked against: JMP (means, SD, quartiles, counts); standardised differences by Austin's (2009) formula.
+
+Step 2 - randomisation
+    Simple, permuted blocks (fixed or random size), stratified, unequal allocation; the seed is in the report.
+    Checked by property only (no reference values exist): balance in each block and stratum; the same seed
+    gives the same list.
+
+Step 3 - time to event
+    Median and survival at chosen times with intervals, restricted mean survival time and its difference,
+    cumulative incidence with competing risks (Aalen-Johansen).
+    Checked against: published R values (survfit, survRM2, cmprsk); JMP for the estimate and the median.
+    To verify: whether JMP 17 reports restricted mean and cumulative incidence.
+
+Step 4 - sample size
+    Its own window (a pack does not change the core's Power dialog): non-inferiority and equivalence for means
+    and proportions; survival (Schoenfeld's events, then subjects from accrual and follow-up); dropout;
+    allocation ratio.
+    Checked against: published tables (Schoenfeld 1983; Chow, Shao and Wang); JMP's sample size explorers where
+    they use the same method. (HR 0.7, two-sided alpha 0.05, power 0.8, 1:1 -> 247 events.)
+
+Step 5 - efficacy over time and CONSORT
+    Chart: mean with interval over visits, n per visit. CONSORT flow diagram from counts.
+    Checked against: JMP (means and intervals per visit); CONSORT boxes add up, and it says when they do not.
+
+Step 6 - subgroups
+    Effect (HR, OR or mean difference) in each subgroup with the interaction p-value, as a table the built-in
+    Forest Plot draws.
+    Checked against: JMP (Proportional Hazards and Fit Model on each subset, and the interaction term).
+
+Step 7 - manual, translations, preview.png; version 1.0
+
+4. PHASE B - INDUSTRY AND CRO (version 1.1)
+
+Step 8 - safety
+    Adverse events by system organ class and preferred term, per arm: subjects and %, risk difference with
+    interval, Holm or Benjamini-Hochberg. Charts: adverse-event dot plot; eDISH.
+    Checked against: JMP (risk difference and interval); R's p.adjust documented output; the FDA 2009 guidance's
+    thresholds for Hy's law; counts by hand, a subject with two events counted once.
+
+Step 9 - patient-level figures
+    Charts: swimmer, spider, tumour response (one bar per subject, sorted; not the charts_more Waterfall, a
+    running total).
+    No numbers to compare: each draws the demo trial, and missing visits leave no false lines.
+
+Step 10 - interim looks
+    Group-sequential boundaries: O'Brien-Fleming, Pocock, Lan-DeMets spending.
+    Checked against: published tables (Jennison and Turnbull 2000) and gsDesign's documented output.
+
+Step 11 - manual, translations, preview.png; version 1.1
+
+5. LATER
+MMRM with unstructured covariance and Kenward-Roger (statsmodels has neither), Fine-Gray, bioequivalence in
+crossover designs, tipping-point analysis, CDISC SDTM/ADaM mapping, RECIST derived from lesion measures.
+MedDRA is licensed: never shipped; the user's table carries the terms.

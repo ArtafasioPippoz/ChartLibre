@@ -1,0 +1,10 @@
+{
+  "id": "clinical_trials",
+  "name": "Clinical trials",
+  "version": "1.1.0",
+  "description": "Academic trials: baseline table, randomisation, time to event, sample size, means over visits, the CONSORT diagram, subgroups, adverse events, liver safety, patient-level charts and interim looks.",
+  "author": "ChartLibre",
+  "needs_app": "0.8.1",
+  "packages": [],
+  "default": false
+}

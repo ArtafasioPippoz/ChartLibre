@@ -422,7 +422,9 @@ Survival curves for time-to-event data: the estimated probability that the event
 #mpl("Axes.step", "Axes.fill_between")
 #example("chart_kaplan_meier")
 #use[Reliability (time to failure), clinical follow-up, customer retention — any "how long until" question where some cases have not reached the event yet.]
-Key settings: *confidence* band (Greenwood, log-log scale), *censor marks* (a tick at each censored time), *median line* (dotted guides where each curve crosses 50%: the median survival time), *log-rank* p-value on the chart, *as percent*.
+Key settings: *confidence* band (Greenwood, log-log scale), *censor marks* (a tick at each censored time), *median line* (dotted guides where each curve crosses 50%: the median survival time), *log-rank* p-value on the chart, *number at risk*, *as percent*.
+
+With *number at risk* (`at_risk`, off by default) a table under the axis gives, at every x tick, the rows of each curve still at risk: those whose time is at least that of the tick. It follows the limits of the axis. With the figure's layout set to none, leave a bottom margin large enough for it.
 
 // ======================================================================
 == Gridded data

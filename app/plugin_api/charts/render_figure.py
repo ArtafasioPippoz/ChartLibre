@@ -254,7 +254,7 @@ def _render_figure_from_descriptor(
                 axis_desc=axis_desc,
                 downsample_threshold=(
                     0
-                    if chart_type in _GRID_REQUIRED_CHART_TYPES
+                    if chart_type in _GRID_REQUIRED_CHART_TYPES or chart_type in _EVERY_ROW_CHART_TYPES
                     else downsample_threshold * DENSE_DOWNSAMPLE_FACTOR
                     if _dense_chart(chart_type)
                     else max(downsample_threshold, POINT_DOWNSAMPLE_THRESHOLD)
@@ -1000,6 +1000,11 @@ DEFAULT_DOWNSAMPLE_THRESHOLD = get_constant("default_downsample_threshold", 1_00
 #: Contour Plot and Wafer Map still draw theirs whole.
 #: Wafer Map too: its contour is a grid, and each die or defect a datum of its own.
 _GRID_REQUIRED_CHART_TYPES = frozenset({"Surface Plot", "Contour Plot", "Wafer Map", "Volume Slices", "Voxels"})
+
+#: Charts that estimate or count from their rows: a sample of them would draw wrong survival, means and numbers
+#: of subjects, so they read every row.
+_EVERY_ROW_CHART_TYPES = frozenset({"Kaplan-Meier", "Means over Visits", "CONSORT Diagram", "eDISH",
+                                    "Adverse Event Dot Plot", "Swimmer Plot", "Spider Plot", "Tumour Response"})
 
 #: The grid types thinned by index to the cells the axis' Max points allows
 #: (threshold x DENSE_DOWNSAMPLE_FACTOR, the point budget a 3D cloud gets).

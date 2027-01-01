@@ -263,7 +263,7 @@ class SeriesOutlierDialog(DataOperationDialogBase):
         "forest"
     )
     Goals: ClassVar[list[str]] = ["anomalies"]
-    Category: str = "Prepare Data"
+    Category: str = "Quality and Process"
     Order: int = 88
 
     WINDOW_SIZE = (720, 640)

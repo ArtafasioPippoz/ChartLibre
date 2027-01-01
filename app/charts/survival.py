@@ -7,7 +7,8 @@ it again; the Kaplan-Meier estimate uses each one for exactly as long as it
 was watched. The curve steps down at every observed event, a tick marks
 every censored row, and the shaded band is the pointwise confidence
 interval. With two or more curves the log-rank test says whether they
-differ by more than chance.
+differ by more than chance. The number still at risk of each curve can be
+written under the axis, at every x tick.
 
 The arithmetic is in app/analysis/diagnostics.py.
 
@@ -22,6 +23,8 @@ from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
+from matplotlib.text import Text
+from matplotlib.transforms import Bbox, IdentityTransform
 
 from app.analysis import NUMERICAL_FAILURES
 from app.analysis.diagnostics import SurvivalCurve, kaplan_meier, log_rank
@@ -35,6 +38,98 @@ from app.plugin_api.charts.base import (
 )
 from app.plugin_api.charts.dashes import line_ends, solid_unless_set
 from app.utils.coercion import column_of, to_numbers
+
+
+#: A longer curve name is cut short in the number-at-risk table, which would else squeeze the chart.
+AT_RISK_NAME = 24
+
+
+class CountsRow(Text):
+    """One row of a table of counts under the x axis, as the numbers at risk: its name, and a count at each x tick.
+
+    It places itself each time it is drawn or measured, so it follows the ticks of the limits, the zoom and the
+    size the chart ends with, all set after the curves are drawn. It is one of the axes' texts, so the font
+    scale and the fonts of the figure apply to it, and the layout makes room for it.
+    """
+
+    #: A row is known by this, not by its class: the application loads a chart type's file on its own, apart
+    #: from any import of this module.
+    is_at_risk_row = True
+    #: Ticks before this have no count: a time to an event is never negative.
+    first_tick = 0.0
+
+    def __init__(self, ax: Any, name: str, times: np.ndarray | None, **text: Any) -> None:
+        short = name if len(name) <= AT_RISK_NAME else name[: AT_RISK_NAME - 1] + "…"
+        super().__init__(0, 0, short, ha="right", va="top", **text)
+        self._owner = ax
+        #: The sorted times of the curve's rows; None for the table's heading, which has no counts.
+        self._times = None if times is None else np.sort(times)
+        self.set_transform(IdentityTransform())
+
+    def counts(self, ticks: np.ndarray) -> np.ndarray:
+        """How many rows have a time of at least each tick: those still watched and without the event."""
+        if self._times is None:
+            return np.array([], dtype=int)
+        return self._times.size - np.searchsorted(self._times, ticks, side="left")
+
+    def _siblings(self) -> list[Any]:
+        """The axes in the owner's place: itself and its twins."""
+        place = self._owner.get_position().bounds
+        return [ax for ax in self._owner.figure.axes
+                if ax is self._owner or np.allclose(ax.get_position().bounds, place)]
+
+    def _placed(self, renderer: Any) -> list[Text]:
+        """Move the row to where it belongs now and give the texts of its counts."""
+        ax = self._owner
+        box = ax.bbox
+        low, high = sorted(ax.get_xlim())
+        slack = (high - low) * 1e-9
+        ticks = np.array([t for t in ax.get_xticks() if low - slack <= t <= high + slack and t >= self.first_tick], dtype=float)
+        siblings = self._siblings()
+        rows = [row for other in siblings for row in other.texts if getattr(row, "is_at_risk_row", False) and row.get_visible()]
+        under = [other.xaxis.get_tightbbox(renderer) for other in siblings if other.xaxis.get_visible()]
+        bottom = min([box.y0, *(found.y0 for found in under if found is not None)])
+        height = renderer.points_to_pixels(self.get_fontsize()) * 1.35
+        y = bottom - height * (0.35 + (rows.index(self) if self in rows else 0))
+        # Every name ends at the same place, clear of the widest count that can stand at the first tick.
+        half = max((renderer.get_text_width_height_descent(str(count), row.get_fontproperties(), False)[0] / 2.0
+                    for row in rows for count in row.counts(ticks[:1])), default=0.0)
+        self.set_position((box.x0 - half - height * 0.5, y))
+
+        numbers: list[Text] = []
+        right = -np.inf
+        if self._times is not None and ticks.size:
+            places = ax.transData.transform(np.column_stack([ticks, np.zeros_like(ticks)]))[:, 0]
+            for x, count in sorted(zip(places, self.counts(ticks))):
+                number = Text()
+                number.update_from(self)
+                number.set_figure(self.get_figure())
+                number.set_transform(IdentityTransform())
+                number.set_clip_on(False)
+                number.set_text(str(count))
+                number.set_horizontalalignment("center")
+                number.set_position((x, y))
+                extent = number.get_window_extent(renderer)
+                if extent.x0 <= right:  # no room: leave the count out rather than write one over another
+                    continue
+                right = extent.x1 + height * 0.2
+                numbers.append(number)
+        return numbers
+
+    def get_window_extent(self, renderer: Any = None, dpi: float | None = None) -> Bbox:
+        if renderer is None:
+            renderer = self.get_figure()._get_renderer()  # pyright: ignore[reportAttributeAccessIssue,reportOptionalMemberAccess]
+        numbers = self._placed(renderer)
+        own = super().get_window_extent(renderer, dpi)
+        return Bbox.union([own, *(number.get_window_extent(renderer) for number in numbers)])
+
+    def draw(self, renderer: Any) -> None:
+        if not self.get_visible():
+            return
+        numbers = self._placed(renderer)
+        super().draw(renderer)
+        for number in numbers:
+            number.draw(renderer)
 
 
 class KaplanMeierAxisRenderer(BaseAxisRenderer):
@@ -110,6 +205,12 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
                 "group": "Survival",
                 "description": "With two or more curves, write the log-rank test's p-value on the chart.",
             },
+            "at_risk": {
+                "default": False,
+                "type": bool,
+                "group": "Survival",
+                "description": "Under the axis, write how many rows of each curve are still at risk at every x tick.",
+            },
             "as_percent": {
                 "default": False,
                 "type": bool,
@@ -147,6 +248,7 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
         scale = 100.0 if bool(self.opt("as_percent", options)) else 1.0
 
         drawn: list[tuple[str, np.ndarray, np.ndarray]] = []
+        watched: list[tuple[str, np.ndarray, Any]] = []  # name, times and colour, for the numbers at risk
         tags = SeriesArtistTags(ax)  # the effect is the curve's and its censor marks', not the band's or the median's
         for index, (label, style, time, event, series_name) in enumerate(self._curves(series)):
             try:
@@ -178,6 +280,8 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
                         linestyle=":", linewidth=1.0, color=colour, label="_nolegend_", zorder=2)
             self._log_curve(label, curve)
             drawn.append((label, time, event))
+            # The rows the estimate counts: those with both a time and an event.
+            watched.append((label, time[np.isfinite(time) & np.isfinite(event)], colour))
 
         if not drawn:
             return
@@ -191,7 +295,23 @@ class KaplanMeierAxisRenderer(BaseAxisRenderer):
             ax.set_ylabel("Survival probability" + (" [%]" if scale == 100.0 else ""))
         if bool(self.opt("show_legend", options)) and ax.get_legend_handles_labels()[0]:
             ax.legend()
+        if bool(self.opt("at_risk", options)):
+            self._write_at_risk(ax, watched)
         self.apply_annotations(ax, options)
+
+    @staticmethod
+    def _write_at_risk(ax: Any, watched: list[tuple[str, np.ndarray, Any]]) -> None:
+        rows = [CountsRow(ax, name, times, fontsize="small", color=colour) for name, times, colour in watched]
+        # One heading a table: curves drawn over these axes, or on a twin of them, add their rows under it.
+        place = ax.get_position().bounds
+        if not any(getattr(text, "is_at_risk_row", False) for other in ax.figure.axes
+                   if other is ax or np.allclose(other.get_position().bounds, place) for text in other.texts):
+            rows.insert(0, CountsRow(ax, "At risk", None, fontsize="small", fontweight="bold"))
+        for row in rows:
+            row.set_clip_on(False)
+            ax.add_artist(row)
+            row.set_clip_on(False)  # add_artist clips to the axes
+            row.set_clip_path(None)
 
     @staticmethod
     def _log_curve(label: str, curve: SurvivalCurve) -> None:

@@ -6,9 +6,10 @@ An *extension pack* adds a set of plugins to ChartLibre - analyses, chart types,
 
 == The packs that come with ChartLibre
 
-All of them but *Materials science* are on until you switch them off.
+All of them but *Clinical trials* and *Materials science* are on until you switch them off.
 
 #defs(
+  [*Clinical trials*], [Baseline table, randomisation list, time to event, trial sample size, subgroup analysis, adverse events and interim looks, with the charts of a trial report: Means over Visits, CONSORT Diagram, Adverse Event Dot Plot, eDISH, Swimmer Plot, Spider Plot and Tumour Response (see @packs-clinical). Off at first.],
   [*Complex numbers*], [Domain Colouring, Complex Path and Riemann Surface.],
   [*Data formats*], [Readers for Parquet, Feather/Arrow, NetCDF, MATLAB, WAV audio, GPS tracks (GPX) and GraphPad Prism.],
   [*Instrument files*], [Readers for Touchstone, SPICE raw, VCD, NI TDMS, LabVIEW `.lvm` and JCAMP-DX spectra.],
@@ -26,6 +27,46 @@ All of them but *Materials science* are on until you switch them off.
   [*Statistics software files*], [Readers for SPSS, Stata, SAS and R files, and what to do with JMP, Minitab and Origin ones.],
   [*Vector fields and geometry*], [Vector fields, the Quiver and Quiver 3D charts, and Geometry: rotate, move and scale a series.],
 )
+
+=== Clinical trials <packs-clinical>
+
+For the planning, the analysis and the figures of a trial. It is off at first: switch it on in _Settings > Packages_ and restart.
+
+#note[The pack is not validated software for a regulatory submission. Check the results before relying on them.]
+
+Its analyses are under the category _Clinical trials_:
+
+#defs(
+  [*Baseline characteristics*], [By arm and overall: mean (SD) or median [quartiles], counts and percentages, missing values and the standardised difference between the arms. A number with ten or fewer different values is summarised as a category. With three or more arms it is the largest of the pairs.],
+  [*Randomisation list*], [Simple, or permuted blocks of fixed or random size, within each stratum, with equal or unequal allocation (`Control, Treatment:2`). The same seed and settings give the same list.],
+  [*Time to event*], [The status column is 0 for censored, 1 for the event, 2 or more for competing events. Median survival with limits, survival at chosen times, restricted mean survival time and its difference between groups, the log-rank test and, with competing events, the cumulative incidence of each cause. Draws the Kaplan-Meier curves with the numbers at risk, or the incidence curves.],
+  [*Trial sample size*], [Non-inferiority and equivalence of means or proportions, and survival by Schoenfeld's formula, with dropout and unequal allocation. Normal approximations. For superiority use _Sample size and power_.],
+  [*Subgroup analysis*], [Two arms: hazard ratio (Cox's model, Efron's ties), odds ratio or difference of means, in all subjects and in each level of each subgroup variable, drawn as a Forest Plot. The table and the report give the p-value of the treatment by subgroup interaction (likelihood-ratio test; F test for means). In a hazard ratio a competing event counts as censored.],
+  [*Adverse events*], [Subjects and percentages by arm, by system organ class and preferred term, each subject counted once; the risk difference in percentage points with Newcombe's or Agresti-Caffo's interval, and Fisher's p, as it is or adjusted by Holm or Benjamini-Hochberg. Draws the dot plot and a Forest Plot of the differences.],
+  [*Interim looks*], [The boundaries at which a trial looked at before its end may stop for efficacy: O'Brien-Fleming, Pocock, and Lan-DeMets spending functions of both types, one- or two-sided. For each look the z, the nominal p, the alpha spent and the power reached; the largest and the expected size against the trial without looks.],
+)
+
+Read a subgroup analysis by the interaction's p-value, not by which intervals cross the line of no effect. Subgroups that were not planned are exploratory.
+
+The table of *Adverse events* has one row for each event, and a row with an empty term for each subject who had none: without those rows the percentages would be of the wrong number of subjects. If your table holds the events alone, type the subjects of each arm instead.
+
+For *Interim looks*, give how many looks there are, or their _Information fractions_ (the share of the subjects or of the events at each one, the last being 1) when they are not equally spaced. With _Size without looks_, from a sample size calculation at the same α and power, the table gives the size at each look. During the trial, type the _Observed z_ of the looks done: the report says whether the boundary was crossed, and the chart shows them beside it. O'Brien-Fleming and Pocock want the looks where they were planned; if they may move, choose a Lan-DeMets function before the trial starts. There is no boundary for futility, and the estimate after an early stop is not adjusted: it tends to be too large.
+
+*Means over Visits* takes the visit (x), the measure (y) and the arm (group): one line per arm, with the confidence interval, standard error or standard deviation at each visit and the number of subjects under the axis.
+
+*CONSORT Diagram* takes a table with one row for each box, and one for each reason of leaving after it: _stage_, _count_, _arm_ (empty before the allocation) and _reason_ (empty on the box's own row). Numbers that do not add up from one box to the next are written on the chart.
+
+*Adverse Event Dot Plot* takes the term (label), the percentage (value) and the arm (group): one row per term, one point per arm.
+
+*eDISH* plots each subject's highest ALT against their highest total bilirubin, both as multiples of the upper limit of normal, with lines at 3 and 2 times it. The points in the upper right quadrant are possible cases of Hy's law, to be reviewed one by one. Give _subject_ when there is a row per visit; with _ALP_, a subject whose ALP is twice the limit or more is not counted - a convention, as the FDA's guidance gives no number.
+
+*Swimmer Plot* has a bar for each subject along time: _subject_ and _end_, and optionally _start_, _group_ (the colour), _event_ (the row is then a marker at _end_) and _ongoing_ (an arrow at the end of the bar). A subject may have several bars, one for each stretch of treatment.
+
+*Spider Plot* follows each subject's change from baseline, in percent: _subject_, _time_, _change_ and optionally _group_. The line is broken at an empty value, and at a visit the subject missed: a time at which at least half of the subjects then followed have a row.
+
+*Tumour Response* shows each subject's best change as a bar, from the largest growth to the largest fall. Give _time_ too, so that the baseline is left out; without it every row counts. The lines at +20% and -30% of these two charts are the limits of RECIST 1.1, for reference: its progression is counted from the smallest size reached, not from baseline, so the charts do not classify the responses.
+
+The demo, _File > Load demo > Clinical trial - a synthetic two-arm study_, has one figure for each of these but the randomisation list and the sample size, which need no data. No patient in it is real.
 
 === Materials science <packs-materials>
 

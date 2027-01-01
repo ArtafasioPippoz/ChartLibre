@@ -80,6 +80,13 @@ SHOWCASE_CHART_TYPES: tuple[str, ...] = (
     "Q-Q Plot",
     "P-P Plot",
     "Kaplan-Meier",
+    "Means over Visits",
+    "CONSORT Diagram",
+    "Adverse Event Dot Plot",
+    "eDISH",
+    "Swimmer Plot",
+    "Spider Plot",
+    "Tumour Response",
     "Interaction Plot",
     "Multi-Vari Chart",
     "Mosaic Plot",
@@ -144,6 +151,35 @@ def _create_source_tables(cur: sqlite3.Cursor, rng: np.random.Generator, n: int)
         CREATE TABLE src_causes (category TEXT, cause TEXT, subcause TEXT);
         -- Time to an event in two arms, some rows censored: Kaplan-Meier.
         CREATE TABLE src_survival (weeks REAL, event INTEGER, arm TEXT);
+        -- The flow of a randomised trial: the CONSORT diagram.
+        CREATE TABLE src_flow (stage TEXT, n INTEGER, arm TEXT, reason TEXT);
+        INSERT INTO src_flow VALUES ('Assessed', 120, '', ''), ('Assessed', 20, '', 'Not eligible'),
+            ('Randomised', 100, '', ''), ('Allocated', 50, 'Control', ''), ('Allocated', 4, 'Control', 'Lost'),
+            ('Allocated', 50, 'Treatment', ''), ('Allocated', 6, 'Treatment', 'Lost'),
+            ('Analysed', 46, 'Control', ''), ('Analysed', 44, 'Treatment', '');
+        -- Adverse events by arm, and each subject's liver tests as multiples of normal: the safety charts.
+        CREATE TABLE src_adverse (term TEXT, percent REAL, arm TEXT);
+        INSERT INTO src_adverse VALUES ('Fatigue', 15, 'Control'), ('Fatigue', 27, 'Treatment'),
+            ('Nausea', 10, 'Control'), ('Nausea', 16, 'Treatment'), ('Headache', 13, 'Control'),
+            ('Headache', 15, 'Treatment'), ('Rash', 4, 'Control'), ('Rash', 11, 'Treatment');
+        CREATE TABLE src_liver (alt REAL, bilirubin REAL, arm TEXT);
+        INSERT INTO src_liver VALUES (0.4, 0.5, 'Control'), (0.6, 0.9, 'Control'), (0.8, 0.4, 'Control'),
+            (1.1, 0.7, 'Control'), (1.6, 1.1, 'Control'), (0.5, 0.6, 'Treatment'), (0.9, 0.5, 'Treatment'),
+            (1.3, 1.4, 'Treatment'), (4.5, 0.8, 'Treatment'), (7.0, 0.6, 'Treatment'), (9.0, 3.2, 'Treatment'),
+            (0.7, 2.4, 'Control');
+        -- Subjects one by one: their follow-up with its events, and their tumour's change from baseline.
+        CREATE TABLE src_follow (subject TEXT, months REAL, arm TEXT, event TEXT, ongoing INTEGER);
+        INSERT INTO src_follow VALUES ('S1', 14, 'Treatment', '', 1), ('S1', 3, 'Treatment', 'Response', 0),
+            ('S2', 11, 'Treatment', '', 0), ('S2', 11, 'Treatment', 'Progression', 0),
+            ('S2', 4, 'Treatment', 'Response', 0), ('S3', 9, 'Control', '', 1), ('S4', 6, 'Control', '', 0),
+            ('S4', 6, 'Control', 'Progression', 0), ('S5', 4, 'Control', '', 0), ('S5', 4, 'Control', 'Progression', 0);
+        CREATE TABLE src_tumour (subject TEXT, months REAL, change REAL, arm TEXT);
+        INSERT INTO src_tumour VALUES ('S1', 0, 0, 'Treatment'), ('S1', 2, -35, 'Treatment'),
+            ('S1', 4, -60, 'Treatment'), ('S1', 6, -70, 'Treatment'), ('S2', 0, 0, 'Treatment'),
+            ('S2', 2, -20, 'Treatment'), ('S2', 4, -38, 'Treatment'), ('S2', 6, -25, 'Treatment'),
+            ('S3', 0, 0, 'Control'), ('S3', 2, -8, 'Control'), ('S3', 4, -12, 'Control'), ('S3', 6, -4, 'Control'),
+            ('S4', 0, 0, 'Control'), ('S4', 2, 9, 'Control'), ('S4', 4, 17, 'Control'), ('S4', 6, 31, 'Control'),
+            ('S5', 0, 0, 'Control'), ('S5', 2, 15, 'Control'), ('S5', 4, 28, 'Control');
         -- A two-factor experiment: the interaction plot and the mosaic.
         CREATE TABLE src_factorial (dose TEXT, sex TEXT, response REAL);
         -- Effect estimates with their intervals: the forest plot.
@@ -439,6 +475,55 @@ def _showcase_definitions() -> list[dict[str, Any]]:
             "labels": ("weeks", ""),
             "axis_options": {"title": "Kaplan-Meier", "median_line": True},
             "series": [("trial", 'SELECT weeks AS time, event, arm AS "group" FROM src_survival', {})],
+        },
+        {
+            "chart_type": "Means over Visits",
+            "name": "Means over Visits showcase",
+            "labels": ("dose", "response"),
+            "axis_options": {"title": "Means over Visits"},
+            "series": [("trial", 'SELECT dose AS x, response AS y, sex AS "group" FROM src_factorial', {})],
+        },
+        {
+            "chart_type": "CONSORT Diagram",
+            "name": "CONSORT showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "CONSORT Diagram"},
+            "series": [("flow", "SELECT stage, n AS count, arm, reason FROM src_flow", {})],
+        },
+        {
+            "chart_type": "Adverse Event Dot Plot",
+            "name": "Adverse events showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Adverse Event Dot Plot"},
+            "series": [("events", 'SELECT term AS label, percent AS value, arm AS "group" FROM src_adverse', {})],
+        },
+        {
+            "chart_type": "eDISH",
+            "name": "eDISH showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "eDISH"},
+            "series": [("liver", 'SELECT alt, bilirubin, arm AS "group" FROM src_liver', {})],
+        },
+        {
+            "chart_type": "Swimmer Plot",
+            "name": "Swimmer Plot showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Swimmer Plot"},
+            "series": [("subjects", 'SELECT subject, months AS "end", arm AS "group", event, ongoing FROM src_follow', {})],
+        },
+        {
+            "chart_type": "Spider Plot",
+            "name": "Spider Plot showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Spider Plot"},
+            "series": [("subjects", 'SELECT subject, months AS "time", change, arm AS "group" FROM src_tumour', {})],
+        },
+        {
+            "chart_type": "Tumour Response",
+            "name": "Tumour Response showcase",
+            "labels": ("", ""),
+            "axis_options": {"title": "Tumour Response"},
+            "series": [("subjects", 'SELECT subject, months AS "time", change, arm AS "group" FROM src_tumour', {})],
         },
         {
             "chart_type": "Interaction Plot",

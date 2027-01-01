@@ -1304,7 +1304,7 @@ msgid "Baseline Correction"
 msgstr "Correzione della linea di base"
 
 msgid "Basic Analysis"
-msgstr "Analisi di base"
+msgstr "Statistiche di base"
 
 msgid "Batch size for Monte Carlo resampling. Auto lets SciPy choose."
 msgstr "Dimensione del lotto per il ricampionamento Monte Carlo. Auto lascia scegliere a SciPy."
@@ -2369,7 +2369,7 @@ msgid "Curve"
 msgstr "Curva"
 
 msgid "Curves"
-msgstr "Curve"
+msgstr "Analisi"
 
 msgid "Custom"
 msgstr "Personalizzata"
@@ -5573,7 +5573,7 @@ msgid "Modelling type"
 msgstr "Tipo di modellizzazione"
 
 msgid "Models"
-msgstr "Modelli"
+msgstr "Statistiche avanzate"
 
 msgid "Models tried, best AIC first"
 msgstr "Modelli provati, il miglior AIC per primo"
