@@ -173,6 +173,10 @@ class SeriesFrame:
         clone._length = self._length
         return clone
 
+    def take(self, rows: np.ndarray) -> SeriesFrame:
+        """The frame of *rows* only, in that order (copies)."""
+        return SeriesFrame({name: values[rows] for name, values in self._data.items()})
+
     def drop_column(self, column: str) -> SeriesFrame:
         """Return a frame without *column*, over the same arrays.
 

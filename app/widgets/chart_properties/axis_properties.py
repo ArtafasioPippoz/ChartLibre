@@ -153,7 +153,6 @@ class AxisPropertiesWidget(BaseProperties):
             self._show_axis_check,
             self._over_combo,
             self._own_y_check,
-            self._max_points_combo,
             self._lines_combo,
             self._title_loc_combo,
             self._title_pad_spin,
@@ -379,19 +378,6 @@ class AxisPropertiesWidget(BaseProperties):
         self._own_y_check.setToolTip(_("Its own Y scale at the right; otherwise the scales of the axis under it."))
         position_form.add_row(_("Draw over"), self._over_combo)
         position_form.add_row("", self._own_y_check)
-        # How many points a series of this axis draws at most (it was the figure's, for all its axes at once).
-        from app.widgets.chart_properties.figure_properties import (
-            FigurePropertiesWidget,
-        )
-
-        self._max_points_combo = PanelCombo(position_section.body)
-        self._max_points_combo.addItem(_("Figure's"), None)
-        for label, value, tooltip in FigurePropertiesWidget.DOWNSAMPLE_THRESHOLDS:
-            self._max_points_combo.addItem(_(label), value)
-            self._max_points_combo.setItemData(self._max_points_combo.count() - 1, _(tooltip),
-                                               Qt.ItemDataRole.ToolTipRole)
-        self._max_points_combo.setToolTip(_("Draw at most this many points per series, sampling the rest away."))
-        position_form.add_row(_("Max points"), self._max_points_combo)
 
         def check_row(checks: list[QCheckBox]) -> QWidget:
             # Each letter above its own box, centred: beside it, macOS' layout rectangle for a check box (smaller
@@ -1294,7 +1280,6 @@ class AxisPropertiesWidget(BaseProperties):
             self._show_axis_check,
             self._over_combo,
             self._own_y_check,
-            self._max_points_combo,
             *self._legend_widgets(),
             self._background,
             self._renderer_value,
@@ -1457,8 +1442,6 @@ class AxisPropertiesWidget(BaseProperties):
                 not options.get("hide_axis", options.get("hidden", False))
             )
             self._load_draw_over(int(axis_desc.id), options)
-            index = self._max_points_combo.findData(options.get("downsample_threshold"))
-            self._max_points_combo.setCurrentIndex(max(0, index))
             self._lines_combo.setCurrentIndex(
                 max(0, self._lines_combo.findData(str(options.get("label_multialignment") or "center")))
             )
@@ -1501,7 +1484,6 @@ class AxisPropertiesWidget(BaseProperties):
                 self._show_axis_check,
             self._over_combo,
             self._own_y_check,
-            self._max_points_combo,
                 self._lines_combo,
             *self._legend_widgets(),
             *self._background.fields(),
@@ -1521,7 +1503,6 @@ class AxisPropertiesWidget(BaseProperties):
             self._show_axis_check.setChecked(True)
             self._over_combo.clear()
             self._own_y_check.setChecked(False)
-            self._max_points_combo.setCurrentIndex(0)
             self._lines_combo.setCurrentIndex(0)
             self._title_loc_combo.setCurrentIndex(0)
             self._title_pad_spin.setValue(0)
@@ -1690,7 +1671,6 @@ class AxisPropertiesWidget(BaseProperties):
             "hide_axis": not self._show_axis_check.isChecked(),
             "twin_of": self._over_combo.currentData(),  # None: a cell of its own
             "overlay": (self._over_combo.currentData() is not None and not self._own_y_check.isChecked()) or None,
-            "downsample_threshold": self._max_points_combo.currentData(),  # None: the figure's
             "label_multialignment": str(self._lines_combo.currentData() or "center"),
             "title_loc": str(self._title_loc_combo.currentData() or "center"),
             "title_pad": int(self._title_pad_spin.value()),

@@ -67,6 +67,9 @@ from app.data.repo.tables import TablesMixin
 from app.data.select_sql import (
     has_projection_alias,
 )
+import numpy as np
+
+from app.data.decimation import decimated_rows
 from app.data.series_frame import SeriesFrame
 from app.data.sql_builders import DATE_FUNCTION, sql_date
 from app.data.undo_store import UndoEntry, UndoStore
@@ -135,6 +138,34 @@ def _rare_rows_condition(rare: Sequence[tuple[object | None, int]]) -> str:
     if literals:
         clauses.insert(0, f"(\"color\" IN ({', '.join(literals)}))")
     return "".join(f" OR {clause}" for clause in clauses)
+
+
+def _decimated_frame(
+    frame: SeriesFrame, threshold: int, method: str, rare: Sequence[tuple[object | None, int]],
+) -> SeriesFrame:
+    """*frame* thinned by *method* to about *threshold* rows: the *rare* colour strata whole, the rest colour by
+    colour, each with its share of the budget left."""
+    count = len(frame)
+    columns = frame.columns
+    x = frame["x"].to_numpy() if "x" in columns else None
+    y = frame["y"].to_numpy() if "y" in columns else None
+    groups = [np.arange(count)]
+    kept: list[np.ndarray] = []
+    budget = threshold
+    if "color" in columns and len(frame["color"].unique()) <= max(1, threshold // COLOUR_CATEGORY_DIVISOR):
+        colours = frame["color"].fillna("").to_numpy()
+        keep_whole = np.isin(colours, ["" if value is None else value for value, _ in rare])
+        kept.append(np.flatnonzero(keep_whole))
+        budget = max(1, threshold - int(keep_whole.sum()))
+        rest = np.flatnonzero(~keep_whole)
+        groups = [rest[colours[rest] == value] for value in dict.fromkeys(colours[rest])]
+    total = sum(len(rows) for rows in groups)
+    for rows in groups:
+        share = max(2, budget * len(rows) // max(1, total))
+        chosen = decimated_rows(None if x is None else x[rows], None if y is None else y[rows],
+                                len(rows), share, method)
+        kept.append(rows[chosen])
+    return frame.take(np.sort(np.concatenate(kept)))
 
 
 class _PreviewSafeConnection(sqlite3.Connection):
@@ -634,7 +665,7 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin, FiguresMi
         return groups
 
     @ensure_connection_wrapper
-    def downsampled_series_frame(self, sql: str, *, threshold: int) -> SeriesFrame:
+    def downsampled_series_frame(self, sql: str, *, threshold: int, method: str = "stride") -> SeriesFrame:
         """Return *sql*'s result, decimated to roughly ``threshold`` rows.
 
         Decided and applied entirely inside SQLite: one ``COUNT(*)``
@@ -649,6 +680,9 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin, FiguresMi
         like any other column. The full result is never read only to be
         thinned out afterwards - that would keep the exact cost this exists
         to avoid.
+
+        *method* other than "stride" (app.data.decimation) needs the values:
+        the whole result is read and thinned in Python, colour by colour.
 
         ``threshold <= 0`` disables downsampling and reads the plain query.
         """
@@ -670,6 +704,8 @@ class SqliteRepo(TablesMixin, ProjectMixin, ImagesMixin, MarkersMixin, FiguresMi
             groups = self.series_colour_groups(sql_text, limit=limit)
             if groups is not None:
                 stride, rare = colour_group_plan(total, threshold, groups)
+        if method != "stride":
+            return _decimated_frame(self.series_frame(sql_text), threshold, method, rare)
         # OVER () numbers the rows in the query's own order - a curve's ORDER
         # BY x. "ORDER BY 1" inside a window is the constant 1, not the first
         # column, and kept an arbitrary set of rows.

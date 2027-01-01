@@ -41,7 +41,6 @@ from app.plugin_api.charts.kwarg_spec import DEFAULT
 from app.plugin_api.charts.layout_edit import FigureLayout
 from app.plugin_api.charts.render_figure import (
     DEFAULT_MPL_STYLE_KEY,
-    OPT_DOWNSAMPLE_THRESHOLD,
     OPT_SHARED_HORIZONTAL_SPACE,
     OPT_SHARED_VERTICAL_SPACE,
     drawn_spacing,
@@ -192,44 +191,6 @@ class FigurePropertiesWidget(BaseProperties):
         ),
     )
 
-    #: (label, row-count threshold, tooltip) for the downsample combo. 0
-    #: disables it - a very large series is drawn in full unless a threshold
-    #: is actually picked, since decimating a series changes what a plot
-    #: shows and should never happen invisibly. Above the threshold, a
-    #: series query is decimated to roughly that many rows before it ever
-    #: reaches pandas - see SqliteRepo.downsampled_series_frame.
-    #: The threshold a figure gets when its descriptor names none. Enough
-    #: points to keep the shape of almost any curve, few enough that a
-    #: redraw stays quick even on a huge series.
-    DEFAULT_DOWNSAMPLE_THRESHOLD = 1_000
-
-    DOWNSAMPLE_THRESHOLDS: tuple[tuple[str, int, str], ...] = (
-        ("Off", 0, "Draw every point, however many a series has."),
-        (
-            "100",
-            100,
-            "Decimate a series past 100 points to roughly that many, "
-            "picked at even intervals.",
-        ),
-        (
-            "1,000",
-            1_000,
-            "Decimate a series past 1,000 points to roughly that many. "
-            "The default.",
-        ),
-        (
-            "10,000",
-            10_000,
-            "Decimate a series past 10,000 points to roughly that many - "
-            "about where redraws start to feel slow.",
-        ),
-        (
-            "100,000",
-            100_000,
-            "Decimate a series past 100,000 points to roughly that many.",
-        ),
-    )
-
     #: (option key, label, default, tooltip) for the manual spacing block.
     #: Defaults match ``_apply_subplot_margins`` in the renderer, so opening
     #: this panel on a figure that has no margins block shows what it is
@@ -256,7 +217,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._fig_height_cm: QDoubleSpinBox
         self._fig_frameon: QCheckBox
         self._fig_layout_mode: QComboBox
-        self._downsample_combo: QComboBox
         self._panel_labels_combo: QComboBox
         self._panel_position_combo: QComboBox
         # Bound before _build_ui rather than declared: the layout combo's
@@ -322,7 +282,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._watch(
             self._name_edit,  # Enter or leaving the box applies
             self._fig_layout_mode,
-            self._downsample_combo,
             self._fig_dpi,
             self._fig_width_cm,
             self._fig_height_cm,
@@ -834,29 +793,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._journal_combo.addItem(_(label), label)
         self._journal_combo.setToolTip(_("Set the width a journal's column asks for; the height keeps the proportions."))
         self._journal_combo.activated.connect(self._on_journal_width_selected)
-        # A large series drawn in full costs more the more of it there is to
-        # paint. Rather than one hard-coded cutoff, this
-        # offers a few, so a figure with genuinely huge series can pick one
-        # deliberately instead of the application guessing at what "large"
-        # means for it.
-        self._downsample_combo = PanelCombo(opts_section)
-        self._configure_combo_width(self._downsample_combo, minimum_contents_length=14)
-        self._downsample_combo.setVisible(False)  # moved to the axis (Max points); kept for the loading code
-        # The label is one word: a long one ("Downsample large series above")
-        # sets the width of the label column for the whole form, and every
-        # other row - Width and Height in particular - loses that width to a
-        # phrase only this row needs. The tooltip says the rest.
-        self._downsample_combo.setToolTip(
-            _("Draw at most this many points per series, sampling the rest away.")
-        )
-        for label, value, tooltip in self.DOWNSAMPLE_THRESHOLDS:
-            self._downsample_combo.addItem(_(label), value)
-            self._downsample_combo.setItemData(
-                self._downsample_combo.count() - 1,
-                _(tooltip),
-                Qt.ItemDataRole.ToolTipRole,
-            )
-
         # How big the figure is, and nothing else: its look is the Style card's, its arrangement the Layout's.
         self._fig_width_cm.setToolTip(_("Width"))
         self._fig_height_cm.setToolTip(_("Height"))
@@ -1051,7 +987,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._text_effect.set_current_effect("")
         self._sketch_combo.setCurrentIndex(0)
         self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
-        self._select_downsample_threshold(self.DEFAULT_DOWNSAMPLE_THRESHOLD)
         self._load_shared_spacing_into_spins({})
         self._load_margins_into_spins({})
         self._name_edit.clear()
@@ -1087,7 +1022,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._sketch_combo,
             self._spacing_mode,
             self._fig_layout_mode,
-            self._downsample_combo,
             self._panel_labels_combo,
             self._panel_position_combo,
             self._watermark_text,
@@ -1173,7 +1107,6 @@ class FigurePropertiesWidget(BaseProperties):
             self._text_effect.set_current_effect("")
             self._sketch_combo.setCurrentIndex(0)
             self._select_layout_mode(self.DEFAULT_LAYOUT_MODE)
-            self._select_downsample_threshold(self.DEFAULT_DOWNSAMPLE_THRESHOLD)
             self._load_shared_spacing_into_spins({})
             self._load_margins_into_spins({})
             self.refresh_layout_map()
@@ -1229,13 +1162,6 @@ class FigurePropertiesWidget(BaseProperties):
             index = combo.findData(str(fig_opts.get(key) or default))
             combo.setCurrentIndex(max(0, index))
 
-        try:
-            downsample_threshold = int(
-                fig_opts.get(OPT_DOWNSAMPLE_THRESHOLD, self.DEFAULT_DOWNSAMPLE_THRESHOLD)
-            )
-        except (TypeError, ValueError):
-            downsample_threshold = self.DEFAULT_DOWNSAMPLE_THRESHOLD
-        self._select_downsample_threshold(downsample_threshold)
         self.refresh_layout_map()
 
         self._set_enabled_state(True)
@@ -1459,15 +1385,6 @@ class FigurePropertiesWidget(BaseProperties):
         self._manual_spacing = manual
         self._update_margin_controls_enabled()
 
-    def _select_downsample_threshold(self, threshold: int) -> None:
-        """Show *threshold* in the downsample combo, or the default."""
-        index = self._downsample_combo.findData(int(threshold))
-        if index < 0:
-            index = max(
-                0, self._downsample_combo.findData(self.DEFAULT_DOWNSAMPLE_THRESHOLD)
-            )
-        self._downsample_combo.setCurrentIndex(index)
-
     def _rcparams_dpi(self) -> int:
         try:
             dpi = int(round(float(rcParams.get("figure.dpi", DEFAULT_FIGURE_DPI))))
@@ -1642,8 +1559,6 @@ class FigurePropertiesWidget(BaseProperties):
             "shared_colorbar": bool(self._shared_colorbar_check.isChecked()) or None,
             "panel_labels": str(self._panel_labels_combo.currentData() or "") or None,
             "panel_label_position": str(self._panel_position_combo.currentData() or "outside"),
-            # Max points is the axis' now (Axis > Max points); a figure's earlier value is kept as it is,
-            # the axes without their own still read it.
             OPT_SHARED_VERTICAL_SPACE: float(self._shared_vspace.value()),
             OPT_SHARED_HORIZONTAL_SPACE: float(self._shared_hspace.value()),
             OPT_FIGURE_WIDTH_CM: float(self._fig_width_cm.value()),

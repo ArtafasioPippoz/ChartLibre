@@ -132,8 +132,8 @@ def test_a_thinned_series_is_said_in_the_log(repo: SqliteRepo, monkeypatch) -> N
                                   sql_query='SELECT x, y FROM "long"', roles={"x": "x", "y": "y"})
     series = repo.load_figure_descriptor(figure_id).axes[0].series[0]
     frame = rf._load_series_df(repo=repo, series_desc=series, downsample_threshold=1000)
-    assert len(frame) == 1000 and said == ["Series 'long': 5000 rows, about 1000 drawn (one in 5). Raise the "
-                                           "figure's downsample threshold (0: none) to draw them all."]
+    assert len(frame) == 1000 and said == ["Series 'long': 5000 rows, about 1000 drawn (stride). Uncheck Fast, "
+                                           "or raise the points in Settings > Charts, to draw them all."]
 
 
 def test_two_wafers_share_one_figure(qapp, repo: SqliteRepo) -> None:

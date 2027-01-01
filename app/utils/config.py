@@ -441,6 +441,41 @@ def selected_points_size() -> int:
     return min(max(value, SELECTED_SIZE_RANGE[0]), SELECTED_SIZE_RANGE[1])
 
 
+#: "Fast", on the bar above the charts: large series drawn with at most max_drawn_points() points each.
+FAST_CHARTS_KEY = "fast_charts"
+MAX_POINTS_KEY = "max_drawn_points"
+MAX_POINTS_RANGE: tuple[int, int] = (100, 10_000_000)
+DECIMATION_KEY = "decimation_method"
+#: How the points to draw are chosen (app.data.decimation).
+DECIMATION_METHODS: tuple[str, ...] = ("stride", "minmax", "lttb", "random")
+
+
+def fast_charts() -> bool:
+    """Whether large series are decimated; on when unset."""
+    return bool(get_value(FAST_CHARTS_KEY, True))
+
+
+def max_drawn_points() -> int:
+    """The most points drawn for one series when Fast is on."""
+    default = int(get_constant("default_downsample_threshold", 1_000))
+    try:
+        value = int(get_value(MAX_POINTS_KEY, default))
+    except (TypeError, ValueError):
+        return default
+    return min(max(value, MAX_POINTS_RANGE[0]), MAX_POINTS_RANGE[1])
+
+
+def decimation_method() -> str:
+    """One of DECIMATION_METHODS, "stride" when unset or not one of them."""
+    value = str(get_value(DECIMATION_KEY, "stride") or "stride")
+    return value if value in DECIMATION_METHODS else "stride"
+
+
+def speed_settings() -> tuple[bool, int, str]:
+    """What decides which points are drawn: a chart drawn with another value is out of date."""
+    return fast_charts(), max_drawn_points(), decimation_method()
+
+
 def get_last_database() -> Path | None:
     """Return the last opened database, or None if it is gone."""
     raw = get_value("last_database")

@@ -57,7 +57,7 @@ from app.styles.style import (
 )
 from app.scanners.axis_renderer_scanner import get_renderer
 from app.utils import series_clipboard
-from app.utils.config import get_constant, get_section, update_section
+from app.utils.config import get_constant, get_section, update_section, speed_settings
 from app.utils.i18n import _
 from app.widgets.chart_panel.canvas import ChartCanvas
 from app.widgets.chart_panel.constants import (
@@ -997,6 +997,7 @@ class ChartPanel(SubplotMixin, DrawToolsMixin, ChartToolsMixin, QFrame):
             self._schedule_canvas_geometry_sync(redraw=True)
             return
 
+        self._drawn_speed = speed_settings()
         try:
             self._prepare_canvas_geometry_before_render()
             original_descriptor = descriptor

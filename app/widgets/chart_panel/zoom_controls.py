@@ -30,6 +30,8 @@ class ZoomControls(Capsule):
         self._fixed: bool = True
         #: Set by the bar that shows them: called when their width changes.
         self.refit: Callable[[], None] | None = None
+        #: A control of the window's, first in the capsule while it is in the bar (set_extra).
+        self._extra: QWidget | None = None
         row = self.row
         self.mode_button = menu_button(self, name="chartViewMode")
         self.mode_button.setToolTip(_("View"))
@@ -68,6 +70,15 @@ class ZoomControls(Capsule):
         row.addWidget(self.label)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
+    def set_extra(self, widget: QWidget | None) -> None:
+        """Put *widget* first in the capsule; None: the one there is taken out (the caller keeps it)."""
+        if self._extra is not None:
+            self.row.removeWidget(self._extra)
+        self._extra = widget
+        if widget is not None:
+            self.row.insertWidget(0, widget)
+            widget.show()
+
     def set_mode(self, mode: str) -> None:
         """Name the view in use, and tick it in the pop-up."""
         action = self._modes[mode]
@@ -83,6 +94,9 @@ class ZoomControls(Capsule):
             if slider:
                 shown += [self.slider.width(), max(self.label.minimumWidth(), self.label.sizeHint().width())]
         margins = 3 + (12 if self._fixed and slider else 3)
+        if self._extra is not None:
+            shown.append(self._extra.sizeHint().width())
+            margins += 7  # its words off the capsule's rounded end
         return sum(shown) + margins + self.row.spacing() * (len(shown) - 1)
 
     def show_in(self, room: int) -> None:
@@ -91,7 +105,7 @@ class ZoomControls(Capsule):
         self.fit_button.setVisible(self._fixed)
         self.slider.setVisible(roomy)
         self.label.setVisible(roomy)
-        self.row.setContentsMargins(3, 2, 12 if roomy else 3, 2)
+        self.row.setContentsMargins(10 if self._extra is not None else 3, 2, 12 if roomy else 3, 2)
         self.show()
 
     def minimumSizeHint(self) -> QSize:

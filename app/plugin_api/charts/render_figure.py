@@ -52,7 +52,14 @@ from app.plugin_api.charts.grids import grid_thinning_mask
 from app.plugin_api.charts.text_lines import display_text, multialignment
 from app.scanners.axis_renderer_scanner import get_renderer, import_class_from_file
 from app.utils.coercion import column_of, to_numbers
-from app.utils.config import MPLSTYLES_DIR, get_constant, get_value
+from app.utils.config import (
+    MPLSTYLES_DIR,
+    decimation_method,
+    fast_charts,
+    get_constant,
+    get_value,
+    max_drawn_points,
+)
 from app.utils.mpl_latex import filter_latex_style_text
 
 LayoutMode = Literal["constrained", "compressed", "tight", "none"]
@@ -180,8 +187,9 @@ def _render_figure_from_descriptor(
 
     with _figure_style_context(descriptor):
         _apply_figure_options(figure, descriptor)
-        figure_threshold = _figure_downsample_threshold(descriptor)
-        downsample_threshold = figure_threshold
+        # "Fast" and the points of Settings > Charts: 0 draws every point.
+        downsample_threshold = max_drawn_points() if fast_charts() else 0
+        method = decimation_method()
 
         all_axes = list(descriptor.axes or [])
         twin_targets = _twin_targets(all_axes)
@@ -248,10 +256,10 @@ def _render_figure_from_descriptor(
                 ax._chartlibre_axis_id = int(axis_desc.id)
 
             chart_type = str(axis_desc.name or "").strip()
-            downsample_threshold = _axis_downsample_threshold(axis_desc, figure_threshold)
             series_list = _build_series_data_list(
                 repo=repo,
                 axis_desc=axis_desc,
+                method=method,
                 downsample_threshold=(
                     0
                     if chart_type in _GRID_REQUIRED_CHART_TYPES or chart_type in _EVERY_ROW_CHART_TYPES
@@ -975,18 +983,6 @@ def _clear_redundant_shared_axis_labels(shared_axes: set[Any]) -> None:
 # ----------------------------------------------------------------------
 # Series loading
 # ----------------------------------------------------------------------
-#: Figure option key for the row-count above which a series query is
-#: decimated before it is ever materialised in Python - see
-#: _figure_downsample_threshold and SqliteRepo.downsampled_series_frame. A
-#: figure that has never set it is decimated past DEFAULT_DOWNSAMPLE_THRESHOLD;
-#: an explicit 0 turns it off.
-OPT_DOWNSAMPLE_THRESHOLD = "downsample_threshold"
-
-#: Applied when a figure descriptor carries no downsample_threshold of its
-#: own. Keeps a redraw quick on a large series while leaving the shape of
-#: any ordinary curve untouched (it only decimates *past* this many points).
-DEFAULT_DOWNSAMPLE_THRESHOLD = get_constant("default_downsample_threshold", 1_000)
-
 #: Chart types whose renderer needs a *complete* x/y/z grid (pivot_to_grid,
 #: app/plugin_api/charts/grids.py) and refuses anything less. Row-based downsampling
 #: (SqliteRepo.downsampled_series_frame) keeps one row out of every stride
@@ -1006,12 +1002,12 @@ _GRID_REQUIRED_CHART_TYPES = frozenset({"Surface Plot", "Contour Plot", "Wafer M
 _EVERY_ROW_CHART_TYPES = frozenset({"Kaplan-Meier", "Means over Visits", "CONSORT Diagram", "eDISH",
                                     "Adverse Event Dot Plot", "Swimmer Plot", "Spider Plot", "Tumour Response"})
 
-#: The grid types thinned by index to the cells the axis' Max points allows
+#: The grid types thinned by index to the cells the maximum of points allows
 #: (threshold x DENSE_DOWNSAMPLE_FACTOR, the point budget a 3D cloud gets).
 _GRID_THINNED_CHART_TYPES = frozenset({"Surface Plot"})
 
 #: The renderers' categories whose data is a grid, a mesh or a cloud in 3D: thinned only past this factor
-#: times the figure's threshold - a thinned mesh has holes, a thinned cloud loses its surface, but a
+#: times the maximum of points - a thinned mesh has holes, a thinned cloud loses its surface, but a
 #: million-row one still has to draw.
 _DENSE_CATEGORIES = frozenset({"Gridded data", "Irregularly gridded data", "3D and volumetric data", "3D"})
 DENSE_DOWNSAMPLE_FACTOR = get_constant("dense_downsample_factor", 100)
@@ -1030,34 +1026,12 @@ _POINT_CHART_TYPES = frozenset({"Scatter Plot"})
 POINT_DOWNSAMPLE_THRESHOLD = get_constant("point_downsample_threshold", 20_000)
 
 
-def _figure_downsample_threshold(descriptor: FigureDescriptor) -> int:
-    """Return this figure's configured downsample threshold, 0 if disabled."""
-    options = descriptor.options if isinstance(descriptor.options, dict) else {}
-    raw = options.get(OPT_DOWNSAMPLE_THRESHOLD, DEFAULT_DOWNSAMPLE_THRESHOLD)
-    try:
-        threshold = int(raw)
-    except (TypeError, ValueError):
-        return DEFAULT_DOWNSAMPLE_THRESHOLD
-    return max(0, threshold)
-
-
-def _axis_downsample_threshold(axis_desc: AxisDescriptor, figure_threshold: int) -> int:
-    """The axis' own "Max points" (axis option), else the figure's - where it was kept before."""
-    options = axis_desc.options if isinstance(axis_desc.options, dict) else {}
-    raw = options.get(OPT_DOWNSAMPLE_THRESHOLD)
-    if raw in (None, ""):
-        return figure_threshold
-    try:
-        return max(0, int(raw))
-    except (TypeError, ValueError):
-        return figure_threshold
-
-
 def _build_series_data_list(
     *,
     repo: SqliteRepo,
     axis_desc: AxisDescriptor,
     downsample_threshold: int = 0,
+    method: str = "stride",
 ) -> list[SeriesData]:
     """Build the list of visible series for one axis."""
     output: list[SeriesData] = []
@@ -1068,7 +1042,7 @@ def _build_series_data_list(
             continue
 
         df = _load_series_df(
-            repo=repo, series_desc=series_desc, downsample_threshold=downsample_threshold
+            repo=repo, series_desc=series_desc, downsample_threshold=downsample_threshold, method=method
         )
         roles = series_desc.roles if isinstance(series_desc.roles, dict) else {}
         ids = None
@@ -1144,6 +1118,7 @@ def _load_series_df(
     repo: SqliteRepo,
     series_desc: SeriesDescriptor,
     downsample_threshold: int = 0,
+    method: str = "stride",
 ) -> SeriesFrame:
     """Load one series' data from its SQL query.
 
@@ -1173,10 +1148,9 @@ def _load_series_df(
             total = repo.series_row_count(sql)  # cached: the count the thinning sizes its stride by
             if total > downsample_threshold:
                 applogger.warning(
-                    "Series '%s': %d rows, about %d drawn (one in %d). Raise the figure's downsample threshold "
-                    "(0: none) to draw them all.",
-                    series_desc.name, total, downsample_threshold, -(-total // downsample_threshold))
-            return repo.downsampled_series_frame(sql, threshold=downsample_threshold)
+                    "Series '%s': %d rows, about %d drawn (%s). Uncheck Fast, or raise the points in Settings > "
+                    "Charts, to draw them all.", series_desc.name, total, downsample_threshold, method)
+            return repo.downsampled_series_frame(sql, threshold=downsample_threshold, method=method)
         return repo.series_frame(sql)
     except Exception:
         applogger.exception(

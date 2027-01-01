@@ -83,7 +83,7 @@ The chart panel shows one *figure* at a time. The strip above the chart names th
   [*Delete this figure*], [Deletes the figure, after confirmation.],
 )
 
-Resting the pointer on a point shows a label with its series name and its x and y values. Very large series are *downsampled* for drawing (see the Figure options); the data itself is never changed.
+Resting the pointer on a point shows a label with its series name and its x and y values. With *Fast* checked, on the bar above the chart, very large series are *downsampled* for drawing; the data itself is never changed. *Settings > Charts* sets the *Maximum points* drawn per series (scatter plots, grids and 3D charts keep more) and the *Decimation*: one every N, minimum and maximum of each interval, largest triangles (LTTB) or a random sample. Unchecked, every point is drawn.
 
 === The chart menu
 

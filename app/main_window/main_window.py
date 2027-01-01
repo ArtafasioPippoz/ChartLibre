@@ -115,6 +115,8 @@ from app.utils.config import (
     set_last_database,
     set_section,
     set_value,
+    FAST_CHARTS_KEY,
+    fast_charts,
 )
 from app.utils.data_sources import (
     SERVER_DATABASE_QUERY_READERS,
@@ -680,6 +682,7 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             self._build_app_menu()
             self._refresh_recent_section()  # its count may have changed (Settings > General)
+            self._redraw_for_speed()
         # Shown in the navigation bar or not (Settings > Assistant).
         self._left_panel.set_item_hidden("assistant", not assistant_settings.in_navigation())
         self._left_panel.set_item_hidden("workpad", not workpad_in_navigation())
@@ -1535,6 +1538,8 @@ class MainWindow(QMainWindow):
         self._jump_bar.previous_requested.connect(lambda: self._step_chart(-1))
         self._jump_bar.next_requested.connect(lambda: self._step_chart(+1))
         self._jump_bar.chart_chosen.connect(self._tabs.setCurrentIndex)
+        self._jump_bar.fast_check.setChecked(fast_charts())
+        self._jump_bar.fast_toggled.connect(self._on_fast_toggled)
         chart_layout.addWidget(self._jump_bar, 0)
         chart_layout.addWidget(self._tabs, 1)
 
@@ -1686,6 +1691,17 @@ class MainWindow(QMainWindow):
             if isinstance(widget, ChartPanel) and int(widget.figure_id) == int(figure_id):
                 return index
         return -1
+
+    def _on_fast_toggled(self, fast: bool) -> None:
+        """"Fast" on the bar above the chart: kept in user.json, and the chart shown drawn again."""
+        set_value(FAST_CHARTS_KEY, bool(fast))
+        self._redraw_for_speed()
+
+    def _redraw_for_speed(self) -> None:
+        """Draw the chart shown again if how large series are thinned changed; the others when they are shown."""
+        panel = self._current_chart_panel()
+        if panel is not None:
+            panel.refresh_if_stale()
 
     def _step_chart(self, step: int) -> None:
         """Show the chart *step* rows above (-1) or below (+1) the current one."""

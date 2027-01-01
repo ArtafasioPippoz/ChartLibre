@@ -301,6 +301,28 @@ class SettingsDialog(PanelDialog):
             "time the chart is."))
         form.addRow(tr("Selected marker size"), self._selected_size_spin)
 
+        # "Fast", on the bar above the charts: how many points a large series keeps, and which.
+        self._max_points_spin = QSpinBox(card)
+        self._max_points_spin.setRange(*_config.MAX_POINTS_RANGE)
+        self._max_points_spin.setSingleStep(1000)
+        self._max_points_spin.setGroupSeparatorShown(True)
+        self._max_points_spin.setValue(_config.max_drawn_points())
+        self._max_points_spin.setToolTip(tr(
+            "With Fast checked, the most points drawn for one series. Scatter plots, grids and 3D charts keep "
+            "more."))
+        form.addRow(tr("Maximum points"), self._max_points_spin)
+        self._decimation_combo = self._combo(
+            card,
+            [("stride", tr("One every N")), ("minmax", tr("Minimum and maximum")),
+             ("lttb", tr("Largest triangles (LTTB)")), ("random", tr("Random sample"))],
+            _config.decimation_method(),
+        )
+        self._decimation_combo.setToolTip(tr(
+            "How the points of a longer series are chosen. One every N: the fastest. Minimum and maximum: every "
+            "peak stays. Largest triangles: the closest shape for a curve. Random sample: for clouds and "
+            "distributions."))
+        form.addRow(tr("Decimation"), self._decimation_combo)
+
         # Every report's "How to read this" box: on for a new install - students first.
         from app.plugin_api import reading_guide
         from app.plugin_api.data_operations import next_steps
@@ -751,6 +773,8 @@ class SettingsDialog(PanelDialog):
 
         set_value(_config.SELECTED_STYLE_KEY, self._value(self._selected_style_combo))
         set_value(_config.SELECTED_SIZE_KEY, int(self._selected_size_spin.value()))
+        set_value(_config.MAX_POINTS_KEY, int(self._max_points_spin.value()))
+        set_value(_config.DECIMATION_KEY, self._value(self._decimation_combo))
         set_value(SQL_GUARD_KEY, bool(self._sql_guard_check.isChecked()))
         set_value(WORKPAD_FILTER_KEY, bool(self._workpad_filter_check.isChecked()))
         from app.utils.config import WORKPAD_NAVIGATION_KEY

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from PySide6.QtCore import QTimer, Signal
 
+from app.utils.config import speed_settings
 from app.utils.i18n import _
 from app.utils.logger import applogger
 from app.plugin_api.charts.axis_options import axis_title
@@ -262,7 +263,11 @@ class SubplotMixin:
     # ------------------------------------------------------------------
     def refresh_if_stale(self) -> bool:
         """Redraw when a rectangle here, or this chart's own limits as a subplot, no longer match the stored
-        limits of the subplot - they were changed while another chart was shown. True if it redrew."""
+        limits of the subplot - they were changed while another chart was shown; or when "Fast" or its points
+        changed since it was drawn. True if it redrew."""
+        if getattr(self, "_drawn_speed", None) not in (None, speed_settings()):
+            self.reload()
+            return True
         for axes in self._figure.axes:
             axis_id = getattr(axes, "_chartlibre_axis_id", None)
             if axis_id is None or hasattr(axes, "get_zlim"):

@@ -28,7 +28,7 @@ from shiboken6 import isValid
 from app.styles.style import IS_MACOS, action_presentation
 from app.utils.i18n import _ as tr
 from app.widgets.capsule import Capsule, menu_button
-from app.widgets.sf_widgets import CAPSULE_HEIGHT, TOOLBAR_HEIGHT
+from app.widgets.sf_widgets import CAPSULE_HEIGHT, TOOLBAR_HEIGHT, PanelCheck
 from app.widgets.stepper import Stepper, arrow_pill, jump_arrow
 
 if TYPE_CHECKING:
@@ -55,6 +55,8 @@ class ChartJumpBar(QFrame):
     previous_requested = Signal()
     next_requested = Signal()
     chart_chosen = Signal(int)
+    #: "Fast" checked or not, by the user.
+    fast_toggled = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -88,6 +90,15 @@ class ChartJumpBar(QFrame):
         layout.addWidget(self._title, 0)
         layout.addWidget(self._place, 0)
         layout.addStretch(1)
+        #: Large series drawn with a limited number of points (Settings > Charts says how many and which): a switch
+        #: in the zoom's capsule, whichever chart's is shown.
+        self.fast_check = PanelCheck(tr("Fast"), self)
+        self.fast_check.setProperty("switch", True)
+        self.fast_check.setProperty("beside", True)
+        self.fast_check.hide()
+        self.fast_check.setToolTip(tr("Draw at most the points of Settings > Charts for each series; unchecked, "
+                                      "every point."))
+        self.fast_check.clicked.connect(self.fast_toggled)
         #: The current chart's zoom, at the right (set_zoom).
         self._zoom: ZoomControls | None = None
         self._zoom_slot = QHBoxLayout()
@@ -119,6 +130,9 @@ class ChartJumpBar(QFrame):
             self._zoom = None
         if controls is not self._zoom:
             if self._zoom is not None:
+                self._zoom.set_extra(None)
+                self.fast_check.hide()
+                self.fast_check.setParent(self)  # not to go with the capsule, hidden or deleted
                 self._zoom_slot.removeWidget(self._zoom)
                 if isValid(self._zoom.home):
                     self._zoom.go_home()
@@ -129,6 +143,7 @@ class ChartJumpBar(QFrame):
             if controls is not None:
                 self._zoom_slot.addWidget(controls, 0, Qt.AlignmentFlag.AlignVCenter)
                 controls.refit = self._fit_zoom
+                controls.set_extra(self.fast_check)
         self._fit_zoom()
 
     def _fit_zoom(self) -> None:
