@@ -79,6 +79,30 @@ def test_the_scratch_chart_stays_when_the_operation_drew_on_it(qapp, tmp_path: P
         repo.close()
 
 
+def test_the_scratch_chart_is_dropped_after_a_preview_rebuilt_the_tabs(qapp, tmp_path: Path) -> None:
+    repo, window = _window(qapp, tmp_path)
+    try:
+        for figure_id, _name in repo.load_figures_from_db():
+            repo.delete_figure(int(figure_id))
+        window._reload_tabs()
+
+        class Dialog(_dialog_class(draws=False)):  # type: ignore[misc]
+            def __init__(self, *args, **kwargs) -> None:
+                super().__init__(*args, **kwargs)
+                self.preview_drawn = _FakeSignal()
+
+            def exec(self) -> None:
+                for slot in self.preview_drawn.slots:
+                    slot(-1)  # a Preview rolled back: the tabs are rebuilt, the scratch chart's with them
+
+        window._open_data_operation(Dialog)
+        assert list(repo.load_figures_from_db()) == []
+        assert window._current_chart_panel() is None
+    finally:
+        window.close()
+        repo.close()
+
+
 def test_the_selected_chart_is_zoomed_to_fit_before_an_analysis_opens(qapp, tmp_path: Path) -> None:
     repo, window = _window(qapp, tmp_path)
     try:

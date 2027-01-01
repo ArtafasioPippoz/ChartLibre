@@ -62,8 +62,7 @@ Steps
    app/docs/manual/sections/intro.typ, start.typ (or a new section), user_manual.typ (cover), user_manual.pdf.
    Check: typst compile without errors, cover and first pages looked at, test_manual_*.py.
 7. Release 0.8.2 (S, needs the owner's OK).
-   Before it: in a project with no chart, an operation run from a table leaves an empty "Chart" tab
-   (MainWindow._open_data_operation: the scratch figure is not dropped once a Preview or OK has rebuilt the tabs).
+   The empty "Chart" tab left by an operation run from a table is fixed (2027-01-01).
    Version and dev/release_notes.md. Check: the installer tried on the Mac (a window opens: say so first).
 8. README and GitHub page (S-M; description and topics need their own OK).
    README.md: title and first paragraph on SPC and wafer test, a picture with wafer maps and a control chart in

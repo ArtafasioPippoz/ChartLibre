@@ -2283,7 +2283,8 @@ class MainWindow(QMainWindow):
             # The tabs were rebuilt under the dialog: the panel it opened on is a new one now.
             self._reload_tabs(select_figure_id=figure_id)
             panel = self._current_chart_panel()
-        if panel is not None:
+        # A scratch chart is judged below even when a Preview has given it a tab, and with it a panel.
+        if panel is not None and scratch is None:
             panel.reload()
         else:
             own = [markup for markup, figure in reports if figure is None]
