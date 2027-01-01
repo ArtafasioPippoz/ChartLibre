@@ -76,7 +76,7 @@ from app.data.sqlite_repo import DatabaseError, SqliteRepo
 from app.utils.logger import applogger
 from app.plugin_api import reading_guide
 from app.plugin_api.charts.grids import pivot_to_grid
-from app.plugin_api.data_operations import next_steps
+from app.plugin_api.data_operations import next_steps, try_change
 from app.plugin_api.data_operations.parameter_form import (
     FIELD_MAX_WIDTH,
     ParameterForm,
@@ -503,6 +503,13 @@ class DataOperationDialogBase(QDialog):
     #: Whether a series with a z role is read as a surface: read_series then
     #: gives read_curve_or_surface's ``(is_surface, data)`` instead of x and y.
     READS_SURFACES: bool = False
+
+    #: True for an analysis whose report offers "Try a change" under "How to read this" (try_change).
+    TRY_A_CHANGE: bool = False
+    #: The change Try a change is making to every series' rows as they are read; None otherwise.
+    _frame_change: Callable[..., pd.DataFrame] | None = None
+    #: The window of the last comparison made.
+    comparison: try_change.CompareDialog | None = None
 
     # -- State a hook may need before (or without) the part that sets it --------
     # Defaults on the class, not in __init__: a subclass may set one before calling it, and a hook
@@ -2125,7 +2132,10 @@ class DataOperationDialogBase(QDialog):
         frame = self._repo.query_df(sql_query)
         if frame.empty:
             raise ValueError("the series query returned no rows")
-        return frame, parse_roles(row_value(row, "roles", default={}))
+        roles = parse_roles(row_value(row, "roles", default={}))
+        if self._frame_change is not None:
+            frame = self._frame_change(row, frame, roles)
+        return frame, roles
 
     def numeric_x(self, column: Any, name: str = "") -> np.ndarray:
         """Return an x column as floats, timestamps included, and remember.
@@ -2447,6 +2457,98 @@ class DataOperationDialogBase(QDialog):
             applogger.exception("%s: could not explain the report.", type(self).__name__)
             return report
         return report_html.with_reading_guide(report, box)
+
+    # ------------------------------------------------------------------
+    # Try a change: the same analysis on fewer rows, next to it (try_change)
+    # ------------------------------------------------------------------
+
+    def offer_try_change(self, report: str) -> str:
+        """*report* with the Try a change links, for an analysis that offers them."""
+        if not self.TRY_A_CHANGE:
+            return report
+        try:
+            return try_change.with_links(report, self.possible_changes())
+        except Exception:
+            applogger.exception("%s: could not offer Try a change.", type(self).__name__)
+            return report
+
+    def possible_changes(self) -> list[str]:
+        """The changes that can be made to at least one selected series."""
+        frames = []
+        for row in self.selected_series():
+            try:
+                frames.append(self._series_frame(row))
+            except Exception:
+                continue  # the run has said why this series could not be read
+        return [change for change in try_change.CHANGES
+                if any(try_change.changed(frame, change, [xy_columns(frame, roles)[1]]) is not None
+                       for frame, roles in frames)]
+
+    def run_try_change(self, change: str) -> None:
+        """The report on all the rows of each selected series, next to the one with *change* made to them."""
+        if self.job_running:
+            return
+        left_out: dict[str, str] = {}
+
+        def alter(row: Any, frame: pd.DataFrame, roles: Mapping[str, Any]) -> pd.DataFrame:
+            # A series' query calls its columns x and y: the sentence names the series instead.
+            name = str(row_value(row, "name", "series_name", default="Series"))
+            made = try_change.changed(frame, change, [xy_columns(frame, roles)[1]], name=name)
+            if made is None:
+                return frame
+            left_out[name] = made[1]
+            return made[0]
+
+        try:
+            whole = self.prepare_job()
+            fewer = self._with_frame_change(alter, self.prepare_job)
+        except Exception as exc:
+            applogger.warning("%s: Try a change could not read the series: %s", self.operation_label, exc)
+            return
+        if whole is None or fewer is None or not left_out:
+            return
+
+        def report(job: OperationJob, outcome: Any) -> str:
+            return self.format_results(list(self.finish_job(job, outcome)))
+
+        def done(outcomes: tuple[Any, Any]) -> None:
+            # Writing a report may keep what it fitted (Save as model): that stays the run's on screen.
+            kept = list(self.fitted_models) if hasattr(self, "fitted_models") else None
+            try:
+                before = report(whole, outcomes[0])
+                try:
+                    after = self._with_frame_change(alter, lambda: report(fewer, outcomes[1]))
+                except ValueError as exc:
+                    after = report_html.note(str(exc))  # no series could be computed on what is left
+            finally:
+                if kept is not None:
+                    self.remember_models(kept)
+            # "Left out: ..." names its series; with several, each "half" sentence is given its own.
+            several = len(left_out) > 1 and change == try_change.HALF
+            sentences = [f"{name}: {sentence}" if several else sentence for name, sentence in left_out.items()]
+            self.show_comparison(change, before, after, sentences)
+
+        self.run_or_call(lambda cancel: (whole.run(cancel.is_set), fewer.run(cancel.is_set)), done)
+
+    def _with_frame_change(self, alter: Callable[..., pd.DataFrame], call: Callable[[], Any]) -> Any:
+        """*call* with *alter* made to every series' rows as they are read."""
+        self._frame_change = alter
+        try:
+            return call()
+        finally:
+            self._frame_change = None
+
+    def run_or_call(self, work: Callable[[threading.Event], Any], done: Callable[[Any], None]) -> None:
+        """run_job, or at once where nothing runs in the background."""
+        if DataOperationDialogBase.BACKGROUND_ENABLED:
+            self.run_job(work, done)
+        else:
+            done(work(threading.Event()))
+
+    def show_comparison(self, change: str, before: str, after: str, sentences: Sequence[str]) -> None:
+        """The two reports side by side, in a window over this one."""
+        self.comparison = try_change.CompareDialog(self, change, before, after, sentences)
+        self.comparison.show()
 
     def results_subtitle(self, results: Sequence[Any]) -> str:
         """The line under the operation's name: the model chosen for a table of results, else the first's."""
@@ -3460,7 +3562,7 @@ class DataOperationDialogBase(QDialog):
             self.store_cached_results(results)
             self._refresh_after_preview_state_change()
             self.publish_results(
-                self.results_report(results)
+                self.offer_try_change(self.results_report(results))
                 or f"Preview updated: {len(results)} result(s)."
             )
             return True
@@ -3568,7 +3670,12 @@ class DataOperationDialogBase(QDialog):
         self.apply(then=lambda applied: self.accept() if applied else None)
 
     def _follow_link(self, url: str) -> None:
-        """A "What next?" link clicked in Results: this result is kept (OK), then the next analysis opens."""
+        """A link clicked in Results: a "Try a change" one compares; a "What next?" one keeps this result
+        (OK), then the next analysis opens."""
+        change = try_change.parse_change(url)
+        if change is not None:
+            self.run_try_change(change)
+            return
         step = next_steps.parse_step(url)
         if step is None:
             return

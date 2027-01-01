@@ -121,6 +121,8 @@ PROFILER_DOC = _JMP_HELP + "overview-of-the-prediction-profiler.shtml"
 class FitModelDialog(RolesOperationDialogBase):
     """Fit Model: responses on factors, by least squares."""
 
+    TRY_A_CHANGE = True
+
     FITS_MODEL = True
     Name = "Fit Model"
     Description = (

@@ -90,6 +90,8 @@ class NormalityResult(OperationResult):
 class NormalityDialog(DataOperationDialogBase):
     """Each series' answer to "is it normal?", with its normal Q-Q plot."""
 
+    TRY_A_CHANGE = True
+
     Name = "Is it normal?"
     Description = ("Does a series follow the normal (bell-shaped) distribution that t-tests, ANOVA and control "
                    "charts assume? The test is chosen for you, and the answer is given in words.")

@@ -166,6 +166,8 @@ class RegressionResult(XYResult):
 class SeriesRegressionDialog(DataOperationDialogBase):
     """Fit a robust or non-parametric regression model to a chart series."""
 
+    TRY_A_CHANGE = True
+
     #: Where the result goes: the Charts tab's "Draw on".
     DESTINATIONS = (DataOperationDialogBase.DEST_SAME_AXIS, DataOperationDialogBase.DEST_NEW_AXIS, DataOperationDialogBase.DEST_NEW_FIGURE)
     DEFAULT_DESTINATION = DataOperationDialogBase.DEST_SAME_AXIS

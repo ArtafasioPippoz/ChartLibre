@@ -8,6 +8,7 @@ analyses' rare settings in a closed "Advanced" card - so no separate Basic/Compl
    12 more - are links: a click shows what the number is and how it misleads; under the pointer in an exported HTML.
 2. Names for screen readers (done 2026-12-23, name_controls in app/styles/widgets.py). Buttons with only an icon and
    fields without a buddy label take the name already on screen. Main window on a demo: from about 155 to 20 without.
-3. "Try a change": under "How to read this", the same analysis without its most extreme row, or with fewer rows, the
-   two results side by side. Never writes to the table.
+3. "Try a change" (done 2027-01-01, app/plugin_api/data_operations/try_change.py): under "How to read this", the same
+   analysis without its most extreme value, or with half the rows, the two reports side by side. Never writes to the
+   table. In the differences, normality, control, distribution, regression, Fit Y by X and Fit Model reports.
 4. Lessons: dev/plans/lessons_plan.txt. The panel and the first lesson done 2026-12-23.

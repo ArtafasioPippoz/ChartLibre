@@ -93,6 +93,8 @@ class ControlSeriesResult(OperationResult):
 class InControlDialog(DataOperationDialogBase):
     """Each series' answer to "is it in control?", with its control chart drawn."""
 
+    TRY_A_CHANGE = True
+
     Name = "Is it in control?"
     Description = ("Is a process stable, or did something special happen? A control chart with its run rules, "
                    "and the answer given in words.")

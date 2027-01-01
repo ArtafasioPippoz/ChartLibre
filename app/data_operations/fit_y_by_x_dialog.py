@@ -41,6 +41,8 @@ class FitYByXReport:
 class FitYByXDialog(RolesOperationDialogBase):
     """One response against one or more factors, each pair analysed as its types call for."""
 
+    TRY_A_CHANGE = True
+
     FITS_MODEL = True
     Name = "Fit Y by X"
     Description = ("Y against each X, the analysis chosen by their types: bivariate fit, oneway ANOVA "

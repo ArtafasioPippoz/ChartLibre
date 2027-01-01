@@ -87,6 +87,17 @@ Where a data operation works on the series of a chart, an *analysis* works on th
   The demo *Quick answers – three questions asked of real data* has each quick answer already asked, its answer in the chart's notes; *Relate*, *Classify* and *Describe and compare* go from a goal through the charts and the analyses *Help me choose* offers, on the penguins and on a table of salaries.
 ]
 
+== Try a change <try-a-change>
+
+How much does an answer depend on one value, or on the number of rows? After *Preview*, the foot of the report's *How to read this* box has two links:
+
+- *Without the most extreme value* computes the analysis again without the value farthest from the middle of its column;
+- *With half the rows* computes it on a random half, the same half each time.
+
+Either opens a window with the two reports side by side, and says what was left out. The table is never changed. An extreme value is not a wrong value: leave one out only when you know why it is there.
+
+The links are in *Are there differences?*, *Is it normal?*, *Is it in control?*, *Distribution*, *Regression*, *Fit Y by X* and *Fit Model*. They go when the *How to read this* box is switched off in Settings, and they are not copied or exported with the report.
+
 == Keeping a model and predicting with it <saved-models>
 
 A model fitted in an analysis can outlive it. *Save as model...*, in the window of *Partition*, *Neural*, *Fit Model* (the least-squares fit), *Partial Least Squares*, *Discriminant*, *Fit Y by X* and the *Regression* of a chart's series, keeps what was fitted under a name you give, in the project (it asks before replacing one of the same name). The model keeps what it needs to score rows it has never seen: its response, its columns, how they are encoded and the levels it was fitted with.

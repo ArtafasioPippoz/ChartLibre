@@ -43,11 +43,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.analysis import Stopped
 from app.data import column_metadata
 from app.data.sqlite_repo import ROW_ID, SqliteRepo
 from app.utils.logger import applogger
 from app.plugin_api import reading_guide
-from app.plugin_api.data_operations import chart_source, next_steps
+from app.plugin_api.data_operations import chart_source, next_steps, try_change
 from app.plugin_api.data_operations.column_roles import (
     CONTINUOUS,
     ColumnCasting,
@@ -203,7 +204,12 @@ class RolesOperationDialogBase(DataOperationDialogBase):
                                    kinds={**types, **dict(kinds or {})})
 
     def _follow_link(self, url: str) -> None:
-        """A "What next?" link clicked in Results: this answer is kept (OK), then the next one opens."""
+        """A link clicked in Results: a "Try a change" one compares; a "What next?" one keeps this answer
+        (OK), then the next one opens."""
+        change = try_change.parse_change(url)
+        if change is not None:
+            self.run_try_change(change)
+            return
         step = next_steps.parse_step(url)
         if step is None:
             return
@@ -566,12 +572,68 @@ class RolesOperationDialogBase(DataOperationDialogBase):
 
         def done(result: Any) -> None:
             self._result, self._result_inputs = result, inputs
-            self.show_results(self.format_results(result))
+            self.show_results(self.offer_try_change(self.format_results(result)))
             finish(self._apply(result) if commit else self._draw_preview(result))
 
         # compute() takes no cancel argument (its signature is the plugins' contract): a long compute
         # polls stop_requested() and raises app.analysis.Stopped.
         return self.run_job(lambda _cancel: self.compute(frame, casting, params, model), done)
+
+    # ------------------------------------------------------------------
+    # Try a change: the same analysis on fewer rows, next to it (try_change)
+    # ------------------------------------------------------------------
+
+    def _measured_columns(self, casting: ColumnCasting) -> list[str]:
+        """The columns cast here that hold measurements: where an extreme value means something."""
+        cast_here = dict.fromkeys(column for columns in casting.roles.values() for column in columns)
+        return [column for column in cast_here
+                if column in self._frame.columns and casting.kinds.get(column, CONTINUOUS) == CONTINUOUS
+                and pd.api.types.is_numeric_dtype(self._frame[column])
+                and not pd.api.types.is_bool_dtype(self._frame[column])]
+
+    def possible_changes(self) -> list[str]:
+        columns = self._measured_columns(self.roles_widget.casting())
+        return [change for change in try_change.CHANGES
+                if try_change.changed(self._frame, change, columns) is not None]
+
+    def run_try_change(self, change: str) -> None:
+        """The report on the whole table, next to the one on the table with *change* made to it."""
+        if self.job_running or self.problems():
+            return
+        casting = self.roles_widget.casting()
+        made = try_change.changed(self._frame, change, self._measured_columns(casting))
+        if made is None:
+            return
+        fewer, sentence = made
+        whole = self._frame
+        params, model = self.parameter_values(), self.current_model()
+
+        def report(result: Any) -> str:
+            return report_html.document(_(self.Name), self.report_subtitle(result), self.report_body(result))
+
+        def work(_cancel: Any) -> tuple[Any, Any]:
+            before = self.compute(whole.copy(), casting, params, model)
+            try:
+                return before, self.compute(fewer.copy(), casting, params, model)
+            except Stopped:
+                raise
+            except Exception as exc:
+                return before, exc  # said in the place of the report: too little may be left
+
+        def done(results: tuple[Any, Any]) -> None:
+            before = report(results[0])
+            if isinstance(results[1], Exception):
+                after = report_html.note(str(results[1]))
+            else:
+                # A report may read the table: the changed one, for the changed result.
+                self._frame = fewer
+                try:
+                    after = report(results[1])
+                finally:
+                    self._frame = whole
+            self.show_comparison(change, before, after, [sentence])
+
+        self.run_or_call(work, done)
 
     def _draw_preview(self, result: Any) -> bool:
         """Write the result's tables and figure inside a savepoint, and have the window show them."""

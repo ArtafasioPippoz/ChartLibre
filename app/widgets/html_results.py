@@ -86,20 +86,21 @@ except ImportError:  # QtWebEngine is optional; QTextBrowser needs no page.
 
 
 def open_report_link(pane: object, url: str) -> None:
-    """A link clicked in a report: a "What next?" one to the pane's owner, a word of the glossary to its
-    explanation beside the pointer, any other to the browser.
+    """A link clicked in a report: a "What next?" or "Try a change" one to the pane's owner, a word of the
+    glossary to its explanation beside the pointer, any other to the browser.
 
     Handed on from the event loop, not from inside Chromium's navigation
     callback: what it opens - a dialog, its event loop - must not run there.
     """
     from app.plugin_api.data_operations.next_steps import is_step_url
+    from app.plugin_api.data_operations.try_change import parse_change
 
     term = glossary.term_of(url)
     if term is not None:
         where = QCursor.pos()
         QTimer.singleShot(0, lambda: QWhatsThis.showText(where, glossary.explanation(term)))
         return
-    if not is_step_url(url):
+    if not (is_step_url(url) or parse_change(url)):
         QDesktopServices.openUrl(QUrl(url))
         return
 
@@ -445,6 +446,12 @@ class HtmlResultsView(QWidget):
         self._plain_text = ""
         self.setHtml("")
 
+    def _for_export(self) -> str:
+        """The report as a file takes it: without the links only its dialog can follow."""
+        from app.plugin_api.data_operations.try_change import without_links
+
+        return without_links(self._html) if self._html.strip() else plain_to_html(self._plain_text)
+
     def save_html_to_file(self) -> None:
         """Save the current HTML content to an .html file."""
         if not (self._html.strip() or self._plain_text.strip()):
@@ -458,7 +465,7 @@ class HtmlResultsView(QWidget):
         if not file_path:
             return
         path = str(file_path)
-        content = self._html if self._html.strip() else plain_to_html(self._plain_text)
+        content = self._for_export()
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(content)
 
@@ -467,7 +474,7 @@ class HtmlResultsView(QWidget):
         file_path, _selected = QFileDialog.getSaveFileName(self, _("Export as PDF"), "results.pdf",
                                                            "PDF files (*.pdf);;All files (*)")
         if file_path:
-            write_html_pdf(self._html if self._html.strip() else plain_to_html(self._plain_text), file_path)
+            write_html_pdf(self._for_export(), file_path)
 
     def copy_html_to_clipboard(self) -> None:
         """Put both an HTML and a plain-text flavour on the clipboard.
@@ -475,9 +482,11 @@ class HtmlResultsView(QWidget):
         Rich-text targets such as Word or Outlook take the HTML. Plain-text
         targets get readable text instead of raw markup when possible.
         """
+        from app.plugin_api.data_operations.try_change import without_links
+
         mime = QMimeData()
-        mime.setHtml(self._html)
-        mime.setText(self._plain_text or self._html)
+        mime.setHtml(without_links(self._html))
+        mime.setText(self._plain_text or without_links(self._html))
         QApplication.clipboard().setMimeData(mime)
 
     looks_like_html = staticmethod(looks_like_html)

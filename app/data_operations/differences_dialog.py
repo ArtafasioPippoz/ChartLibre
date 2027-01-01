@@ -30,6 +30,8 @@ from app.utils.i18n import _
 
 
 class DifferencesDialog(QuickAnswerDialogBase):
+    TRY_A_CHANGE = True
+
     Name = "Are there differences?"
     Description = ("Is a measure different from one group to another? The right test is chosen for you, "
                    "and the answer is given in words.")

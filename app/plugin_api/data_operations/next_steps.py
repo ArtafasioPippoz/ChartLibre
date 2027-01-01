@@ -89,7 +89,10 @@ def section_html(steps: Iterable[NextStep]) -> str:
     """The "What next?" section: one link per step; empty when there is none."""
     items = [f"<li><a href=\"{html.escape(step_url(step), quote=True)}\">{html.escape(step.label)}</a></li>"
              for step in steps]
-    return report_html.section(_("What next?"), "<ul>" + "".join(items) + "</ul>") if items else ""
+    if not items:
+        return ""
+    section = report_html.section(_("What next?"), "<ul>" + "".join(items) + "</ul>")
+    return f"<!--next-->{section}<!--/next-->"
 
 
 def other_columns(columns: Iterable[str], *, leave_out: Iterable[str] = (), limit: int = 8) -> list[str]:

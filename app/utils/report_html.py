@@ -202,6 +202,8 @@ def raw_note(markup: str) -> str:
 #: Where a report wants its "How to read this" box when that is not under its first section (a quick
 #: answer: under the answer's sentences, which are no section).
 READING_GUIDE_MARK = "<!--reading-guide-->"
+#: The foot of a "How to read this" box: where Try a change puts its links.
+READING_GUIDE_END = "<!--reading-guide-end-->"
 _DIV_TAG = re.compile(r"<div\b[^>]*>|</div>", re.IGNORECASE)
 
 
@@ -213,10 +215,12 @@ def reading_guide(title: str, lines: Iterable[str]) -> str:
     paragraphs = "".join(f"<p style='margin:4px 0;'>{glossary.linked(line, seen)}</p>" for line in lines if line)
     if not paragraphs:
         return ""
+    # Marked, so that one side of a Try a change comparison can leave it out.
     return (
-        f"<div style='background:#f2f6fc;border-left:3px solid #4a7bd0;border-radius:4px;"
+        f"<!--guide--><div style='background:#f2f6fc;border-left:3px solid #4a7bd0;border-radius:4px;"
         f"padding:6px 10px;margin:0 0 14px 0;{_FONT}color:{_TEXT};'>"
-        f"<div style='font-weight:600;margin:0 0 2px 0;'>{html.escape(title)}</div>{paragraphs}</div>"
+        f"<div style='font-weight:600;margin:0 0 2px 0;'>{html.escape(title)}</div>{paragraphs}"
+        f"{READING_GUIDE_END}</div><!--/guide-->"
     )
 
 
