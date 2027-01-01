@@ -252,7 +252,9 @@ def write_report_pdf(
         image = QImage.fromData(data)
         if not image.isNull():
             document.addResource(QTextDocument.ResourceType.ImageResource, QUrl(name), image)
-    document.setHtml(report.html)
+    # A page does not scroll: a table wider than it was cut at its right edge. Let its words wrap here;
+    # a number has no space to break at.
+    document.setHtml(report.html.replace("white-space:nowrap;", "white-space:normal;"))
     # The page's own width in points, so the HTML's 620-pixel pictures fit it.
     page = writer.pageLayout().paintRect(QPageLayout.Unit.Point)
     document.setPageSize(QSizeF(page.width(), page.height()))

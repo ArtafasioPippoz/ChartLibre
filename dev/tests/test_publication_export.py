@@ -213,6 +213,25 @@ def test_an_svg_qt_cannot_draw_goes_in_the_pdf_as_png(qapp, tmp_path: Path) -> N
     assert asked == ["figure-7.svg"] and _pdf_images(written) == 1
 
 
+def test_a_wide_table_stays_on_the_pdfs_page(qapp, tmp_path: Path) -> None:
+    """A page does not scroll: cells that never wrap lost a table's last columns off its right edge."""
+    from PySide6.QtPdf import QPdfDocument
+
+    from app.dialogs.project_report_dialog import write_report_pdf
+    from app.utils import report_html
+    from app.utils.project_report import ProjectReport
+
+    headers = ("Chart", "Centre line", "Lower control limit", "Upper control limit", "Number of signals")
+    rows = [("Moving range of the subgroup means", "0.522871", "0.195281", "1.70822", "0")]
+    report = ProjectReport(title="t", html=report_html.table(headers, rows))
+    document = QPdfDocument()
+    document.load(str(write_report_pdf(report, tmp_path / "wide.pdf")))
+    everything = document.getAllText(0)
+    # The text comes back a glyph a line: compared without the spaces.
+    assert "Numberofsignals" in "".join(everything.text().split())
+    assert everything.boundingRectangle().right() < document.pagePointSize(0).width()
+
+
 def test_the_pdf_can_have_png_figures(qapp, showcase, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.dialogs.project_report_dialog import ProjectReportDialog
 
