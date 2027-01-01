@@ -26,15 +26,21 @@ from typing import TYPE_CHECKING
 
 from matplotlib.figure import Figure
 
+from app.plugin_api.charts import layout_edit
 from app.plugin_api.charts.render_figure import render_figure_from_descriptor
 from app.utils import report_html
 from app.utils.i18n import _
 
 if TYPE_CHECKING:
+    from app.data.descriptors import FigureDescriptor
     from app.data.sqlite_repo import SqliteRepo
 
-#: The size each figure is drawn at, in inches: a page's text width.
+#: The size a figure is drawn at, in inches: a page's text width, and a height for up to two rows of charts.
 REPORT_FIGURE_SIZE_IN: tuple[float, float] = (6.5, 4.0)
+#: From three rows of charts the picture is this tall for each row, up to what still fits an A4 page under the
+#: figure's title.
+REPORT_ROW_HEIGHT_IN: float = 2.2
+REPORT_MAX_HEIGHT_IN: float = 8.5
 #: The resolution of a figure drawn as PNG - an HTML page asked for PNG, or
 #: the PDF's fallback for an SVG it cannot read: sharp on paper and on a
 #: high-density screen. SVG, the default of both, has none: it stays vector.
@@ -63,15 +69,26 @@ class ProjectReport:
         return page
 
 
+def report_figure_size(descriptor: FigureDescriptor) -> tuple[float, float]:
+    """The inches *descriptor* is drawn at in a report: taller from three rows of charts.
+
+    A row counts where a chart starts on it, so one spanning several cells of a fine grid adds none.
+    """
+    rows = len({block.row for block in layout_edit.read_grid(layout_edit.FigureLayout.of(descriptor)).blocks})
+    width, height = REPORT_FIGURE_SIZE_IN
+    return width, height if rows <= 2 else min(REPORT_MAX_HEIGHT_IN, REPORT_ROW_HEIGHT_IN * rows)
+
+
 def render_figure_bytes(
     repo: SqliteRepo, figure_id: int, *, image_format: str = "png", dpi: int = REPORT_DPI,
-    size_in: tuple[float, float] = REPORT_FIGURE_SIZE_IN,
+    size_in: tuple[float, float] | None = None,
 ) -> bytes:
-    """Draw figure *figure_id* off screen and return it as PNG or SVG bytes."""
+    """Draw figure *figure_id* off screen and return it as PNG or SVG bytes, at its size in a report
+    (report_figure_size) unless *size_in* is given."""
     descriptor = repo.load_figure_descriptor(figure_id=figure_id)
     if descriptor is None:
         raise ValueError(f"No figure with id {figure_id}.")
-    figure = Figure(figsize=size_in, dpi=dpi)
+    figure = Figure(figsize=size_in or report_figure_size(descriptor), dpi=dpi)
     render_figure_from_descriptor(figure=figure, descriptor=descriptor, repo=repo)
     buffer = io.BytesIO()
     figure.savefig(buffer, format=image_format, dpi=dpi, facecolor=getattr(figure, "_chartlibre_background", "white"))
@@ -182,7 +199,12 @@ def build_project_report(
             blocks.append(f"<p style='margin:0 0 8px 0;'>{html.escape(written).replace(chr(10), '<br>')}</p>")
         notes = _figure_notes(repo, figure_id)
         if notes.strip():
-            blocks.append(f"<div style='margin:0 0 8px 0;'>{notes}</div>")
+            block = f"<div style='margin:0 0 8px 0;'>{notes}</div>"
+            # Under a figure that fills its page there is room for a heading but not for its table.
+            full = repo.load_figure_descriptor(figure_id=figure_id) if "<table" in notes else None
+            if full is not None and report_figure_size(full)[1] >= REPORT_MAX_HEIGHT_IN:
+                block = _new_page(block)
+            blocks.append(block)
         if single:
             sections.append("".join(blocks))
         else:

@@ -278,6 +278,40 @@ def test_svg_runs_carry_matplotlibs_clips() -> None:
     assert all(b'id="G-41"' in run.svg for run in runs) and not any(b"G-3" in run.svg for run in runs)
 
 
+@pytest.mark.parametrize(("grid", "cells", "height"), [
+    ((1, 1), [(0, {})], 4.0),
+    ((2, 2), [(0, {}), (1, {}), (2, {})], 4.0),
+    ((3, 1), [(0, {}), (1, {}), (2, {})], 6.6),
+    ((4, 2), [(index, {}) for index in range(8)], 8.5),
+    # A fine grid with spanning charts has two rows of charts, not six.
+    ((6, 2), [(0, {"row_span": 3, "col_span": 2}), (6, {"row_span": 3}), (7, {"row_span": 3})], 4.0),
+])
+def test_report_pictures_grow_with_the_rows_of_charts(grid, cells, height) -> None:
+    from app.data.descriptors import AxisDescriptor, FigureDescriptor
+    from app.utils.project_report import report_figure_size
+
+    figure = FigureDescriptor(id=1, nrows=grid[0], ncols=grid[1], axes=[
+        AxisDescriptor(id=number, index=index, options=options)
+        for number, (index, options) in enumerate(cells, start=1)])
+    assert report_figure_size(figure) == (6.5, pytest.approx(height))
+
+
+def test_results_under_a_figure_that_fills_its_page_start_the_next(showcase) -> None:
+    repo, _ids = showcase
+    notes = "<h3>Result</h3><table><tr><td>1</td></tr></table>"
+    new_page = "page-break-before:always;'><div style='margin:0 0 8px 0;'><h3>Result</h3>"
+    for rows, expected in ((1, False), (4, True)):
+        figure_id = repo.create_figure_descriptor(name=f"{rows} rows", nrows=rows, ncols=1, options={})
+        for index in range(rows):
+            axis_id = repo.create_axis_descriptor(figure_id=figure_id, axis_index=index, chart_type="Scatter Plot",
+                                                  title="a", x_label="x", y_label="y", options={})
+            repo.create_series_descriptor(axis_id=axis_id, series_index=0, name="cloud",
+                                          sql_query="SELECT x, y FROM src_xy", roles={}, style={})
+        repo.set_figure_options(figure_id, {"view": {"notes_html": notes}})
+        report = build_project_report(repo, figure_ids=[figure_id], include_history=False, include_tables=False)
+        assert (new_page in report.html) is expected
+
+
 def test_report_pictures_are_sharp_by_default(qapp, showcase) -> None:
     """A PNG picture of a report is drawn at 300 dpi unless asked otherwise, and the
     dialog starts on SVG and 300 dpi; entries saved with the old soft defaults

@@ -28,16 +28,16 @@ Decided with the owner (2026-12-31)
 (4) A real STDF file, if one turns up, takes the place of the invented lot and checks PAT.
 
 Steps
-1. STDF with thousands of tests (M).
+1. STDF with thousands of tests (M). Done 2026-12-31.
    dev/packs/semiconductors/importers/stdf.py, pack.json (version), app/packages/semiconductors.clpack (rebuilt
    with dev/tools/make_pack.py), dev/tests/test_stdf.py, app/docs/manual/sections/packs.typ.
    A "Measurements" dataset (one row per die and test) holds every test; "Dies" keeps as many test columns as a
    table holds, with a note saying how many are left out.
    Check: a generated STDF with 2,500 tests; test_stdf.py, test_pat.py, test_shipped_packs.py; import and PAT
    offscreen.
-2. Figures of the report readable (S-M).
-   app/utils/project_report.py: the picture's size from the figure's rows of subplots, up to a page's height;
-   dev/tests/test_project_export.py; app/dialogs/project_report_dialog.py if the PDF needs it.
+2. Figures of the report readable (S-M). Done 2027-01-01.
+   app/utils/project_report.py: from three rows of charts the picture is taller, up to a page's height, and under a
+   picture that fills its page the results start on the next one; dev/tests/test_publication_export.py.
    Check: the reports of the two wafer demos, looked at; no figure cut in the PDF.
 3. Between/within chart, I-MR-R/S (M).
    app/analysis/control_charts.py, dev/packs/quality/data_operations/control_chart_dialog.py,
