@@ -766,6 +766,9 @@ class AxisPropertiesWidget(BaseProperties):
             if self._axis_combo.itemData(index) is not None else None
         )
         layout.addWidget(self._axis_combo)  # the menu is the Axis page's stepper: no arrows here
+        # The chart type on a line of its own: at the end of the menu's text a long title cuts it off.
+        self._renderer_value = QLabel("", section)
+        layout.addWidget(self._renderer_value)
 
         action_row = QWidget(section)
         action_layout = QHBoxLayout(action_row)
@@ -795,9 +798,9 @@ class AxisPropertiesWidget(BaseProperties):
         action_layout.addStretch(1)
         layout.addWidget(action_row)
 
-        self._renderer_value = QLabel("", section)
         self._renderer_value.setObjectName("axisRendererValue")
         self._renderer_value.setProperty("rendererLabel", True)
+        self._renderer_value.setProperty("muted", True)
         self._renderer_value.setContentsMargins(0, 0, 0, 0)
         self._renderer_value.setWordWrap(True)
         self._renderer_value.setTextInteractionFlags(
@@ -810,7 +813,6 @@ class AxisPropertiesWidget(BaseProperties):
         self._btn_delete.setMinimumWidth(78)
         if sys.platform == "darwin":  # a Mac button is its word
             self._btn_delete.setIcon(QIcon())
-        self._renderer_value.hide()
         return section
 
     def _update_scale_control_state(self) -> None:
@@ -1321,7 +1323,7 @@ class AxisPropertiesWidget(BaseProperties):
                     axis_id = int(axis_desc.id)
                     self._axis_map[axis_id] = axis_desc
                     self._axis_combo.addItem(
-                        self._axis_display_label(axis_desc, axis_id),
+                        self._axis_display_label(axis_desc, axis_id, typed=False),  # the type is under it
                         axis_id,
                     )
         finally:
@@ -1376,13 +1378,15 @@ class AxisPropertiesWidget(BaseProperties):
         self,
         axis_desc: AxisDescriptorLike,
         axis_id: int,
+        *,
+        typed: bool = True,
     ) -> str:
-        """Build combo text for one axis."""
+        """Build combo text for one axis: its title, and its chart type in brackets when *typed*."""
         options = self._axis_options(axis_desc)
         # The list names an untitled axis by its number: an empty row cannot be picked out.
         title = axis_options.axis_title(options, getattr(axis_desc, "title", "") or "") or f"Axis {axis_id}"
         renderer = self._axis_renderer(axis_desc, options)
-        return f"{title} [{renderer}]" if renderer else title
+        return f"{title} [{renderer}]" if renderer and typed else title
 
     def _shares(self, key: str, options: dict[str, Any]) -> bool:
         """The Share box of the selected axis, ticked as the Figure page's: z says it itself, x and y may be

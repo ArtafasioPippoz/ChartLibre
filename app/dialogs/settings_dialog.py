@@ -30,8 +30,9 @@ from collections.abc import Sequence
 from typing import Any
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPalette
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QFormLayout,
@@ -52,12 +53,15 @@ from app.data.repo._common import SQL_GUARD_KEY, sql_guard_enabled
 from app.utils.workpad import WORKPAD_FILTER_KEY, workpad_filter_enabled
 from app.dialogs.two_panels_dialog_base import PanelDialog
 from app.utils.logger import applogger
+from libreui.styles.icons import bar_icon, mac_look
 from app.plugin_api.charts.render_figure import DEFAULT_MPL_STYLE_KEY
 from app.styles.style import (
     APP_APPEARANCES,
     CONFIG_APP_APPEARANCE,
     CONFIG_APP_STYLE,
+    IS_MACOS,
     CardFrame,
+    colored_icon,
     tile_icon,
     monochrome_icons,
     available_app_styles,
@@ -183,9 +187,18 @@ def _mpl_style_choices() -> list[tuple[str, str] | None]:
     return choices
 
 
-def _tile_icon(icon_id: str, colour: str, size: int = 24) -> QIcon:
-    """*icon_id*'s glyph on a lit tile of *colour* (style.tile_icon), as System Settings' sidebar."""
-    return tile_icon(load_icon(icon_id), colour, size)
+def _section_icon(icon_id: str, colour: str, size: int = 24) -> QIcon:
+    """*icon_id*'s glyph, drawn as the main window's rail draws its rows (MainWindow._rail_icon).
+
+    In the Mac's own style the bare glyph in the accent; in another style on a Mac, and under the Linux one,
+    a tile (tile_icon decides); elsewhere the glyph in the section's *colour*.
+    """
+    if mac_look():
+        accent = QApplication.palette().color(QPalette.ColorRole.Highlight)
+        return colored_icon(bar_icon(icon_id, size), accent, size)
+    if IS_MACOS or monochrome_icons():
+        return tile_icon(load_icon(icon_id), colour, size)
+    return colored_icon(load_icon(icon_id), colour, size)
 
 
 class _EditableChoice(QComboBox):
@@ -443,7 +456,8 @@ class SettingsDialog(PanelDialog):
         if getattr(self, "_sidebar", None) is None:
             self._sidebar = QListWidget(self)
             self._sidebar.setObjectName("settingsSidebar")
-            self._sidebar.setIconSize(QSize(24, 24))
+            icon_side = 18 if mac_look() else 24
+            self._sidebar.setIconSize(QSize(icon_side, icon_side))
             self._sidebar.setFixedWidth(200)
             self._sidebar.setFrameShape(QListWidget.Shape.NoFrame)
             if monochrome_icons():
@@ -455,6 +469,15 @@ class SettingsDialog(PanelDialog):
                     "QListWidget#settingsSidebar::item { padding: 6px 10px; border-radius: 0px; }"
                     "QListWidget#settingsSidebar::item:selected { background: palette(highlight);"
                     " color: palette(highlighted-text); }")
+            elif mac_look():
+                # As the main window's rail: the chosen row a grey rounded ground and heavier words.
+                self._sidebar.setSpacing(0)
+                self._sidebar.setStyleSheet(
+                    "QListWidget#settingsSidebar { background: rgba(127, 127, 127, 0.08); border-radius: 10px;"
+                    " padding: 6px; outline: 0; }"
+                    "QListWidget#settingsSidebar::item { padding: 4px 6px; border-radius: 7px; }"
+                    "QListWidget#settingsSidebar::item:selected { background: rgba(127, 127, 127, 0.2);"
+                    " color: palette(text); font-weight: 600; }")
             else:
                 # System Settings' sidebar: a light grey column, the chosen row a rounded accent.
                 self._sidebar.setSpacing(2)
@@ -482,9 +505,8 @@ class SettingsDialog(PanelDialog):
         name = tr(title)
         title = next((key for key in self.SECTIONS if title in (key, tr(key))), title)
         icon_id, colour, sentence = self.SECTIONS.get(title, ("settings", "#8a8f98", ""))
-        tile = _tile_icon(icon_id, colour)
-        item = QListWidgetItem(tile, name)
-        item.setSizeHint(QSize(180, 36))
+        item = QListWidgetItem(_section_icon(icon_id, colour, sidebar.iconSize().width()), name)
+        item.setSizeHint(QSize(180, 32 if mac_look() else 36))
         sidebar.addItem(item)
 
         page = QWidget(stack)
@@ -494,7 +516,7 @@ class SettingsDialog(PanelDialog):
         heading = CardFrame(page, f"settings{title.replace(' ', '')}Heading")
         heading_layout = heading.layout()
         picture = QLabel(heading)
-        picture.setPixmap(_tile_icon(icon_id, colour, 56).pixmap(56, 56))
+        picture.setPixmap(_section_icon(icon_id, colour, 40).pixmap(40, 40))
         picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
         heading_layout.addWidget(picture)
         caption = QLabel(name, heading)
