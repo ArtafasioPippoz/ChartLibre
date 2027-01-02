@@ -234,6 +234,11 @@ FIT: str = """
 <circle cx="16.5" cy="8" r="1.2"/>
 """
 
+AUTOFIT: str = """
+<path d="M4 4v16h16"/><path d="M6.5 16.5c2.2-5.6 5.2-7.8 11-7.6"/>
+<path d="M6.5 17L18 12.5"/><path d="M17 2.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/>
+"""
+
 FIT_MODEL: str = """
 <path d="M4 20V4"/><path d="M4 20h16"/>
 <circle cx="8" cy="15" r="1"/><circle cx="11" cy="11" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="18" cy="6" r="1"/>

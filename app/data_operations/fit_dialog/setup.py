@@ -106,6 +106,14 @@ class FitSetup:
         if same and "table" in setup:
             self._restore_table(setup)
 
+    def apply_settings(self, settings: Mapping[str, Any]) -> None:
+        """Autofit's choice too: the series it read ("series"), and its model with the values found ("fit")."""
+        super().apply_settings(settings)  # type: ignore[misc]
+        if settings.get("series"):
+            self.series_selector.select_series(str(settings["series"]))
+        if settings.get("fit"):
+            self.choose_model("", settings["fit"])
+
     def _restore_options(self, setup: Mapping[str, Any]) -> None:
         for key, combo in (("optimizer", self._combo_optimizer), ("loss", self._combo_loss),
                            ("weights", self._combo_weights)):

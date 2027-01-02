@@ -174,6 +174,8 @@ GUIDE: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("analysis:Fit Y by X", "Y against X, the analysis chosen by their types: line, ANOVA, "
                                 "contingency table or logistic fit.", ANY),
         ("chart:Scatter Plot", "One measure against the other: trend, curvature, clusters.", NUMERIC),
+        ("analysis:Autofit", "Which curve fits best? The common models tried and ranked by fit and number of "
+                             "parameters.", NUMERIC),
         ("series:Fit Curve", "A curve through the points: line, polynomial, exponential, your own formula.", NUMERIC),
         ("analysis:Multivariate", "Every pair of columns at once: correlations (Pearson, Spearman, Kendall) "
                                   "with their p-values, and the scatterplot matrix.", NUMERIC),

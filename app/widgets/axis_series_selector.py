@@ -400,6 +400,18 @@ class AxisSeriesSelector(QWidget):
         """Select every visible series."""
         self._set_all_series_selected(True)
 
+    def select_series(self, name: str) -> None:
+        """Select the series called *name* alone; nothing changes when there is none."""
+        rows = [row for row in range(self.series_list.count()) if self.series_list.item(row).text() == name]
+        if not rows:
+            return
+        self._signals_blocked = True
+        for row in range(self.series_list.count()):
+            self.series_list.item(row).setCheckState(
+                Qt.CheckState.Checked if row == rows[0] else Qt.CheckState.Unchecked)
+        self._signals_blocked = False
+        self._emit_selection_changed()
+
     def clear_series_selection(self) -> None:
         """Clear series selection."""
         self._set_all_series_selected(False)

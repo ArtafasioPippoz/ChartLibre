@@ -564,6 +564,13 @@
       "SegoeFluent": "E7A7",
       "ThemeIcon": "document-revert"
     },
+    "autofit_fine_fit": {
+      "text": "Fine Fit",
+      "description": "Keep the ranking and open the chosen model in Fit Curve, its parameters filled in",
+      "SFSymbol": "scope",
+      "SegoeFluent": "E9D9",
+      "ThemeIcon": "office-chart-line"
+    },
     "run_fit": {
       "text": "Fit",
       "description": "Optimise the parameters and preview the result",

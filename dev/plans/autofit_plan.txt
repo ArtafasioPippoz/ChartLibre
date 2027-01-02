@@ -1,0 +1,108 @@
+AUTOFIT: FIND THE MODEL THAT FITS BEST - PLAN
+Written 2027-01-02. Status: steps 1, 2 and 4 built 2027-01-02, with part of 3 (sine from a periodogram,
+damped sine). Open: the rest of 3, step 5, step 6, and the improvements below. One step = one commit on main, the tests
+of the area, the size line of todo.txt.
+
+Decided with the owner, 2027-01-02 (where it differs from the design below, this holds)
+- A dedicated analysis, "Autofit" (Models menu), not a button in Fit: a ranking table, then "Fine Fit" opens Fit Curve
+  on the model picked, with its parameters.
+- It runs in the background: the window can be minimised and the main one used. Nothing is written before OK; a table
+  changed meanwhile is noticed and nothing is written.
+- Long series are ranked on "Points used" points drawn at random: 10,000, at most the points there are, 0 for all.
+  The report gives the number. Fine Fit uses every point.
+- "Maximum iterations" (3,000) for the fits and "Monte Carlo iterations" (3,000 a round) for the search.
+- The ranking is refreshed about once a second while it is computed. OK and Fine Fit wait for the end.
+- Score AICc, at most 5 parameters. Periodic models pay for the many frequencies tried.
+- Not decided: AIC and BIC of a weighted fit in the Fit report (left as they are); Points used in Fit Curve too.
+
+Goal
+From the Fit window, try the common models on a series, rank them by how well they fit and how many parameters they
+spend, and open the chosen one in Fit with its parameters filled in. The user sets the largest number of parameters.
+
+What there is today (read in the code, 2027-01-02)
+- app/analysis/fit.py: fit_curve() fits one model and gives R2, RMSE, AIC, BIC, and chi2 when the points have errors.
+  Models linear in their parameters (the polynomials) are solved exactly, with no seed (linear_basis).
+- app/functions/library.py: 72 models, 31 with an estimator that reads the seed off the data. Without the surfaces and
+  the NIST ones they are 21: constant, polynomials 1-10, sine, cosine, power law, exponential decay and growth,
+  Gaussian, Lorentzian, pseudo-Voigt, Logistic 4P, Michaelis-Menten.
+- app/plugin_api/functions/starting_point.py: estimator first, then a Monte Carlo search, then the declared values.
+  monte_carlo.py solves the linear parameters and polishes the best draws: the optional part is mostly there.
+- Missing: nothing tries several models or compares them.
+- To correct for the ranking: with errors, AIC and BIC still come from the unweighted residuals (fit_metrics), not
+  from the chi2 the fit minimised. There is no AICc.
+
+Design
+1. Score. k = free parameters, n = points.
+   - Points with errors: chi2 + 2k, with the small-sample term (AICc).
+   - No errors: n ln(SS/n) + 2k, with the same term, the noise counted as one more parameter.
+   Default AICc; choices: BIC (harder on parameters), reduced chi2, adjusted R2. Chi2 or R2 alone always prefer more
+   parameters, so they are shown and not offered as the score. Without errors, reduced chi2 is only the residual
+   variance: it ranks, but "near 1" means nothing, and the report says so.
+2. Choice. Models within 2 of the best AICc are "as good"; among them the one with fewest parameters is proposed.
+   The table shows the difference from the best and the Akaike weight.
+3. Maximum parameters: 1 to 11, default 5. A model is also left out when n <= k + 2 (AICc not defined).
+4. Candidates, by family with a tick each:
+   a. polynomials, degree 0 up to the maximum parameters;
+   b. trigonometric: sine; then sine plus a line and sine with its second harmonic (new);
+   c. the other models with an estimator;
+   d. optional, off: models without an estimator, started by Monte Carlo. Slower, and the window says so.
+   Left out: NIST models, surfaces, fixed-temperature or other special models unless their category is ticked, and the
+   user's own functions unless ticked. Same curve under two names (sine and cosine, Gaussian and Normal PDF,
+   Lorentzian and Cauchy PDF): one only.
+5. What must not win by accident:
+   - a sine of very high frequency goes through any few points: frequency kept between half a period over the range
+     and the limit set by the points' spacing;
+   - models not defined on the data (log or power with x <= 0) are left out with the reason, not fitted;
+   - not converged, a parameter on its bound or an undefined standard error: listed, marked, never proposed.
+6. Seeds. Estimator; if the fit fails or is no better than the constant, one Monte Carlo start when (d) is on. Fixed
+   random seed, so the same data give the same ranking.
+7. Where. app/analysis/autofit.py: plain arrays in, a ranked table out, no Qt. In the Fit window a button
+   "Find a model..." opens a window (fits 1280x720): families, maximum parameters, score, and the ranked table with the
+   selected curve and its residuals. "Use this model" goes back to Fit. It runs as the window's background job, with
+   Stop, and shows the models as they finish.
+8. The report says how many models were tried, and that standard errors and p-values after choosing a model on the same
+   data are too optimistic. The best of the list is not proof of the law behind the data.
+
+Steps
+1. Engine and scores (M). autofit.py: families a, b (sine alone) and c, maximum parameters, AICc, BIC, reduced chi2,
+   adjusted R2, exclusions with their reason. dev/tests/test_autofit.py.
+   Check: noisy data made from each family give back that family or one as good with no more parameters; pure noise
+   gives the constant; a line with errors gives the same chi2 as Fit; AICc compared with a calculation by hand. Measure
+   the time on 100, 10,000 and 1,000,000 points and decide whether large series are thinned for the search.
+2. Window (M). The button, the ranked table, the preview, "Use this model", Stop, the report.
+   Check: offscreen, within 1280x720; the model chosen gives in Fit the same parameters as in the table.
+3. More seeds (M). Estimators for logarithmic, reciprocal, saturating exponential, Hill, damped sine, double
+   exponential decay, tanh and arctan sigmoid, rational 2/1; sine seeded from a periodogram, which also works on
+   uneven spacing and under two periods; sine plus line, sine with second harmonic.
+   Check: each recovers its parameters from noisy data, several scales of x and y.
+4. Monte Carlo, optional (S-M). Family d, with a number of draws and a time limit per model.
+   Check: same data, same ranking; Stop answers within a second; on NIST's data sets the certified parameters.
+5. Several series, API, manual (S-M). One ranking per series, or one model for all (sum of the scores); a call in
+   app/analysis_api.py; the manual's Fit section, a demo. New strings in English: the owner translates.
+
+6. A network that guesses the family (M, optional, after step 4; asked 2027-01-02). It only orders the candidates, so
+   that the likely ones, and their Monte Carlo starts, are tried first. The fit and the score still choose: a network
+   is confident and wrong on data unlike its training.
+   - Training: curves made from the library's own functions, with random parameters, noise, number and spacing of the
+     points. By a script in dev/tools, never on the user's computer; no user data.
+   - Input: each series resampled on a fixed grid (64 points, say), x and y scaled to 0-1. What the scaling hides
+     (the sign of x, the number of points, the noise) goes in as extra numbers.
+   - Output: a probability per family. Curves that look alike on the range seen (a slow sine and a parabola) are
+     counted as one answer when it is judged.
+   - Tool: scikit-learn's MLPClassifier, already installed; the weights kept as plain numbers and applied with numpy.
+     No TensorFlow, and no ONNX unless a larger network is needed (neural_models_plan.txt, B).
+   Check: on curves it has not seen and on NIST's data sets, the model the full search chooses is among its first
+   three in at least 95% of the cases, and the search is clearly faster. If steps 1-4 already take a few seconds, or
+   it does not pass, it is not shipped.
+
+Improvements proposed 2027-01-02
+A. Several models drawn together on the same chart, to compare the close ones (S).
+B. Step 3's estimators for Hill, double exponential and the sigmoids: fewer models need Monte Carlo, so less time (M).
+C. Cross-validation for the models nearly tied, as a second opinion beside AICc (M).
+
+Later
+Surfaces; sums of peaks (Multi-peak with the number of peaks chosen by the score);
+formulas built by symbolic regression.
+
+To decide with the owner
+(1) Correct AIC and BIC of a weighted fit in the Fit report too: the numbers shown today would change. Proposed: yes.

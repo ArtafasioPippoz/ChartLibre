@@ -65,8 +65,7 @@ from app.dialogs.import_data_dialog import ImportDataDialog
 from app.dialogs.log_viewer_dialog import LogViewerDialog
 from app.dialogs.query_builder_dialog import QueryBuilderDialog
 from app.utils.logger import applogger, log_events
-from app.main_window import properties
-from app.main_window import menus
+from app.main_window import background_analysis, menus, properties
 from app.main_window.custom_title_bar import CustomTitleBar
 from app.scanners.data_operation_scanner import import_class_from_file
 from app.styles.style import (
@@ -794,6 +793,8 @@ class MainWindow(QMainWindow):
     def _finish_table_work(self, *, closing: bool = True) -> None:
         """What is still being typed over the tables - a cell, the notes - is written: the project is about to be
         copied, exported or, *closing*, left."""
+        if closing:
+            background_analysis.close_all(self)
         if self._preview.editing:
             self._table_editor.keep()
         self._leave_table_notes(closing=closing)
@@ -2063,6 +2064,9 @@ class MainWindow(QMainWindow):
         if dialog_class is None:
             applogger.error("Could not load table operation class: %r", operation.get("name"))
             return
+        beside = bool(getattr(dialog_class, "RUNS_IN_BACKGROUND", False))
+        if beside and not roles and background_analysis.show_again(self, dialog_class):
+            return
         current = self._table_panel.current
         panel = self._current_chart_panel()
         dialog = dialog_class(repo=self._repo, table=str(current) if current else None,
@@ -2080,6 +2084,9 @@ class MainWindow(QMainWindow):
             if settings:
                 dialog.apply_settings(settings)
         dialog.applied.connect(self.refresh)
+        if beside:
+            background_analysis.open_beside(self, dialog)
+            return
         # Preview draws while the dialog is open: its figure shown at once, dropped when it is rolled back.
         dialog.preview_drawn.connect(self._on_analysis_preview)
         self._hold_fit(True)
@@ -2488,6 +2495,7 @@ class MainWindow(QMainWindow):
         if settled == "cancel":
             event.ignore()
             return
+        background_analysis.close_all(self)
         if settled in ("discard", "empty") and self._db_path is not None:
             self._repo.close()
             self._delete_project_file(self._db_path, to_trash=settled == "discard")
