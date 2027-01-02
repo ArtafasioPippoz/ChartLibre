@@ -1,6 +1,6 @@
 AUTOFIT: FIND THE MODEL THAT FITS BEST - PLAN
 Written 2027-01-02. Status: steps 1, 2 and 4 built 2027-01-02, with part of 3 (sine from a periodogram,
-damped sine). Open: the rest of 3, step 5, step 6, and the improvements below. One step = one commit on main, the tests
+damped sine). Step 6 tried and dropped. Open: the rest of 3, step 5, and the improvements below. One step = one commit on main, the tests
 of the area, the size line of todo.txt.
 
 Decided with the owner, 2027-01-02 (where it differs from the design below, this holds)
@@ -98,6 +98,11 @@ Steps
    Check: on curves it has not seen and on NIST's data sets, the model the full search chooses is among its first
    three in at least 95% of the cases, and the search is clearly faster. If steps 1-4 already take a few seconds, or
    it does not pass, it is not shipped.
+   Tried 2027-01-02, NOT SHIPPED. scikit-learn's MLP (128, 64), 39,363 curves of 44 models; judged on 47 new curves by
+   the full search (18.8 s each, Monte Carlo on, no special functions). With its first 3 Monte Carlo models the best
+   score is matched in 83% of the cases (2.4 s), with its first 10 in 87% (7.2 s): under the 95% asked for.
+   What it showed: a search of 150 tries instead of 3,000 still takes 14.7 s of the 18.8. The time goes in polishing
+   the best tries and in the wider rounds, not in the tries: that, and the seeds of improvement B, is where to gain.
 
 Improvements proposed 2027-01-02
 A. Several models drawn together on the same chart, to compare the close ones (S).
