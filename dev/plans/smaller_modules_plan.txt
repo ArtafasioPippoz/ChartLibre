@@ -7,6 +7,6 @@ Steps
 1. dialog_base.py: reading and checking a series' data -> data_operations/series_input.py (functions taken in the class body: the base
    stays straight on QDialog). Done 2027-01-01: 3,438 lines left.
 2. dialog_base.py: the report, its guide and Try a change -> data_operations/reports.py. Done 2027-01-01: 3,282 lines left.
-3. dialog_base.py: the calculation in the background and per series -> data_operations/jobs.py.
+3. dialog_base.py: the calculation in the background and per series -> data_operations/jobs.py. Done 2027-01-02: 3,025 lines left.
 Then main_window.py, render_figure.py, fit_dialog/dialog.py, chart_panel/panel.py and tools.py, data/repo/tables.py:
 the steps of each are written here when work starts on it.

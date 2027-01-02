@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, ClassVar, Protocol, cast
+from typing import Any, ClassVar, cast
 
 import numpy as np
 import pandas as pd
@@ -68,13 +68,13 @@ from PySide6.QtWidgets import (
 )
 
 from app import APP_VERSION
-from app.analysis import Stopped
 from app.analysis.sampling import sampling_frequency
 from app.data.data_source import parse_roles, row_value
 from app.data.repo.project import OPERATIONS_TABLE
 from app.data.sqlite_repo import DatabaseError, SqliteRepo
 from app.utils.logger import applogger
-from app.plugin_api.data_operations import next_steps, reports, series_input, try_change
+from app.plugin_api.data_operations import jobs, next_steps, reports, series_input, try_change
+from app.plugin_api.data_operations.jobs import CallJob, OperationJob, SeriesJob, SeriesOutcome
 from app.plugin_api.data_operations.parameter_form import (
     FIELD_MAX_WIDTH,
     ParameterForm,
@@ -101,7 +101,7 @@ from app.styles.style import (
     stdSizeAndlayout,
 )
 from app.utils import report_html
-from app.utils.background import BackgroundTask, run_in_background
+from app.utils.background import BackgroundTask
 from app.utils.coercion import column_of, to_numbers, to_numeric_axis
 from app.utils.config import get_constant
 from app.utils.dialog_state import (
@@ -179,76 +179,6 @@ class ResultSeriesSpec:
     sql_query: str
     roles: Mapping[str, Any]
     style: Mapping[str, Any]
-
-
-class OperationJob(Protocol):
-    """What prepare_job returns: an operation's inputs, read off the window.
-
-    ``run`` is the calculation alone - no widget, no repository - so it can
-    run on a worker thread. It polls *should_stop* where it can and raises
-    app.analysis.Stopped when told to.
-    """
-
-    def run(self, should_stop: Callable[[], bool] | None = None) -> Any: ...
-
-
-@dataclass(slots=True)
-class CallJob:
-    """A job that is one call: for an operation that computes all its series together.
-
-    ``compute`` is prepared on the GUI thread with everything it needs
-    already read, and must touch neither a widget nor the repository.
-    """
-
-    compute: Callable[[], Any]
-
-    def run(self, should_stop: Callable[[], bool] | None = None) -> Any:
-        if should_stop is not None and should_stop():
-            raise Stopped()
-        return self.compute()
-
-
-@dataclass(slots=True)
-class SeriesOutcome:
-    """What a SeriesJob hands back: one outcome per series that worked, and why the others did not."""
-
-    outcomes: list[tuple[str, Any]]
-    errors: list[str]
-
-
-@dataclass(slots=True)
-class SeriesJob:
-    """The usual job: every selected series read on the GUI thread, each computed on the worker.
-
-    ``inputs`` holds (series name, data) pairs, read off the repository by
-    ``read_series``; ``compute`` is the dialog's ``compute_series``, which
-    must touch neither a widget nor the repository. ``progress`` is written
-    here and read by the dialog's timer - ``[done, total]`` - which is how
-    the bar moves without a signal crossing threads for every series.
-    """
-
-    inputs: list[tuple[str, Any]]
-    settings: Any
-    compute: Callable[[str, Any, Any], Any]
-    errors: list[str] = field(default_factory=list)
-    progress: list[int] = field(default_factory=lambda: [0, 0])
-
-    def run(self, should_stop: Callable[[], bool] | None = None) -> SeriesOutcome:
-        total = len(self.inputs)
-        self.progress[:] = [0, total]
-        outcomes: list[tuple[str, Any]] = []
-        errors = list(self.errors)
-        for done, (name, data) in enumerate(self.inputs):
-            if should_stop is not None and should_stop():
-                raise Stopped()
-            try:
-                outcomes.append((name, self.compute(name, data, self.settings)))
-            except Stopped:
-                raise
-            except Exception as exc:
-                errors.append(f"{name}: {exc}")
-            self.progress[:] = [done + 1, total]
-        return SeriesOutcome(outcomes, errors)
 
 
 class _PageScroll(QScrollArea):
@@ -1026,97 +956,15 @@ class DataOperationDialogBase(QDialog):
     #: The Results pane's headline when the calculation fails.
     FAILURE_HEADLINE: str = "Nothing was drawn."
 
-    def busy_widgets(self) -> list[QWidget]:
-        """What is switched off while a calculation runs: whatever would start a second one."""
-        return [self.preview_button, self.apply_button]
-
-    @property
-    def job_running(self) -> bool:
-        """A calculation is running in the background."""
-        return self._job is not None and self._job.running
-
-    def run_job(self, work: Callable[[threading.Event], Any], on_done: Callable[[Any], None], *,
-                progress: list[int] | None = None) -> bool:
-        """Run *work(cancel_event)* in the background and hand its outcome to *on_done*, on the GUI thread.
-
-        False when a calculation is running already. *progress*: a [done, total] the work updates, shown
-        on the bar. *on_done* is not called when the run is stopped or fails: the reason is shown instead.
-        """
-        if self.job_running:
-            return False
-        self._job_progress = progress
-        self._set_job_running(True)
-
-        def finished(outcome: Any) -> None:
-            # Stopped, but the work ended before it looked: nothing is written all the same.
-            stopped = task.cancel_event.is_set()
-            self._set_job_running(False)
-            if stopped:
-                self._job_failed(Stopped())
-                return
-            try:
-                on_done(outcome)
-            except Exception as exc:
-                self._job_failed(exc)
-
-        # The libraries the calculation may need are imported here, on the GUI thread, before the worker
-        # starts: a first import on a worker thread can crash PySide6 (app/utils/warm_up.py).
-        from app.utils import warm_up
-
-        warm_up.finish_now()
-        task = self._job = run_in_background(work, finished, self._job_failed)
-        return True
-
-    def stop(self) -> None:
-        """Ask the calculation to stop at its next step (and the window to close: nothing is written)."""
-        if self._job is not None and self._job.running:
-            self._job.cancel()
-
-    def stop_requested(self) -> bool:
-        """True once Stop was pressed (or the window closed) during the calculation; poll it in long loops."""
-        return self._job is not None and self._job.cancel_event.is_set()
-
-    def _job_failed(self, error: BaseException) -> None:
-        self._set_job_running(False)
-        if isinstance(error, Stopped):
-            self.show_results(_("Stopped. Nothing was changed."))
-            return
-        applogger.error("%s failed: %s", self.Name or type(self).__name__, error)
-        self.show_failure(error, headline=_(self.FAILURE_HEADLINE))
-
-    def _set_job_running(self, running: bool) -> None:
-        # The buttons go off at once - a second click must not start a second run - but Stop and the
-        # bar wait: most runs end before they would have been read.
-        for widget in self.busy_widgets():
-            widget.setEnabled(not running)
-        if running:
-            self._busy_since = 0
-            self._busy_timer.start()
-            return
-        # Over for this window as its outcome arrives: the task calls itself finished one queued event later, and a
-        # run started in between was refused without a word.
-        self._job = None
-        self._busy_timer.stop()
-        self.stop_button.setVisible(False)
-        self.progress_bar.setVisible(False)
-
-    def _show_progress(self) -> None:
-        """Every 100 ms of a run: Stop and the bar once it is slow, then the count."""
-        self._busy_since += 100
-        if self._busy_since < self.BUSY_DELAY_MS:
-            return
-        bar = self.progress_bar
-        if not self.stop_button.isVisible():
-            self.stop_button.setVisible(True)
-            bar.setVisible(True)
-            self.show_results(_("Working... press Stop to end it early."))
-        progress = self._job_progress
-        done, total = (progress[0], progress[1]) if progress else (0, 0)
-        if total > 1:
-            bar.setRange(0, total)
-            bar.setValue(done)
-        else:
-            bar.setRange(0, 0)  # one series, or work that does not count: busy, not a percentage
+    # -- The calculation in the background (jobs)
+    busy_widgets = jobs.busy_widgets
+    job_running = jobs.job_running
+    run_job = jobs.run_job
+    stop = jobs.stop
+    stop_requested = jobs.stop_requested
+    _job_failed = jobs._job_failed
+    _set_job_running = jobs._set_job_running
+    _show_progress = jobs._show_progress
 
     # ------------------------------------------------------------------
     # The window's memory
@@ -2361,116 +2209,16 @@ class DataOperationDialogBase(QDialog):
     # Evaluation: one way to compute, here or on a worker thread
     # ------------------------------------------------------------------
 
-    # -- Per series: the common case ------------------------------------
-
-    def series_settings(self) -> Any:
-        """Everything compute_series needs besides the data, read on the GUI thread.
-
-        ``(model, parameters)`` for an operation with MODELS, else the parameters.
-        """
-        if self.MODELS:
-            return self.current_model(), self.parameter_values()
-        return self.parameter_values()
-
-    def read_series(self, row: Any, name: str) -> Any:
-        """One selected series' data, read on the GUI thread; x and y by default."""
-        if self.READS_SURFACES:
-            return self.read_curve_or_surface(row, name)
-        return self.series_xy(row, name)
-
-    def read_curve_or_surface(self, row: Any, name: str) -> tuple[bool, Any]:
-        """``(True, series_grid_xyz)`` for a series with a z role - a surface -
-        else ``(False, series_xy)``: for the operations that handle both."""
-        if parse_roles(row_value(row, "roles", default={})).get("z"):
-            return True, self.series_grid_xyz(row, name)
-        return False, self.series_xy(row, name)
-
-    def compute_series(self, name: str, data: Any, settings: Any) -> Any:
-        """The calculation for one series, on whatever thread runs the job.
-
-        Must not touch a widget, the repository or the logger's dialogs:
-        everything it needs arrives in *data* and *settings*. Whatever it
-        returns goes to finish_series, back on the GUI thread.
-        """
-        raise NotImplementedError
-
-    def finish_series(self, name: str, outcome: Any, settings: Any) -> Any:
-        """Turn compute_series' outcome into a result, on the GUI thread (notes go to the log here)."""
-        del name, settings
-        return outcome
-
-    def _computes_per_series(self) -> bool:
-        return type(self).compute_series is not DataOperationDialogBase.compute_series
-
-    def prepare_job(self, **options: Any) -> OperationJob | None:
-        """Read the widgets into a job, on the GUI thread; None when there is nothing to do.
-
-        The job carries everything the calculation needs - data, parameters,
-        and whatever names the result will need later - so the window can be
-        changed while it runs without mixing two runs. *options* are the
-        operation's own (the fit's ``optimise``, for one).
-
-        An operation with compute_series gets a SeriesJob: the selected
-        series are read here, one by one, and a series that cannot be read
-        is reported with the ones that fail to compute.
-        """
-        if not self._computes_per_series():
-            raise NotImplementedError(
-                f"{type(self).__name__} implements neither prepare_job nor compute_results"
-            )
-        del options
-        settings = self.series_settings()
-        inputs: list[tuple[str, Any]] = []
-        failures: list[str] = []
-        for row in self.selected_series():
-            name = str(row_value(row, "name", "series_name", default="Series"))
-            try:
-                inputs.append((name, self.read_series(row, name)))
-            except Exception as exc:
-                failures.append(f"{name}: {exc}")
-        if not inputs and not failures:
-            return None
-        return SeriesJob(inputs, settings, self.compute_series, failures)
-
-    def finish_job(self, job: OperationJob, outcome: Any) -> Sequence[Any]:
-        """Turn a job's outcome into this dialog's results, on the GUI thread."""
-        if isinstance(job, SeriesJob) and isinstance(outcome, SeriesOutcome):
-            results = [self.finish_series(name, value, job.settings) for name, value in outcome.outcomes]
-            # One bad series should not hide the good ones; only when none
-            # worked is it an error.
-            if outcome.errors and not results:
-                raise ValueError("; ".join(outcome.errors))
-            for message in outcome.errors:
-                applogger.warning(message)
-            return results
-        del job
-        return list(outcome) if isinstance(outcome, (list, tuple)) else [outcome]
-
-
-    def evaluate(
-        self,
-        on_results: Callable[[Sequence[Any]], None],
-        *,
-        background: bool | None = None,
-        **options: Any,
-    ) -> None:
-        """Compute the results and hand them to *on_results*, on the GUI thread.
-
-        In the background when *background* says so (RUN_IN_BACKGROUND when it does not), through
-        run_job: the series are counted on the progress bar, Stop is polled between them.
-        *on_results* is not called when the run is stopped or fails; the reason is shown instead.
-        """
-        if self.job_running:
-            return
-        job = self.prepare_job(**options)
-        if job is None:
-            return
-        if not (self.RUN_IN_BACKGROUND if background is None else background):
-            on_results(self.finish_job(job, job.run()))
-            return
-        self.run_job(lambda cancel: job.run(should_stop=cancel.is_set),
-                     lambda outcome: on_results(self.finish_job(job, outcome)),
-                     progress=getattr(job, "progress", None))  # a job that counts (SeriesJob)
+    # -- One series at a time, here or on a worker (jobs)
+    series_settings = jobs.series_settings
+    read_series = jobs.read_series
+    read_curve_or_surface = jobs.read_curve_or_surface
+    compute_series = jobs.compute_series
+    finish_series = jobs.finish_series
+    _computes_per_series = jobs._computes_per_series
+    prepare_job = jobs.prepare_job
+    finish_job = jobs.finish_job
+    evaluate = jobs.evaluate
 
     # ==================================================================
     # Where results are drawn, and Preview / Apply
@@ -3009,13 +2757,8 @@ class DataOperationDialogBase(QDialog):
             return finish(self._operation_failed(exc, commit=commit))
         return finish(self._deliver_results(results, int(axis_id_value), commit=commit, inputs=inputs))
 
-    def _runs_in_background(self) -> bool:
-        return bool(
-            self.RUN_IN_BACKGROUND
-            and DataOperationDialogBase.BACKGROUND_ENABLED
-            and (self._computes_per_series()
-                 or type(self).prepare_job is not DataOperationDialogBase.prepare_job)
-        )
+    # -- Whether it runs in the background (jobs)
+    _runs_in_background = jobs._runs_in_background
 
     def _operation_failed(self, exc: Exception, *, commit: bool) -> bool:
         self.cancel_operation_changes(refresh=True)
