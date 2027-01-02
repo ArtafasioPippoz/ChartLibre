@@ -12,6 +12,7 @@ from PySide6.QtTest import QTest
 from app.data import figure_templates
 from app.data.sqlite_repo import SqliteRepo
 from app.main_window import main_window as main_window_module
+from app.main_window import properties as properties_module
 from app.main_window.main_window import MainWindow
 from app.plugin_api.charts.layout_edit import FigureLayout, read_grid
 from app.widgets.chart_properties.figure_properties import FigurePropertiesWidget
@@ -84,7 +85,7 @@ def test_a_template_with_more_panels_than_axes_asks(qapp, repo, tmp_path, monkey
         asked.append({"id": message_id, "choices": len(choices), **fields})
         return answer
 
-    monkeypatch.setattr(main_window_module, "choose", choose)
+    monkeypatch.setattr(properties_module, "choose", choose)
     path = figure_templates.save(STACK, tmp_path)
     window = MainWindow(repo, tmp_path / "empty.dhub")
     try:
@@ -115,7 +116,7 @@ def test_a_template_with_fewer_panels_than_axes_asks_what_to_do_with_the_others(
         asked.append({"id": message_id, "choices": len(choices), **fields})
         return answer
 
-    monkeypatch.setattr(main_window_module, "choose", choose)
+    monkeypatch.setattr(properties_module, "choose", choose)
     path = figure_templates.save(MAIN, tmp_path)
     window = MainWindow(repo, tmp_path / "empty.dhub")
     try:
