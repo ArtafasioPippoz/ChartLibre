@@ -398,3 +398,22 @@ def test_the_developer_tools_are_packed_apart_from_chartlibre() -> None:
     assert not developer_file("dev/ChartLibre Developer.exe", "macos")
     script = (ROOT / "dev" / "tools" / "installer" / "chartlibre.iss").read_text(encoding="utf-8")
     assert 'Name: "developer"' in script and "Components: developer" in script
+
+
+def test_the_mac_disk_image_holds_chartlibre_and_nothing_else(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """0.8.1's showed a developer-tools folder beside ChartLibre."""
+    import os
+
+    if os.name == "nt":
+        pytest.skip("the disk image is made on a Mac")
+    made: list[list[str]] = []
+    monkeypatch.setattr(build_bundle, "DIST", tmp_path / "dist")
+    monkeypatch.setattr(build_bundle.subprocess, "run", lambda command, **_kwargs: made.append(
+        sorted(path.name for path in Path(command[command.index("-srcfolder") + 1]).iterdir())))
+    folder = tmp_path / "work" / "ChartLibre"
+    folder.mkdir(parents=True)
+    build_bundle.package(folder, "macos-arm64", "1.0", tmp_path / "developer-tools")
+    assert made == [["Applications", "ChartLibre"]]
+    (tmp_path / "work" / "developer-tools").mkdir()
+    with pytest.raises(SystemExit, match="developer-tools"):
+        build_bundle.package(folder, "macos-arm64", "1.0", tmp_path / "developer-tools")

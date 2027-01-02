@@ -8,6 +8,8 @@ Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/mai
 
 ## New since 0.8.1
 
+- **Autofit**: a new analysis that tries the common models on a curve and ranks them by how well they fit and how many parameters they use. Choose the groups to try, among them special functions, physical laws and scikit-learn models; optionally each model is also combined with a straight line. The model picked is drawn in the figure, and *Fine Fit* opens it in Fit Curve. It can run in the background, with its window minimised.
+- **80 more functions in the library**: 36 special functions from NIST's Digital Library of Mathematical Functions and 44 laws of physics, to fit or to plot.
 - **Control Chart, I-MR-R/S**: the between/within chart, for subgroups that differ by nature, such as wafers, lots or set-ups.
 - **STDF files with thousands of tests** now import: a Measurements dataset holds every test, and the dies keep the first 1,900 as columns.
 - **Semiconductor SPC and wafer test**: a [guide from the file to the report](https://github.com/ArtafasioPippoz/ChartLibre/blob/main/app/docs/guides/spc-semiconductor.md), a demo on NIST's lithography data, and a manual that opens with process control.
@@ -17,8 +19,10 @@ Start from [CONTRIBUTING](https://github.com/ArtafasioPippoz/ChartLibre/blob/mai
 - **Report**: figures with three or more rows of charts are drawn taller, and in the PDF a wide table wraps its words instead of being cut.
 - **Corrected, control limits**: with "Exclude flagged points", the limits of X-bar charts came out far too wide and those of moving range charts used the wrong formula. If you used that option, compute those charts again.
 - **Corrected, median survival time**: where the curve is exactly 0.5 for a step, the median is now the middle of the step, as in R and JMP.
+- **Recent** lists every analysis, also those opened from the Analysis page or the search.
 - **No empty "Chart" tab** is left by an analysis without a chart after a Preview.
-- German, Spanish, French and Italian are updated; part of the Clinical trials pack is still in English in the Italian version.
+- **Mac disk image**: it holds the ChartLibre folder alone, without the developer tools beside it.
+- German, Spanish, French and Italian are updated; Autofit, the new functions and part of the Clinical trials pack are still in English.
 
 ## New in 0.8.1
 

@@ -377,6 +377,9 @@ def package(folder: Path, key: str, version: str, developer: Path) -> list[Path]
     system = system_of(key)
     if system == "macos":
         staging = folder.parent
+        beside = sorted(path.name for path in staging.iterdir() if path.name not in (folder.name, "Applications", ".DS_Store"))
+        if beside:  # all of it would be on the disk image, in front of whoever opens it
+            raise SystemExit(f"Not ChartLibre's, and would be in the .dmg: {', '.join(beside)}.")
         applications = staging / "Applications"
         if not applications.exists():
             applications.symlink_to("/Applications")
@@ -444,7 +447,10 @@ def main() -> int:
     if args.no_package:
         print(f"Built {folder}")
         return 0
-    developer = work / "developer-tools"
+    # Not in work: on macOS all that is beside the ChartLibre folder goes on the disk image.
+    developer = work.with_name(f"developer-tools-{key}")
+    if developer.exists():
+        shutil.rmtree(developer)
     print(f"Copied {copy_application(developer, system, developer_file)} developer files.")
     made_all = [*package(folder, key, args.version, developer), package_developer_tools(developer, key, args.version)]
     for made in made_all:
