@@ -37,11 +37,13 @@ from app.plugin_api.data_operations.parameter_spec import (
     ColorParam,
     FloatParam,
     IntParam,
+    MultiChoiceParam,
     Param,
     TextParam,
 )
 from app.styles.style import TitledCard, configure_combo_width, keep_check_box_whole
 from app.utils.i18n import _
+from app.widgets.check_list import CheckList
 from app.widgets.drop_down_controls.color_combo import MatplotlibColorCombo
 
 #: The narrowest a number box may become. Without it a box is as wide as
@@ -125,6 +127,8 @@ class ParameterForm:
             if isinstance(param, BoolParam):
                 # As on the Mac: the box in the field column, its words on its right.
                 form.addRow("", widget)
+            elif isinstance(param, MultiChoiceParam) and param.section:
+                form.addRow(widget)  # across the panel, under its heading
             else:
                 form.addRow(_(param.label), widget)
             self._forms[param.name] = form
@@ -188,6 +192,13 @@ class ParameterForm:
             widget.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
             widget.setChecked(param.default)
             widget.toggled.connect(self._changed)
+
+        elif isinstance(param, MultiChoiceParam):
+            widget = CheckList([(_(label), value) for label, value in param.labelled_choices()], self.widget,
+                               presets=[(_(label), values) for label, values in param.presets],
+                               tooltips={value: _(text) for value, text in param.choice_tooltips.items()})
+            widget.set_value(param.default)
+            widget.changed.connect(self._changed)
 
         elif isinstance(param, ColorParam):
             widget = MatplotlibColorCombo(self.widget, include_none=False)
@@ -274,6 +285,8 @@ class ParameterForm:
     def _read_widget(widget: QWidget) -> Any:
         if isinstance(widget, MatplotlibColorCombo):
             return widget.current_hex()
+        if isinstance(widget, CheckList):
+            return widget.value()
         if isinstance(widget, QComboBox):
             return widget.currentData()
         if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
@@ -296,6 +309,8 @@ class ParameterForm:
             try:
                 if isinstance(widget, MatplotlibColorCombo):
                     widget.set_current_hex(str(value))
+                elif isinstance(widget, CheckList):
+                    widget.set_value(value)
                 elif isinstance(widget, QComboBox):
                     widget.setCurrentIndex(max(0, widget.findData(value)))
                 elif isinstance(widget, (QSpinBox, QDoubleSpinBox)):

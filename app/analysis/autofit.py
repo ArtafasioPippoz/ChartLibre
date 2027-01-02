@@ -18,12 +18,13 @@ import numpy as np
 import pandas as pd
 from scipy.signal import lombscargle
 
-from app.analysis import Stopped
+from app.analysis import Stopped, autofit_learned
 from app.analysis import fit as fit_engine
 from app.functions import library
 from app.plugin_api.functions.monte_carlo import monte_carlo_p0
 
 POLYNOMIALS, PERIODIC, SEEDED, SEARCHED = "Polynomials", "Periodic", "Curves and peaks", "Monte Carlo"
+LEARNED = "Machine learning (scikit-learn)"
 
 AICC, BIC, REDUCED_CHI2 = "AICc", "BIC", "Reduced chi-squared"
 SCORES: tuple[str, ...] = (AICC, BIC, REDUCED_CHI2)
@@ -52,11 +53,11 @@ RANKED_POINTS = 10_000
 
 #: The groups of the library a search can be asked for, by category, in the order they are offered. Not among them:
 #: NIST's reference problems (one data set's model each), the waveforms (they jump) and the polynomials of a degree
-#: to fit, which are the plain ones written differently.
+#: to fit, which are the plain ones written differently. The last is not the library's: see autofit_learned.
 GROUPS: tuple[str, ...] = (
     "Basic functions", "Periodic functions", "Growth and saturation", "Sigmoidal curves", "Peak functions",
     "Statistical distributions", "Reliability models", "Adsorption and surface", "Semiconductor and process",
-    "Special functions", "Physical laws")
+    "Special functions", "Physical laws", LEARNED)
 DEFAULT_GROUPS: tuple[str, ...] = GROUPS[:5]
 #: The special functions and laws that wave, at a rate k: kept to what the points can show, and charged, as the sine.
 _WAVES = frozenset({
@@ -78,7 +79,8 @@ class Candidate:
 
     name: str
     family: str
-    parameters: int
+    #: None for a learned model, which has no formula: its score, chi2 and R2 are of points left out of the fit.
+    parameters: int | None
     labels: list[str]
     params: np.ndarray
     std: np.ndarray
@@ -91,6 +93,8 @@ class Candidate:
     problem: str = ""
     delta: float = math.nan
     weight: float = math.nan
+    #: A learned model as fitted.
+    estimator: Any = None
 
 
 @dataclass(slots=True)
@@ -117,14 +121,37 @@ class AutofitResult:
         rows = [{"Rank": i, "Model": c.name, "Parameters": c.parameters, self.score: c.score, "Difference": c.delta,
                  **({} if self.score == REDUCED_CHI2 else {"Weight": c.weight}), chi2: c.chi2,
                  **({} if self.score == REDUCED_CHI2 else {"Reduced chi-squared": c.reduced_chi2}),
-                 "Adjusted R2": c.adjusted_r2, "Note": c.problem} for i, c in enumerate(self.candidates, 1)]
+                 "Adjusted R2": c.adjusted_r2,
+                 "Note": c.problem or ("cross-validated" if c.family == LEARNED else "")} for i, c in enumerate(self.candidates, 1)]
         return pd.DataFrame(rows)
+
+    def quality(self, index: int) -> str:
+        """"good" for an excellent fit, as good as the best one; "bad" for a poor one or one with a problem; else ""."""
+        candidate = self.candidates[index]
+        if candidate.problem:
+            return "bad"
+        usable = [c for c in self.candidates if not c.problem]
+        best = min(usable, key=lambda c: c.score)
+        if candidate.adjusted_r2 < POOR_R2 or (
+                candidate.reduced_chi2 > POOR_VARIANCE * min(c.reduced_chi2 for c in usable)):
+            return "bad"
+        # Reduced chi-squared is a ratio: 2 of AIC are this much of it.
+        near = AS_GOOD * (best.score / self.points if self.score == REDUCED_CHI2 else 1.0)
+        excellent = candidate.reduced_chi2 <= EXCELLENT_CHI2 if self.weighted else candidate.adjusted_r2 >= EXCELLENT_R2
+        return "good" if excellent and candidate.score - best.score <= near else ""
 
     def curve(self, index: int, points: int = 400) -> pd.DataFrame:
         """The model at *index* drawn over the data's range."""
         candidate = self.candidates[index]
         grid = np.linspace(float(self.x.min()), float(self.x.max()), points)
-        return pd.DataFrame({"x": grid, "Fit": evaluate(candidate.name, grid, candidate.params)})
+        return pd.DataFrame({"x": grid, "Fit": self.values(index, grid)})
+
+    def values(self, index: int, x: np.ndarray) -> np.ndarray:
+        """The model at *index* at *x*."""
+        candidate = self.candidates[index]
+        if candidate.family == LEARNED:
+            return autofit_learned.predict(candidate.name, candidate.estimator, x)
+        return evaluate(candidate.name, x, candidate.params)
 
 
 def evaluate(name: str, x: np.ndarray, params: np.ndarray) -> np.ndarray:
@@ -132,7 +159,22 @@ def evaluate(name: str, x: np.ndarray, params: np.ndarray) -> np.ndarray:
     return np.broadcast_to(values, x.shape).copy()
 
 
+#: Adjusted R2 from which a fit can be called excellent, and under which it is poor.
+EXCELLENT_R2, POOR_R2 = 0.95, 0.5
+#: Reduced chi-squared up to which a fit is as good as the points' errors allow.
+EXCELLENT_CHI2 = 1.5
+#: Times the best model's residual variance: from here on (twice the distance) a fit is visibly worse.
+POOR_VARIANCE = 4.0
+
+
+def _length(candidate: Candidate) -> float:
+    """Its parameters, to put the simplest first: a model without a formula is after every one that has it."""
+    return math.inf if candidate.parameters is None else candidate.parameters
+
+
 def family_of(entry: Mapping[str, Any]) -> str:
+    if entry["category"] == LEARNED:
+        return LEARNED
     guess = str(entry.get("guess", ""))
     if entry["category"] == "Basic functions" and entry["params"][0] in ("C", "c0", "intercept"):
         return POLYNOMIALS
@@ -143,7 +185,8 @@ def family_of(entry: Mapping[str, Any]) -> str:
 
 def always_searched(group: str) -> bool:
     """Whether no model of *group* reads its start off the data: asked for, it is searched by Monte Carlo."""
-    return all(family_of(entry) == SEARCHED for entry in library.entries(ndim=1) if entry["category"] == group)
+    return group != LEARNED and all(
+        family_of(entry) == SEARCHED for entry in library.entries(ndim=1) if entry["category"] == group)
 
 
 def models(groups: Sequence[str] = DEFAULT_GROUPS, *, searched: bool = False) -> list[dict]:
@@ -160,7 +203,10 @@ def models(groups: Sequence[str] = DEFAULT_GROUPS, *, searched: bool = False) ->
     names = {entry["name"] for entry in chosen}
     chosen = [entry for entry in chosen if _TWINS.get(entry["name"]) not in names]
     order = (POLYNOMIALS, PERIODIC, SEEDED, SEARCHED)
-    return sorted(chosen, key=lambda entry: (len(entry["params"]), order.index(family_of(entry))))
+    chosen = sorted(chosen, key=lambda entry: (len(entry["params"]), order.index(family_of(entry))))
+    if LEARNED in groups:
+        chosen += [{"name": name, "category": LEARNED, "params": []} for name in autofit_learned.MODELS]
+    return chosen
 
 
 def criterion(score: str, *, misfit: float, points: int, parameters: int, weighted: bool) -> float:
@@ -251,6 +297,8 @@ def _outside(entry: Mapping[str, Any], params: np.ndarray, x: np.ndarray) -> boo
 
 
 def _reason_not_to_try(entry: Mapping[str, Any], x: np.ndarray, max_parameters: int, distinct: int) -> str:
+    if entry["category"] == LEARNED:
+        return "too few points" if x.size < autofit_learned.FEWEST_POINTS else ""
     count = len(entry["params"])
     if count > max_parameters:
         return f"more than {max_parameters} parameters"
@@ -308,7 +356,7 @@ def autofit(
 
     def ranking() -> AutofitResult:
         # Copies: the next ranking writes its own differences and weights.
-        candidates = sorted((replace(candidate) for candidate, _values in found), key=lambda c: (c.score, c.parameters))
+        candidates = sorted((replace(candidate) for candidate, _values in found), key=lambda c: (c.score, _length(c)))
         suggested = _suggest(candidates, score)
         return AutofitResult(x_name, y_name, score, int(x.size), sigma is not None, available, candidates,
                              list(skipped), suggested, x, y, sigma)
@@ -330,8 +378,11 @@ def autofit(
                 return time.monotonic() > end or (should_stop is not None and should_stop())
 
             try:
-                candidate, values = _fitted(entry, x, y, sigma, score, floor, frequencies, max_iterations,
-                                            search_draws, enough)
+                if entry["category"] == LEARNED:
+                    candidate, values = _learned(entry["name"], x, y, sigma, score, floor, enough)
+                else:
+                    candidate, values = _fitted(entry, x, y, sigma, score, floor, frequencies, max_iterations,
+                                                search_draws, enough)
             except Stopped:
                 if should_stop is not None and should_stop():
                     raise
@@ -428,6 +479,30 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
     return candidate, fit.fit_values
 
 
+def _learned(name: str, x: np.ndarray, y: np.ndarray, sigma: np.ndarray | None, score: str, floor: float,
+             should_stop: Callable[[], bool] | None) -> tuple[Candidate, np.ndarray]:
+    """A scikit-learn model, judged by its error on points left out of the fit."""
+    estimator, values, left_out = autofit_learned.fit(name, x, y, seed=SEED, should_stop=should_stop)
+    unit = 1.0 if sigma is None else sigma
+    misfit = max(float(np.sum(np.square((y - left_out) / unit))), floor)
+    points = x.size
+    if score == REDUCED_CHI2:
+        value = misfit / points
+    else:
+        # The error left out already holds AIC's charge of 2 a parameter; without errors the noise is one of them.
+        value = misfit if sigma is not None else points * math.log(misfit / points) + 2.0
+        if score == BIC:  # charged log(points) instead: for as many parameters as the two errors say it spent
+            inside = max(float(np.sum(np.square((y - values) / unit))), floor)
+            spent = (misfit - inside if sigma is not None else points * math.log(misfit / inside)) / 2.0
+            counted = max(spent, 0.0) + (0.0 if sigma is not None else 1.0)
+            value += counted * (math.log(points) - 2.0)
+    total = float(np.sum(np.square(y - y.mean())))
+    r2 = 1.0 - float(np.sum(np.square(y - left_out))) / total if total > 0.0 else math.nan
+    return Candidate(name=name, family=LEARNED, parameters=None, labels=[], params=np.empty(0), std=np.empty(0),
+                     score=value, chi2=misfit, reduced_chi2=misfit / points, r2=r2, adjusted_r2=r2,
+                     estimator=estimator), values
+
+
 def _damped_start(model: Callable[..., np.ndarray], x: np.ndarray, y: np.ndarray, sine: list[float]) -> list[float]:
     """The sine's start with the decay rate that suits it best, the amplitude and phase solved for each."""
     _amplitude, omega, _phase, _offset = sine
@@ -501,5 +576,5 @@ def _suggest(candidates: list[Candidate], score: str) -> int | None:
     if not usable:
         return None
     as_good = [c for c in usable if c.delta <= (0.0 if score == REDUCED_CHI2 else AS_GOOD)]
-    chosen = min(as_good, key=lambda c: (c.parameters, c.score))
+    chosen = min(as_good, key=lambda c: (_length(c), c.score))
     return next(i for i, candidate in enumerate(candidates) if candidate is chosen)

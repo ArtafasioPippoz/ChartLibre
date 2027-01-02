@@ -506,7 +506,13 @@ def history_script(records: Iterable[Any], project: str = "", repo: Any = None) 
 
 def describe_analysis(analysis: str) -> str:
     """An analysis' roles, parameters and models in words (what Analysis() accepts)."""
-    from app.plugin_api.data_operations.parameter_spec import BoolParam, ChoiceParam, FloatParam, IntParam
+    from app.plugin_api.data_operations.parameter_spec import (
+        BoolParam,
+        ChoiceParam,
+        FloatParam,
+        IntParam,
+        MultiChoiceParam,
+    )
     from app.scanners.data_operation_scanner import import_class_from_file
 
     name, entry = find_analysis(analysis)
@@ -522,6 +528,8 @@ def describe_analysis(analysis: str) -> str:
     for param in getattr(cls, "PARAMS", ()):
         if isinstance(param, ChoiceParam):
             kind = "one of " + ", ".join(str(value) for _label, value in param.labelled_choices())
+        elif isinstance(param, MultiChoiceParam):
+            kind = "a list of any of " + ", ".join(str(value) for _label, value in param.labelled_choices())
         elif isinstance(param, (IntParam, FloatParam)):
             kind = f"number {param.minimum}..{param.maximum}"
         elif isinstance(param, BoolParam):

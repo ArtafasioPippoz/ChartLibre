@@ -1,49 +1,54 @@
 """Autofit (Analysis): the library's models tried on one curve, ranked by fit and number of parameters.
 
-See app.analysis.autofit. The ranking is a table: the model picked there is drawn beside the data, drawn into the
-project by OK, and opened in Fit Curve by Fine fit, its parameters already at the values found. The window can be
-minimised while it computes (app.main_window.background_analysis): a Preview stays in the window, and only OK
-writes into the project.
+See app.analysis.autofit. The window holds the ranking: the model picked there is drawn in the figure, the ranking
+under it, and opened in Fit Curve by Fine fit, its parameters already at the values found. The window can be minimised
+while it computes, and the project used beside it (app.main_window.background_analysis): its Preview is a LivePreview.
 """
 from __future__ import annotations
 
+import html
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
 import pandas as pd
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.figure import Figure
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
     QHeaderView,
+    QLabel,
     QPushButton,
-    QSplitter,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
-    QTabWidget,
+    QVBoxLayout,
     QWidget,
 )
 
 from app import SVG
 from app.analysis import autofit as engine
+from app.analysis import autofit_learned
 from app.plugin_api.data_operations.column_roles import CONTINUOUS, ColumnCasting, ColumnRole
+from app.plugin_api.data_operations.live_preview import LivePreview
 from app.plugin_api.data_operations.next_steps import NextStep
-from app.plugin_api.data_operations.parameter_spec import BoolParam, ChoiceParam, IntParam
+from app.plugin_api.data_operations.parameter_spec import BoolParam, ChoiceParam, IntParam, MultiChoiceParam
 from app.plugin_api.data_operations.roles_base import RolesOperationDialogBase
 from app.styles.style import create_action_button
 from app.utils import report_html
 from app.utils.coercion import to_numbers
 from app.utils.i18n import _
+from app.utils.logger import applogger
 
-#: Points drawn in the window's own chart.
-_DRAWN = 3_000
+#: An excellent fit and a poor one, in the ranking and in the report: readable on a light and on a dark background.
+_COLORS = {"good": "#2e9e4f", "bad": "#d13438"}
+#: Milliseconds before the model picked is drawn - the arrow keys run down the ranking - and before trying again
+#: while something else holds the project.
+_DRAW_AFTER, _TRY_AGAIN = 150, 400
 _MOST_POINTS = 10_000_000
-#: The parameter of each group of the library, in the engine's order.
-_GROUPS = dict(zip(("basic", "periodic", "growth", "sigmoids", "peaks", "distributions", "reliability", "adsorption",
-                    "semiconductor", "special", "laws"), engine.GROUPS, strict=True))
 _SLOWER = "Every model of this group is started by Monte Carlo: seconds each instead of a moment."
+_LEARNED = ("Regression's models without a formula: isotonic, random forest, gradient boosting, support vector, nearest "
+            "neighbors. Ranked by their error on points left out of the fit.")
 
 
 class AutofitDialog(RolesOperationDialogBase):
@@ -62,9 +67,9 @@ class AutofitDialog(RolesOperationDialogBase):
     FAILURE_HEADLINE = "No model was fitted."
     PENDING_RESULTS_MESSAGE = ("Cast Y and X, then press Preview. A long search can be left to run with this window "
                                "minimised.")
-    #: See app.main_window.background_analysis: nothing is written before OK.
+    #: See app.main_window.background_analysis.
     RUNS_IN_BACKGROUND: ClassVar[bool] = True
-    WINDOW_SIZE = (1120, 620)
+    WINDOW_SIZE = (1040, 560)
 
     ROLES = (
         ColumnRole("response", "Y", "The values to fit.", minimum=1, maximum=1),
@@ -89,9 +94,11 @@ class AutofitDialog(RolesOperationDialogBase):
                  maximum=1_000_000, step=1_000,
                  tooltip="Evaluations of each model before its fit is given up. Raise it when a model of interest "
                          "did not converge."),
-        *(BoolParam(key, group, default_value=group in engine.DEFAULT_GROUPS, section="Models to try",
-                    tooltip=_SLOWER if engine.always_searched(group) else "")
-          for key, group in _GROUPS.items()),
+        MultiChoiceParam("groups", "Groups", choices=engine.GROUPS, default_value=engine.DEFAULT_GROUPS,
+                         section="Models to try",
+                         presets=(("All", engine.GROUPS), ("None", ()), ("Most common", engine.DEFAULT_GROUPS)),
+                         choice_tooltips={engine.LEARNED: _LEARNED,
+                                          **{group: _SLOWER for group in engine.GROUPS if engine.always_searched(group)}}),
         BoolParam("searched", "Also those that need Monte Carlo (slower)", section="Models to try",
                   tooltip="The other models of the groups ticked, each started from the best of many random tries: "
                           "seconds each instead of a moment."),
@@ -106,7 +113,7 @@ class AutofitDialog(RolesOperationDialogBase):
     # ------------------------------------------------------------------
 
     def build_results_pane(self) -> QWidget:
-        """The ranking over the chart of the model picked; the report on a page of its own."""
+        """The ranking, or in its place what there is to say; the chart and the report are drawn in the figure."""
         self._picked: int | None = None
         #: The ranking on screen - a provisional one while the calculation runs - and the next one to show.
         self._shown: engine.AutofitResult | None = None
@@ -128,18 +135,25 @@ class AutofitDialog(RolesOperationDialogBase):
         self._ranking.verticalHeader().hide()
         self._ranking.itemSelectionChanged.connect(self._on_picked)
         self._ranking.cellClicked.connect(self._on_clicked)
-        self._figure = Figure(layout="constrained")
-        self._canvas = FigureCanvasQTAgg(self._figure)
-        self._canvas.setMinimumHeight(120)
-        split = QSplitter(Qt.Orientation.Vertical, self)
-        split.addWidget(self._ranking)
-        split.addWidget(self._canvas)
-        split.setSizes([200, 220])
-        pages = self._pages = QTabWidget(self)
-        pages.setDocumentMode(True)
-        pages.addTab(split, _("Ranking"))
-        pages.addTab(self._results_label, _("Report"))
+        #: What the ranking leaves out; each reason in the tooltip.
+        self._left_out = QLabel(self)
+        self._left_out.setWordWrap(True)
+        ranked = QWidget(self)
+        column = QVBoxLayout(ranked)
+        column.setContentsMargins(0, 0, 0, 0)
+        self._so_far = QLabel(ranked)
+        column.addWidget(self._so_far)
+        column.addWidget(self._ranking, 1)
+        column.addWidget(self._left_out)
+        pages = self._pages = QStackedWidget(self)
+        pages.addWidget(ranked)
+        pages.addWidget(self._results_label)
         pages.setCurrentIndex(1)
+        #: The Preview in the project, and the timer that draws the next one.
+        self._live: LivePreview | None = None
+        self._draw_timer = QTimer(self)
+        self._draw_timer.setSingleShot(True)
+        self._draw_timer.timeout.connect(self._draw_picked)
         return pages
 
     def build_extra_action_buttons(self, layout: Any) -> None:
@@ -200,10 +214,10 @@ class AutofitDialog(RolesOperationDialogBase):
     def _forget_ranking(self) -> None:
         self._picked, self._shown, self._provisional = None, None, None
         if hasattr(self, "fine_fit_button"):  # the base calls inputs_changed while it builds the window
-            self._pages.setTabText(0, _("Ranking"))
+            self._draw_timer.stop()
+            self._so_far.clear()
+            self._so_far.hide()
             self._ranking.setRowCount(0)
-            self._figure.clear()
-            self._canvas.draw_idle()
             self._pages.setCurrentIndex(1)
             self.fine_fit_button.setEnabled(False)
 
@@ -213,7 +227,7 @@ class AutofitDialog(RolesOperationDialogBase):
 
     def problems(self) -> list[str]:
         found = super().problems()
-        if not found and not any(self.parameter_values()[key] for key in _GROUPS):
+        if not found and not self.parameter_values()["groups"]:
             return [_("Tick at least one group of models to try.")]
         return found
 
@@ -223,7 +237,7 @@ class AutofitDialog(RolesOperationDialogBase):
         error = casting.columns("error")
         return engine.autofit(
             to_numbers(frame[x]), to_numbers(frame[y]), to_numbers(frame[error[0]]) if error else None,
-            groups=[group for key, group in _GROUPS.items() if params[key]],
+            groups=list(params["groups"]),
             searched=bool(params["searched"]), max_parameters=int(params["max_parameters"]),
             score=str(params["score"]), max_points=int(params["max_points"]),
             max_iterations=int(params["max_iterations"]), search_draws=int(params["search_draws"]),
@@ -249,7 +263,8 @@ class AutofitDialog(RolesOperationDialogBase):
         ranking, self._provisional = self._provisional, None
         if ranking is not None and self.job_running:
             self._show_ranking(ranking)
-            self._pages.setTabText(0, _("Ranking so far ({done} of {total})").format(done=done, total=total))
+            self._so_far.setText(_("Ranking so far ({done} of {total})").format(done=done, total=total))
+            self._so_far.show()
 
     def _set_job_running(self, running: bool) -> None:
         super()._set_job_running(running)
@@ -269,10 +284,62 @@ class AutofitDialog(RolesOperationDialogBase):
     # The ranking
     # ------------------------------------------------------------------
 
+    def show_results(self, content: str) -> None:
+        """A message takes the ranking's place; the report does not: it is drawn under the chart."""
+        if self._result is None:
+            super().show_results(content)
+            self._pages.setCurrentIndex(1)
+
+    def show_failure(self, error: BaseException | str, *, headline: str = "") -> None:
+        super().show_failure(error, headline=headline)
+        self._pages.setCurrentIndex(1)
+
     def _draw_preview(self, result: engine.AutofitResult) -> bool:
-        """In this window only: the project is not touched before OK."""
         self._show_ranking(result)
+        self._draw_timer.start(0)
         return True
+
+    def _draw_picked(self) -> None:
+        """The model picked, in the figure: once the window is in sight and nothing else holds the project."""
+        if self._result is None or self._picked is None or self.job_running:
+            return
+        modal = QApplication.activeModalWidget()
+        if self.isMinimized() or self._repo.preview_savepoint_active or (modal is not None and modal is not self):
+            self._draw_timer.start(_TRY_AGAIN)
+            return
+        if self._source_changed():
+            return  # OK says it
+        self._take_preview_away()
+        self._live = LivePreview(self._repo, self.current_figure_id)
+        self._previewing = True  # no undo step
+        try:
+            self.created_figure_ids = []
+            self._write_chart_source()
+            self.apply_results(self._result)
+        except Exception as exc:
+            applogger.exception("Autofit: the preview could not be drawn")
+            self._live.finish()
+            self._discard_preview()
+            self.show_failure(exc)
+            return
+        finally:
+            self._previewing = False
+        self._live.finish()
+        self.preview_drawn.emit(self.created_figure_ids[0] if self.created_figure_ids else -1)
+
+    def _take_preview_away(self) -> bool:
+        """Whether there was one."""
+        live, self._live = self._live, None
+        if live is None:
+            return False
+        live.remove()
+        self.created_figure_ids = []
+        return True
+
+    def _discard_preview(self) -> None:
+        self._draw_timer.stop()
+        if self._take_preview_away():
+            self.preview_drawn.emit(-1)
 
     def _show_ranking(self, result: engine.AutofitResult) -> None:
         self._shown = result
@@ -285,8 +352,11 @@ class AutofitDialog(RolesOperationDialogBase):
         rows = self.report_rows(table, digits=5)
         widget.setRowCount(len(rows))
         for row, cells in enumerate(rows):
+            color = _COLORS.get(result.quality(row))
             for column, text in enumerate(cells):
                 item = QTableWidgetItem(str(text))
+                if color:
+                    item.setForeground(QColor(color))
                 if row == result.suggested:
                     font = item.font()
                     font.setBold(True)
@@ -296,6 +366,11 @@ class AutofitDialog(RolesOperationDialogBase):
         widget.resizeRowsToContents()
         widget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         widget.blockSignals(False)
+        self._left_out.setVisible(bool(result.skipped))
+        self._left_out.setText(_("{count} models not listed: rest the pointer here to read why.").format(
+            count=len(result.skipped)))
+        self._left_out.setToolTip("<br>".join(
+            f"<b>{html.escape(_(name))}</b>: {html.escape(_(reason))}" for name, reason in result.skipped))
         self._pages.setCurrentIndex(0)
         names = [candidate.name for candidate in result.candidates]
         row = names.index(self._picked_name) if self._picked_name in names else result.suggested or 0
@@ -317,30 +392,12 @@ class AutofitDialog(RolesOperationDialogBase):
         self.fine_fit_button.setEnabled(self._picked is not None and not self.job_running)
         if self._picked is not None and self._shown is not None:
             self._picked_name = self._shown.candidates[self._picked].name
-            self._draw_model(self._shown, self._picked)
+            if self._shown is self._result:
+                self._draw_timer.start(_DRAW_AFTER)
 
     def _on_clicked(self, row: int, _column: int) -> None:
         if self._shown is not None:
             self._picked_name = self._shown.candidates[row].name
-
-    def _draw_model(self, result: engine.AutofitResult, index: int) -> None:
-        candidate, curve = result.candidates[index], result.curve(index)
-        step = max(1, result.x.size // _DRAWN)
-        x, y = result.x[::step], result.y[::step]
-        self._figure.clear()
-        top, bottom = self._figure.subplots(2, 1, sharex=True, height_ratios=(3, 1))
-        if result.sigma is not None:
-            top.errorbar(x, y, yerr=result.sigma[::step], fmt="none", ecolor="0.7", linewidth=0.8)
-        top.plot(x, y, ".", color="#1f77b4", markersize=4)
-        top.plot(curve["x"], curve["Fit"], color="#d62728", linewidth=1.6)
-        top.set_title(_(candidate.name), fontsize=9)
-        bottom.axhline(0.0, color="0.6", linewidth=0.8)
-        bottom.plot(x, y - engine.evaluate(candidate.name, x, candidate.params), ".", color="#1f77b4", markersize=3)
-        bottom.set_ylabel(_("Residuals"), fontsize=8)
-        bottom.set_xlabel(result.x_name, fontsize=8)
-        for axes in (top, bottom):
-            axes.tick_params(labelsize=7)
-        self._canvas.draw_idle()
 
     def _index(self, result: engine.AutofitResult) -> int:
         """The model picked in the ranking, else the one suggested, else the first."""
@@ -352,49 +409,18 @@ class AutofitDialog(RolesOperationDialogBase):
     # The report
     # ------------------------------------------------------------------
 
-    def report_body(self, result: engine.AutofitResult) -> str:
-        parts = [report_html.section(_("Ranking"), self.report_table(self._ranking_table(result), digits=6))]
-        for index in dict.fromkeys(i for i in (result.suggested, 0) if i is not None and i < len(result.candidates)):
-            candidate = result.candidates[index]
-            values = pd.DataFrame({"Parameter": candidate.labels, "Estimate": candidate.params,
-                                   "Std Error": candidate.std})
-            parts.append(report_html.section(_(candidate.name), self.report_table(values)))
-        if result.points < result.available:
-            parts.append(report_html.note(_(
-                "Ranked on {used} of the {all} points, drawn at random. Fine fit uses them all.").format(
-                    used=result.points, all=result.available)))
-        parts.append(report_html.note(_(
-            "{count} models were fitted to the same data: the standard errors of the one chosen are too small, as "
-            "they leave out the choice. The best of a list is not proof of the law behind the data.").format(
-                count=len(result.candidates))))
-        if any(c.family == engine.PERIODIC for c in result.candidates) and result.score != engine.REDUCED_CHI2:
-            parts.append(report_html.note(_(
-                "The score of a periodic model is raised for the many frequencies tried: the best of them fits "
-                "noise too.")))
-        if result.skipped:
-            table = pd.DataFrame([(_(name), _(reason)) for name, reason in result.skipped], columns=["Model", "Why not"])
-            parts.append(report_html.section(_("Not listed"), self.report_table(table)))
-        return "".join(parts)
-
-    def how_to_read(self, result: engine.AutofitResult) -> list[str]:
-        if result.suggested is None:
-            return [_("No model is suggested: every fit has a problem, said in its note.")]
-        chosen, first = result.candidates[result.suggested], result.candidates[0]
-        said = [_("{model} is suggested: R² {r2}, with {count} parameters.").format(
-            model=_(chosen.name), r2=f"{chosen.r2:.4f}", count=chosen.parameters)]
-        if result.score == engine.REDUCED_CHI2:
-            said.append(_("It has the lowest reduced chi-squared. Near 1 means a fit as good as the errors allow.")
-                        if result.weighted else
-                        _("It has the lowest residual variance. Without errors for the points, how near it is to 1 "
-                          "means nothing."))
-        elif first is chosen:
-            said.append(_("It has the best {score}. Models within 2 of it are as well supported by the data.").format(
-                score=result.score))
-        else:
-            said.append(_("{first} is listed first, but is no better supported, or has the problem in its note: of "
-                          "the models within 2 of the best, the one with fewest parameters is suggested.").format(
-                              first=_(first.name)))
-        return said
+    def report_document(self, result: engine.AutofitResult) -> str:
+        """The ranking and nothing else, under the chart: an excellent fit in green, a poor one in red."""
+        table = self._ranking_table(result)
+        rows = []
+        for index, cells in enumerate(self.report_rows(table, digits=6)):
+            color = _COLORS.get(result.quality(index))
+            if index == result.suggested:
+                cells = [f"<b>{cell}</b>" for cell in cells]
+            rows.append([f"<span style='color:{color}'>{cell}</span>" if color else cell for cell in cells])
+        # The model's name is the label, after its place.
+        align = ["right", "left", *["right"] * (len(table.columns) - 3), "left"]
+        return report_html.table([_(str(name)) for name in table.columns], rows, align=align)
 
     # ------------------------------------------------------------------
     # OK, and on to Fit Curve
@@ -413,6 +439,7 @@ class AutofitDialog(RolesOperationDialogBase):
         if self._source_changed():
             self._result = None
             self._forget_ranking()
+            self._discard_preview()
             if self.table in set(self._repo.list_user_tables()["Table"].astype(str)):
                 self._on_table_changed()
                 message = _("The table changed since the models were ranked: press Preview to rank them again.")
@@ -429,7 +456,7 @@ class AutofitDialog(RolesOperationDialogBase):
         return True
 
     def fine_fit(self) -> None:
-        """OK, then Fit Curve on the same data with the picked model at the values found."""
+        """OK, then Fit Curve on the same data with the picked model at the values found (Regression for a learned one)."""
         if self._result is None or self._picked is None or self.job_running:
             return
         self._fit_wanted = True
@@ -437,6 +464,10 @@ class AutofitDialog(RolesOperationDialogBase):
 
     def _fit_step(self, result: engine.AutofitResult, index: int) -> tuple[NextStep, dict[str, Any]]:
         candidate = result.candidates[index]
+        if candidate.family == engine.LEARNED:
+            step = NextStep("", "Regression", self.table, {"response": [result.y_name], "time": [result.x_name]},
+                            {result.y_name: CONTINUOUS})
+            return step, {"parameters": {"model": candidate.name, **autofit_learned.MODELS[candidate.name][1]}}
         # On the figure just drawn when the points have errors: only a series carries them to Fit Curve.
         figure = self.created_figure_ids[0] if result.weighted and self.created_figure_ids else None
         setup = {"model": candidate.name, "stored": False, "weights": "none" if figure is None else "errors",

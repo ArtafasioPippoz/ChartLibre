@@ -1099,8 +1099,8 @@ class TablesMixin(_Host):
         return row is not None
 
     @ensure_connection_wrapper
-    def delete_table(self, table_name: str) -> None:
-        """Drop a user table and remove related series descriptors."""
+    def delete_table(self, table_name: str, *, undo: bool = True) -> None:
+        """Drop a user table and remove related series descriptors; *undo* False for one the user never kept."""
         table = (table_name or "").strip()
         if not table:
             return
@@ -1110,10 +1110,11 @@ class TablesMixin(_Host):
         # own database, which SQLite does not allow mid-transaction. Both
         # tables, because this deletes both - the data, and the series
         # descriptors that drew it.
-        self.snapshot_for_undo(
-            [table, "__series_descriptors__", "__table_descriptors__", "__import_links__"],
-            label=f"Delete table '{table}'",
-        )
+        if undo:
+            self.snapshot_for_undo(
+                [table, "__series_descriptors__", "__table_descriptors__", "__import_links__"],
+                label=f"Delete table '{table}'",
+            )
 
         with self.transaction(immediate=True):
             self._con.execute(f"DROP TABLE IF EXISTS {_quote_ident(table)}")

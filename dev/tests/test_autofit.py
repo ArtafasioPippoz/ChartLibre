@@ -164,6 +164,8 @@ def _wait(qapp, dialog) -> None:
         qapp.processEvents()
         time.sleep(0.005)
     qapp.processEvents()
+    while getattr(dialog, "_draw_timer", None) and dialog._draw_timer.isActive() and time.monotonic() < end:
+        qapp.processEvents()  # the model picked is drawn in the figure a moment later
 
 
 class _Window(QObject):
@@ -185,24 +187,35 @@ def _ranked(qapp, repo, *, error: bool = False):
     return dialog
 
 
-def test_a_preview_ranks_and_writes_nothing(qapp, repo) -> None:
+def test_a_preview_is_drawn_in_the_figure_and_taken_away(qapp, repo) -> None:
     before = (len(repo.list_user_tables()), repo.load_figures_from_db())
-    from app.data_operations import autofit_dialog
-
     dialog = _ranked(qapp, repo)
     assert dialog._parameter_form_spec.field("max_points").text() == "100 of 100"
     assert dialog._ranking.rowCount() == len(dialog._result.candidates) > 5
     assert dialog._result.candidates[dialog._picked].name == "Exponential decay"
-    assert (len(repo.list_user_tables()), repo.load_figures_from_db()) == before and not dialog._preview_active
+    def drawn() -> tuple:
+        (figure, _name), = repo.load_figures_from_db()
+        (axis,) = repo.load_figure_descriptor(figure).axes
+        return repo.load_figure_descriptor(figure), [series.name for series in axis.series]
+
+    descriptor, names = drawn()
+    assert names == ["signal", "Exponential decay"] and not repo.undo_entries()
+    notes = str(descriptor.options)
+    assert notes.count("<table") == 1 and "#2e9e4f" in notes and "#d13438" in notes  # the ranking, and that alone
+    dialog._ranking.selectRow([c.name for c in dialog._result.candidates].index("Quartic"))
+    _wait(qapp, dialog)
+    assert drawn()[1] == ["signal", "Quartic"]  # in place of the other
+    dialog._discard_preview()
+    assert (len(repo.list_user_tables()), repo.load_figures_from_db()) == before
     form = dialog._parameter_form_spec
     repo.import_dataframe(pd.DataFrame({"t": np.arange(20_000.0), "signal": 1.0}), table_name="long")
     dialog._load_tables("long")
     dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["t"]})
     assert form.field("max_points").text() == f"{af.RANKED_POINTS} of 20000"  # not cut by the shorter table
     dialog._load_tables("decay")
-    form.set_values({key: False for key in autofit_dialog._GROUPS})
+    form.set_values({"groups": []})
     assert dialog.problems() == ["Tick at least one group of models to try."]
-    form.set_values({"basic": True})
+    form.set_values({"groups": ["Basic functions"]})
     dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["err"]})
     assert dialog._ranking.rowCount() == 0 and not dialog.fine_fit_button.isEnabled()
     dialog.reject()
@@ -239,6 +252,7 @@ def test_fine_fit_opens_fit_curve_on_the_model_picked(qapp, repo, error) -> None
 
 def test_the_whole_order_of_a_bessel_function_is_held_in_fit_curve(qapp, repo) -> None:
     dialog = _ranked(qapp, repo)
+    dialog._draw_timer.stop()
     result = dialog._result
     result.candidates[0] = af.Candidate("Bessel J", af.SEARCHED, 4, ["A", "n", "k", "offset"], np.array([3.0, 0.0, 0.9, 0.5]),
                                         np.array([0.1, 0.0, 0.1, 0.1]), 0.0, 1.0, 1.0, 1.0, 1.0)
@@ -253,7 +267,8 @@ def test_ok_after_the_table_changed_writes_nothing(qapp, repo) -> None:
     repo.import_dataframe(pd.DataFrame({"t": X, "signal": X, "err": X}), table_name="decay")
     dialog.ok()
     _wait(qapp, dialog)
-    assert len(repo.list_user_tables()) == tables and not dialog.created_figure_ids and dialog._result is None
+    assert len(repo.list_user_tables()) == tables - 2  # the preview's, taken away
+    assert not repo.load_figures_from_db() and not dialog.created_figure_ids and dialog._result is None
     dialog.reject()
 
 
@@ -265,6 +280,7 @@ def test_the_window_opens_beside_the_main_one_and_goes_with_the_project(qapp, re
 
     opened: list = []
     window = _Window(_table_panel=SimpleNamespace(reload=lambda: None), _reload_tabs=lambda **_k: None,
+                             _on_analysis_preview=lambda _figure: None,
                              _open_next_step=lambda step, settings=None: opened.append((step, settings)))
     dialog = _ranked(qapp, repo)
     background_analysis.open_beside(window, dialog)
@@ -288,6 +304,7 @@ def test_the_main_window_works_while_autofit_computes(qapp, repo, monkeypatch) -
     from app.main_window.main_window import MainWindow
     from app.plugin_api.data_operations.dialog_base import DataOperationDialogBase
     from app.scanners.data_operation_scanner import data_operations
+    from app.utils import recent_analyses
 
     fits: list = []
     monkeypatch.setattr(DataOperationDialogBase, "exec", lambda self: fits.append(self._fit_snapshot()) or self.reject())
@@ -296,6 +313,8 @@ def test_the_main_window_works_while_autofit_computes(qapp, repo, monkeypatch) -
     autofit = next(entry for entry in data_operations if entry.get("value") == "Autofit")
     window._on_table_operation_requested(autofit, roles={"response": ["signal"], "factor": ["t"]}, settings={})
     dialog = window._background_analyses[0]
+    assert recent_analyses.names()[0] == autofit["name"]  # opened from the Analysis panel, not the rail
+    assert f"{window.RECENT_PREFIX}{autofit['name']}" in window._left_panel.sections()["Recent"]
     dialog.showMinimized()
     dialog.preview()
     assert dialog.job_running
@@ -307,6 +326,40 @@ def test_the_main_window_works_while_autofit_computes(qapp, repo, monkeypatch) -
     assert fits and fits[0]["model"] == "Exponential decay" and not window._background_analyses
     assert "made_meanwhile" in set(repo.list_user_tables()["Table"])
     window.close()
+
+
+def test_taking_the_preview_away_leaves_what_the_user_did_meanwhile(qapp, repo) -> None:
+    from app.plugin_api.data_operations.live_preview import LivePreview
+
+    mine = int(repo.create_figure_descriptor(name="mine"))
+    axis = int(repo.create_axis_descriptor(figure_id=mine, axis_index=0, chart_type="Scatter Plot", title="",
+                                           x_label="", y_label="", options={}))
+    live = LivePreview(repo, mine)
+    repo.import_dataframe(pd.DataFrame({"x": [1.0]}), table_name="_shown")
+    sql = 'SELECT "x" AS "x", "x" AS "y" FROM "_shown"'
+    repo.create_series_descriptor(axis_id=axis, series_index=0, name="preview", sql_query=sql, roles={}, style={})
+    live.finish()
+    repo.import_dataframe(pd.DataFrame({"a": [1]}), table_name="meanwhile")
+    repo.create_series_descriptor(axis_id=axis, series_index=1, name="meanwhile", sql_query='SELECT "a" FROM "meanwhile"',
+                                  roles={}, style={})
+    other = int(repo.create_figure_descriptor(name="made meanwhile"))
+    live.remove()
+    assert [row["name"] for row in repo.get_series(axis)] == ["meanwhile"]
+    assert {figure for figure, _name in repo.load_figures_from_db()} == {mine, other}
+    assert {"meanwhile", "decay"} <= set(repo.list_table_names()) and "_shown" not in repo.list_table_names()
+
+
+def test_an_undo_after_the_preview_went_leaves_no_broken_chart(qapp, repo) -> None:
+    dialog = _ranked(qapp, repo)
+    repo.import_dataframe(pd.DataFrame({"a": [1]}), table_name="other")
+    repo.snapshot_for_undo(repo.DESCRIPTOR_TABLES, label="Something in the main window")
+    dialog.reject()
+    assert not repo.load_figures_from_db()
+    repo.undo_last()
+    (figure, _name), = repo.load_figures_from_db()
+    for axis in repo.load_figure_descriptor(figure).axes:
+        for series in axis.series:
+            assert len(repo.query_df(series.sql_query))
 
 
 def test_the_ranking_grows_while_it_computes(qapp, repo, monkeypatch) -> None:
@@ -323,6 +376,89 @@ def test_the_ranking_grows_while_it_computes(qapp, repo, monkeypatch) -> None:
     dialog._show_ranking(last)
     assert last.candidates[dialog._picked].name == picked  # the user's choice is kept as rows are added
     dialog.reject()
+
+
+def _steps() -> np.ndarray:
+    return np.where(X < 3, 0.0, np.where(X < 5, 4.0, np.where(X < 7.5, 1.0, 6.0))) + _noise(0.2)
+
+
+def test_the_learned_models_are_ranked_with_the_formulas() -> None:
+    from app.data_operations.regression_dialog import _KIND
+
+    assert all(_KIND[name] == kind for name, (kind, _settings) in af.autofit_learned.MODELS.items())
+    groups = (*af.DEFAULT_GROUPS, af.LEARNED)
+    for score in af.SCORES[:2]:  # a law keeps its formula, as it did without them
+        for seed in range(3):
+            result = af.autofit(X, 5 * np.exp(-0.6 * X) + 1 + _noise(0.05, seed), groups=groups, score=score)
+            assert _best(result).name == "Exponential decay"
+    learned = [c for c in result.candidates if c.family == af.LEARNED]
+    assert len(learned) == 5 and all(c.parameters is None and c.r2 > 0.8 for c in learned if "Isotonic" not in c.name)
+    for sigma in (None, np.full(X.size, 0.2)):  # steps up and down are no formula's
+        result = af.autofit(X, _steps(), sigma, groups=groups)
+        assert _best(result).family == af.LEARNED
+    assert np.isfinite(result.curve(result.suggested)["Fit"]).all()
+    assert dict(af.autofit(X[:12], X[:12], groups=groups).skipped)["Random Forest"] == "too few points"
+
+
+def test_cross_validation_scores_a_line_as_aicc_does() -> None:
+    """The two scales agree: a line scored by points left out has nearly its AICc (Stone, 1977)."""
+    gaps = []
+    for seed in range(40):
+        y = 2 + 3 * X + _noise(1.0, seed)
+        folds = np.array_split(np.random.default_rng(seed).permutation(X.size), 10)
+        out = np.empty(X.size)
+        for fold in folds:
+            rest = np.setdiff1d(np.arange(X.size), fold)
+            out[fold] = np.polyval(np.polyfit(X[rest], y[rest], 1), X[fold])
+        line = np.polyval(np.polyfit(X, y, 1), X)
+        aicc = af.criterion(af.AICC, misfit=float(np.sum((y - line) ** 2)), points=100, parameters=2, weighted=False)
+        gaps.append(100 * np.log(np.mean((y - out) ** 2)) + 2.0 - aicc)
+    assert abs(np.mean(gaps)) < 1.0
+
+
+def test_fine_fit_of_a_learned_model_opens_regression(qapp, repo) -> None:
+    from app.data_operations.regression_dialog import SeriesRegressionDialog
+
+    repo.import_dataframe(pd.DataFrame({"t": X, "signal": _steps(), "err": 1.0}), table_name="decay")
+    from app.data_operations.autofit_dialog import AutofitDialog
+
+    dialog = AutofitDialog(repo=repo, table="decay")
+    dialog.revert_entries()
+    dialog._parameter_form_spec.set_values({"groups": [af.LEARNED]})
+    dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["t"]})
+    dialog.preview()
+    _wait(qapp, dialog)
+    dialog._ranking.selectRow([c.name for c in dialog._result.candidates].index("Support Vector (SVR)"))
+    dialog.fine_fit()
+    _wait(qapp, dialog)
+    step, settings = dialog.next_request, dialog.next_settings
+    assert step.operation == "Regression" and step.figure is None and dialog.created_figure_ids
+    regression = SeriesRegressionDialog(repo=repo, figure_id=dialog.created_figure_ids[0])
+    regression.revert_entries()
+    regression.apply_settings(settings)
+    assert regression.current_model() == "Support Vector (SVR)" and regression.parameter_values()["tune"]
+    regression.reject()
+
+
+def test_the_groups_are_a_list_with_buttons(qapp, repo) -> None:
+    from app.data_operations.autofit_dialog import AutofitDialog
+
+    dialog = AutofitDialog(repo=repo, table="decay")
+    dialog.revert_entries()
+    groups = dialog._parameter_form_spec.field("groups")
+    every, none, common = groups.buttons
+    every.click()
+    assert dialog.parameter_values()["groups"] == list(af.GROUPS)
+    none.click()
+    assert dialog.parameter_values()["groups"] == []
+    common.click()
+    assert dialog.parameter_values()["groups"] == list(af.DEFAULT_GROUPS)
+    every.click()
+    dialog.reject()
+    again = AutofitDialog(repo=repo, table="decay")  # remembered
+    assert again.parameter_values()["groups"] == list(af.GROUPS)
+    again.revert_entries()
+    again.reject()
 
 
 def test_the_fit_engine_agrees() -> None:

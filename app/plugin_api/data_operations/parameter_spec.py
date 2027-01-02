@@ -201,6 +201,38 @@ class BoolParam(Param):
 
 
 @dataclass(frozen=True, slots=True)
+class MultiChoiceParam(Param):
+    """Any number of a fixed set of options, shown as a scrolling list of check boxes; the value is a list.
+
+    ``choices`` as ChoiceParam's. ``presets``: buttons under the list, each (label, the values it ticks).
+    ``choice_tooltips``: what to say of a choice, by value.
+    """
+
+    choices: Sequence[Any] = ()
+    default_value: Sequence[Any] = ()
+    presets: Sequence[tuple[str, Sequence[Any]]] = ()
+    choice_tooltips: Mapping[Any, str] = field(default_factory=dict)
+
+    def labelled_choices(self) -> tuple[tuple[str, Any], ...]:
+        """Return every choice as a (label, value) pair."""
+        return tuple((str(choice[0]), choice[1]) if isinstance(choice, tuple) and len(choice) == 2
+                     else (str(choice), choice) for choice in self.choices)
+
+    @property
+    def default(self) -> list[Any]:
+        return list(self.default_value)
+
+    def coerce(self, value: Any) -> list[Any]:
+        """Those of *value* there are, in the declared order; one alone may come without its list."""
+        if value is None:
+            return self.default
+        wanted = [value] if isinstance(value, str) else value
+        if not isinstance(wanted, (list, tuple, set, frozenset)):
+            return self.default
+        return [choice for _label, choice in self.labelled_choices() if choice in wanted]
+
+
+@dataclass(frozen=True, slots=True)
 class TextParam(Param):
     """A free-text parameter, shown as a line edit."""
 

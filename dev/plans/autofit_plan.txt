@@ -115,3 +115,14 @@ formulas built by symbolic regression.
 
 To decide with the owner
 (1) Correct AIC and BIC of a weighted fit in the Fit report too: the numbers shown today would change. Proposed: yes.
+
+Done 2027-01-02, after the first use
+- Groups: a scrolling list with All, None, Most common (MultiChoiceParam, app/widgets/check_list.py).
+- Group "Machine learning (scikit-learn)": Regression's isotonic, forest, boosting, SVR and k-NN, off by default
+  (autofit_learned.py). No parameters to charge: scored by ten-fold cross-validation, n ln(left-out SS/n), which is on
+  AICc's scale (Stone 1977; checked on lines). Trained on 3,000 points at most. Fine Fit opens Regression.
+- Preview drawn in the figure, as the other analyses. Not in a savepoint, which would take back what is done beside
+  it: LivePreview notes what the drawing added and removes only that. After a crash its figure stays.
+- Report: the ranking alone, as a table under the chart. Green: within 2 of the best and adjusted R2 >= 0.95 (reduced
+  chi2 <= 1.5 with errors). Red: a problem, adjusted R2 < 0.5, or 4 times the best residual variance.
+- Recent: every analysis opened from the Analysis panel, the search or a next step is listed, not only the rail's.

@@ -1,7 +1,7 @@
 """Analyses that run beside the main window: opened without blocking it, minimised while they compute.
 
-Only for an analysis that says RUNS_IN_BACKGROUND: it must write nothing into the project before OK. A Preview
-written inside a savepoint would take back, with itself, what the user changed meanwhile in the main window.
+Only for an analysis that says RUNS_IN_BACKGROUND: its Preview must be a LivePreview. One written inside a savepoint
+would take back, with itself, what the user changed meanwhile in the main window.
 """
 from __future__ import annotations
 
@@ -50,8 +50,19 @@ def open_beside(window: Any, dialog: Any) -> None:
         if step is not None:  # once this window's OK is over: the next one holds the event loop until it closes
             QTimer.singleShot(0, window, lambda: window._open_next_step(step, settings=settings))
 
+    def previewed(figure_id: int) -> None:
+        if dialog in _open_ones(window):  # not as it is closed with its project
+            window._on_analysis_preview(figure_id)
+
+    dialog.preview_drawn.connect(previewed)
     dialog.finished.connect(finished)
     dialog.show()
+
+
+def set_previews_aside(window: Any) -> None:
+    """The project is about to be copied or exported: without the charts that nobody has kept yet."""
+    for dialog in _open_ones(window):
+        dialog.discard_unapplied()
 
 
 def close_all(window: Any) -> None:

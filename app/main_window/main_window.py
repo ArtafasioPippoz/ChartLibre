@@ -795,6 +795,8 @@ class MainWindow(QMainWindow):
         copied, exported or, *closing*, left."""
         if closing:
             background_analysis.close_all(self)
+        else:
+            background_analysis.set_previews_aside(self)
         if self._preview.editing:
             self._table_editor.keep()
         self._leave_table_notes(closing=closing)
@@ -864,12 +866,15 @@ class MainWindow(QMainWindow):
             button.clicked.connect(lambda _checked=False, b=button, c=call: c(b))
         return pill
 
-    def _on_data_operation_requested(self, operation: dict) -> None:
-        """Handle a built-in or runtime data-operation request."""
-        icon = plugin_icon(operation)
+    def _remember_recent(self, operation: dict) -> None:
+        """*operation* opened, from wherever: first in the rail's Recent section."""
         if recent_analyses.remember(operation):
             self._refresh_recent_section()
 
+    def _on_data_operation_requested(self, operation: dict) -> None:
+        """Handle a built-in or runtime data-operation request."""
+        icon = plugin_icon(operation)
+        self._remember_recent(operation)
         if operation.get("name") == "NewPlotTabDialog":
             self._on_new_plot_tab(icon)
             return
@@ -2064,6 +2069,7 @@ class MainWindow(QMainWindow):
         if dialog_class is None:
             applogger.error("Could not load table operation class: %r", operation.get("name"))
             return
+        self._remember_recent(operation)
         beside = bool(getattr(dialog_class, "RUNS_IN_BACKGROUND", False))
         if beside and not roles and background_analysis.show_again(self, dialog_class):
             return
@@ -2134,6 +2140,7 @@ class MainWindow(QMainWindow):
             if dialog_class is None:
                 applogger.warning("The next step's analysis %r is not installed.", step.operation)
                 return
+            self._remember_recent(data)
             self._open_data_operation(dialog_class, plugin_icon(data), figure_id=step.figure, settings=settings)
             return
         from app.scanners.data_operation_scanner import reads_roles
@@ -2173,6 +2180,7 @@ class MainWindow(QMainWindow):
         if dialog_class is None:
             applogger.error("Could not load data operation class: %r", operation.get("name"))
             return
+        self._remember_recent(operation)
         self._open_data_operation(dialog_class, plugin_icon(operation), table_roles=(table, roles), settings=settings)
 
     def _scratch_figure(self) -> int | None:
