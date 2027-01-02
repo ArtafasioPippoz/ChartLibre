@@ -4,7 +4,8 @@ Plain arrays in, a ranking out: no Qt, no repository. Each model starts from val
 estimator, a periodogram for the sine) or, when asked, from a Monte Carlo search, and is fitted by
 app.analysis.fit. The score charges each model for its parameters: chi-squared (or the sum of squares) alone
 always prefers the model with more of them. Among the models the score cannot tell apart, the one with
-fewest parameters is suggested.
+fewest parameters is suggested. Asked for, the models are tried combined with a straight line too
+(app.analysis.autofit_combined).
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ import numpy as np
 import pandas as pd
 from scipy.signal import lombscargle
 
-from app.analysis import Stopped, autofit_learned
+from app.analysis import Stopped, autofit_combined, autofit_learned
 from app.analysis import fit as fit_engine
 from app.functions import library
 from app.plugin_api.functions.monte_carlo import monte_carlo_p0
@@ -95,6 +96,8 @@ class Candidate:
     weight: float = math.nan
     #: A learned model as fitted.
     estimator: Any = None
+    #: A combination with a line, which the library has not: its formula, as a library entry.
+    entry: Mapping[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -151,11 +154,13 @@ class AutofitResult:
         candidate = self.candidates[index]
         if candidate.family == LEARNED:
             return autofit_learned.predict(candidate.name, candidate.estimator, x)
-        return evaluate(candidate.name, x, candidate.params)
+        return evaluate(candidate.entry or candidate.name, x, candidate.params)
 
 
-def evaluate(name: str, x: np.ndarray, params: np.ndarray) -> np.ndarray:
-    values = np.asarray(library.numeric(library.get(name))(x, params), dtype=float)
+def evaluate(model: str | Mapping[str, Any], x: np.ndarray, params: np.ndarray) -> np.ndarray:
+    """A library model, by its name or its entry, at *x*."""
+    entry = library.get(model) if isinstance(model, str) else model
+    values = np.asarray(library.numeric(entry)(x, params), dtype=float)
     return np.broadcast_to(values, x.shape).copy()
 
 
@@ -281,11 +286,16 @@ def _whole_order(entry: Mapping[str, Any], params: np.ndarray) -> float | None:
     return float(np.rint(params[entry["params"].index("n")]))
 
 
+def _library_name(entry: Mapping[str, Any]) -> str:
+    """Its name in the library: for a combination, that of the model in it."""
+    return str(entry.get("base", entry["name"]))
+
+
 def _frequency(entry: Mapping[str, Any]) -> str:
     """The parameter that says how fast the model waves, "" when it does not."""
     if entry["category"] == "Periodic functions":
         return next((name for name in ("omega", "f0") if name in entry["params"]), "")
-    return "k" if entry["name"] in _WAVES else ""
+    return "k" if _library_name(entry) in _WAVES else ""
 
 
 def _outside(entry: Mapping[str, Any], params: np.ndarray, x: np.ndarray) -> bool:
@@ -305,9 +315,9 @@ def _reason_not_to_try(entry: Mapping[str, Any], x: np.ndarray, max_parameters: 
     if x.size <= count + 2 or distinct <= count:
         return "too few points"
     code = str(entry.get("code", ""))
-    if x.min() < 0.0 and (any(piece in code for piece in _POSITIVE_X) or entry["name"] == "Michaelis-Menten"):
+    if x.min() < 0.0 and (any(piece in code for piece in _POSITIVE_X) or _library_name(entry) == "Michaelis-Menten"):
         return "not defined for negative x"
-    if x.min() <= 0.0 <= x.max() and entry["name"] in ("Reciprocal", "Inverse temperature linear"):
+    if x.min() <= 0.0 <= x.max() and _library_name(entry) in ("Reciprocal", "Inverse temperature linear"):
         return "not defined at x = 0"
     return ""
 
@@ -315,7 +325,7 @@ def _reason_not_to_try(entry: Mapping[str, Any], x: np.ndarray, max_parameters: 
 def autofit(
     x: Any, y: Any, sigma: Any = None, *,
     groups: Sequence[str] = DEFAULT_GROUPS,
-    searched: bool = False,
+    searched: bool = False, combined: bool = False,
     max_parameters: int = DEFAULT_MAX_PARAMETERS, score: str = AICC,
     max_points: int = RANKED_POINTS, max_iterations: int = DEFAULT_MAX_ITERATIONS,
     search_draws: int = SEARCH_DRAWS, x_name: str = "x", y_name: str = "y",
@@ -326,6 +336,7 @@ def autofit(
 
     *sigma*: each point's error. Rows with a missing value (or an error that is not positive) are left out.
     A series longer than *max_points* (0: no limit) is ranked on that many of its points, drawn at random.
+    *combined*: each model with a shape of its own is tried multiplied by a straight line and added to one too.
     *progress* is a [done, total] kept up to date; *on_ranking* is given the
     ranking so far about once a second, on the thread that computes. Raises Stopped when *should_stop* says so.
     """
@@ -350,6 +361,12 @@ def autofit(
         raise ValueError("Autofit needs at least four points, at three different x.")
 
     chosen = models(groups, searched=searched)
+    if combined:
+        shapes = [entry for entry in chosen if family_of(entry) not in (POLYNOMIALS, LEARNED)]
+        learned = [entry for entry in chosen if entry["category"] == LEARNED]
+        chosen = [entry for entry in chosen if entry["category"] != LEARNED] + [
+            {**entry, "name": autofit_combined.name_of(entry["name"], form), "base": entry["name"], "form": form}
+            for entry in shapes for form in autofit_combined.FORMS] + learned
     if progress is not None:
         progress[:] = [0, len(chosen)]
     found: list[tuple[Candidate, np.ndarray]] = []
@@ -380,6 +397,12 @@ def autofit(
             try:
                 if entry["category"] == LEARNED:
                     candidate, values = _learned(entry["name"], x, y, sigma, score, floor, enough)
+                elif "form" in entry:
+                    alone = next((c for c, _values in found if c.name == entry["base"]), None)
+                    candidate, values = _with_line(entry, alone, x, y, sigma, score, floor, frequencies, max_parameters,
+                                                   max_iterations, search_draws, enough)
+                    if score != REDUCED_CHI2:  # as for the frequencies: the best of many combinations fits noise too
+                        candidate.score += 2.0 * math.log(sum("form" in other for other in chosen))
                 else:
                     candidate, values = _fitted(entry, x, y, sigma, score, floor, frequencies, max_iterations,
                                                 search_draws, enough)
@@ -405,12 +428,10 @@ def autofit(
     return ranking()
 
 
-def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.ndarray | None, score: str,
-            floor: float, frequencies: tuple[float, float],
-            max_iterations: int, search_draws: int, should_stop: Callable[[], bool] | None) -> tuple[Candidate, np.ndarray]:
-    model = library.numeric(entry)
-    count = len(entry["params"])
-    lower, upper = _limits(entry, frequencies)
+def _start(entry: Mapping[str, Any], model: Callable[..., np.ndarray], x: np.ndarray, y: np.ndarray,
+           lower: np.ndarray, upper: np.ndarray, frequencies: tuple[float, float], search_draws: int,
+           should_stop: Callable[[], bool] | None) -> Any:
+    """Where to start the fit: from a periodogram, a Monte Carlo search or the model's estimator; None when it has none."""
     family = family_of(entry)
     few = _part(x.size, SEARCH_POINTS)
     x_few, y_few = x[few], y[few]
@@ -428,6 +449,22 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
             raise Stopped("Autofit was stopped.")
     else:
         start = library.function_class(entry["name"]).initial_guess(x, y)
+    return start
+
+
+def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.ndarray | None, score: str,
+            floor: float, frequencies: tuple[float, float],
+            max_iterations: int, search_draws: int, should_stop: Callable[[], bool] | None,
+            start: np.ndarray | None = None) -> tuple[Candidate, np.ndarray]:
+    """*start*: where the fit starts from, when it is known; else it is read off the data, or searched."""
+    model = library.numeric(entry)
+    count = len(entry["params"])
+    lower, upper = _limits(entry, frequencies)
+    family = family_of(entry)
+    if start is None:
+        start = _start(entry, model, x, y, lower, upper, frequencies, search_draws, should_stop)
+    else:
+        start = np.clip(start, lower, upper)
     if start is None or not np.all(np.isfinite(start)):
         raise ValueError("no starting values could be read off the data")
 
@@ -448,7 +485,7 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
             fit.std[index] = 0.0
     if not np.all(np.isfinite(fit.fit_values)) or not np.all(np.isfinite(fit.params)):
         raise ValueError("the fit did not give finite values")
-    if entry["name"] in ("Exponential decay", "Exponential growth") and fit.params[1] < 0.0:
+    if _library_name(entry) in ("Exponential decay", "Exponential growth") and fit.params[entry["params"].index("k")] < 0.0:
         raise ValueError("the data go the other way")
     misfit = max(float(fit.metrics["ss_res"] if sigma is None else fit.metrics["chi2"]), floor)
     dof = x.size - count
@@ -475,8 +512,68 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
     candidate = Candidate(
         name=entry["name"], family=family, parameters=count, labels=list(entry["labels"]), params=fit.params,
         std=fit.std, score=value, chi2=misfit, reduced_chi2=misfit / dof, r2=r2,
-        adjusted_r2=1.0 - (1.0 - r2) * (x.size - 1) / dof, problem=problem)
+        adjusted_r2=1.0 - (1.0 - r2) * (x.size - 1) / dof, problem=problem,
+        entry=entry if "base" in entry else None)
     return candidate, fit.fit_values
+
+
+def _with_line(wanted: Mapping[str, Any], alone: Candidate | None, x: np.ndarray, y: np.ndarray,
+               sigma: np.ndarray | None, score: str, floor: float, frequencies: tuple[float, float], max_parameters: int,
+               max_iterations: int, search_draws: int,
+               should_stop: Callable[[], bool] | None) -> tuple[Candidate, np.ndarray]:
+    """A library model combined with a line (*wanted*: its base and its form), the better of the fits from two starts.
+
+    One is the model's own fit, *alone*; the other what its estimator reads once the data's slope is taken away,
+    which finds the peak or the wave that the slope hid from it.
+    """
+    base = library.get(str(wanted["base"]))
+    assert base is not None
+    names = base["params"]
+    starts = [] if alone is None else [dict(zip(names, alone.params))]
+    if family_of(base) != SEARCHED:
+        level = y - np.polyval(np.polyfit(x - x.mean(), y, 1), x - x.mean())
+        lower, upper = _limits(base, frequencies)
+        with np.errstate(all="ignore"):
+            read = _start(base, library.numeric(base), x, level, lower, upper, frequencies, search_draws, should_stop)
+        if read is not None and np.all(np.isfinite(read)):
+            starts.append(dict(zip(names, read)))
+    if not starts:
+        raise ValueError("no starting values could be read off the data")
+    entry = autofit_combined.combine(base, str(wanted["form"]), x, starts[0])
+    reason = _reason_not_to_try(entry, x, max_parameters, int(np.unique(x).size))
+    if reason:
+        raise ValueError(reason)
+    model = library.numeric(entry)
+    every = (x, y, sigma)
+    few = _part(x.size, SEARCH_POINTS)  # a long series: which start is the better is seen on a part of it
+    x, y, sigma = x[few], y[few], None if sigma is None else sigma[few]
+    solved = [autofit_combined.solved_start(entry, model, x, y, sigma, near) for near in starts]
+    inside = [name for name in entry["params"] if name not in entry["linear"]]
+    if len(inside) == 1:  # one rate: a line beside it moves it far, and trying many costs nothing
+        rate = {"k": abs}.get(inside[0], float)  # a decay's or a growth's, positive in both
+        tried = [autofit_combined.solved_start(entry, model, x, y, sigma,
+                                               {**near, inside[0]: rate(near[inside[0]]) * factor})
+                 for near in starts for factor in np.geomspace(0.03, 30.0, 25)]
+        unit = 1.0 if sigma is None else sigma
+        with np.errstate(all="ignore"):
+            solved.append(min((start for start in tried if start is not None), default=None, key=lambda start: float(
+                np.nan_to_num(np.sum(np.square((y - model(x, start)) / unit)), nan=np.inf))))
+    fits = []
+    failed: Exception | None = None
+    for start in solved:
+        if start is None:
+            continue
+        try:
+            fits.append(_fitted(entry, x, y, sigma, score, floor, frequencies, max_iterations, search_draws,
+                                should_stop, start))
+        except ValueError as error:
+            failed = error
+    if not fits:
+        raise failed or ValueError("no starting values could be read off the data")
+    best = min(fits, key=lambda fit: (bool(fit[0].problem), fit[0].score))
+    if x.size == every[0].size:
+        return best
+    return _fitted(entry, *every, score, floor, frequencies, max_iterations, search_draws, should_stop, best[0].params)
 
 
 def _learned(name: str, x: np.ndarray, y: np.ndarray, sigma: np.ndarray | None, score: str, floor: float,

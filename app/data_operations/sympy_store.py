@@ -269,13 +269,19 @@ def library_row(repo: Any, name: str, values: Sequence[float], x: GridRange, y: 
     entry = library.get(name)
     if entry is None or entry.get("kind") != "expression":
         return None
-    stem = library.identifier(str(entry["name"]))
+    return entry_row(repo, entry, library.identifier(str(entry["name"])), values, x, y,
+                     f"{entry['name']} (from the library): {entry['description']}")
+
+
+def entry_row(repo: Any, entry: Mapping[str, Any], stem: str, values: Sequence[float], x: GridRange, y: GridRange,
+              description: str) -> dict[str, Any]:
+    """A formula written as a library entry as a project row, called *stem* or the next name free (see library_row)."""
     function_name, number = stem, 2
     while (existing := get(repo, function_name)) is not None and str(existing.get("code_string")) != entry["code"]:
         function_name, number = f"{stem}_{number}", number + 1
     return {
         "function_name": function_name, "source_type": "expression", "symbols": ",".join(entry["params"]),
-        "code_string": str(entry["code"]), "description": f"{entry['name']} (from the library): {entry['description']}",
+        "code_string": str(entry["code"]), "description": description,
         "from": str(x.start), "to": str(x.stop), "points": str(x.points),
         "y_from": str(y.start), "y_to": str(y.stop), "y_points": str(y.points),
         "values": {param: float(value) for param, value in zip(entry["params"], values, strict=True)},

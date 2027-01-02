@@ -108,6 +108,12 @@ Improvements proposed 2027-01-02
 A. Several models drawn together on the same chart, to compare the close ones (S).
 B. Step 3's estimators for Hill, double exponential and the sigmoids: fewer models need Monte Carlo, so less time (M).
 C. Cross-validation for the models nearly tied, as a second opinion beside AICc (M).
+D. Recognising the function by machine learning (L), proposed by the owner 2027-01-02, not decided: y (z in 3D)
+   normalised, perhaps through an arctangent, x normalised too; trained on thousands of functions with many parameters
+   and some combinations. Step 6 is the same idea on 44 models: 83% with its first 3, 87% with its first 10, 95%
+   asked. What is new: more models to choose from (combinations, special functions, laws), so more time to save.
+   What it must beat: most of the time went in polishing the starts, which ordering the models does not shorten; a
+   network that also proposes the starting values would. 1D first. The fit and the score still decide.
 
 Later
 Surfaces; sums of peaks (Multi-peak with the number of peaks chosen by the score);
@@ -126,3 +132,10 @@ Done 2027-01-02, after the first use
 - Report: the ranking alone, as a table under the chart. Green: within 2 of the best and adjusted R2 >= 0.95 (reduced
   chi2 <= 1.5 with errors). Red: a problem, adjusted R2 < 0.5, or 4 times the best residual variance.
 - Recent: every analysis opened from the Analysis panel, the search or a next step is listed, not only the rail's.
+- Combined with a line (autofit_combined.py), a tick, off by default: every model f(x) but the polynomials also as
+  f(x) + C x and as A + B f(x) + C x f(x). A and B are left out when the derivatives on the data's x show that f's own
+  parameters hold them (Temkin's constant, a Weibull hazard's size); a combination that adds nothing (1/x times x) is
+  not tried. Two starts: the model's own fit, and its estimator on the data less their slope; with one rate inside, a
+  scan of it. Score charged 2 ln(number of combinations): without it pure noise was given a model in 9 cases of 16
+  (4 without combinations, 5 with the charge). Fine Fit writes the formula as a function of the project, for Fit
+  Curve. About 3 s instead of 1 on 100 points, 14 instead of 4 on 10,000. Not done: lines of higher degree, two library functions together.

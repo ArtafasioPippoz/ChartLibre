@@ -28,7 +28,9 @@ from PySide6.QtWidgets import (
 
 from app import SVG
 from app.analysis import autofit as engine
-from app.analysis import autofit_learned
+from app.analysis import autofit_combined, autofit_learned
+from app.data_operations import sympy_store
+from app.functions import library
 from app.plugin_api.data_operations.column_roles import CONTINUOUS, ColumnCasting, ColumnRole
 from app.plugin_api.data_operations.live_preview import LivePreview
 from app.plugin_api.data_operations.next_steps import NextStep
@@ -49,6 +51,14 @@ _MOST_POINTS = 10_000_000
 _SLOWER = "Every model of this group is started by Monte Carlo: seconds each instead of a moment."
 _LEARNED = ("Regression's models without a formula: isotonic, random forest, gradient boosting, support vector, nearest "
             "neighbors. Ranked by their error on points left out of the fit.")
+
+
+def _model_name(name: str) -> str:
+    """A model's name in the user's language; of a combination with a line, the library model's in it."""
+    base, form = autofit_combined.split(name)
+    if form == autofit_combined.PLUS:
+        return _("{model} + line").format(model=_(base))
+    return _("{model} × line").format(model=_(base)) if form else _(name)
 
 
 class AutofitDialog(RolesOperationDialogBase):
@@ -102,6 +112,10 @@ class AutofitDialog(RolesOperationDialogBase):
         BoolParam("searched", "Also those that need Monte Carlo (slower)", section="Models to try",
                   tooltip="The other models of the groups ticked, each started from the best of many random tries: "
                           "seconds each instead of a moment."),
+        BoolParam("combined", "Also combined with a line", section="Models to try",
+                  tooltip="Each model f(x) that is not a polynomial is also tried as f(x) + C·x, a sloping background, "
+                          "and as A + B·f(x) + C·x·f(x), a size that changes along x. A and B are left out where f's own "
+                          "parameters already hold them. Three to five times slower."),
         IntParam("search_draws", "Monte Carlo iterations", default_value=engine.SEARCH_DRAWS, minimum=100,
                  maximum=1_000_000, step=1_000, section="Models to try",
                  tooltip="Random tries of each model before its fit, in each round of the search. More find a harder "
@@ -238,7 +252,7 @@ class AutofitDialog(RolesOperationDialogBase):
         return engine.autofit(
             to_numbers(frame[x]), to_numbers(frame[y]), to_numbers(frame[error[0]]) if error else None,
             groups=list(params["groups"]),
-            searched=bool(params["searched"]), max_parameters=int(params["max_parameters"]),
+            searched=bool(params["searched"]), combined=bool(params["combined"]), max_parameters=int(params["max_parameters"]),
             score=str(params["score"]), max_points=int(params["max_points"]),
             max_iterations=int(params["max_iterations"]), search_draws=int(params["search_draws"]),
             x_name=x, y_name=y,
@@ -370,7 +384,7 @@ class AutofitDialog(RolesOperationDialogBase):
         self._left_out.setText(_("{count} models not listed: rest the pointer here to read why.").format(
             count=len(result.skipped)))
         self._left_out.setToolTip("<br>".join(
-            f"<b>{html.escape(_(name))}</b>: {html.escape(_(reason))}" for name, reason in result.skipped))
+            f"<b>{html.escape(_model_name(name))}</b>: {html.escape(_(reason))}" for name, reason in result.skipped))
         self._pages.setCurrentIndex(0)
         names = [candidate.name for candidate in result.candidates]
         row = names.index(self._picked_name) if self._picked_name in names else result.suggested or 0
@@ -382,7 +396,7 @@ class AutofitDialog(RolesOperationDialogBase):
     @staticmethod
     def _ranking_table(result: engine.AutofitResult) -> pd.DataFrame:
         table = result.ranking()
-        table["Model"] = [_(name) for name in table["Model"]]
+        table["Model"] = [_model_name(name) for name in table["Model"]]
         table["Note"] = [_("suggested") if row == result.suggested else _(note) for row, note in enumerate(table["Note"])]
         return table
 
@@ -470,13 +484,25 @@ class AutofitDialog(RolesOperationDialogBase):
             return step, {"parameters": {"model": candidate.name, **autofit_learned.MODELS[candidate.name][1]}}
         # On the figure just drawn when the points have errors: only a series carries them to Fit Curve.
         figure = self.created_figure_ids[0] if result.weighted and self.created_figure_ids else None
-        setup = {"model": candidate.name, "stored": False, "weights": "none" if figure is None else "errors",
+        name = candidate.name if candidate.entry is None else self._keep_formula(result, candidate)
+        setup = {"model": name, "stored": candidate.entry is not None, "weights": "none" if figure is None else "errors",
                  "table": [[repr(float(value)), "-inf", "inf", bool(std == 0.0 and label == "n")]  # a whole order, held
                            for value, std, label in zip(candidate.params, candidate.std, candidate.labels)],
                  "shared": [False] * candidate.parameters, "optimise": True}
         step = NextStep("", "Fit Curve", self.table, {"response": [result.y_name], "time": [result.x_name]},
                         {result.y_name: CONTINUOUS}, figure=figure)
         return step, {"fit": setup, "series": result.y_name if figure is not None else ""}
+
+    def _keep_formula(self, result: engine.AutofitResult, candidate: engine.Candidate) -> str:
+        """A combination is not in the library: its formula becomes a function of the project, for Fit Curve to read."""
+        assert candidate.entry is not None
+        base, form = autofit_combined.split(candidate.name)
+        stem = f"{library.identifier(base)}_{'plus' if form == autofit_combined.PLUS else 'times'}_line"
+        grid = sympy_store.GridRange(float(result.x.min()), float(result.x.max()), 200)
+        row = sympy_store.entry_row(self._repo, candidate.entry, stem, candidate.params, grid, grid,
+                                    f"{candidate.name} (from Autofit)")
+        sympy_store.save(self._repo, row)
+        return str(row["function_name"])
 
     def apply_results(self, result: engine.AutofitResult) -> list[dict[str, Any]]:
         index = self._index(result)
@@ -489,6 +515,6 @@ class AutofitDialog(RolesOperationDialogBase):
         sql, used = self.series_select(self.table, roles)
         series = [(y, sql, used, {"linestyle": "", "marker": "o"})]
         sql, used = self.series_select(names["autofit_curve"], {"x": "x", "y": "Fit"})
-        series.append((_(candidate.name), sql, used, {"linestyle": "-", "marker": "", "color": "#d62728"}))
+        series.append((_model_name(candidate.name), sql, used, {"linestyle": "-", "marker": "", "color": "#d62728"}))
         panel = ("Scatter Plot", _("{y} by {x}").format(y=y, x=x), x, y, series)
         return self.draw_report(result, y, [panel], written=[{"table": name} for name in names.values()])

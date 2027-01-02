@@ -11,6 +11,7 @@ from PySide6.QtCore import QObject
 
 from app.analysis import Stopped
 from app.analysis import autofit as af
+from app.analysis import autofit_combined as combined
 from app.analysis import fit as fit_engine
 from app.data.sqlite_repo import SqliteRepo
 from app.functions import library
@@ -176,12 +177,13 @@ class _Window(QObject):
         self.__dict__.update(parts)
 
 
-def _ranked(qapp, repo, *, error: bool = False):
+def _ranked(qapp, repo, *, error: bool = False, combined: bool = False):
     from app.data_operations.autofit_dialog import AutofitDialog
 
     dialog = AutofitDialog(repo=repo, table="decay")
     dialog.revert_entries()
     dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["t"], "error": ["err"] if error else []})
+    dialog._parameter_form_spec.field("combined").setChecked(combined)
     dialog.preview()
     _wait(qapp, dialog)
     return dialog
@@ -466,3 +468,69 @@ def test_the_fit_engine_agrees() -> None:
     line = next(c for c in af.autofit(X, y).candidates if c.name == "Linear")
     fit = fit_engine.fit_curve(lambda x, p: p[0] + p[1] * x, X, y, np.ones(2))
     assert line.params == pytest.approx(fit.params) and line.std == pytest.approx(fit.std)
+
+
+# ----------------------------------------------------------------------
+# Combined with a line
+# ----------------------------------------------------------------------
+
+_PEAK = np.exp(-0.5 * ((X - 6) / 0.7) ** 2)
+
+
+@pytest.mark.parametrize(("curve", "noise", "name", "last"), [
+    (2 + (1 + 0.6 * X) * np.sin(2 * X + 1), 0.3, "Sine × line", 0.6),
+    (np.sin(2 * X + 1) + 20 * X, 0.2, "Sine + line", 20.0),  # a wave the slope hides
+    (1.5 * _PEAK + 1 - 3 * X, 0.1, "Gaussian peak + line", -3.0),
+    (0.5 + (1 + 4 * X) * np.exp(-0.8 * X), 0.03, "Exponential decay × line", 4.0),
+    (5 * np.exp(-1.5 * X) + 0.3 * X + 1, 0.03, "Exponential decay + line", 0.3),
+])
+def test_a_model_combined_with_a_line_is_found(curve, noise, name, last) -> None:
+    best = _best(af.autofit(X, curve + _noise(noise), combined=True))
+    assert best.name == name and best.labels[-1] == "slope C"
+    assert best.params[-1] == pytest.approx(last, rel=0.15)
+
+
+def test_a_line_is_not_added_where_it_is_not_needed() -> None:
+    for curve, noise, name in ((2 + 3 * X, 1.0, "Linear"), (4 * _PEAK + 1, 0.15, "Gaussian peak")):
+        assert _best(af.autofit(X, curve + _noise(noise), combined=True)).name == name
+
+
+def test_the_terms_a_model_already_holds_are_left_out() -> None:
+    def params(name: str, form: str, **near: float) -> list[str]:
+        return combined.combine(library.get(name), form, X, near)["params"]
+
+    # A + B f(x) + C x f(x), each term its own.
+    assert params("Gaussian peak", combined.TIMES, mu=5.0) == ["A", "mu", "sigma", "offset", "C"]
+    # B log(A x) holds a constant; (x / eta)^(beta - 1) a size.
+    assert "offset" not in params("Temkin", combined.PLUS)
+    assert "A" not in params("Weibull hazard", combined.TIMES, beta=2.0, eta=5.0)
+    # Two amplitudes of its own: no third.
+    assert params("Double exponential decay", combined.TIMES, k2=0.3) == ["A1", "k1", "A2", "k2", "offset", "C"]
+    for name in ("Reciprocal", "Curie-Weiss law"):  # x / x is the constant already there
+        with pytest.raises(ValueError, match="adds nothing"):
+            params(name, combined.TIMES, theta=-3.0, Tc=-3.0)
+
+
+def test_fine_fit_of_a_combination_keeps_its_formula_in_the_project(qapp, repo) -> None:
+    from app.data_operations import sympy_store
+    from app.data_operations.fit_dialog import SeriesFitDialog
+
+    dialog = _ranked(qapp, repo, combined=True)
+    row = next(i for i, c in enumerate(dialog._result.candidates) if c.entry is not None and not c.problem)
+    dialog._ranking.selectRow(row)
+    picked = dialog._result.candidates[row]
+    assert sympy_store.rows(repo) == []  # nothing before it is asked for
+    dialog.fine_fit()
+    _wait(qapp, dialog)
+    (stored,) = sympy_store.rows(repo)
+    settings = dialog.next_settings
+    assert settings["fit"]["model"] == stored["function_name"] and settings["fit"]["stored"]
+
+    fit = SeriesFitDialog(repo=repo, figure_id=dialog.created_figure_ids[0])
+    fit.revert_entries()
+    fit.source_table_radio.setChecked(True)
+    fit.table_source.set_spec("decay", "t", ["signal"])
+    fit.apply_settings(settings)
+    assert fit._collect_params_from_table()[0] == pytest.approx(picked.params)
+    assert fit.prepare_job(optimise=True).run().params == pytest.approx(picked.params, rel=1e-2)
+    fit.reject()
