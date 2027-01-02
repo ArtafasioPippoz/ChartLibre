@@ -7,6 +7,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QSize
 from PySide6.QtGui import QIcon, QPixmap
 
 import app.main_window.main_window as main_window_module
+import app.main_window.menus as menus_module
 from app.data.sqlite_repo import SqliteRepo
 from app.styles import icons, themes
 
@@ -19,6 +20,7 @@ SYSTEMS = {"macos": (True, False, "macos_native"), "windows": (False, True, "flu
 def window(qapp, tmp_path, monkeypatch, request):
     macos, windows, sheet = SYSTEMS[request.param]
     monkeypatch.setattr(main_window_module, "IS_MACOS", macos)
+    monkeypatch.setattr(menus_module, "IS_MACOS", macos)
     monkeypatch.setattr(main_window_module, "IS_WINDOWS", windows)
     themes.apply_platform_style(qapp, sheet)
     repo = SqliteRepo(db_path=tmp_path / "p.dhub")

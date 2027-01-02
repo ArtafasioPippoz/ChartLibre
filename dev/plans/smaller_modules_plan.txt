@@ -9,7 +9,7 @@ Steps
 2. dialog_base.py: the report, its guide and Try a change -> data_operations/reports.py. Done 2027-01-01: 3,282 lines left.
 3. dialog_base.py: the calculation in the background and per series -> data_operations/jobs.py. Done 2027-01-02: 3,025 lines left.
 4. main_window.py: the chart properties panel -> main_window/properties.py. Done 2027-01-02: 4,069 lines left.
-5. main_window.py: the application menus and the macOS menu bar -> main_window/menus.py.
+5. main_window.py: the application menus and the macOS menu bar -> main_window/menus.py. Done 2027-01-02: 3,617 lines left.
 6. main_window.py: opening, saving and switching projects -> main_window/project_files.py.
 Tests that replace a name (ask, choose) on main_window replace it on the module the code moved to.
 Then render_figure.py, fit_dialog/dialog.py, chart_panel/panel.py and tools.py, data/repo/tables.py: the steps of

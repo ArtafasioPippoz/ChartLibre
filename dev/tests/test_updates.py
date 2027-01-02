@@ -225,7 +225,7 @@ def test_help_has_check_for_updates(qapp) -> None:
 
     actions = load_config()["actions"]
     assert {"check_updates", "install_update"} <= set(actions)
-    source = (Path(updates.__file__).parents[1] / "main_window" / "main_window.py").read_text(encoding="utf-8")
+    source = (Path(updates.__file__).parents[1] / "main_window" / "menus.py").read_text(encoding="utf-8")
     assert 'action_menu_item("check_updates", self._on_check_updates)' in source
 
 
