@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from app.functions import scipy_functions
+
 _POINT = "(x + I*y)"
 _X = re.compile(r"(?<![\w.])x(?!\w)")
 
@@ -21,7 +23,8 @@ _WRAPPED: dict[str, tuple[str, str]] = {
 #: Functions of a real number only: they compare, or round.
 REAL_ONLY = frozenset({"Max", "Min", "Heaviside", "floor", "ceiling", "voigt", "voigt_derivative", "voigt_area",
                        "beta_cdf", "Piecewise", "polylog", "elliptic_k", "elliptic_e", "elliptic_f", "dawson",
-                       "jacobi_sn", "jacobi_cn", "jacobi_dn", "jacobi_am", "airyai_area", "airybi_area"})
+                       "jacobi_sn", "jacobi_cn", "jacobi_dn", "jacobi_am", "airyai_area", "airybi_area",
+                       *scipy_functions.SPECIAL})
 
 
 def is_drawable(formula: str) -> bool:

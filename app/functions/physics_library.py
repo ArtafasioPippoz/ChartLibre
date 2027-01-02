@@ -1,0 +1,193 @@
+"""Laws of physics as functions of the library: x in the unit its description says, the constants CODATA's.
+
+Written by hand, as special_library. Angles are in degrees where the description says so.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from app.functions.special_library import _entry
+
+LAWS = "Physical laws"
+
+#: Boltzmann's constant in eV/K, and over Planck's: hc/k in um K, h/k in K per THz.
+_K, _HC_K, _H_K = "8.617333262e-5", "14387.768775", "47.99243073"
+#: e/k, K/V; R, J/(mol K); 2 m/hbar**2 of the electron, 1/(eV nm**2); its rest energy, keV.
+_E_K, _R, _M2, _MC2 = "11604.51812", "8.314462618", "26.24684", "510.99895"
+_RAD = "(pi*x/180)"
+_COMPTON = f"(1/(1 + E/{_MC2}*(1 - cos{_RAD})))"
+#: The wave inside a barrier: (kappa a)**2, negative over its top.
+_BARRIER = f"({_M2}*a**2*(V - x))"
+
+
+def _law(name: str, class_name: str, description: str, shown: str, code: str, seen: tuple[float, float],
+         keywords: str = "", **values: float) -> dict[str, Any]:
+    return _entry(LAWS, name, class_name, description, shown, code, seen, f"physics law {keywords}".strip(), **values)
+
+
+ENTRIES: tuple[dict[str, Any], ...] = (
+    # Heat and radiation
+    _law("Planck law (wavelength)", "planck_wavelength",
+         "The light of a black body at T (K) against the wavelength in μm. A = 1.191e8 gives W/(m² sr μm).",
+         "A / x⁵ / (exp(hc / (k T x)) - 1)", f"A/pos(x)**5/(exp(Min(700, {_HC_K}/(pos(x)*pos(T)))) - 1)", (0.1, 3.0),
+         "black body radiation spectrum star", A=1.191042972e8, T=5772.0),
+    _law("Planck law (frequency)", "planck_frequency",
+         "The light of a black body at T (K) against the frequency in THz: here the sky's microwaves.",
+         "A x³ / (exp(h x / (k T)) - 1)", f"A*x**3/(exp(Min(700, {_H_K}*x/pos(T))) - 1)", (0.01, 1.0),
+         "black body radiation CMB", A=1.0, T=2.725),
+    _law("Stefan-Boltzmann law", "stefan_boltzmann",
+         "The net power a surface radiates, W/m², at x kelvin in surroundings at T0: eps its emissivity.",
+         "eps σ (x⁴ - T0⁴)", "eps*5.670374419e-8*(x**4 - T0**4)", (300.0, 1500.0), "radiation emissivity heat",
+         eps=0.9, T0=293.15),
+    _law("Fermi-Dirac distribution", "fermi_dirac_distribution",
+         "How full a state of energy x is: kT in the unit of x, 1/2 at the Fermi level mu.",
+         "A / (exp((x - mu) / kT) + 1)", "A/2*(1 - tanh((x - mu)/(2*pos(kT))))", (-3.0, 3.0), "electrons occupation",
+         A=1.0, mu=0.0, kT=0.3),
+    _law("Bose-Einstein distribution", "bose_einstein_distribution",
+         "How many bosons are in a state of energy x, above mu: kT in the unit of x.",
+         "A / (exp((x - mu) / kT) - 1)", "A/(exp(Min(700, (x - mu)/pos(kT))) - 1)", (0.1, 4.0), "phonons photons occupation",
+         A=1.0, mu=0.0, kT=1.0),
+    _law("Maxwell-Boltzmann speeds", "maxwell_boltzmann", "The speeds of a gas's molecules: vp is the most common.",
+         "A 4 x² / (√π vp³) exp(-x² / vp²)", "A*4*x**2/(sqrt(pi)*pos(vp)**3)*exp(-(x/pos(vp))**2)", (0.0, 1500.0),
+         "gas kinetic theory", A=1000.0, vp=422.0),
+    _law("Schottky anomaly", "schottky_anomaly",
+         "The heat capacity of two levels a distance D apart (K), against the temperature: g is the ratio of their states.",
+         "A u² g exp(-u) / (g + exp(-u))², u = D / x",
+         "A*(D/pos(x))**2*g*exp(-pos(D)/pos(x))/(g + exp(-pos(D)/pos(x)))**2", (0.5, 40.0), "two levels heat capacity",
+         A=8.314462618, D=10.0, g=1.0),
+    _law("Van der Waals isotherm", "van_der_waals",
+         "The pressure of a mole of a real gas, bar, against its volume in litres: here CO₂ at T = 300 K.",
+         "R T / (x - b) - a / x²", "0.08314462618*T/nz(x - b) - a/pos(x)**2", (0.08, 2.0), "real gas equation of state",
+         T=300.0, a=3.64, b=0.04267),
+    _law("Clausius-Clapeyron vapour pressure", "clausius_clapeyron",
+         "Against the temperature in K: L the heat of vaporisation, J/mol, P0 the pressure at T0. Fix T0 in a fit.",
+         "P0 exp(-L / R (1/x - 1/T0))", f"P0*exp(-L/{_R}*(1/pos(x) - 1/pos(T0)))", (280.0, 400.0),
+         "boiling evaporation", P0=1.01325, L=40660.0, T0=373.15),
+    _law("Antoine vapour pressure", "antoine", "Against the temperature in °C: here water's, in mmHg.",
+         "10<sup>A - B / (C + x)</sup>", "10**(A - B/nz(C + x))", (1.0, 100.0), "boiling evaporation distillation",
+         A=8.07131, B=1730.63, C=233.426),
+    _law("Barometric formula", "barometric",
+         "The air's pressure at x metres, with a temperature that falls by L (K/m) from T0: the standard atmosphere.",
+         "P0 (1 - L x / T0)<sup>g M / (R L)</sup>",
+         "P0*Max(1.0e-12, 1 - L*x/pos(T0))**(0.0341631/nz(L))", (0.0, 11000.0), "atmosphere altitude height",
+         P0=1013.25, T0=288.15, L=0.0065),
+    # Magnets, superconductors
+    _law("Langevin function", "langevin_curve", "The magnetisation of free classical moments in a field x.",
+         "A (coth(k x) - 1 / (k x)) + offset", "A*langevin(k*x) + offset", (-10.0, 10.0),
+         "paramagnetism superparamagnetic magnetization", A=1.0, k=1.0, offset=0.0),
+    _law("Brillouin function", "brillouin_curve", "The magnetisation of moments of spin J in a field x: tanh for 1/2.",
+         "A B<sub>J</sub>(k x) + offset",
+         "A*((2*pos(J) + 1)/(2*pos(J))*langevin((2*pos(J) + 1)/(2*pos(J))*k*x)"
+         " - 1/(2*pos(J))*langevin(k*x/(2*pos(J)))) + offset", (-6.0, 6.0), "paramagnetism magnetization quantum",
+         A=1.0, J=1.5, k=1.0, offset=0.0),
+    _law("Curie-Weiss law", "curie_weiss", "The susceptibility of a magnet above its ordering temperature Tc.",
+         "C / (x - Tc) + chi0", "C/nz(x - Tc) + chi0", (110.0, 300.0), "magnetic susceptibility", C=100.0, Tc=100.0, chi0=0.0),
+    _law("Bloch T³ᐟ² law", "bloch_magnetization", "The magnetisation of a ferromagnet as spin waves wear it down.",
+         "M0 (1 - (x / Tc)<sup>3/2</sup>)", "M0*Max(0, 1 - (pos(x)/pos(Tc))**(3/2))", (0.0, 600.0), "ferromagnet magnons",
+         M0=1.0, Tc=627.0),
+    _law("Superconducting gap", "bcs_gap", "BCS's, near enough for a fit, against the temperature: 0 from Tc on.",
+         "D0 tanh(1.74 √(Tc / x - 1))", "D0*tanh(1.74*sqrt(Max(1.0e-12, pos(Tc)/pos(x) - 1)))", (0.5, 7.1), "BCS gap",
+         D0=1.35, Tc=7.2),
+    # Electronics
+    _law("Shockley diode", "shockley_diode",
+         "The current of a diode against its voltage: n its ideality, T in K. Fix T in a fit, or n.",
+         "Is (exp(x / (n k T / e)) - 1)", f"Is*(exp(Min(700, {_E_K}*x/(nz(n)*pos(T)))) - 1)", (-0.2, 0.7),
+         "junction semiconductor ideality", Is=1e-9, n=1.5, T=300.0),
+    _law("Solar cell", "solar_cell", "The current of a lit cell against its voltage, no resistances: IL the light's.",
+         "IL - I0 (exp(x / (n k T / e)) - 1)", f"IL - I0*(exp(Min(700, {_E_K}*x/(nz(n)*pos(T)))) - 1)", (0.0, 0.62),
+         "photovoltaic diode", IL=35.0, I0=1e-9, n=1.0, T=300.0),
+    _law("Richardson emission", "richardson", "The current of a hot wire, A/cm², at x kelvin: W its work function, eV.",
+         "A x² exp(-W / (k x))", f"A*x**2*exp(-W/({_K}*pos(x)))", (1500.0, 3000.0), "thermionic cathode tungsten",
+         A=120.17, W=4.5),
+    _law("Fowler-Nordheim tunnelling", "fowler_nordheim", "The current a strong field x pulls through an oxide, or from a tip.",
+         "A x² exp(-B / x)", "A*x**2*exp(-B/pos(x))", (2.0, 12.0), "field emission oxide", A=1.0, B=30.0),
+    _law("Butler-Volmer equation", "butler_volmer",
+         "The current of an electrode against its overvoltage x, V: a the transfer coefficient, one electron. Fix T in a fit.",
+         "i0 (exp(a e x / (k T)) - exp(-(1 - a) e x / (k T)))",
+         f"i0*(exp(Min(700, a*{_E_K}*x/pos(T))) - exp(Min(700, -(1 - a)*{_E_K}*x/pos(T))))", (-0.15, 0.15),
+         "electrochemistry electrode Tafel", i0=1.0, a=0.5, T=298.15),
+    _law("Paschen law", "paschen", "The voltage that sparks across a gas, against pressure times gap (Torr cm): here air.",
+         "B x / (ln(A x) - ln(ln(1 + 1/g)))", "B*x/nz(log(pos(A*x)) - log(log(1 + 1/pos(g))))", (0.7, 20.0),
+         "breakdown discharge spark", A=15.0, B=365.0, g=0.01),
+    # Atoms and nuclei
+    _law("Lennard-Jones potential", "lennard_jones", "Two neutral atoms x apart: the lowest, -eps, at 1.122 s.",
+         "4 eps ((s / x)¹² - (s / x)⁶)", "4*eps*((s/pos(x))**12 - (s/pos(x))**6)", (0.95, 3.0), "molecule van der Waals",
+         eps=1.0, s=1.0),
+    _law("Morse potential", "morse", "The bond of two atoms x apart: D deep, r0 long.",
+         "D (1 - exp(-a (x - r0)))² + offset", "D*(1 - exp(-a*(x - r0)))**2 + offset", (0.4, 4.0), "molecule bond vibration",
+         D=1.0, a=1.5, r0=1.0, offset=0.0),
+    _law("Yukawa potential", "yukawa", "A charge screened over a length L: in a plasma, in salt water, in a nucleus.",
+         "A exp(-x / L) / x", "A*exp(-x/nz(L))/nz(x)", (0.2, 5.0), "Debye Hückel screening", A=1.0, L=1.0),
+    _law("Tunnel barrier", "tunnel_barrier",
+         "The electrons of energy x, eV, that pass a barrier V high (eV) and a wide (nm): waves over its top.",
+         "1 / (1 + V² sinh²(κ a) / (4 x (V - x)))",
+         f"1/(1 + V**2*{_M2}*a**2/(4*pos(x))*(sinh(sqrt(Max(1.0e-8, {_BARRIER})))/sqrt(Max(1.0e-8, {_BARRIER}))"
+         f"*sinc(sqrt(Max(1.0e-8, -{_BARRIER}))))**2)", (0.05, 4.0), "quantum tunnelling transmission", V=1.0, a=0.5),
+    _law("Decay chain", "decay_chain", "The daughter of a radioactive parent, or the middle of two reactions in a row.",
+         "A k1 / (k2 - k1) (exp(-k1 x) - exp(-k2 x))", "A*k1/nz(k2 - k1)*(exp(-k1*x) - exp(-k2*x))", (0.0, 25.0),
+         "Bateman radioactive pharmacokinetics", A=1.0, k1=0.5, k2=0.2),
+    _law("Rutherford scattering", "rutherford", "Charges off a nucleus, against the angle in degrees.",
+         "A / sin⁴(x / 2)", f"A/sin{_RAD[:-1]}/2)**4", (20.0, 180.0), "alpha particles cross section", A=1.0),
+    _law("Compton scattering", "compton", "The energy of a photon of E keV after an electron, against the angle in degrees.",
+         "E / (1 + E / (m c²) (1 - cos x))", f"E*{_COMPTON}", (0.0, 180.0), "gamma photon electron", E=661.7),
+    _law("Klein-Nishina formula", "klein_nishina",
+         "The photons of E keV an electron scatters, against the angle in degrees: A = 0.0794 gives barn/sr.",
+         "A/2 P² (P + 1/P - sin² x), P = 1 / (1 + E / (m c²) (1 - cos x))",
+         f"A/2*{_COMPTON}**2*({_COMPTON} + 1/{_COMPTON} - sin{_RAD}**2)", (0.0, 180.0), "gamma cross section Compton",
+         A=0.0794079, E=661.7),
+    _law("Relativistic Breit-Wigner", "breit_wigner", "An unstable particle of mass M and width G: here the Z, in GeV.",
+         "A M² G² / ((x² - M²)² + M² G²) + offset",
+         "A*(M*pos(G))**2/((x**2 - M**2)**2 + (M*pos(G))**2) + offset", (80.0, 102.0), "resonance particle", A=1.0, M=91.19,
+         G=2.495, offset=0.0),
+    # Waves and light
+    _law("Fano resonance", "fano", "A line over a continuum: lopsided, 0 on one side. q is its shape, G its width.",
+         "A (q + e)² / (1 + e²) + offset, e = 2 (x - x0) / G",
+         "A*(q + 2*(x - x0)/pos(G))**2/(1 + (2*(x - x0)/pos(G))**2) + offset", (-10.0, 10.0), "lineshape interference",
+         A=1.0, q=1.0, x0=0.0, G=2.0, offset=0.0),
+    _law("Driven oscillator, amplitude", "oscillator_amplitude",
+         "A swing pushed at the frequency x: A when pushed slowly, Q times as much at f0.",
+         "A f0² / √((f0² - x²)² + (f0 x / Q)²)", "A*f0**2/sqrt((f0**2 - x**2)**2 + (f0*x/nz(Q))**2)", (0.0, 3.0),
+         "resonance damped", A=1.0, f0=1.0, Q=5.0),
+    _law("Driven oscillator, phase", "oscillator_phase",
+         "How far a swing lags behind a push at the frequency x, radians: π/2 at f0.",
+         "atan2(f0 x / Q, f0² - x²) + offset", "atan2(f0*x/nz(Q), f0**2 - x**2) + offset", (0.01, 3.0), "resonance damped lag",
+         f0=1.0, Q=5.0, offset=0.0),
+    _law("Low-pass filter", "low_pass", "The gain of a Butterworth filter of order n at the frequency x: 0.707 at fc.",
+         "A / √(1 + (x / fc)<sup>2 n</sup>)", "A/sqrt(1 + (pos(x)/pos(fc))**(2*n))", (0.01, 4.0), "Butterworth Bode RC gain",
+         A=1.0, fc=1.0, n=1.0),
+    _law("Single slit", "single_slit", "The light behind a slit a wavelengths wide, against the angle in radians.",
+         "A sinc²(π a sin x) + offset", "A*sinc(pi*a*sin(x))**2 + offset", (-0.5, 0.5), "diffraction Fraunhofer",
+         A=1.0, a=5.0, offset=0.0),
+    _law("Double slit", "double_slit",
+         "The light behind two slits a wide and d apart, in wavelengths, against the angle in radians.",
+         "A sinc²(π a sin x) cos²(π d sin x) + offset", "A*(sinc(pi*a*sin(x))*cos(pi*d*sin(x)))**2 + offset", (-0.3, 0.3),
+         "diffraction interference Young", A=1.0, a=5.0, d=20.0, offset=0.0),
+    _law("Diffraction grating", "grating", "N thin slits d wavelengths apart, against the angle in radians.",
+         "A (sin(N π d sin x) / (N sin(π d sin x)))² + offset",
+         "A*(chebyshevu(N - 1, cos(pi*d*sin(x)))/nz(N))**2 + offset", (-0.5, 0.5), "spectrometer interference",
+         A=1.0, N=6.0, d=5.0, offset=0.0),
+    _law("Fabry-Pérot cavity", "fabry_perot", "The light through two mirrors of reflectance R, against the phase of a round trip.",
+         "A / (1 + 4 R / (1 - R)² sin²(x / 2)) + offset", "A/(1 + 4*R/nz(1 - R)**2*sin(k*x/2)**2) + offset", (-2.0, 15.0),
+         "etalon interferometer Airy finesse", A=1.0, R=0.7, k=1.0, offset=0.0),
+    _law("Fresnel reflectance, s", "fresnel_rs",
+         "The light a surface of index n reflects, its field along the surface, against the angle in degrees.",
+         "((cos x - √(n² - sin² x)) / (cos x + √(n² - sin² x)))²",
+         f"((cos{_RAD} - sqrt(Max(1.0e-24, n**2 - sin{_RAD}**2)))/(cos{_RAD} + sqrt(Max(1.0e-24, n**2 - sin{_RAD}**2))))**2",
+         (0.0, 89.0), "optics polarization glass", n=1.5),
+    _law("Fresnel reflectance, p", "fresnel_rp",
+         "As s, with the field across the surface: none at Brewster's angle, 56.3° for glass.",
+         "((n² cos x - √(n² - sin² x)) / (n² cos x + √(n² - sin² x)))²",
+         f"((n**2*cos{_RAD} - sqrt(Max(1.0e-24, n**2 - sin{_RAD}**2)))"
+         f"/(n**2*cos{_RAD} + sqrt(Max(1.0e-24, n**2 - sin{_RAD}**2))))**2", (0.0, 89.0), "optics polarization Brewster",
+         n=1.5),
+    _law("Sphere form factor", "sphere_form_factor", "The X-rays or neutrons small spheres of radius R scatter, against q.",
+         "A (3 (sin u - u cos u) / u³)² + offset, u = x R", "A*(3*jn(1, pos(x*R))/pos(x*R))**2 + offset", (0.01, 2.0),
+         "SAXS SANS small angle scattering", A=1.0, R=5.0, offset=0.0),
+    # Motion
+    _law("Fall with drag", "fall_with_drag", "The speed of a body that falls through air for x seconds: vt the one it settles at.",
+         "vt tanh(g x / vt)", "vt*tanh(g*x/nz(vt))", (0.0, 20.0), "terminal velocity air resistance", vt=50.0, g=9.80665),
+    _law("Projectile path", "projectile", "The height of a stone thrown at v0 m/s and theta degrees, x metres away.",
+         "y0 + x tan(theta) - g x² / (2 v0² cos²(theta))",
+         "y0 + x*tan(pi*theta/180) - 9.80665*x**2/(2*nz(v0)**2*cos(pi*theta/180)**2)", (0.0, 40.0), "parabola trajectory gravity",
+         y0=0.0, v0=20.0, theta=45.0),
+)

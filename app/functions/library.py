@@ -16,7 +16,7 @@ computed by the classes' numpy helpers and differentiated as each says:
 """
 from __future__ import annotations
 
-from app.functions import safe_formula, special_numerics
+from app.functions import safe_formula, scipy_functions, special_numerics
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -220,11 +220,11 @@ SPECIAL: dict[str, type[sp.Function]] = {"voigt": voigt, "voigt_derivative": voi
                                          "voigt_area": voigt_area, "hyp2f1": hyp2f1, "beta_cdf": beta_cdf,
                                          "dawson": dawson, "jacobi_sn": jacobi_sn, "jacobi_cn": jacobi_cn,
                                          "jacobi_dn": jacobi_dn, "jacobi_am": jacobi_am,
-                                         "airyai_area": airyai_area, "airybi_area": airybi_area}
+                                         "airyai_area": airyai_area, "airybi_area": airybi_area, **scipy_functions.SPECIAL}
 
 
 #: The functions of SPECIAL that are a routine's numbers: no formula SymPy could write in their place.
-ROUTINES: tuple[str, ...] = ("voigt", "voigt_derivative", "dawson", "jacobi_sn", "jacobi_cn", "jacobi_dn")
+ROUTINES: tuple[str, ...] = ("voigt", "voigt_derivative", "dawson", "jacobi_sn", "jacobi_cn", "jacobi_dn", *scipy_functions.SPECIAL)
 
 
 def _pos(value: Any) -> np.ndarray:
@@ -369,7 +369,7 @@ def _minimum(*values: Any) -> Any:
 NUMPY_MODULES: list[Any] = [{"pos": _pos, "nz": _nz, "safe": _safe, "finite": _finite, "Max": _maximum,
                              "Min": _minimum, "voigt": _voigt, "voigt_derivative": _voigt_derivative,
                              "voigt_area": _voigt_area, "beta_cdf": _beta_cdf, "polygamma": _polygamma,
-                             "hyper": _hyper, **special_numerics.MODULES}, "scipy", "numpy"]
+                             "hyper": _hyper, **special_numerics.MODULES, **scipy_functions.MODULES}, "scipy", "numpy"]
 
 
 def identifier(name: str) -> str:
@@ -541,10 +541,10 @@ def _code_function(entry: Mapping[str, Any]) -> Callable[..., np.ndarray]:
 
 
 def _all() -> tuple[dict, ...]:
-    """The fit models, the special functions and surfaces, then the complex functions - drawn, never fitted."""
-    from app.functions import complex_library, special_library
+    """The fit models, the special functions and surfaces, the laws of physics, then the complex functions - drawn, never fitted."""
+    from app.functions import complex_library, dlmf_library, physics_library, special_library
 
-    return ENTRIES + special_library.ENTRIES + complex_library.ENTRIES
+    return ENTRIES + special_library.ENTRIES + dlmf_library.ENTRIES + physics_library.ENTRIES + complex_library.ENTRIES
 
 
 def entries(*, ndim: int | None = None) -> tuple[dict, ...]:

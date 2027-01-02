@@ -39,7 +39,7 @@ parameters, not a column of numbers. A function without one still has the numeri
   anything exact of it.
 - *Antiderivative*: _SymPy_ when SymPy finds it, _application_ when it is written in ChartLibre. For a function of x
   and y: the variables it can be integrated in. Those of a real function were compared with the area under it, for
-  the default values of the parameters; with others, or over another interval, Calculus compares them again.
+  the default values of the parameters; with others, or over another interval, Calculus and function study compares them again.
 
 """
 
