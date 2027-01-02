@@ -12,6 +12,10 @@ Decided with the owner, 2027-01-02 (where it differs from the design below, this
   The report gives the number. Fine Fit uses every point.
 - "Maximum iterations" (3,000) for the fits and "Monte Carlo iterations" (3,000 a round) for the search.
 - The ranking is refreshed about once a second while it is computed. OK and Fine Fit wait for the end.
+- The user ticks the groups of the library to try, by category; on at first: basic, periodic, growth and saturation,
+  sigmoids, peaks. "Also those that need Monte Carlo" adds the slower ones of the groups ticked; a group made only of
+  those (special functions, physical laws...) is searched when ticked. A model that takes over 20 seconds is left, and
+  the report says so. Special functions that wave are kept to the frequencies the points can show, as the sine.
 - Score AICc, at most 5 parameters. Periodic models pay for the many frequencies tried.
 - Not decided: AIC and BIC of a weighted fit in the Fit report (left as they are); Points used in Fit Curve too.
 

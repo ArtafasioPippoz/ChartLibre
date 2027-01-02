@@ -13,6 +13,7 @@ from app.analysis import Stopped
 from app.analysis import autofit as af
 from app.analysis import fit as fit_engine
 from app.data.sqlite_repo import SqliteRepo
+from app.functions import library
 
 X = np.linspace(0.1, 10.0, 100)
 
@@ -42,7 +43,7 @@ def test_the_model_the_data_were_made_from_is_suggested(curve, noise, name) -> N
 
 
 def test_noise_is_a_constant_and_exact_data_their_simplest_model() -> None:
-    chosen = [_best(af.autofit(X, _noise(1.0, seed), families=(af.POLYNOMIALS, af.PERIODIC))).name for seed in range(20)]
+    chosen = [_best(af.autofit(X, _noise(1.0, seed), groups=af.GROUPS[:2])).name for seed in range(20)]
     assert chosen.count("Constant") >= 13 and chosen.count("Sine") <= 2
     assert _best(af.autofit(X, 2 + 3 * X)).name == "Linear"
 
@@ -84,16 +85,57 @@ def test_a_long_series_is_ranked_on_a_part_of_it_the_same_each_time() -> None:
 
 def test_monte_carlo_finds_a_model_without_an_estimator() -> None:
     y = 1 + 4 * np.exp(-3 * np.exp(-0.9 * X)) + _noise(0.02)  # Gompertz: not symmetric, as the logistic is
-    result = af.autofit(X, y, families=(af.SEARCHED,), max_parameters=4)
+    result = af.autofit(X, y, groups=("Sigmoidal curves",), searched=True, max_parameters=4)
     assert _best(result).name == "Gompertz growth"
+
+
+def test_a_group_is_tried_only_when_asked_for() -> None:
+    usual = {entry["category"] for entry in af.models()}
+    assert usual == set(af.DEFAULT_GROUPS) and not any(af.family_of(entry) == af.SEARCHED for entry in af.models())
+    special = af.models(["Special functions"])
+    assert {entry["category"] for entry in special} == {"Special functions"} and len(special) > 50
+    assert af.always_searched("Physical laws") and not af.always_searched("Peak functions")
+    with pytest.raises(ValueError):
+        af.models(["Surfaces"])
+
+
+def test_a_law_of_physics_is_found_in_its_group() -> None:
+    x = np.linspace(0.02, 3.0, 80)
+    y = library.numeric(library.get("Driven oscillator, amplitude"))(x, np.array([2.0, 1.3, 6.0]))
+    rng = np.random.default_rng(1)
+    with pytest.MonkeyPatch.context() as patch:
+        wanted = ("Driven oscillator, amplitude", "Langevin function", "Morse potential")
+        patch.setattr(af, "models", lambda _groups, *, searched: [library.get(name) for name in wanted])
+        result = af.autofit(x, y + rng.normal(0, 0.05, x.size), groups=["Physical laws"])
+    assert _best(result).name == "Driven oscillator, amplitude"
+    assert np.abs(_best(result).params) == pytest.approx([2.0, 1.3, 6.0], rel=0.05)
+
+
+def test_a_model_that_takes_too_long_is_left_and_said(monkeypatch) -> None:
+    monkeypatch.setattr(af, "MODEL_SECONDS", -1.0)
+    result = af.autofit(X, 2 + 3 * X, groups=["Sigmoidal curves"], searched=True, max_parameters=4)
+    assert not [c for c in result.candidates if c.family == af.SEARCHED]
+    assert dict(result.skipped)["Gompertz growth"].startswith("too slow")
+
+
+@pytest.mark.parametrize("order", [0, 1])
+def test_a_bessel_function_is_found_with_its_order(order) -> None:
+    from scipy.special import jv
+
+    x = np.linspace(0.0, 20.0, 150)  # from 0, where an order below 0 has no value
+    y = 3 * jv(order, 0.9 * x) + 0.5 + np.random.default_rng(2).normal(0, 0.05, x.size)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(af, "models", lambda _groups, *, searched: [library.get(name) for name in ("Sine", "Sinc", "Bessel J")])
+        found = _best(af.autofit(x, y))
+    assert found.name == "Bessel J" and found.params == pytest.approx([3.0, order, 0.9, 0.5], rel=0.1, abs=0.05)
 
 
 def test_the_monte_carlo_iterations_are_those_asked_for(monkeypatch) -> None:
     asked: list[int] = []
     search = af.monte_carlo_p0
     monkeypatch.setattr(af, "monte_carlo_p0", lambda *a, **k: asked.append(k["iterations"]) or search(*a, **k))
-    af.autofit(X, 2 + 3 * X + _noise(1.0), families=(af.SEARCHED,), max_parameters=2, search_draws=200)
-    assert asked == [200]
+    af.autofit(X, 2 + 3 * X + _noise(1.0), groups=("Basic functions",), searched=True, max_parameters=2, search_draws=200)
+    assert asked == [200]  # Reciprocal
 
 
 def test_more_iterations_reach_a_model_that_stopped_short() -> None:
@@ -145,6 +187,8 @@ def _ranked(qapp, repo, *, error: bool = False):
 
 def test_a_preview_ranks_and_writes_nothing(qapp, repo) -> None:
     before = (len(repo.list_user_tables()), repo.load_figures_from_db())
+    from app.data_operations import autofit_dialog
+
     dialog = _ranked(qapp, repo)
     assert dialog._parameter_form_spec.field("max_points").text() == "100 of 100"
     assert dialog._ranking.rowCount() == len(dialog._result.candidates) > 5
@@ -156,9 +200,9 @@ def test_a_preview_ranks_and_writes_nothing(qapp, repo) -> None:
     dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["t"]})
     assert form.field("max_points").text() == f"{af.RANKED_POINTS} of 20000"  # not cut by the shorter table
     dialog._load_tables("decay")
-    assert form.field("search_draws").isHidden()
-    form.set_values({"searched": True})
-    assert not form.field("search_draws").isHidden()
+    form.set_values({key: False for key in autofit_dialog._GROUPS})
+    assert dialog.problems() == ["Tick at least one group of models to try."]
+    form.set_values({"basic": True})
     dialog.roles_widget.set_casting({"response": ["signal"], "factor": ["err"]})
     assert dialog._ranking.rowCount() == 0 and not dialog.fine_fit_button.isEnabled()
     dialog.reject()
@@ -191,6 +235,16 @@ def test_fine_fit_opens_fit_curve_on_the_model_picked(qapp, repo, error) -> None
     job = fit.prepare_job(optimise=True)
     assert job.run().params == pytest.approx(found, rel=1e-4)
     fit.reject()
+
+
+def test_the_whole_order_of_a_bessel_function_is_held_in_fit_curve(qapp, repo) -> None:
+    dialog = _ranked(qapp, repo)
+    result = dialog._result
+    result.candidates[0] = af.Candidate("Bessel J", af.SEARCHED, 4, ["A", "n", "k", "offset"], np.array([3.0, 0.0, 0.9, 0.5]),
+                                        np.array([0.1, 0.0, 0.1, 0.1]), 0.0, 1.0, 1.0, 1.0, 1.0)
+    _step, settings = dialog._fit_step(result, 0)
+    assert [row[3] for row in settings["fit"]["table"]] == [False, True, False, False]
+    dialog.reject()
 
 
 def test_ok_after_the_table_changed_writes_nothing(qapp, repo) -> None:

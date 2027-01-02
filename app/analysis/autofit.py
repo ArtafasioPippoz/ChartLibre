@@ -40,21 +40,36 @@ SEARCH_DRAWS = 3_000
 SEED = 20270102
 #: Points a start is searched on.
 SEARCH_POINTS = 1_000
+#: Seconds a model may take, its search and its fit: some special functions are sums computed point by point.
+MODEL_SECONDS = 20.0
+#: The highest order of a special function looked for.
+MOST_ORDER = 20.0
 #: Seconds between two provisional rankings.
 REPORT_EVERY = 1.0
 #: A longer series is ranked on this many of its points, drawn at random: a million points took two minutes, and
 #: the differences between models are as plain on ten thousand. The Fit window then reads them all.
 RANKED_POINTS = 10_000
 
-#: Never tried: the reference problems are one data set's model each, the surfaces need two x.
-_LEFT_OUT_CATEGORIES = {"NIST reference models", "Surfaces"}
+#: The groups of the library a search can be asked for, by category, in the order they are offered. Not among them:
+#: NIST's reference problems (one data set's model each), the waveforms (they jump) and the polynomials of a degree
+#: to fit, which are the plain ones written differently.
+GROUPS: tuple[str, ...] = (
+    "Basic functions", "Periodic functions", "Growth and saturation", "Sigmoidal curves", "Peak functions",
+    "Statistical distributions", "Reliability models", "Adsorption and surface", "Semiconductor and process",
+    "Special functions", "Physical laws")
+DEFAULT_GROUPS: tuple[str, ...] = GROUPS[:5]
+#: The special functions and laws that wave, at a rate k: kept to what the points can show, and charged, as the sine.
+_WAVES = frozenset({
+    "Sine integral", "Cosine integral", "Fresnel S", "Fresnel C", "Sinc", "Airy Ai", "Airy Bi", "Airy Ai′", "Airy Bi′",
+    "Bessel J", "Bessel Y", "Spherical Bessel j", "Spherical Bessel y", "Struve H", "Clausen function", "Jacobi sn",
+    "Jacobi cn", "Jacobi dn", "Jacobi theta θ₃", "Fabry-Pérot cavity"})
 #: The same curve under another name, its parameters written differently: not tried beside the other.
 _TWINS = {"Cosine": "Sine", "Gaussian process window": "Gaussian peak", "Normal PDF": "Gaussian peak",
           "Cauchy PDF": "Lorentzian peak", "Tanh sigmoid": "Logistic 4P", "Cauchy CDF": "Arctan sigmoid",
           "Normal CDF": "Error-function sigmoid", "Saturating exponential": "Exponential decay",
           "Poisson yield": "Exponential survival", "Inverse temperature linear": "Reciprocal"}
 #: Models that hold x at zero from below (library.py's Max(1e-12, x)): on a negative x they fit a flat piece.
-_POSITIVE_X = ("Max(1.0e-12, x)", "Max(0.0, x)", "Max(1.0e-12, x*")
+_POSITIVE_X = ("pos(x)", "pos(x*", "pos(k*x", "Max(1.0e-12, x)", "Max(0.0, x)", "Max(1.0e-12, x*")
 
 
 @dataclass(slots=True)
@@ -126,11 +141,22 @@ def family_of(entry: Mapping[str, Any]) -> str:
     return SEEDED if guess else SEARCHED
 
 
-def models(families: Sequence[str]) -> list[dict]:
-    """The library's models of *families*, those with fewer parameters first."""
-    chosen = [entry for entry in library.ENTRIES
-              if entry.get("ndim", 1) == 1 and entry["category"] not in _LEFT_OUT_CATEGORIES
-              and family_of(entry) in families]
+def always_searched(group: str) -> bool:
+    """Whether no model of *group* reads its start off the data: asked for, it is searched by Monte Carlo."""
+    return all(family_of(entry) == SEARCHED for entry in library.entries(ndim=1) if entry["category"] == group)
+
+
+def models(groups: Sequence[str] = DEFAULT_GROUPS, *, searched: bool = False) -> list[dict]:
+    """The library's models of *groups*, those with fewer parameters first.
+
+    Those that only a Monte Carlo search can start are left out of a group that has others, unless *searched*.
+    """
+    unknown = set(groups) - set(GROUPS)
+    if unknown:
+        raise ValueError(f"No group of models called {', '.join(sorted(unknown))}.")
+    started = {group for group in groups if searched or always_searched(group)}
+    chosen = [entry for entry in library.entries(ndim=1)
+              if entry["category"] in groups and (entry["category"] in started or family_of(entry) != SEARCHED)]
     names = {entry["name"] for entry in chosen}
     chosen = [entry for entry in chosen if _TWINS.get(entry["name"]) not in names]
     order = (POLYNOMIALS, PERIODIC, SEEDED, SEARCHED)
@@ -189,11 +215,31 @@ def _frequencies(x: np.ndarray, distinct: int) -> tuple[float, float]:
 
 def _limits(entry: Mapping[str, Any], frequencies: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
     lower, upper = np.full(len(entry["params"]), -np.inf), np.full(len(entry["params"]), np.inf)
-    for name, turn in (("omega", 1.0), ("f0", 2.0 * np.pi)):
-        if name in entry["params"]:
-            index = entry["params"].index(name)
-            lower[index], upper[index] = frequencies[0] / turn, frequencies[1] / turn
+    name = _frequency(entry)
+    if name:
+        index, turn = entry["params"].index(name), 2.0 * np.pi if name == "f0" else 1.0
+        # A Bessel function of less than half a turn is a curve of its own: only the top is a limit for it.
+        lower[index] = frequencies[0] / turn if name != "k" else 0.0
+        upper[index] = frequencies[1] / turn
+    if entry["category"] == "Special functions" and "n" in entry["params"]:
+        # An order below 0 is infinite at x = 0, and most tries would be lost there.
+        index = entry["params"].index("n")
+        lower[index], upper[index] = 0.0, MOST_ORDER
     return lower, upper
+
+
+def _whole_order(entry: Mapping[str, Any], params: np.ndarray) -> float | None:
+    """The whole number nearest to the order n of a special function; None when it has none."""
+    if entry["category"] != "Special functions" or "n" not in entry["params"]:
+        return None
+    return float(np.rint(params[entry["params"].index("n")]))
+
+
+def _frequency(entry: Mapping[str, Any]) -> str:
+    """The parameter that says how fast the model waves, "" when it does not."""
+    if entry["category"] == "Periodic functions":
+        return next((name for name in ("omega", "f0") if name in entry["params"]), "")
+    return "k" if entry["name"] in _WAVES else ""
 
 
 def _outside(entry: Mapping[str, Any], params: np.ndarray, x: np.ndarray) -> bool:
@@ -220,14 +266,15 @@ def _reason_not_to_try(entry: Mapping[str, Any], x: np.ndarray, max_parameters: 
 
 def autofit(
     x: Any, y: Any, sigma: Any = None, *,
-    families: Sequence[str] = (POLYNOMIALS, PERIODIC, SEEDED),
+    groups: Sequence[str] = DEFAULT_GROUPS,
+    searched: bool = False,
     max_parameters: int = DEFAULT_MAX_PARAMETERS, score: str = AICC,
     max_points: int = RANKED_POINTS, max_iterations: int = DEFAULT_MAX_ITERATIONS,
     search_draws: int = SEARCH_DRAWS, x_name: str = "x", y_name: str = "y",
     should_stop: Callable[[], bool] | None = None, progress: list[int] | None = None,
     on_ranking: Callable[[AutofitResult], None] | None = None,
 ) -> AutofitResult:
-    """Fit every model of *families* with at most *max_parameters* to (x, y) and rank them by *score*.
+    """Fit every model of *groups* (see models) with at most *max_parameters* to (x, y) and rank them by *score*.
 
     *sigma*: each point's error. Rows with a missing value (or an error that is not positive) are left out.
     A series longer than *max_points* (0: no limit) is ranked on that many of its points, drawn at random.
@@ -254,7 +301,7 @@ def autofit(
     if x.size < 4 or distinct < 3:
         raise ValueError("Autofit needs at least four points, at three different x.")
 
-    chosen = models(families)
+    chosen = models(groups, searched=searched)
     if progress is not None:
         progress[:] = [0, len(chosen)]
     found: list[tuple[Candidate, np.ndarray]] = []
@@ -277,11 +324,18 @@ def autofit(
             raise Stopped("Autofit was stopped.")
         reason = _reason_not_to_try(entry, x, max_parameters, distinct)
         if not reason:
+            end = time.monotonic() + MODEL_SECONDS
+
+            def enough(end: float = end) -> bool:
+                return time.monotonic() > end or (should_stop is not None and should_stop())
+
             try:
                 candidate, values = _fitted(entry, x, y, sigma, score, floor, frequencies, max_iterations,
-                                            search_draws, should_stop)
+                                            search_draws, enough)
             except Stopped:
-                raise
+                if should_stop is not None and should_stop():
+                    raise
+                reason = f"too slow: stopped after {MODEL_SECONDS:g} s"
             except Exception as error:  # one model that cannot be fitted is a line in the report, not the end
                 reason = str(error) or type(error).__name__
             else:
@@ -329,6 +383,18 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
     with np.errstate(all="ignore"):
         fit = fit_engine.fit_curve(model, x, y, np.asarray(start, dtype=float), lower, upper, sigma=sigma,
                                    max_nfev=max_iterations, should_stop=should_stop)
+    whole = _whole_order(entry, fit.params)
+    if whole is not None:
+        # An order is a whole number in most uses, and next to one is not as good: at x = 0 J0 is 1, J0.001 is 0.
+        index = entry["params"].index("n")
+        fixed = np.arange(count) == index
+        with np.errstate(all="ignore"):
+            rounded = fit_engine.fit_curve(model, x, y, np.where(fixed, whole, fit.params), lower, upper, fixed,
+                                           sigma=sigma, max_nfev=max_iterations, should_stop=should_stop)
+        of = "ss_res" if sigma is None else "chi2"
+        if rounded.metrics[of] <= fit.metrics[of] * (1.0 + AS_GOOD / x.size):
+            fit = rounded
+            fit.std[index] = 0.0
     if not np.all(np.isfinite(fit.fit_values)) or not np.all(np.isfinite(fit.params)):
         raise ValueError("the fit did not give finite values")
     if entry["name"] in ("Exponential decay", "Exponential growth") and fit.params[1] < 0.0:
@@ -340,16 +406,19 @@ def _fitted(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray, sigma: np.nd
     r2 = 1.0 - squares / total if total > 0.0 else math.nan
     problem = ""
     near = 1e-6 * (np.abs(fit.params) + 1e-300)
+    at_limit = (np.abs(fit.params - lower) <= near) | (np.abs(fit.params - upper) <= near)
+    if entry["category"] == "Special functions":
+        at_limit &= np.array([name != "n" for name in entry["params"]])  # an order of 0 is an answer
     if not fit.success:
         problem = "did not converge: try more iterations"
-    elif np.any(np.abs(fit.params - lower) <= near) or np.any(np.abs(fit.params - upper) <= near):
+    elif np.any(at_limit):
         problem = "a parameter is at its limit"
     elif not np.all(np.isfinite(fit.std)):
         problem = "the data do not fix every parameter"
     elif _outside(entry, fit.params, x):
         problem = "its middle is outside the data"
     value = criterion(score, misfit=misfit, points=x.size, parameters=count, weighted=sigma is not None)
-    if score != REDUCED_CHI2 and ("omega" in entry["params"] or "f0" in entry["params"]):
+    if score != REDUCED_CHI2 and _frequency(entry):
         # The best of many frequencies fits noise too: the gain expected from trying that many is taken back.
         value += 2.0 * math.log(max(frequencies[1] / frequencies[0] / 2.0, 1.0))
     candidate = Candidate(
@@ -377,6 +446,10 @@ def _damped_start(model: Callable[..., np.ndarray], x: np.ndarray, y: np.ndarray
 def _scaled_start(entry: Mapping[str, Any], x: np.ndarray, y: np.ndarray) -> np.ndarray:
     """The declared values moved to the data's scale, by what each parameter is: where the search looks around."""
     spread, height = float(np.ptp(x)) or 1.0, float(np.ptp(y)) or 1.0
+    if entry["category"] == "Physical laws":  # in units of their own, most of them: only what is surely x or y moves
+        scales = {"A": height, "offset": float(y.min()), "x0": float(x.mean()), "f0": float(x.mean()),
+                  "M": float(x.mean()), "r0": float(x.mean()), "mu": float(x.mean()), "G": spread / 5.0}
+        return np.asarray([scales.get(name, float(declared)) for name, declared in zip(entry["params"], entry["values"])])
     places = {"x0", "x_", "mu", "center", "x_shift", "location", "rise_midpoint", "fall_midpoint"}
     widths = {"sigma", "gamma", "width", "w", "sigma_left", "sigma_right", "lam", "eta", "theta", "K_half"}
     rates = {"k", "k1", "k2", "d", "rise_steepness", "fall_steepness", "D"}

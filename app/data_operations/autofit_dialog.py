@@ -40,8 +40,10 @@ from app.utils.i18n import _
 #: Points drawn in the window's own chart.
 _DRAWN = 3_000
 _MOST_POINTS = 10_000_000
-_FAMILIES = (("polynomials", engine.POLYNOMIALS), ("periodic", engine.PERIODIC), ("seeded", engine.SEEDED),
-             ("searched", engine.SEARCHED))
+#: The parameter of each group of the library, in the engine's order.
+_GROUPS = dict(zip(("basic", "periodic", "growth", "sigmoids", "peaks", "distributions", "reliability", "adsorption",
+                    "semiconductor", "special", "laws"), engine.GROUPS, strict=True))
+_SLOWER = "Every model of this group is started by Monte Carlo: seconds each instead of a moment."
 
 
 class AutofitDialog(RolesOperationDialogBase):
@@ -87,16 +89,14 @@ class AutofitDialog(RolesOperationDialogBase):
                  maximum=1_000_000, step=1_000,
                  tooltip="Evaluations of each model before its fit is given up. Raise it when a model of interest "
                          "did not converge."),
-        BoolParam("polynomials", "Polynomials", default_value=True, section="Models to try"),
-        BoolParam("periodic", "Periodic (sine, damped sine)", default_value=True, section="Models to try"),
-        BoolParam("seeded", "Curves and peaks", default_value=True, section="Models to try",
-                  tooltip="Exponentials, power law, Michaelis-Menten, logistic and peaks: their starting values are "
-                          "read off the data."),
-        BoolParam("searched", "Other models, by Monte Carlo (slower)", section="Models to try",
-                  tooltip="The library's other models, each started from the best of many random tries: seconds "
-                          "instead of a moment."),
+        *(BoolParam(key, group, default_value=group in engine.DEFAULT_GROUPS, section="Models to try",
+                    tooltip=_SLOWER if engine.always_searched(group) else "")
+          for key, group in _GROUPS.items()),
+        BoolParam("searched", "Also those that need Monte Carlo (slower)", section="Models to try",
+                  tooltip="The other models of the groups ticked, each started from the best of many random tries: "
+                          "seconds each instead of a moment."),
         IntParam("search_draws", "Monte Carlo iterations", default_value=engine.SEARCH_DRAWS, minimum=100,
-                 maximum=1_000_000, step=1_000, section="Models to try", visible_for={"searched": (True,)},
+                 maximum=1_000_000, step=1_000, section="Models to try",
                  tooltip="Random tries of each model before its fit, in each round of the search. More find a harder "
                          "start; the time grows in proportion."),
     )
@@ -213,8 +213,8 @@ class AutofitDialog(RolesOperationDialogBase):
 
     def problems(self) -> list[str]:
         found = super().problems()
-        if not found and not any(self.parameter_values()[key] for key, _family in _FAMILIES):
-            return [_("Tick at least one kind of model to try.")]
+        if not found and not any(self.parameter_values()[key] for key in _GROUPS):
+            return [_("Tick at least one group of models to try.")]
         return found
 
     def compute(self, frame: pd.DataFrame, casting: ColumnCasting, params: Mapping[str, Any], model: str) -> Any:
@@ -223,7 +223,8 @@ class AutofitDialog(RolesOperationDialogBase):
         error = casting.columns("error")
         return engine.autofit(
             to_numbers(frame[x]), to_numbers(frame[y]), to_numbers(frame[error[0]]) if error else None,
-            families=[family for key, family in _FAMILIES if params[key]], max_parameters=int(params["max_parameters"]),
+            groups=[group for key, group in _GROUPS.items() if params[key]],
+            searched=bool(params["searched"]), max_parameters=int(params["max_parameters"]),
             score=str(params["score"]), max_points=int(params["max_points"]),
             max_iterations=int(params["max_iterations"]), search_draws=int(params["search_draws"]),
             x_name=x, y_name=y,
@@ -439,7 +440,8 @@ class AutofitDialog(RolesOperationDialogBase):
         # On the figure just drawn when the points have errors: only a series carries them to Fit Curve.
         figure = self.created_figure_ids[0] if result.weighted and self.created_figure_ids else None
         setup = {"model": candidate.name, "stored": False, "weights": "none" if figure is None else "errors",
-                 "table": [[repr(float(value)), "-inf", "inf", False] for value in candidate.params],
+                 "table": [[repr(float(value)), "-inf", "inf", bool(std == 0.0 and label == "n")]  # a whole order, held
+                           for value, std, label in zip(candidate.params, candidate.std, candidate.labels)],
                  "shared": [False] * candidate.parameters, "optimise": True}
         step = NextStep("", "Fit Curve", self.table, {"response": [result.y_name], "time": [result.x_name]},
                         {result.y_name: CONTINUOUS}, figure=figure)
